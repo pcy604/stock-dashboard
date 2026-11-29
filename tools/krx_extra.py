@@ -165,12 +165,55 @@ def short(stock, today):
     return res
 
 
+def stock_flow(stock):
+    """종목별 외국인 지분율(월말 3년) · 공매도 잔고 비중(주말 1년) — 2026-11-30 차니 '종목 분석에도 거래소 자료'.
+    전 종목을 날짜당 한 번에 받는 API 라 호출 수가 적다(월 36 + 주 52 × 2시장). 결과 = data/krx_stock_flow.parquet."""
+    rows = []
+    months = pd.date_range(date.today() - timedelta(days=3 * 366), date.today(), freq='BME')
+    for m in list(months) + [pd.Timestamp(date.today())]:
+        try:
+            d = stock.get_nearest_business_day_in_a_week(_ymd(m))
+        except Exception:
+            continue
+        for mk in ('KOSPI', 'KOSDAQ'):
+            try:
+                ex = stock.get_exhaustion_rates_of_foreign_investment(d, mk)
+                c = _col(ex, '지분율')
+                for sym, v in pd.to_numeric(ex[c], errors='coerce').dropna().items():
+                    rows.append((str(pd.Timestamp(d).date()), str(sym), 'foreign', round(float(v), 2)))
+            except Exception as e:
+                print(f'  종목 외국인 {mk} {d}: {str(e)[:60]}')
+            time.sleep(SLEEP)
+    weeks = pd.date_range(date.today() - timedelta(days=371), date.today() - timedelta(days=3), freq='W-FRI')
+    for w in weeks:
+        try:
+            d = stock.get_nearest_business_day_in_a_week(_ymd(w))
+        except Exception:
+            continue
+        for mk in ('KOSPI', 'KOSDAQ'):
+            try:
+                sb = stock.get_shorting_balance(d, market=mk)
+                c = _col(sb, '비중')
+                for sym, v in pd.to_numeric(sb[c], errors='coerce').dropna().items():
+                    rows.append((str(pd.Timestamp(d).date()), str(sym), 'short', round(float(v), 3)))
+            except Exception as e:
+                print(f'  종목 공매도 {mk} {d}: {str(e)[:60]}')
+            time.sleep(SLEEP)
+    df = pd.DataFrame(rows, columns=['date', 'sym', 'kind', 'value'])
+    if len(df):
+        df.to_parquet(os.path.join(ROOT, 'data/krx_stock_flow.parquet'), index=False)
+    return dict(rows=len(df), syms=int(df['sym'].nunique()) if len(df) else 0,
+                foreign_dates=int(df[df.kind == 'foreign']['date'].nunique()) if len(df) else 0,
+                short_dates=int(df[df.kind == 'short']['date'].nunique()) if len(df) else 0)
+
+
 def main():
     from pykrx import stock
     today = stock.get_nearest_business_day_in_a_week(_ymd(date.today()))
     out = dict(made=str(date.today()), asof=str(pd.Timestamp(today).date()))
     for key, fn in (('dividend', lambda: dividend(stock)), ('short', lambda: short(stock, today)),
-                    ('sectors', lambda: sectors(stock, today)), ('foreign', lambda: foreign(stock))):
+                    ('sectors', lambda: sectors(stock, today)), ('foreign', lambda: foreign(stock)),
+                    ('stock_flow', lambda: stock_flow(stock))):
         try:
             out[key] = fn()
             print(key, '완료', (len(out[key]) if hasattr(out[key], '__len__') else ''))

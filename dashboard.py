@@ -6162,6 +6162,48 @@ def _etf_panel(sym: str):
         st.caption('업종 비중 — ' + ' · '.join(f"{k.replace('_', ' ')} {w:.0f}%" for k, w in sorted(sec.items(), key=lambda x: -x[1])[:6]))
 
 
+@st.cache_data(ttl=6 * 3600, show_spinner=False)
+def _krx_flow_frame():
+    p = Path('data/krx_stock_flow.parquet')
+    return pd.read_parquet(p) if p.exists() else pd.DataFrame()
+
+
+def _krx_stock_flow(code: str):
+    """2026-11-30 차니 — 종목 분석에 한국거래소 외국인 지분율(월말 3년)·공매도 잔고 비중(주간 1년). tools/krx_extra.stock_flow."""
+    import plotly.graph_objects as _go
+    from plotly.subplots import make_subplots
+    df = _krx_flow_frame()
+    if df.empty:
+        return
+    d = df[df['sym'] == code]
+    if d.empty:
+        return
+    fo = d[d['kind'] == 'foreign'].set_index(pd.to_datetime(d[d['kind'] == 'foreign']['date']))['value'].sort_index()
+    sh = d[d['kind'] == 'short'].set_index(pd.to_datetime(d[d['kind'] == 'short']['date']))['value'].sort_index()
+    st.subheader("🌐 외국인 지분율 · 공매도 잔고 (한국거래소)")
+    c = st.columns(3)
+    if len(fo):
+        f1 = fo[fo.index <= fo.index[-1] - pd.DateOffset(years=1)]
+        c[0].metric('외국인 지분율', f"{fo.iloc[-1]:.1f}%", (f"1년 전 대비 {fo.iloc[-1] - f1.iloc[-1]:+.1f}%p" if len(f1) else None))
+    if len(sh):
+        s4 = sh.iloc[-5] if len(sh) >= 5 else None
+        c[1].metric('공매도 잔고 비중', f"{sh.iloc[-1]:.2f}%", (f"4주 전 대비 {sh.iloc[-1] - s4:+.2f}%p" if s4 is not None else None),
+                    delta_color='inverse')
+        c[2].metric('1년 최고 잔고 비중', f"{sh.max():.2f}%", f"{sh.idxmax():%Y-%m-%d}", delta_color='off')
+    fig = make_subplots(specs=[[{'secondary_y': True}]])
+    if len(fo):
+        fig.add_trace(_go.Scatter(x=pd.DatetimeIndex(fo.index), y=fo.values, name='외국인 지분율(%)', line=dict(color='#2563EB', width=2),
+                                  hovertemplate='%{x|%Y-%m} %{y:.1f}%<extra></extra>'), secondary_y=False)
+    if len(sh):
+        fig.add_trace(_go.Bar(x=pd.DatetimeIndex(sh.index), y=sh.values, name='공매도 잔고 비중(%)', marker_color='rgba(220,38,38,.45)',
+                              hovertemplate='%{x|%Y-%m-%d} %{y:.2f}%<extra></extra>'), secondary_y=True)
+    fig.update_layout(height=260, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', y=-0.18), bargap=0.1)
+    st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+    st.caption(f"출처: 한국거래소(외국인 보유·공매도 잔고) · tools/krx_extra.py · 마지막 갱신: {str(d['date'].max())} · "
+               "공매도 잔고 비중 = 공매도 잔고 ÷ 상장주식 · 2~3거래일 늦게 공시 · 잔고가 늘면 하락 베팅이 쌓인다는 뜻(색 반대)")
+
+
+
 @st.fragment
 def _tab_analysis():
     # 2026-10-15 — 이 탭의 조작(검색·토글·버튼)은 이 탭만 다시 그린다. 예전에는 검색 한 번에
@@ -7614,6 +7656,12 @@ def _tab_analysis():
                             st.info(f"교차 신호 없음 — 검증 기간이 짧거나 MA{_ff}/MA{_ss} 교차가 없었습니다. 시작일을 앞당겨 주십시오.")
 
 
+                    if is_kr_sym:
+                        with _SEC['ins']:
+                            try:
+                                _krx_stock_flow(sym8_clean.split('.')[0])
+                            except Exception as _e_kf:
+                                st.caption(f"`거래소 외국인·공매도 실패: {type(_e_kf).__name__}: {str(_e_kf)[:100]}`")
                     with _SEC['ins']:
                         # 2026-10-21 — '그래서 얼마 샀나/팔았나'가 안 보였다 → 금액 열 + 최근 1년 매수·매도·순매수 합계.
                         #   돋보기(필터)는 뺐다(10행 남짓 표에 필요 없다).
