@@ -16,7 +16,7 @@
     "stop": 11560.0,
     "added": false,
     "adds": 0,
-    "last_px": 13390.0,
+    "last_px": 14450.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    },
@@ -29,7 +29,7 @@
     "stop": 6088.0,
     "added": false,
     "adds": 0,
-    "last_px": 6850.0,
+    "last_px": 7200.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    },
@@ -38,11 +38,11 @@
     "shares": 2,
     "avg": 13200.0,
     "first_px": 13200.0,
-    "peak": 14170.0,
-    "stop": 11336.0,
+    "peak": 18550.0,
+    "stop": 14840.0,
     "added": false,
     "adds": 0,
-    "last_px": 13020.0,
+    "last_px": 18550.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    },
@@ -55,7 +55,7 @@
     "stop": 5640.0,
     "added": false,
     "adds": 0,
-    "last_px": 6090.0,
+    "last_px": 6840.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    }
@@ -90,46 +90,192 @@
   "2026-11-20-317400-STOP",
   "2026-11-20-024840-STOP"
  ],
- "pending": {},
+ "pending": {
+  "2026-11-28-129920-BUY": {
+   "orderId": "mfgPNyrEPlCqGRCrjomuBfSH0iu5CIgKRtJiUcbshllvEgjm0XF0GwDSsYN2VB2lrMuo76fKlLJpx73ZtUOk9Q",
+   "o": {
+    "sym": "129920",
+    "name": "대성하이텍",
+    "side": "BUY",
+    "quantity": 1,
+    "px": 9230.0,
+    "why": "신규: 흑자전환 RS94",
+    "cid": "2026-11-28-129920-BUY",
+    "lim": 10150
+   },
+   "at": "2026-12-01"
+  },
+  "2026-11-28-036630-BUY": {
+   "orderId": "KYqPSNF-etQaVN4ZV8MTpMQfOur6AJ9PTtnM2Jjg14RaN80-PjrOLJHnwPg5IXigDKhVdi3VDJ1-0CYmDrEQ5A",
+   "o": {
+    "sym": "036630",
+    "name": "세종텔레콤",
+    "side": "BUY",
+    "quantity": 1,
+    "px": 9340.0,
+    "why": "신규: 흑자전환 RS85",
+    "cid": "2026-11-28-036630-BUY",
+    "lim": 10270
+   },
+   "at": "2026-12-01"
+  },
+  "2026-11-28-035080-BUY": {
+   "orderId": "9GEk9clJmbMfXDi9ldWvBA9fhO0tgc9_3MR2j-oRsRngqKTZNUmBqAkCiZ95t5R0wzkB4TSFWC7ZE7nu5WMPcw",
+   "o": {
+    "sym": "035080",
+    "name": "그래디언트",
+    "side": "BUY",
+    "quantity": 1,
+    "px": 12380.0,
+    "why": "신규: 흑자전환 RS83",
+    "cid": "2026-11-28-035080-BUY",
+    "lim": 13610
+   },
+   "at": "2026-12-01"
+  },
+  "2026-11-28-122990-BUY": {
+   "orderId": "0mwx-4YLo6UxskdGgtnWCmNGSCXSCBGLZLZVpjs7k8UIVcikbbtaqBzPv1axKEPLAHUySmrQ2wJVo0FRzu7tyQ",
+   "o": {
+    "sym": "122990",
+    "name": "와이솔",
+    "side": "BUY",
+    "quantity": 2,
+    "px": 6610.0,
+    "why": "신규: 흑자전환 RS82",
+    "cid": "2026-11-28-122990-BUY",
+    "lim": 7270
+   },
+   "at": "2026-12-01"
+  },
+  "2026-11-28-209640-BUY": {
+   "orderId": "9WjorkKCsI17x9WU26fIXGa6GFxwG2boCLT_AZ22QtnQbtgAd4EqXFkeJK8waMlJVYgH1ZT4CCP0fIpdOIU6_w",
+   "o": {
+    "sym": "209640",
+    "name": "와이제이링크",
+    "side": "BUY",
+    "quantity": 3,
+    "px": 3965.0,
+    "why": "신규: 흑자전환 RS81",
+    "cid": "2026-11-28-209640-BUY",
+    "lim": 4360
+   },
+   "at": "2026-12-01"
+  },
+  "2026-11-28-451760-BUY": {
+   "orderId": "EciYTJAGUCL8KLcx43K-Vq3-K0AYLFpK0E1mVdqnGxrhrxjBUfbr9Qnab3C0ht4NXmjxJlXpcV7iXhsy7AsidQ",
+   "o": {
+    "sym": "451760",
+    "name": "컨텍",
+    "side": "BUY",
+    "quantity": 1,
+    "px": 10600.0,
+    "why": "신규: 흑자전환 RS81",
+    "cid": "2026-11-28-451760-BUY",
+    "lim": 11660
+   },
+   "at": "2026-12-01"
+  }
+ },
  "adopt_note": "2026-11-11 차니 결정: 11-09 이중 주문(약 2배 체결)을 토스 실제 수량 그대로 원장에 반영. 평균단가=(평가금−평가손익)/수량, 고점=max(평균단가, 반영 시점 가격) — 11-09~11-10 종가 고점은 다음 실행부터 추적. 현금=30만−매입금(수수료 제외 추정, 봇은 토스 현금으로 판단)",
  "toss": {
-  "at": "2026-11-26 09:10 KST",
-  "cash_krw": 188314.0,
+  "at": "2026-12-01 08:40 KST",
+  "cash_krw": 115114.0,
   "holdings": [
    {
     "sym": "010170",
     "name": "대한광통신",
     "qty": 2.0,
     "avg_cost": 11120.0,
-    "last_price": 13890.0,
-    "pnl_pct": 24.91
+    "last_price": 14450.0,
+    "pnl_pct": 29.94
    },
    {
     "sym": "228850",
     "name": "레이언스",
     "qty": 3.0,
     "avg_cost": 7356.666666,
-    "last_price": 6920.0,
-    "pnl_pct": -5.93
+    "last_price": 7240.0,
+    "pnl_pct": -1.58
    },
    {
     "sym": "356680",
     "name": "엑스게이트",
     "qty": 2.0,
     "avg_cost": 13200.0,
-    "last_price": 13520.0,
-    "pnl_pct": 2.42
+    "last_price": 18550.0,
+    "pnl_pct": 40.53
    },
    {
     "sym": "396300",
     "name": "HT로보틱스",
     "qty": 4.0,
     "avg_cost": 6640.0,
-    "last_price": 6210.0,
-    "pnl_pct": -6.47
+    "last_price": 6810.0,
+    "pnl_pct": 2.56
    }
   ],
-  "open_orders": [],
+  "open_orders": [
+   {
+    "orderId": "EciYTJAGUCL8KLcx43K-Vq3-K0AYLFpK0E1mVdqnGxrhrxjBUfbr9Qnab3C0ht4NXmjxJlXpcV7iXhsy7AsidQ",
+    "symbol": "451760",
+    "side": "BUY",
+    "orderType": "LIMIT",
+    "price": "11660",
+    "quantity": "1",
+    "status": "PENDING",
+    "orderedAt": "2026-12-01T08:40:37.962+09:00"
+   },
+   {
+    "orderId": "9WjorkKCsI17x9WU26fIXGa6GFxwG2boCLT_AZ22QtnQbtgAd4EqXFkeJK8waMlJVYgH1ZT4CCP0fIpdOIU6_w",
+    "symbol": "209640",
+    "side": "BUY",
+    "orderType": "LIMIT",
+    "price": "4360",
+    "quantity": "3",
+    "status": "PENDING",
+    "orderedAt": "2026-12-01T08:40:37.575+09:00"
+   },
+   {
+    "orderId": "0mwx-4YLo6UxskdGgtnWCmNGSCXSCBGLZLZVpjs7k8UIVcikbbtaqBzPv1axKEPLAHUySmrQ2wJVo0FRzu7tyQ",
+    "symbol": "122990",
+    "side": "BUY",
+    "orderType": "LIMIT",
+    "price": "7270",
+    "quantity": "2",
+    "status": "PENDING",
+    "orderedAt": "2026-12-01T08:40:37.147+09:00"
+   },
+   {
+    "orderId": "9GEk9clJmbMfXDi9ldWvBA9fhO0tgc9_3MR2j-oRsRngqKTZNUmBqAkCiZ95t5R0wzkB4TSFWC7ZE7nu5WMPcw",
+    "symbol": "035080",
+    "side": "BUY",
+    "orderType": "LIMIT",
+    "price": "13610",
+    "quantity": "1",
+    "status": "PENDING",
+    "orderedAt": "2026-12-01T08:40:36.746+09:00"
+   },
+   {
+    "orderId": "KYqPSNF-etQaVN4ZV8MTpMQfOur6AJ9PTtnM2Jjg14RaN80-PjrOLJHnwPg5IXigDKhVdi3VDJ1-0CYmDrEQ5A",
+    "symbol": "036630",
+    "side": "BUY",
+    "orderType": "LIMIT",
+    "price": "10270",
+    "quantity": "1",
+    "status": "PENDING",
+    "orderedAt": "2026-12-01T08:40:36.360+09:00"
+   },
+   {
+    "orderId": "mfgPNyrEPlCqGRCrjomuBfSH0iu5CIgKRtJiUcbshllvEgjm0XF0GwDSsYN2VB2lrMuo76fKlLJpx73ZtUOk9Q",
+    "symbol": "129920",
+    "side": "BUY",
+    "orderType": "LIMIT",
+    "price": "10150",
+    "quantity": "1",
+    "status": "PENDING",
+    "orderedAt": "2026-12-01T08:40:35.957+09:00"
+   }
+  ],
   "tx": [
    {
     "transactionTime": "2026-11-25T00:07:39.484+09:00",
