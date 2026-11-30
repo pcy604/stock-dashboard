@@ -202,3 +202,25 @@ def test_settle_pending_before_reconcile(tmp_path, monkeypatch):
     assert not L["pending"] and L["KR"]["positions"]["000001"]["shares"] == 5
     diff_after, _ = B.reconcile(L["KR"]["positions"], toss)
     assert not diff_after
+
+
+def test_transfer_in_sells_only_listed_unledgered():
+    X = {"sell": {"036930": "주성엔지니어링"}}
+    hold = [{"sym": "036930", "name": "주성엔지니어링", "qty": 20, "market": "KR", "last_price": 160000},
+            {"sym": "005930", "name": "삼성전자", "qty": 1, "market": "KR", "last_price": 50000}]       # 목록 밖 → 안 건드림
+    o = B.transfer_sells(hold, {}, X, "2026-12-03")
+    assert [(x["sym"], x["quantity"], x["side"]) for x in o] == [("036930", 20, "SELL")] and o[0]["cid"] == "2026-12-03-036930-XFER"
+    assert B.transfer_sells(hold, {"036930": P()}, X, "2026-12-03") == []          # 원장 종목은 원래 규칙대로
+    assert B.transfer_sells(hold, {}, {}, "2026-12-03") == []                      # 파일 없으면 0
+    ok, why = B.guard(o, L0(), PLAN, {"equity_krw": 300000, "target_krw": 30000}, 0, {"036930"})
+    assert len(ok) == 1 and not why                                                  # 계획표 밖이어도 이관 목록이면 통과
+    assert B.guard(o, L0(), PLAN, {"equity_krw": 300000, "target_krw": 30000}, 0)[0] == []   # 목록 없이는 차단
+
+
+def test_transfer_fill_is_cash_and_deposit_not_position(tmp_path, monkeypatch):
+    monkeypatch.setattr(B, "TRADES", tmp_path / "t.jsonl")
+    L = L0(cash=100000); L["KR"]["deposits"] = [["2026-11-03", 300000]]
+    o = B.transfer_sells([{"sym": "036930", "qty": 20, "market": "KR", "last_price": 160000}], {}, {"sell": {"036930": "주성"}}, "2026-12-03")[0]
+    B.apply_fill(L, o, 20, 160000, 500, "2026-12-03")
+    assert L["KR"]["cash_krw"] == 100000 + 3200000 - 500 and L["KR"]["positions"] == {}
+    assert L["KR"]["deposits"][-1] == ["2026-12-03", 3199500] and "cooldown" not in L

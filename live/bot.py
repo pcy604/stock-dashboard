@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT))
 LIVE = ROOT / "live"
 LEDGER, PLAN, SWITCH = LIVE / "ledger.json", LIVE / "plan_latest.json", LIVE / "switch.json"
 TRADES, VIOL = LIVE / "trades.jsonl", LIVE / "violations.jsonl"
+XFER = LIVE / "transfer_in.json"   # v1.10(2026-11-30): 타사 이관 입고 종목 — 신규 기준 재심사 불합격 → 들어오는 대로 매도(차니 결정)
 M = "KR"                                                # v1.7 한국 단독
 SLOTS, FIRST, STOP, CAP = 10, 0.50, 0.20, 0.35          # v1.9(2026-11-08): 보유 10 · 첫 50% · 1회 주문 상한 = 슬리브 35%
 ADD_STEPS = ((0.10, 0.25), (0.20, 0.25))                # v1.9: 첫 매수가 +10%·+20%에 목표의 25%씩(각 1회)
@@ -118,6 +119,24 @@ def reconcile(ledger_pos, toss_hold):
     t = {h["sym"]: h["qty"] for h in toss_hold if (h.get("market") or "").upper() == "KR"}
     diff = [dict(sym=s, ledger=p["shares"], toss=t.get(s, 0)) for s, p in ledger_pos.items() if int(t.get(s, 0)) != int(p["shares"])]
     return diff, sorted(s for s in t if s not in ledger_pos)
+
+
+def transfer_sells(toss_hold, ledger_pos, xfer, day):
+    """v1.10(2026-11-30 차니) — 미래에셋에서 이관해 온 종목(live/transfer_in.json 'sell' 목록)을 토스에 들어온 수량 그대로 판다.
+    목록에 **이름이 적힌 종목만**, 원장에 없는 것만(원장 종목은 원래 규칙대로). 이관이 매달 나눠 들어와도
+    cid 에 날짜를 넣어 그날 들어온 분을 판다. 매도 대금은 원장 현금 + 입금(deposits)으로 잡혀 다음 매수 재원이 된다."""
+    allow = (xfer or {}).get("sell") or {}
+    out = []
+    for h in toss_hold or []:
+        sym = str(h.get("sym"))
+        if (h.get("market") or "").upper() != "KR" or sym not in allow or sym in ledger_pos:
+            continue
+        q = int(float(h.get("qty") or 0))
+        if q >= 1:
+            out.append(dict(sym=sym, name=h.get("name") or allow[sym], side="SELL", quantity=q, px=float(h.get("last_price") or 0),
+                            xfer=True, why="이관 종목 정리: 신규 기준 재심사 불합격(흑자전환·이익가속 아님) — CHANGES v1.10",
+                            cid=f"{day}-{sym}-XFER"))
+    return out
 
 
 def _same_week(d1, d2) -> bool:
@@ -214,14 +233,15 @@ def decide(L, plan, closes, bmap, today=None):
     return [o for o in orders if o["cid"] not in done and o["cid"] not in pend], notes, dict(equity_krw=round(equity), target_krw=round(target))
 
 
-def guard(orders, L, plan, eq, cash_krw=None):
+def guard(orders, L, plan, eq, cash_krw=None, xfer_syms=()):
     """코드가 강제하는 안전장치. 걸린 주문은 빼고 이유를 남긴다."""
     ok, why = [], []
     allow = {b["sym"] for b in ((plan.get("sleeves") or {}).get(M) or {}).get("buys", [])} | set(L[M]["positions"])
+    xfer_syms = set(xfer_syms)
     cap = eq["equity_krw"] * CAP
     left = (cash_krw if cash_krw is not None else L[M]["cash_krw"]) * 0.995          # 시장가 슬리피지·수수료 여유 0.5%
     for o in orders:
-        if o["sym"] not in allow:
+        if o["sym"] not in allow and not (o.get("xfer") and o["side"] == "SELL" and o["sym"] in xfer_syms):
             why.append(f"{o['sym']} 계획표·원장에 없는 종목"); continue
         if o["side"] == "BUY":
             amt = o["quantity"] * o.get("lim", o["px"])          # 시가 창 지정가 매수는 지정가만큼 현금이 묶인다
@@ -271,6 +291,10 @@ def apply_fill(L, o, q, px, fee, day):
             P[o["sym"]] = dict(name=o.get("name") or o["sym"], shares=q, avg=px, first_px=px, peak=px, stop=px * (1 - STOP),
                                added=False, adds=0, last_px=px, opened=day)
         S["cash_krw"] -= q * px + fee
+    elif o.get("xfer"):                                        # v1.10 이관 종목 매도 — 원장 밖에서 들어온 자산이 현금으로 편입
+        net = q * px - fee
+        S["cash_krw"] += net
+        S.setdefault("deposits", []).append([day, round(net)])  # 성과 계산에서 '입금'으로 — 수익으로 잡히지 않게
     elif o.get("trim") and q < P[o["sym"]]["shares"]:           # 상한 덜기 — 일부만 판다(손절선·고점은 그대로)
         P[o["sym"]]["shares"] -= q
         S["cash_krw"] += q * px - fee
@@ -323,7 +347,9 @@ def run(send=False, phase="reg"):
     msg = [("🔴 실전" if live else "🧪 모의") + f" 주문 봇 {day} · 🇰🇷 · " + ("시가 단일가 창" if phase == "pre" else "정규장")]
     cid, sec = _keys()
     T = acct = cash = None
-    legacy = []
+    legacy, hold = [], []
+    xfer = _load(XFER, {})
+    xsyms = set((xfer.get("sell") or {}).keys())
     if cid and sec:
         from executor.broker_toss import TossTrader, TossError
         try:
@@ -337,8 +363,9 @@ def run(send=False, phase="reg"):
             diff, legacy = reconcile(L[M]["positions"], hold)
             cash = T.cash(acct).get("KRW")
             _toss_snapshot(L, T, acct, hold, cash, day)
-            if legacy:
-                msg.append(f"  · 시스템 밖 국내 보유(건드리지 않음): {', '.join(legacy[:8])}")
+            other = [s for s in legacy if s not in xsyms]
+            if other:
+                msg.append(f"  · 시스템 밖 국내 보유(건드리지 않음): {', '.join(other[:8])}")
             if diff:
                 for d_ in diff:
                     _append(VIOL, dict(day=day, **d_, note="원장과 토스 수량 불일치 — 사람이 직접 매매했거나 미반영 체결"))
@@ -358,11 +385,13 @@ def run(send=False, phase="reg"):
     buys = [b["sym"] for b in ((plan.get("sleeves") or {}).get(M) or {}).get("buys", [])]
     closes = last_closes(sorted(set(L[M]["positions"]) | set(buys)))
     orders, notes, eq = decide(L, plan, closes, bmap)
+    orders += [o for o in transfer_sells(hold, L[M]["positions"], xfer, day)
+               if o["cid"] not in set(L["done_ids"]) and o["cid"] not in L["pending"]]
     if phase == "pre":
         for o in orders:
             if o["side"] == "BUY":
                 o["lim"] = limit_px(o["px"])
-    orders, blocked = guard(orders, L, plan, eq, cash)
+    orders, blocked = guard(orders, L, plan, eq, cash, xsyms)
     if T is not None:                                            # 2026-11-11 이중 주문 차단 — clientOrderId 는 10분만 막는다
         held = set(legacy) | set(L[M]["positions"])
         open_syms = {str(x.get("symbol")) for x in (L.get("toss") or {}).get("open_orders", [])}

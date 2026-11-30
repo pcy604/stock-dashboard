@@ -611,7 +611,10 @@ def _():
     if not t:
         return True, '토스 스냅샷 없음 — 판정 생략'
     p = {c: float(x.get('shares') or 0) for c, x in ((led.get('KR') or {}).get('positions') or {}).items()}
-    bad = [f"{c} 원장 {p.get(c, 0):g}·토스 {t.get(c, 0):g}" for c in sorted(set(p) | set(t)) if p.get(c, 0) != t.get(c, 0)]
+    #   2026-11-30 v1.10 — 이관 입고 종목(live/transfer_in.json)은 원장 밖에서 들어와 봇이 파는 중 → 원장에 없는 게 정상
+    xf = set((_j('live/transfer_in.json').get('sell') or {}) if os.path.exists(os.path.join(BASE, 'live/transfer_in.json')) else ())
+    bad = [f"{c} 원장 {p.get(c, 0):g}·토스 {t.get(c, 0):g}" for c in sorted(set(p) | set(t))
+           if p.get(c, 0) != t.get(c, 0) and not (c in xf and c not in p)]
     return not bad, f"스냅샷 {(led.get('toss') or {}).get('at')} · 불일치 {bad or '없음'}"
 
 
