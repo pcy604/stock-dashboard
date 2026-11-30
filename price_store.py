@@ -1,5 +1,10 @@
 """
 price_store.py — 주봉 가격의 단일 보관소 (market.db · prices 테이블)
+
+⚠️ `prices` 는 **주봉이다**(월요일 라벨 · leaders_build.to_weekly). 일봉이 아니다.
+   docs/changelog.md 2026-11-22 줄이 같은 표를 "prices 일봉"이라 적어 놨는데 오기다.
+   그 오기 때문에 "quant_panel 의 high/low 가 월요일 하루치 아니냐"는 의심이 일주일 열려 있었다
+   (2026-11-23~11-30, docs/현황.md). 지키는 테스트: tests/test_weekly_ohlc.py
 ─────────────────────────────────────────────────────────────────
 왜 만들었나 (2026-10-10):
   가격만 DB 밖에 있었다. data/leaders_cache 에 종목당 CSV 2장(일봉·주봉)씩
