@@ -789,7 +789,12 @@ def events_next(days=7, market=None):
 def ledger_facts():
     """실전 원장(한국) — 2026-11-22 차니 결정: 원장 성과 전부 공개(종목 권유 문구는 금지). 오늘 종가 기준 손익·손절선 거리."""
     try:
-        led = json.load(open(os.path.join(BASE, "live", "ledger.json"), encoding="utf-8"))
+        # 2026-11-30 — 원장은 공개 저장소에서 뺐다(계좌 규모). live_data 가 디스크 → Supabase 로 찾는다.
+        #   못 읽으면 {} 라 이 절은 통째로 빠진다(없는 데이터를 있는 척하지 않는다).
+        import live_data
+        led = live_data.ledger()
+        if not led:
+            raise RuntimeError("원장을 읽을 수 없다(비공개 · 자격 없음)")
         import krx_listing
         df = krx_listing.stock_listing("KRX", verbose=False)
     except Exception as e:

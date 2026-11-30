@@ -47,7 +47,11 @@ git remote add origin https://github.com/<내아이디>/stock-dashboard.git
 git push -u origin main
 ```
 
-> `.gitignore`가 텔레그램 토큰·FRED 키·캐시를 자동 제외한다. **키는 안 올라간다.**
+> `.gitignore`가 텔레그램 토큰·FRED 키·캐시를 자동 제외한다. **키 파일은 안 올라간다.**
+>
+> ⚠️ **문서에 진짜 키를 적지 말 것.** 2026-11-30 점검에서 바로 아래 STEP 4 예시에 실제 FRED 키가
+> 32자 그대로 박혀 있었다(2026-06-18 최초 커밋부터 5개월, 공개 저장소). `.gitignore` 는 키 **파일**만
+> 막지, 문서에 붙여넣은 값은 못 막는다. 예시는 반드시 `<...>` 플레이스홀더로 쓴다.
 > `results/*.json`(대시보드가 읽는 데이터)은 올라간다 — 의도된 것.
 
 ---
@@ -66,7 +70,7 @@ git push -u origin main
 배포된 앱 → 우하단 **⋮ → Settings → Secrets** 에 아래 붙여넣기:
 
 ```toml
-FRED_KEY = "7c2403fc4ee8a087ed80776a259b9273"
+FRED_KEY = "<fred.stlouisfed.org 에서 발급받은 32자 키>"
 ```
 (텔레그램·Finnhub도 쓰면 `.streamlit/secrets.toml.example` 형식대로 추가)
 

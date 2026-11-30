@@ -151,7 +151,7 @@ def context(q: str) -> str:
         sn = _snap(str(x.get("sym")))
         parts.append(json.dumps({"종목": row, "스냅샷": sn or "스냅샷 없음 — 🔍 종목 분석 탭에서 직접 조회"},
                                 ensure_ascii=False)[:3000])
-    pl = _j("live/plan_latest.json")
+    pl = __import__("live_data").plan()
     gate = {k: {kk: v.get(kk) for kk in ("last", "ma200", "date")} | {"종가>5주선": (v.get("last") or 0) > (v.get("ma200") or 0)}
             for k, v in (pl.get("index") or {}).items() if isinstance(v, dict)}
     if gate:
@@ -212,7 +212,7 @@ def _cmd_market(arg: str) -> str:
 
 
 def _cmd_signal() -> str:
-    pl = _j("live/plan_latest.json")
+    pl = __import__("live_data").plan()
     rows = []
     for k, v in (pl.get("index") or {}).items():
         if not isinstance(v, dict) or v.get("last") is None or v.get("ma200") is None:

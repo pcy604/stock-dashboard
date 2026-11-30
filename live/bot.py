@@ -419,11 +419,22 @@ def run(send=False, phase="reg"):
 
 def _save(L):
     LEDGER.write_text(json.dumps(L, ensure_ascii=False, indent=1), encoding="utf-8")
+    # 2026-11-30 — 원장은 공개 저장소에서 뺐다(현금·입금·수수료). 대신 **금액 없는 공개본**을
+    #   같이 다시 쓴다. 이게 화면·SNS 연재가 읽는 파일이다. 실패해도 매매는 멈추지 않는다.
+    try:
+        import sys as _s
+        _s.path.insert(0, str(LIVE.parent / "tools"))
+        import publish_live as _pub
+        _pub.main([])
+    except Exception as _e:
+        print(f"  ⚠️ 공개본 생성 실패(매매에는 영향 없음): {type(_e).__name__}: {_e}")
 
 
 def _toss_snapshot(L, T, acct, hold, cash, day):
     """2026-11-11 — 토스에서 본 그대로를 원장 'toss' 칸에 남긴다(보유·현금·진행 중 주문·최근 30일 거래내역).
-    원장은 매 실행 커밋되니 Claude·차니가 노트북 없이 GitHub 에서 매매 기록을 본다. 실패해도 봇은 계속."""
+    2026-11-30 — 원장은 이제 **공개 저장소에 커밋하지 않는다**(현금·입금·수수료 = 계좌 규모).
+    보관은 Supabase(`python tools/state_store.py push`), 공개는 금액 없는 `live/public_perf.json`.
+    실패해도 봇은 계속."""
     from executor.broker_toss import list_orders, list_transactions
     snap = dict(at=datetime.now(KST).strftime("%Y-%m-%d %H:%M KST"), cash_krw=cash,
                 holdings=[{k: h.get(k) for k in ("sym", "name", "qty", "avg_cost", "last_price", "pnl_pct")}

@@ -18,7 +18,7 @@ secrets.toml
   server_metadata_url = "https://accounts.google.com/.well-known/openid-configuration"
 
   [access]
-  owner_email = "pcy604604@gmail.com"      # 토스 연동 칸은 이 계정에만 보인다
+  owner_email = "you@example.com"          # 토스 연동 칸은 이 계정에만 보인다
   open = true                              # 로그인한 누구나 — 초대 없이 자동 입장
   allowed_emails = ["a@gmail.com"]         # open=false 일 때만 쓰는 명단
   blocked_emails = []                      # 문제 계정 차단(open 이어도 막힘)

@@ -16,9 +16,12 @@ git pull --rebase --autostash origin main || echo ⛔ git pull 실패 — 노트
 "%PYTHON%" live\bot.py --send > live\bot_last.txt 2>&1
 type live\bot_last.txt >> data\live_bot.log
 rem bot_last.txt = 상시 점검(Claude)이 노트북이 돌았는지 확인하는 흔적
-rem 2026-11-09: 없는 파일(trades.jsonl 등)이 하나라도 섞이면 git add 전체가 실패해 원장이 안 올라갔다 → 파일마다 따로
-for %%F in (live\bot_last.txt live\ledger.json live\trades.jsonl live\violations.jsonl) do if exist %%F git add %%F
-git diff --cached --quiet || git commit -m "auto: 주문 봇 원장 %date%"
+rem 2026-11-30: 원장(ledger/trades/bot_last)은 **공개 저장소에 커밋하지 않는다** — 현금·입금·수수료가
+rem   들어 있다(계좌 규모). Supabase 로 올리고, 레포에는 금액 없는 공개본만 커밋한다.
+rem   .gitignore 가 막고 있으니 실수로 git add 해도 안 들어가지만, 여기서도 올리지 않는다.
+"%PYTHON%" tools\state_store.py push || echo ⚠️ 원장 업로드 실패 — 나중에 tools\state_store.py push 로 다시
+for %%F in (live\public_perf.json live\plan_public.json) do if exist %%F git add %%F
+git diff --cached --quiet || git commit -m "auto: 실전 원장 공개본 %date%"
 rem 2026-11-09: CI 자동 커밋이 앞서면 push 가 거부됐다 → 올리기 전에 받고, 실패하면 한 번 더
 git pull --rebase --autostash origin main
 git push origin main || (git pull --rebase --autostash origin main && git push origin main)

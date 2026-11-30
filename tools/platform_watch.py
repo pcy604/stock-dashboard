@@ -155,7 +155,7 @@ PLATFORMS = [
          docs=[],
          review="비공식 스크래핑 의존 — 구조 변경 시 복구 시간 · 공식 대안 유무"),
     dict(name="토스증권", kind="indirect", used_for="실전 잔고 동기화·주문",
-         indirect=["live/plan_latest.json"],
+         indirect=["live/plan_public.json"],   # 2026-11-30 비공개본은 레포에서 뺐다(계좌 규모)
          breaks="실전 원장·주문 봇 (허용 IP 때문에 노트북 전용 — 고정 IP 보류 중)",
          fallback="없음 (수동 입력)",
          docs=[],
