@@ -1,24 +1,24 @@
 {
- "generated": "2026-11-27 22:07",
- "asof": "2026-11-27",
+ "generated": "2026-11-30 22:02",
+ "asof": "2026-11-30",
  "rule": "코어 = SPY 종가가 200일 이평 위면 보유, 아래면 현금 (원칙 v1.3 §3) · 위성은 시장 필터 없음 (§4)",
  "core": {
   "on": false,
-  "close": 728.32,
-  "ma": 733.34,
-  "gap": -0.68,
-  "date": "2026-11-27",
-  "pos52": 65,
+  "close": 732.92,
+  "ma": 733.6,
+  "gap": -0.09,
+  "date": "2026-11-30",
+  "pos52": 69,
   "mom12": 7.2
  },
  "kr_core": {
   "on": false,
-  "close": 4915.68,
-  "ma": 6516.85,
-  "gap": -24.57,
-  "date": "2026-11-27",
-  "pos52": 20,
-  "mom12": 24.3
+  "close": 5221.17,
+  "ma": 6516.51,
+  "gap": -19.88,
+  "date": "2026-11-30",
+  "pos52": 26,
+  "mom12": 32.9
  },
  "alloc": {
   "core": 50,
@@ -28,16 +28,16 @@
   "cash_total": 70
  },
  "canslim_m": {
-  "US": "하락추세 ⚠️ (200일선 -0.7%)",
-  "KR": "하락추세 ⚠️ (200일선 -24.6%)"
+  "US": "하락추세 ⚠️ (200일선 -0.1%)",
+  "KR": "하락추세 ⚠️ (200일선 -19.9%)"
  },
  "phase": {
   "key": "EARN",
   "name": "실적장세",
   "emoji": "☀️",
-  "conf": 0,
+  "conf": 1,
   "rate_dir": "횡보",
-  "growth": "개선",
+  "growth": "횡보",
   "ver": "v2",
   "months": 2,
   "since": "2026-10",
@@ -58,9 +58,9 @@
  },
  "flow": {
   "word": "위험자산에서 이탈",
-  "up": 1,
+  "up": 2,
   "n": 8,
-  "risk_up": 0,
+  "risk_up": 1,
   "risk_n": 4,
   "nl13": 0.9
  },
@@ -69,7 +69,9 @@
   "sub": "선행 6개 중 0개 · 동행 3개 중 0개 경고"
  },
  "fred_ok": true,
- "fred_err": {},
+ "fred_err": {
+  "INDPRO": "HTTPError: 500 Server Error: Internal Server Error for url: https://api.stlouisfed.org/fred/series/observations?series_id=INDPRO&ap"
+ },
  "history": [
   {
    "date": "2026-10-19",
@@ -190,6 +192,11 @@
    "date": "2026-11-27",
    "on": false,
    "gap": -0.68
+  },
+  {
+   "date": "2026-11-30",
+   "on": false,
+   "gap": -0.09
   }
  ],
  "changed": false,
