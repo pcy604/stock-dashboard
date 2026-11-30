@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-27",
+ "generated": "2026-11-30",
  "rule": "미국 규칙⑥ 원문 이식 — RS13>1.5 AND (흑자전환 OR 이익폭증) AND OPM>0, 시총 2.8조↑·거래대금 70억↑ · 고점대비 -30% 트레일링 · 재진입 허용",
  "params": {
   "rs_min": 1.5,
@@ -8,7 +8,7 @@
   "adv_min_eok": 70,
   "fx": 1400.0
  },
- "period": "2018-06-01 ~ 2026-11-27",
+ "period": "2018-06-01 ~ 2026-11-30",
  "backtest": {
   "trail20": {
    "US그대로": {
@@ -63,79 +63,67 @@
    }
   }
  },
- "n": 6,
+ "n": 5,
  "candidates": [
   {
-   "sym": "018260",
-   "name": "삼성에스디에스",
-   "entry_date": "2026-09-28",
-   "entry_px": 218000.0,
-   "close": 200000.0,
-   "ret": -8.3,
-   "stop": 164850.0,
-   "adv_eok": 615,
-   "marcap_jo": 15.48,
-   "days": 60
-  },
-  {
-   "sym": "222800",
-   "name": "심텍",
-   "entry_date": "2026-11-03",
-   "entry_px": 118100.0,
-   "close": 105600.0,
-   "ret": -10.6,
-   "stop": 88410.0,
-   "adv_eok": 1246,
-   "marcap_jo": 4.2,
-   "days": 24
+   "sym": "000500",
+   "name": "가온전선",
+   "entry_date": "2026-11-02",
+   "entry_px": 241500.0,
+   "close": 242000.0,
+   "ret": 0.2,
+   "stop": 170800.0,
+   "adv_eok": 246,
+   "marcap_jo": 7.21,
+   "days": 28
   },
   {
    "sym": "031980",
    "name": "피에스케이홀딩스",
    "entry_date": "2026-11-11",
    "entry_px": 152700.0,
-   "close": 132100.0,
-   "ret": -13.5,
+   "close": 148000.0,
+   "ret": -3.1,
    "stop": 106960.0,
-   "adv_eok": 313,
-   "marcap_jo": 2.85,
-   "days": 16
+   "adv_eok": 305,
+   "marcap_jo": 3.19,
+   "days": 19
   },
   {
-   "sym": "000500",
-   "name": "가온전선",
-   "entry_date": "2026-11-02",
-   "entry_px": 241500.0,
-   "close": 207000.0,
-   "ret": -14.3,
-   "stop": 170800.0,
-   "adv_eok": 240,
-   "marcap_jo": 6.16,
-   "days": 25
+   "sym": "018260",
+   "name": "삼성에스디에스",
+   "entry_date": "2026-09-28",
+   "entry_px": 218000.0,
+   "close": 206000.0,
+   "ret": -5.5,
+   "stop": 164850.0,
+   "adv_eok": 610,
+   "marcap_jo": 15.94,
+   "days": 63
+  },
+  {
+   "sym": "222800",
+   "name": "심텍",
+   "entry_date": "2026-11-03",
+   "entry_px": 118100.0,
+   "close": 110800.0,
+   "ret": -6.2,
+   "stop": 88410.0,
+   "adv_eok": 1257,
+   "marcap_jo": 4.41,
+   "days": 27
   },
   {
    "sym": "047050",
    "name": "포스코인터내셔널",
    "entry_date": "2026-09-28",
    "entry_px": 56900.0,
-   "close": 47750.0,
-   "ret": -16.1,
+   "close": 47900.0,
+   "ret": -15.8,
    "stop": 40810.0,
-   "adv_eok": 155,
-   "marcap_jo": 8.4,
-   "days": 60
-  },
-  {
-   "sym": "004020",
-   "name": "현대제철",
-   "entry_date": "2026-09-21",
-   "entry_px": 35400.0,
-   "close": 27000.0,
-   "ret": -23.7,
-   "stop": 24920.0,
-   "adv_eok": 101,
-   "marcap_jo": 3.6,
-   "days": 67
+   "adv_eok": 153,
+   "marcap_jo": 8.43,
+   "days": 63
   }
  ],
  "caveats": [

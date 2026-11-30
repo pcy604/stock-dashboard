@@ -1,6 +1,6 @@
 {
  "started": "2026-08-22",
- "updated": "2026-11-27",
+ "updated": "2026-11-30",
  "positions": {
   "KR-P1": {
    "317400": {
@@ -77,10 +77,10 @@
     "state": "open",
     "entry_date": "2026-08-12",
     "entry_px": 28000.0,
-    "close": 25150.0,
-    "ret": -10.2,
+    "close": 24950.0,
+    "ret": -10.9,
     "peak_gain": 0.0,
-    "days": 107,
+    "days": 110,
     "note": "가격 데이터 없음 — 판정 보류"
    },
    "415640": {
@@ -90,10 +90,10 @@
     "state": "open",
     "entry_date": "2026-07-06",
     "entry_px": 10610.0,
-    "close": 9930.0,
-    "ret": -6.4,
+    "close": 9920.0,
+    "ret": -6.5,
     "peak_gain": 5.1,
-    "days": 144
+    "days": 147
    },
    "439090": {
     "name": "마녀공장",
@@ -155,10 +155,10 @@
     "state": "open",
     "entry_date": "2026-08-20",
     "entry_px": 87200.0,
-    "close": 74800.0,
-    "ret": -14.2,
+    "close": 74300.0,
+    "ret": -14.8,
     "peak_gain": 8.1,
-    "days": 99
+    "days": 102
    },
    "278470": {
     "name": "에이피알",
@@ -388,10 +388,10 @@
     "state": "open",
     "entry_date": "2026-10-28",
     "entry_px": 27300.0,
-    "close": 40900.0,
-    "ret": 49.8,
-    "peak_gain": 52.9,
-    "days": 30
+    "close": 48400.0,
+    "ret": 77.3,
+    "peak_gain": 77.3,
+    "days": 33
    },
    "180640": {
     "name": "한진칼",
@@ -400,10 +400,10 @@
     "state": "open",
     "entry_date": "2026-11-20",
     "entry_px": 237000.0,
-    "close": 250500.0,
-    "ret": 5.7,
-    "peak_gain": 5.7,
-    "days": 7
+    "close": 268500.0,
+    "ret": 13.3,
+    "peak_gain": 13.3,
+    "days": 10
    },
    "003490": {
     "name": "대한항공",
@@ -412,10 +412,10 @@
     "state": "open",
     "entry_date": "2026-11-19",
     "entry_px": 32650.0,
-    "close": 30150.0,
-    "ret": -7.7,
+    "close": 31050.0,
+    "ret": -4.9,
     "peak_gain": 0.0,
-    "days": 8
+    "days": 11
    },
    "089590": {
     "name": "제주항공",
@@ -424,10 +424,10 @@
     "state": "open",
     "entry_date": "2026-11-19",
     "entry_px": 8500.0,
-    "close": 7920.0,
-    "ret": -6.8,
+    "close": 8140.0,
+    "ret": -4.2,
     "peak_gain": 0.0,
-    "days": 8
+    "days": 11
    },
    "036710": {
     "name": "심텍홀딩스",
@@ -436,10 +436,10 @@
     "state": "open",
     "entry_date": "2026-11-24",
     "entry_px": 6290.0,
-    "close": 6760.0,
-    "ret": 7.5,
-    "peak_gain": 7.5,
-    "days": 3
+    "close": 6830.0,
+    "ret": 8.6,
+    "peak_gain": 8.6,
+    "days": 6
    },
    "290550": {
     "name": "디케이티",
@@ -448,10 +448,10 @@
     "state": "open",
     "entry_date": "2026-11-26",
     "entry_px": 33750.0,
-    "close": 35650.0,
-    "ret": 5.6,
-    "peak_gain": 5.6,
-    "days": 1
+    "close": 36000.0,
+    "ret": 6.7,
+    "peak_gain": 6.7,
+    "days": 4
    },
    "029460": {
     "name": "케이씨",
@@ -460,10 +460,10 @@
     "state": "open",
     "entry_date": "2026-11-27",
     "entry_px": 49400.0,
-    "close": 49400.0,
-    "ret": 0.0,
-    "peak_gain": 0.0,
-    "days": 0
+    "close": 51600.0,
+    "ret": 4.5,
+    "peak_gain": 4.5,
+    "days": 3
    },
    "122900": {
     "name": "아이마켓코리아",
@@ -471,11 +471,11 @@
     "signal_entry": "2026-11-27",
     "state": "open",
     "entry_date": "2026-11-27",
-    "entry_px": 8670.0,
-    "close": 8670.0,
-    "ret": 0.0,
+    "entry_px": 8660.0,
+    "close": 8620.0,
+    "ret": -0.5,
     "peak_gain": 0.0,
-    "days": 0
+    "days": 3
    }
   },
   "KR-U6": {
@@ -642,10 +642,10 @@
     "state": "open",
     "entry_date": "2026-08-31",
     "entry_px": 133000.0,
-    "close": 250500.0,
-    "ret": 88.3,
-    "peak_gain": 88.3,
-    "days": 88
+    "close": 268500.0,
+    "ret": 101.9,
+    "peak_gain": 101.9,
+    "days": 91
    },
    "000500": {
     "name": "가온전선",
@@ -719,10 +719,10 @@
     "state": "open",
     "entry_date": "2026-08-20",
     "entry_px": 260500.0,
-    "close": 314500.0,
-    "ret": 20.7,
+    "close": 315500.0,
+    "ret": 21.1,
     "peak_gain": 31.9,
-    "days": 99
+    "days": 102
    },
    "222800": {
     "name": "심텍",
@@ -822,10 +822,10 @@
     "state": "open",
     "entry_date": "2026-09-17",
     "entry_px": 108400.0,
-    "close": 98200.0,
-    "ret": -9.4,
+    "close": 98700.0,
+    "ret": -8.9,
     "peak_gain": 2.6,
-    "days": 71
+    "days": 74
    },
    "443060": {
     "name": "HD현대마린솔루션",
@@ -847,10 +847,10 @@
     "state": "open",
     "entry_date": "2026-09-28",
     "entry_px": 56900.0,
-    "close": 47750.0,
-    "ret": -16.1,
+    "close": 47900.0,
+    "ret": -15.8,
     "peak_gain": 2.5,
-    "days": 60
+    "days": 63
    },
    "103590": {
     "name": "일진전기",
@@ -898,10 +898,10 @@
     "state": "open",
     "entry_date": "2026-09-21",
     "entry_px": 35400.0,
-    "close": 27000.0,
-    "ret": -23.7,
+    "close": 27250.0,
+    "ret": -23.0,
     "peak_gain": 0.6,
-    "days": 67
+    "days": 70
    },
    "039030": {
     "name": "이오테크닉스",
@@ -975,10 +975,10 @@
     "state": "open",
     "entry_date": "2026-09-28",
     "entry_px": 218000.0,
-    "close": 200000.0,
-    "ret": -8.3,
+    "close": 206000.0,
+    "ret": -5.5,
     "peak_gain": 8.0,
-    "days": 60
+    "days": 63
    },
    "357780": {
     "name": "솔브레인",
