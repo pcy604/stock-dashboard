@@ -1434,15 +1434,21 @@ def main(kind, telegram=False):
         today = (datetime.now(_tz.utc) + _td(hours=9)).date().isoformat()
         ks = next((x for x in f["indices"] if x.get("sym") == "^KS11"), {})
         if ks.get("date") != today:
-            print(f"⏭️ 한국 장 마감 리포트 생략 — 코스피 마지막 봉 {ks.get('date')} ≠ 오늘 {today}(휴장 또는 시세 지연)")
-            return
+            why = f"코스피 마지막 봉 {ks.get('date')} ≠ 오늘 {today}(휴장 또는 시세 지연)"
+            # 2026-12-02 — 미리보기(MR_PREVIEW)는 **저장도 발행도 하지 않는다.** 장 열기 전에
+            #   화면·쇼츠 모양을 보려는 것인데, 여기서 막혀 하루에 한 번밖에 못 보던 것을 푼다.
+            #   날짜가 어제라는 사실은 크게 적는다 — '오늘 것'으로 착각하면 안 된다.
+            if not os.environ.get("MR_PREVIEW"):
+                print(f"⏭️ 한국 장 마감 리포트 생략 — {why}")
+                return
+            print(f"⚠️ 미리보기 — {why}. 어제 봉으로 만든다(저장·발행 없음)")
         # 2026-11-24 종가 확정 검사 — 장중 스냅샷이면 미룬다(Cloudflare 가 15분 뒤 다시 깨운다). 마지막 시도(16:25 KST~)는
         #   종목 칸을 비우고 지수·수급만으로 발행 — '틀린 종가'보다 '빈칸'이 낫다.
         cc = (f.get("quality") or {}).get("close_check") or {}
         if not cc.get("ok", True):
             kst = datetime.now(_tz.utc) + _td(hours=9)
             msg = f"대형주 가중 {cc.get('big_w')}% vs 코스피 {cc.get('kospi')}% (차 {cc.get('gap')}%p > {cc.get('tol')})"
-            if (kst.hour, kst.minute) < (16, 25):
+            if (kst.hour, kst.minute) < (16, 25) and not os.environ.get("MR_PREVIEW"):
                 print(f"⏸️ 한국 리포트 보류 — 종목 시세가 종가가 아니다: {msg}")
                 return
             print(f"⚠️ 마지막 시도 — 종목 칸 비우고 발행: {msg}")

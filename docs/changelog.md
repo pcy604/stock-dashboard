@@ -74,3 +74,4 @@
 - 2026-11-30 · 실전 원장·개인 식별자를 공개 저장소에서 분리(계좌 규모는 Supabase, 공개는 금액 없는 live/public_perf.json·plan_public.json) · DEPLOY.md 에 5개월간 공개돼 있던 FRED 키 제거 — 근거 docs/2026-11-30_원장_분리.md
 - 2026-11-30 · 주봉 OHLC 의심(11-23 `quant_panel.us()` 의 high·low 가 월요일 하루치?) 확인 — **사실 아님**. prices 는 주봉이 맞다(쓰는 곳은 price_store.put 하나). 집계를 `leaders_build.to_weekly()` 로 분리하고 테스트 9건으로 고정 · 문서 오기(changelog 11-22 '일봉') 정정
 - 2026-12-01 · 미국 시장 내부(internals_us) 복구 — us_internals()가 10-22~11-27 판 26개 전부 빈 값이었다(Yahoo 2,622종 실패가 조용히 묻힘). 산출물(perf_latest·sector_detail) 기반 대체 판 + us_breadth_log + 빈 값이면 ::error. 미국판 쇼츠 1~2컷·종합 탭 '오늘의 시장 — 미국' 이 채워진다
+- 2026-12-02 · 시황 미리보기(MR_PREVIEW)는 **휴장·시세 지연 가드를 넘어간다** — 저장도 발행도 하지 않는데 '코스피 마지막 봉 ≠ 오늘' 에서 멈춰 장 열기 전에는 쇼츠·카드 모양을 한 번도 못 봤다. 날짜가 어제라는 사실은 ⚠️ 로 크게 찍는다. 운영 경로(가드 그대로)는 변화 없음
