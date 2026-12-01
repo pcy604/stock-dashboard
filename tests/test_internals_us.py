@@ -1,0 +1,108 @@
+# -*- coding: utf-8 -*-
+"""미국 시장 내부 — 한국과 **같은 스키마**로 나오는가 (2026-12-01).
+
+배경
+  `us_internals()`(Yahoo 일봉 2,622종)가 **2026-10-22~11-27 판 26개 전부 빈 값**이었다.
+  `try/except` 가 print 만 하고 `return {}` 도 조용해서 한 달 넘게 아무도 몰랐다.
+  그 사이 미국판 쇼츠 1~2컷과 종합 탭 '오늘의 시장 — 미국'이 비어 있었다.
+
+여기서 막는 것
+  ① 산출물 판(`us_internals_from_artifacts`)이 한국 스키마의 **필수 키**를 빠뜨리는 것
+  ② 쇼츠·화면이 쓰는 값(heatmap·breadth_all·sectors·featured)이 비는 것
+  ③ **기준을 섞는 것** — 산출물 판은 주간(ret_1w)이다. `basis='w1'` 표시가 사라지면
+     한국(일간)과 나란히 놓였을 때 거짓이 된다(2026-11-23 ui_home 분모 사고와 같은 종류)
+"""
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+PERF = ROOT / 'results' / 'perf_latest.json'
+pytestmark = pytest.mark.skipif(not PERF.exists(), reason='perf_latest.json 없음')
+
+# 쇼츠 1~4컷과 종합 탭이 실제로 읽는 키 — 하나라도 빠지면 그림이 빈다
+NEED = ('universe', 'breadth_all', 'breadth_up', 'sectors', 'heatmap',
+        'featured', 'top', 'bottom', 'new_high_52w', 'breadth_hist', 'basis')
+
+
+@pytest.fixture(scope='module')
+def us():
+    os.environ['MR_US_BREADTH_LOG'] = str(Path(tempfile.mkdtemp()) / 'us_bl.json')
+    import market_internals as MI
+    return MI.us_internals_from_artifacts()
+
+
+def test_not_empty(us):
+    assert us, 'perf_latest 가 있는데 미국 내부가 비었다'
+
+
+@pytest.mark.parametrize('k', NEED)
+def test_has_key_kr_also_has(k, us):
+    assert k in us, f'{k} 가 없다 — 쇼츠/화면의 그 자리가 빈다'
+
+
+def test_schema_matches_korea():
+    """한국판이 내는 키 중 **미국에도 있어야 하는 것**이 다 있는가.
+
+    themes_*(네이버 테마)·periods·breadth_hist_w/m 은 미국에 없는 재료라 제외한다 —
+    없는 것을 있는 척하지 않는다.
+    """
+    rep = json.loads((ROOT / 'results' / 'market_report.json').read_text(encoding='utf-8'))
+    kr = ((rep.get('latest_kr') or {}).get('facts') or {}).get('internals_kr') or {}
+    if not kr:
+        pytest.skip('한국 내부가 없는 판')
+    os.environ['MR_US_BREADTH_LOG'] = str(Path(tempfile.mkdtemp()) / 'us_bl.json')
+    import market_internals as MI
+    skip = {'themes_top', 'themes_bottom', 'periods', 'breadth_hist_w', 'breadth_hist_m',
+            'turnover_txt', 'turnover_top', 'megacaps', 'since', 'asof', 'k', 'big_n',
+            'hist_universe', 'new_low_52w'}
+    missing = sorted(set(kr) - set(MI.us_internals_from_artifacts()) - skip)
+    assert missing == [], f'한국엔 있고 미국엔 없는 키: {missing}'
+
+
+def test_heatmap_rows_are_drawable(us):
+    """히트맵 한 칸 = (이름·업종·시총·등락). 하나라도 없으면 그 칸이 안 그려진다."""
+    hm = us['heatmap']
+    assert len(hm) >= 100, f'히트맵 {len(hm)}종 — 너무 적다'
+    for x in hm[:50]:
+        assert x.get('name') and x.get('sec') and x.get('mc', 0) > 0 and x.get('ret') is not None, x
+
+
+def test_sectors_are_cap_weighted_and_sorted(us):
+    sec = us['sectors']
+    assert len(sec) >= 5
+    assert [s['ret'] for s in sec] == sorted((s['ret'] for s in sec), reverse=True), '정렬이 안 됐다'
+    assert all(s['n'] >= 3 for s in sec), '3종 미만 업종이 섞였다(평균이 한 종목에 끌린다)'
+
+
+def test_featured_are_movers_not_just_megacaps(us):
+    """특징주가 시총 상위면 AAPL·MSFT 가 매일 나와 '특징'이 아니다(2026-12-01)."""
+    names = [x['name'] for x in us['featured']]
+    assert 'AAPL' not in names[:3] or us['featured'][0]['ret'] > 10, names
+    assert all('위' in (x.get('tag') or '') for x in us['featured'])
+
+
+def test_basis_is_labelled_weekly(us):
+    """산출물 판은 **주간** 수익률이다 — 표시가 사라지면 한국(일간)과 섞인다."""
+    assert us['basis'] == 'w1' and us.get('source') == 'artifacts'
+
+
+def test_breadth_log_appends_and_dedupes(tmp_path):
+    import market_internals as MI
+    os.environ['MR_US_BREADTH_LOG'] = str(tmp_path / 'log.json')
+    MI.breadth_log_us('2026-12-01', 10, 5, 1)
+    MI.breadth_log_us('2026-12-02', 20, 3, 0)
+    out = MI.breadth_log_us('2026-12-02', 21, 2, 0)       # 같은 날 → 덮어쓴다
+    assert [r['date'] for r in out] == ['2026-12-01', '2026-12-02']
+    assert out[-1]['up'] == 21
+
+
+def test_breadth_counts_add_up(us):
+    b = us['breadth_all']
+    assert b['up'] + b['down'] + b['flat'] == us['universe']

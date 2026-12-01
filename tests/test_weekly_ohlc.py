@@ -103,7 +103,10 @@ def test_prices_table_has_exactly_one_writer():
     # db.upsert_prices 는 호출자가 없다(문서에만 등장) — 생기면 그쪽이 주봉인지 봐야 한다
     callers = subprocess.run(['git', '-C', str(ROOT), 'grep', '-n', 'upsert_prices', '--', '*.py'],
                              capture_output=True, text=True).stdout.splitlines()
-    real = [c for c in callers if 'def upsert_prices' not in c and not c.startswith('db.py:13')]
+    # 2026-12-01 — 이 테스트 **자기 자신**이 걸렸다(주석에 함수 이름을 적었으니까).
+    #   커밋 전에는 git grep 에 안 잡혀 통과하다가, 커밋되자 실패했다. tests/ 는 뺀다.
+    real = [c for c in callers if 'def upsert_prices' not in c
+            and not c.startswith('db.py:13') and not c.startswith('tests/')]
     assert real == [], f'db.upsert_prices 에 호출자가 생겼다 — 일봉이면 prices 가 섞인다:\n{real}'
 
 

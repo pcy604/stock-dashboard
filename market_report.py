@@ -907,14 +907,31 @@ def facts(kind):
             print("  미국 자산·업종·대장주 생략:", str(e)[:100])
         try:   # 2026-11-14 종합 '오늘의 시장 — 미국' + 한·미 대형주 상승 비율 30거래일
             import market_internals as _MI
-            f["internals"] = dict(US=_MI.us_internals(), KR_mkt=_MI.kr_internals())
+            _us = {}
+            try:
+                _us = _MI.us_internals()          # 1차 — Yahoo 일봉(일간 기준, 정본)
+            except Exception as e:
+                print("  미국 시장 내부 1차 실패:", str(e)[:120])
+            if not _us:
+                # 2026-12-01 — 1차가 **2026-10-22~11-27 판 26개 전부 빈 값**이었는데 아무도 몰랐다
+                #   (try/except 가 print 만 하고 return {} 도 조용했다). 그 사이 미국판 쇼츠 1~2컷과
+                #   종합 탭 '오늘의 시장 — 미국' 이 비어 있었다. 산출물로 같은 모양을 만들어 메운다.
+                #   ⚠️ 기준이 다르다(주간 ret_1w) — basis='w1' 로 표시된다. 일간과 섞지 말 것.
+                _us = _MI.us_internals_from_artifacts()
+                if _us:
+                    print(f"::warning::미국 시장 내부 1차(Yahoo) 실패 → 산출물 판으로 대체"
+                          f"(기준 {_us.get('basis')} · {_us.get('universe')}종)")
+            if not _us:
+                print("::error::미국 시장 내부가 비었다 — 쇼츠 1~2컷·종합 탭 '오늘의 시장 — 미국'이 빈다")
+            f["internals_us"] = _us                       # internals_kr 과 짝이 되는 1급 키(2026-12-01)
+            f["internals"] = dict(US=_us, KR_mkt=_MI.kr_internals())
         except Exception as e:
-            print("  시장 내부(미국·추이) 생략:", str(e)[:100])
+            print("::error::시장 내부(미국·추이) 생략:", str(e)[:100])
         try:
             f["hy"] = hy_fact()
         except Exception as e:
             print("  시장 내부(미국·추이) 생략:", str(e)[:100])
-        f["ctx"] = dict(breadth=breadth_context(((f.get("internals") or {}).get("US") or {}).get("breadth_hist")),
+        f["ctx"] = dict(breadth=breadth_context((f.get("internals_us") or {}).get("breadth_hist")),
                         events=events_next(market="US"), hilo=hilo_weekly("US"))
         try:   # 2026-11-26 경제 지표 — 그날 나온 지표의 실제치·예상치 + 7일 일정(ForexFactory + FRED)
             import market_econ as _EC
