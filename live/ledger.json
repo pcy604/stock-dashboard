@@ -16,7 +16,7 @@
     "stop": 11560.0,
     "added": false,
     "adds": 0,
-    "last_px": 14150.0,
+    "last_px": 13690.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    },
@@ -29,7 +29,7 @@
     "stop": 6088.0,
     "added": false,
     "adds": 0,
-    "last_px": 7130.0,
+    "last_px": 7160.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    },
@@ -38,11 +38,11 @@
     "shares": 2,
     "avg": 13200.0,
     "first_px": 13200.0,
-    "peak": 19650.0,
-    "stop": 15720.0,
+    "peak": 20000.0,
+    "stop": 16000.0,
     "added": false,
     "adds": 0,
-    "last_px": 19650.0,
+    "last_px": 20000.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    },
@@ -55,7 +55,7 @@
     "stop": 5744.0,
     "added": false,
     "adds": 0,
-    "last_px": 7180.0,
+    "last_px": 6570.0,
     "opened": "2026-11-09",
     "src": "2026-11-11 토스 화면 수량·평가손익으로 반영(이중 주문 정리)"
    },
@@ -68,7 +68,7 @@
     "stop": 8208.0,
     "added": false,
     "adds": 0,
-    "last_px": 10260.0,
+    "last_px": 9720.0,
     "opened": "2026-12-01"
    },
    "036630": {
@@ -80,7 +80,7 @@
     "stop": 7472.0,
     "added": false,
     "adds": 0,
-    "last_px": 8980.0,
+    "last_px": 8610.0,
     "opened": "2026-12-01"
    },
    "035080": {
@@ -88,11 +88,11 @@
     "shares": 1.0,
     "avg": 12400.0,
     "first_px": 12400.0,
-    "peak": 12400.0,
-    "stop": 9920.0,
+    "peak": 12560.0,
+    "stop": 10048.0,
     "added": false,
     "adds": 0,
-    "last_px": 12390.0,
+    "last_px": 12560.0,
     "opened": "2026-12-01"
    },
    "122990": {
@@ -104,7 +104,7 @@
     "stop": 5336.0,
     "added": false,
     "adds": 0,
-    "last_px": 6630.0,
+    "last_px": 6590.0,
     "opened": "2026-12-01"
    },
    "209640": {
@@ -116,7 +116,7 @@
     "stop": 3192.0,
     "added": false,
     "adds": 0,
-    "last_px": 3980.0,
+    "last_px": 3815.0,
     "opened": "2026-12-01"
    },
    "451760": {
@@ -128,7 +128,7 @@
     "stop": 8640.0,
     "added": false,
     "adds": 0,
-    "last_px": 10340.0,
+    "last_px": 10590.0,
     "opened": "2026-12-01"
    }
   },
@@ -171,7 +171,7 @@
  "pending": {},
  "adopt_note": "2026-11-11 차니 결정: 11-09 이중 주문(약 2배 체결)을 토스 실제 수량 그대로 원장에 반영. 평균단가=(평가금−평가손익)/수량, 고점=max(평균단가, 반영 시점 가격) — 11-09~11-10 종가 고점은 다음 실행부터 추적. 현금=30만−매입금(수수료 제외 추정, 봇은 토스 현금으로 판단)",
  "toss": {
-  "at": "2026-12-02 09:10 KST",
+  "at": "2026-12-03 08:40 KST",
   "cash_krw": 121461.0,
   "holdings": [
    {
@@ -179,159 +179,159 @@
     "name": "그래디언트",
     "qty": 1.0,
     "avg_cost": 12400.0,
-    "last_price": 12460.0,
-    "pnl_pct": 0.48
+    "last_price": 12530.0,
+    "pnl_pct": 1.04
    },
    {
     "sym": "129920",
     "name": "대성하이텍",
     "qty": 1.0,
     "avg_cost": 9300.0,
-    "last_price": 10135.0,
-    "pnl_pct": 8.97
+    "last_price": 9720.0,
+    "pnl_pct": 4.51
    },
    {
     "sym": "010170",
     "name": "대한광통신",
     "qty": 2.0,
     "avg_cost": 11120.0,
-    "last_price": 14480.0,
-    "pnl_pct": 30.209999999999997
+    "last_price": 13690.0,
+    "pnl_pct": 23.11
    },
    {
     "sym": "228850",
     "name": "레이언스",
     "qty": 3.0,
     "avg_cost": 7356.666666,
-    "last_price": 7150.0,
-    "pnl_pct": -2.8000000000000003
+    "last_price": 7180.0,
+    "pnl_pct": -2.4
    },
    {
     "sym": "036630",
     "name": "세종텔레콤",
     "qty": 1.0,
     "avg_cost": 9160.0,
-    "last_price": 8700.0,
-    "pnl_pct": -5.0200000000000005
+    "last_price": 8660.0,
+    "pnl_pct": -5.45
    },
    {
     "sym": "356680",
     "name": "엑스게이트",
     "qty": 2.0,
     "avg_cost": 13200.0,
-    "last_price": 19890.0,
-    "pnl_pct": 50.68
+    "last_price": 19900.0,
+    "pnl_pct": 50.74999999999999
    },
    {
     "sym": "122990",
     "name": "와이솔",
     "qty": 2.0,
     "avg_cost": 6670.0,
-    "last_price": 6650.0,
-    "pnl_pct": -0.29
+    "last_price": 6610.0,
+    "pnl_pct": -0.89
    },
    {
     "sym": "209640",
     "name": "와이제이링크",
     "qty": 3.0,
     "avg_cost": 3990.0,
-    "last_price": 4000.0,
-    "pnl_pct": 0.25
+    "last_price": 3880.0,
+    "pnl_pct": -2.75
    },
    {
     "sym": "451760",
     "name": "컨텍",
     "qty": 1.0,
     "avg_cost": 10800.0,
-    "last_price": 10720.0,
-    "pnl_pct": -0.74
+    "last_price": 10750.0,
+    "pnl_pct": -0.45999999999999996
    },
    {
     "sym": "396300",
     "name": "HT로보틱스",
     "qty": 4.0,
     "avg_cost": 6640.0,
-    "last_price": 7300.0,
-    "pnl_pct": 9.93
+    "last_price": 6700.0,
+    "pnl_pct": 0.8999999999999999
    }
   ],
   "open_orders": [],
   "tx": [
    {
-    "transactionTime": null,
-    "transactionType": "BUY",
-    "symbol": "036630",
-    "quantity": "1",
-    "filledPrice": null,
-    "amount": "9160",
-    "commission": "1",
-    "tax": "0",
-    "settled": false,
-    "settlementDate": "2026-12-03",
-    "isCancellation": false
-   },
-   {
-    "transactionTime": null,
-    "transactionType": "BUY",
-    "symbol": "035080",
-    "quantity": "1",
-    "filledPrice": null,
-    "amount": "12400",
-    "commission": "1",
-    "tax": "0",
-    "settled": false,
-    "settlementDate": "2026-12-03",
-    "isCancellation": false
-   },
-   {
-    "transactionTime": null,
-    "transactionType": "BUY",
-    "symbol": "209640",
-    "quantity": "3",
-    "filledPrice": null,
-    "amount": "11970",
-    "commission": "1",
-    "tax": "0",
-    "settled": false,
-    "settlementDate": "2026-12-03",
-    "isCancellation": false
-   },
-   {
-    "transactionTime": null,
+    "transactionTime": "2026-12-03T00:06:58.734+09:00",
     "transactionType": "BUY",
     "symbol": "451760",
     "quantity": "1",
-    "filledPrice": null,
+    "filledPrice": "10800",
     "amount": "10800",
     "commission": "1",
     "tax": "0",
-    "settled": false,
+    "settled": true,
     "settlementDate": "2026-12-03",
     "isCancellation": false
    },
    {
-    "transactionTime": null,
+    "transactionTime": "2026-12-03T00:06:58.722+09:00",
+    "transactionType": "BUY",
+    "symbol": "209640",
+    "quantity": "3",
+    "filledPrice": "3990",
+    "amount": "11970",
+    "commission": "1",
+    "tax": "0",
+    "settled": true,
+    "settlementDate": "2026-12-03",
+    "isCancellation": false
+   },
+   {
+    "transactionTime": "2026-12-03T00:06:58.712+09:00",
     "transactionType": "BUY",
     "symbol": "129920",
     "quantity": "1",
-    "filledPrice": null,
+    "filledPrice": "9300",
     "amount": "9300",
     "commission": "1",
     "tax": "0",
-    "settled": false,
+    "settled": true,
     "settlementDate": "2026-12-03",
     "isCancellation": false
    },
    {
-    "transactionTime": null,
+    "transactionTime": "2026-12-03T00:06:58.701+09:00",
     "transactionType": "BUY",
     "symbol": "122990",
     "quantity": "2",
-    "filledPrice": null,
+    "filledPrice": "6670",
     "amount": "13340",
     "commission": "2",
     "tax": "0",
-    "settled": false,
+    "settled": true,
+    "settlementDate": "2026-12-03",
+    "isCancellation": false
+   },
+   {
+    "transactionTime": "2026-12-03T00:06:58.689+09:00",
+    "transactionType": "BUY",
+    "symbol": "036630",
+    "quantity": "1",
+    "filledPrice": "9160",
+    "amount": "9160",
+    "commission": "1",
+    "tax": "0",
+    "settled": true,
+    "settlementDate": "2026-12-03",
+    "isCancellation": false
+   },
+   {
+    "transactionTime": "2026-12-03T00:06:58.673+09:00",
+    "transactionType": "BUY",
+    "symbol": "035080",
+    "quantity": "1",
+    "filledPrice": "12400",
+    "amount": "12400",
+    "commission": "1",
+    "tax": "0",
+    "settled": true,
     "settlementDate": "2026-12-03",
     "isCancellation": false
    },
