@@ -171,7 +171,7 @@
  "pending": {},
  "adopt_note": "2026-11-11 차니 결정: 11-09 이중 주문(약 2배 체결)을 토스 실제 수량 그대로 원장에 반영. 평균단가=(평가금−평가손익)/수량, 고점=max(평균단가, 반영 시점 가격) — 11-09~11-10 종가 고점은 다음 실행부터 추적. 현금=30만−매입금(수수료 제외 추정, 봇은 토스 현금으로 판단)",
  "toss": {
-  "at": "2026-12-03 08:40 KST",
+  "at": "2026-12-03 09:10 KST",
   "cash_krw": 121461.0,
   "holdings": [
    {
@@ -179,80 +179,80 @@
     "name": "그래디언트",
     "qty": 1.0,
     "avg_cost": 12400.0,
-    "last_price": 12530.0,
-    "pnl_pct": 1.04
+    "last_price": 12620.0,
+    "pnl_pct": 1.77
    },
    {
     "sym": "129920",
     "name": "대성하이텍",
     "qty": 1.0,
     "avg_cost": 9300.0,
-    "last_price": 9720.0,
-    "pnl_pct": 4.51
+    "last_price": 10100.0,
+    "pnl_pct": 8.6
    },
    {
     "sym": "010170",
     "name": "대한광통신",
     "qty": 2.0,
     "avg_cost": 11120.0,
-    "last_price": 13690.0,
-    "pnl_pct": 23.11
+    "last_price": 13860.0,
+    "pnl_pct": 24.64
    },
    {
     "sym": "228850",
     "name": "레이언스",
     "qty": 3.0,
     "avg_cost": 7356.666666,
-    "last_price": 7180.0,
-    "pnl_pct": -2.4
+    "last_price": 6940.0,
+    "pnl_pct": -5.66
    },
    {
     "sym": "036630",
     "name": "세종텔레콤",
     "qty": 1.0,
     "avg_cost": 9160.0,
-    "last_price": 8660.0,
-    "pnl_pct": -5.45
+    "last_price": 8750.0,
+    "pnl_pct": -4.47
    },
    {
     "sym": "356680",
     "name": "엑스게이트",
     "qty": 2.0,
     "avg_cost": 13200.0,
-    "last_price": 19900.0,
-    "pnl_pct": 50.74999999999999
+    "last_price": 21700.0,
+    "pnl_pct": 64.39
    },
    {
     "sym": "122990",
     "name": "와이솔",
     "qty": 2.0,
     "avg_cost": 6670.0,
-    "last_price": 6610.0,
-    "pnl_pct": -0.89
+    "last_price": 6590.0,
+    "pnl_pct": -1.1900000000000002
    },
    {
     "sym": "209640",
     "name": "와이제이링크",
     "qty": 3.0,
     "avg_cost": 3990.0,
-    "last_price": 3880.0,
-    "pnl_pct": -2.75
+    "last_price": 3910.0,
+    "pnl_pct": -2.0
    },
    {
     "sym": "451760",
     "name": "컨텍",
     "qty": 1.0,
     "avg_cost": 10800.0,
-    "last_price": 10750.0,
-    "pnl_pct": -0.45999999999999996
+    "last_price": 10970.0,
+    "pnl_pct": 1.5699999999999998
    },
    {
     "sym": "396300",
     "name": "HT로보틱스",
     "qty": 4.0,
     "avg_cost": 6640.0,
-    "last_price": 6700.0,
-    "pnl_pct": 0.8999999999999999
+    "last_price": 6710.0,
+    "pnl_pct": 1.05
    }
   ],
   "open_orders": [],
