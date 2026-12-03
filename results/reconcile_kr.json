@@ -1,27 +1,27 @@
 {
- "generated": "2026-12-02",
- "asof": "2026-12-02",
+ "generated": "2026-12-03",
+ "asof": "2026-12-01",
  "intraday": false,
  "checks": {
   "perf_price": {
    "n": 1203,
-   "ok": 1167,
-   "rate": 0.97,
+   "ok": 665,
+   "rate": 0.553,
    "threshold": 0.9,
-   "pass_": true,
+   "pass_": false,
    "note": "현재가 3% 이내"
   },
   "perf_52w": {
    "n": 1203,
-   "ok": 1195,
+   "ok": 1194,
    "rate": 0.993,
    "threshold": 0.9,
    "pass_": true,
    "note": "52주 신고가 -3% 판정 일치"
   },
   "coverage": {
-   "n": 638,
-   "ok": 618,
+   "n": 636,
+   "ok": 616,
    "rate": 0.969,
    "threshold": 0.8,
    "pass_": true,
