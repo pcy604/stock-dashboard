@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-03",
-  "total": 355,
+  "date": "2026-12-04",
+  "total": 354,
   "kr": 129,
-  "us": 226,
+  "us": 225,
   "skipped": {
     "분기_누락": 141,
     "최신분기_영업익_공란": 89,
@@ -1899,7 +1899,7 @@
       "sym": "BA",
       "name": "BOEING CO",
       "market": "US",
-      "marcap": 137513837120,
+      "marcap": 137545541889,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -2856,7 +2856,7 @@
       "sym": "U",
       "name": "Unity Software Inc.",
       "market": "US",
-      "marcap": 22775815864,
+      "marcap": 22420776203,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3088,7 +3088,7 @@
       "sym": "AVTR",
       "name": "Avantor, Inc.",
       "market": "US",
-      "marcap": 9961567077,
+      "marcap": 9968376233,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3320,7 +3320,7 @@
       "sym": "OSCR",
       "name": "Oscar Health, Inc.",
       "market": "US",
-      "marcap": 7772527915,
+      "marcap": 7775560574,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3378,7 +3378,7 @@
       "sym": "APTV",
       "name": "Aptiv PLC",
       "market": "US",
-      "marcap": 7752204871,
+      "marcap": 7751187145,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3402,6 +3402,35 @@
       "q2_ni": "$378M",
       "q3_ni": "$425M",
       "ttm_ni": "$1.45B"
+    },
+    {
+      "sym": "VSXY",
+      "name": "Victoria's Secret & Co.",
+      "market": "US",
+      "marcap": 7724799804,
+      "status": "흑자전환완료",
+      "basis": "영업이익",
+      "op": [
+        12000000,
+        257000000,
+        76000000,
+        229000000,
+        -19000000
+      ],
+      "op_ttm": 574000000,
+      "op_ttm_1y": 311000000,
+      "profit_streak": 4,
+      "loss_run_before": 1,
+      "yoy_imp_pct": 100.0,
+      "rev_growth": 11.2,
+      "opm_chg": 2.0,
+      "q0_date": "2026-10-31",
+      "score": 5,
+      "q0_ni": "$12M",
+      "q1_ni": "$257M",
+      "q2_ni": "$76M",
+      "q3_ni": "$229M",
+      "ttm_ni": "$574M"
     },
     {
       "sym": "SLAB",
@@ -3494,7 +3523,7 @@
       "sym": "TFX",
       "name": "TELEFLEX INC",
       "market": "US",
-      "marcap": 6844059632,
+      "marcap": 6845724472,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3552,7 +3581,7 @@
       "sym": "BILL",
       "name": "BILL Holdings, Inc.",
       "market": "US",
-      "marcap": 6268031544,
+      "marcap": 6266012158,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3668,7 +3697,7 @@
       "sym": "RIG",
       "name": "Transocean Ltd.",
       "market": "US",
-      "marcap": 5467714978,
+      "marcap": 5462129850,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3784,7 +3813,7 @@
       "sym": "RXO",
       "name": "RXO, Inc.",
       "market": "US",
-      "marcap": 4885671038,
+      "marcap": 4884021550,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3813,7 +3842,7 @@
       "sym": "BC",
       "name": "BRUNSWICK CORP",
       "market": "US",
-      "marcap": 4715723972,
+      "marcap": 4714439599,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -3987,7 +4016,7 @@
       "sym": "MSGE",
       "name": "Madison Square Garden Entertainment Corp.",
       "market": "US",
-      "marcap": 3897163212,
+      "marcap": 3898113594,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -4132,7 +4161,7 @@
       "sym": "UNFI",
       "name": "UNITED NATURAL FOODS INC",
       "market": "US",
-      "marcap": 2917916963,
+      "marcap": 2954097101,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -4277,7 +4306,7 @@
       "sym": "TALO",
       "name": "TALOS ENERGY INC.",
       "market": "US",
-      "marcap": 2474441855,
+      "marcap": 2475270833,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -4422,7 +4451,7 @@
       "sym": "BKD",
       "name": "Brookdale Senior Living Inc.",
       "market": "US",
-      "marcap": 2223428833,
+      "marcap": 2228205145,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -4915,7 +4944,7 @@
       "sym": "RYZ",
       "name": "Ryerson Holding Corp",
       "market": "US",
-      "marcap": 1528271000,
+      "marcap": 1529325004,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -5553,7 +5582,7 @@
       "sym": "NX",
       "name": "Quanex Building Products CORP",
       "market": "US",
-      "marcap": 846812862,
+      "marcap": 846354620,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -5637,35 +5666,6 @@
       "ttm_ni": "$-7M"
     },
     {
-      "sym": "PHR",
-      "name": "Phreesia, Inc.",
-      "market": "US",
-      "marcap": 780793112,
-      "status": "흑자전환완료",
-      "basis": "영업이익",
-      "op": [
-        7608000,
-        6749000,
-        -5557000,
-        3739000,
-        -1507000
-      ],
-      "op_ttm": 12539000,
-      "op_ttm_1y": -26249000,
-      "profit_streak": 2,
-      "loss_run_before": 1,
-      "yoy_imp_pct": 100.0,
-      "rev_growth": 10.4,
-      "opm_chg": 7.2,
-      "q0_date": "2026-07-31",
-      "score": 5,
-      "q0_ni": "$8M",
-      "q1_ni": "$7M",
-      "q2_ni": "$-6M",
-      "q3_ni": "$4M",
-      "ttm_ni": "$13M"
-    },
-    {
       "sym": "ULH",
       "name": "UNIVERSAL LOGISTICS HOLDINGS, INC.",
       "market": "US",
@@ -5695,39 +5695,10 @@
       "ttm_ni": "$57M"
     },
     {
-      "sym": "SWBI",
-      "name": "SMITH & WESSON BRANDS, INC.",
-      "market": "US",
-      "marcap": 736715956,
-      "status": "흑자전환완료",
-      "basis": "영업이익",
-      "op": [
-        4217000,
-        21341000,
-        6713000,
-        4115000,
-        -2958000
-      ],
-      "op_ttm": 36386000,
-      "op_ttm_1y": 22788000,
-      "profit_streak": 4,
-      "loss_run_before": 1,
-      "yoy_imp_pct": 100.0,
-      "rev_growth": 32.3,
-      "opm_chg": 7.2,
-      "q0_date": "2026-07-31",
-      "score": 5,
-      "q0_ni": "$4M",
-      "q1_ni": "$21M",
-      "q2_ni": "$7M",
-      "q3_ni": "$4M",
-      "ttm_ni": "$36M"
-    },
-    {
       "sym": "BKSY",
       "name": "BlackSky Technology Inc.",
       "market": "US",
-      "marcap": 720130544,
+      "marcap": 721165496,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -5988,7 +5959,7 @@
       "sym": "TRC",
       "name": "TEJON RANCH CO",
       "market": "US",
-      "marcap": 457202834,
+      "marcap": 457743275,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -6249,7 +6220,7 @@
       "sym": "TBI",
       "name": "TrueBlue, Inc.",
       "market": "US",
-      "marcap": 349046110,
+      "marcap": 349350961,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
@@ -7061,7 +7032,7 @@
       "sym": "OC",
       "name": "Owens Corning",
       "market": "US",
-      "marcap": 9432413717,
+      "marcap": 9422390929,
       "status": "흑자전환임박",
       "basis": "영업이익",
       "op": [
@@ -7322,7 +7293,7 @@
       "sym": "TDS",
       "name": "TELEPHONE & DATA SYSTEMS INC /DE/",
       "market": "US",
-      "marcap": 3751267276,
+      "marcap": 3749082446,
       "status": "흑자전환임박",
       "basis": "영업이익",
       "op": [
@@ -7583,7 +7554,7 @@
       "sym": "ASAN",
       "name": "Asana, Inc.",
       "market": "US",
-      "marcap": 2048509750,
+      "marcap": 2047355633,
       "status": "흑자전환임박",
       "basis": "영업이익",
       "op": [
@@ -7641,7 +7612,7 @@
       "sym": "NSP",
       "name": "INSPERITY, INC.",
       "market": "US",
-      "marcap": 1881000000,
+      "marcap": 1881379936,
       "status": "흑자전환임박",
       "basis": "영업이익",
       "op": [
@@ -7728,7 +7699,7 @@
       "sym": "BFLY",
       "name": "Butterfly Network, Inc.",
       "market": "US",
-      "marcap": 1608401444,
+      "marcap": 1609710182,
       "status": "흑자전환임박",
       "basis": "영업이익",
       "op": [
@@ -7757,7 +7728,7 @@
       "sym": "SMR",
       "name": "NUSCALE POWER Corp",
       "market": "US",
-      "marcap": 1600787709,
+      "marcap": 1604892289,
       "status": "흑자전환임박",
       "basis": "영업이익",
       "op": [
@@ -9584,7 +9555,7 @@
       "sym": "BTU",
       "name": "PEABODY ENERGY CORP",
       "market": "US",
-      "marcap": 2084857593,
+      "marcap": 2086689018,
       "status": "적자개선중",
       "basis": "영업이익",
       "op": [
@@ -9758,7 +9729,7 @@
       "sym": "NUVB",
       "name": "Nuvation Bio Inc.",
       "market": "US",
-      "marcap": 1819144293,
+      "marcap": 1815679177,
       "status": "적자개선중",
       "basis": "영업이익",
       "op": [
@@ -9816,7 +9787,7 @@
       "sym": "SLQT",
       "name": "SelectQuote, Inc.",
       "market": "US",
-      "marcap": 1501751196,
+      "marcap": 1521487411,
       "status": "적자개선중",
       "basis": "영업이익",
       "op": [
@@ -9845,7 +9816,7 @@
       "sym": "TDOC",
       "name": "Teladoc Health, Inc.",
       "market": "US",
-      "marcap": 1390601321,
+      "marcap": 1388778735,
       "status": "적자개선중",
       "basis": "영업이익",
       "op": [
@@ -9990,7 +9961,7 @@
       "sym": "NWBO",
       "name": "NORTHWEST BIOTHERAPEUTICS INC",
       "market": "US",
-      "marcap": 526377481,
+      "marcap": 518223664,
       "status": "적자개선중",
       "basis": "영업이익",
       "op": [
@@ -10135,7 +10106,7 @@
       "sym": "TE",
       "name": "T1 Energy Inc.",
       "market": "US",
-      "marcap": 449399306,
+      "marcap": 450902313,
       "status": "적자개선중",
       "basis": "영업이익",
       "op": [
@@ -10164,7 +10135,7 @@
       "sym": "BNED",
       "name": "Barnes & Noble Education, Inc.",
       "market": "US",
-      "marcap": 444845506,
+      "marcap": 445018939,
       "status": "적자개선중",
       "basis": "영업이익",
       "op": [
