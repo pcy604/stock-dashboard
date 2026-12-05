@@ -1,47 +1,10 @@
 {
- "asof": "2026-11-26",
+ "asof": null,
  "sleeves": {
   "KR": {
-   "n": 4,
-   "since": "2026-11-03",
-   "positions": [
-    {
-     "sym": "010170",
-     "name": "대한광통신",
-     "ret_pct": 20.41,
-     "from_peak_pct": -7.34,
-     "opened": "2026-11-09",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "356680",
-     "name": "엑스게이트",
-     "ret_pct": -1.36,
-     "from_peak_pct": -8.12,
-     "opened": "2026-11-09",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "228850",
-     "name": "레이언스",
-     "ret_pct": -6.89,
-     "from_peak_pct": -9.99,
-     "opened": "2026-11-09",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "396300",
-     "name": "HT로보틱스",
-     "ret_pct": -8.28,
-     "from_peak_pct": -13.62,
-     "opened": "2026-11-09",
-     "adds": 0,
-     "added": false
-    }
-   ]
+   "n": 0,
+   "since": null,
+   "positions": []
   },
   "US": {
    "n": 0,
@@ -50,6 +13,6 @@
   }
  },
  "note": "금액은 공개하지 않는다 — 비율과 종목만",
- "avg_ret_pct": 0.97,
- "win_n": 1
+ "avg_ret_pct": null,
+ "win_n": 0
 }
