@@ -52,20 +52,37 @@
    "syms": 1,
    "tol": 0.1,
    "ver": "v1"
+  },
+  {
+   "asof": "2026-12-05",
+   "remaining": 0,
+   "repair_max": 60,
+   "repaired": [
+    "LAB",
+    "SNDK"
+   ],
+   "repaired_n": 2,
+   "rows": 3,
+   "since": "2018-01-01",
+   "skipped_not_in_universe": 0,
+   "syms": 2,
+   "tol": 0.1,
+   "ver": "v1"
   }
  ],
  "latest": {
-  "asof": "2026-11-29",
+  "asof": "2026-12-05",
   "remaining": 0,
   "repair_max": 60,
   "repaired": [
-   "LAB"
+   "LAB",
+   "SNDK"
   ],
-  "repaired_n": 1,
-  "rows": 1,
+  "repaired_n": 2,
+  "rows": 3,
   "since": "2018-01-01",
   "skipped_not_in_universe": 0,
-  "syms": 1,
+  "syms": 2,
   "tol": 0.1,
   "ver": "v1"
  }
