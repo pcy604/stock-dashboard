@@ -344,10 +344,17 @@ SOURCES = [
          job='weekly-accel (금 22:17 UTC)', used_by='🧭 종목 발굴 → 💎 펀더멘털 → 흑자전환 · 🚀 주도주 → 교집합 후보',
          getter=_key('date')),
     # 2026-11-15 — 사용설명서 '데이터' 절(출처 → 항목 → 주기 → 마지막 갱신)에 걸리는데 감시가 없던 두 개.
-    dict(path='live/plan_latest.json', label='다음 주 계획표(실전 규칙)',
-         cycle='주 1회 (토 18:23)', max_age=8, producer='live/plan.py',
+    # 2026-11-30 — 비공개본(live/plan_latest.json)은 레포에서 뺐다(매수 수량·금액). 공개본을 감시한다.
+    dict(path='live/plan_public.json', label='다음 주 계획표(실전 규칙 · 공개본)',
+         cycle='주 1회 (토 18:23)', max_age=8, producer='live/plan.py → tools/publish_live.py',
          job='live-plan', used_by='🏠 종합 이번 주 시장 신호 · 🧭 종목 발굴 매수 대상 · 자동매매 봇',
          getter=_key('made')),
+    # 주문 봇(차니 PC)이 원장을 고칠 때마다 다시 만들지만, **CI 가 보장하는 주기는 주 1회**다
+    #   (live-plan 이 원장을 Supabase 에서 받아 공개본을 다시 쓴다). 감시 기준은 보장되는 쪽에 맞춘다.
+    dict(path='live/public_perf.json', label='실전 원장 공개 성과(비율·종목명)',
+         cycle='주 1회 (토 18:23) · 주문 봇 실행 때마다 갱신', max_age=8,
+         producer='tools/publish_live.py', job='live-plan',
+         used_by='🏠 종합 내 실전 계좌 · SNS 연재', getter=_key('asof')),
     dict(path='data/research/macro_long_fred.parquet', label='FRED 매크로(금리·물가·신용 스프레드)',
          cycle='평일 07:53', max_age=6, producer='tools/fetch_macro_long.py',
          job='macro-long', used_by='🌍 매크로 · 🏠 종합 글로벌 마켓(하이일드 스프레드)',

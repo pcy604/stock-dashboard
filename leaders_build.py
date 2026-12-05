@@ -203,12 +203,7 @@ def fetch_px(sym, last=None, force_full=False):
             except Exception:
                 pass
         d.to_csv(pd_)
-        # 월요일 라벨 주봉 (W-MON: 그 주 월요일이 인덱스)
-        w = d.resample('W-MON', label='left', closed='left').agg(
-            {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}).dropna()
-        # ★ 진행 중인 주(미완성 봉) 제거 — 금요일까지 데이터가 없으면 그 주는 버린다
-        if len(w) and (d.index[-1] - w.index[-1]).days < 4:
-            w = w.iloc[:-1]
+        w = to_weekly(d)
         # 2026-10-10: px_*.csv 쓰기를 없앴다. 읽는 쪽(update · marketcap_refresh)을
         #   전부 prices 로 옮겼으므로 같은 내용을 두 군데 두지 않는다.
         #   dy_(일봉)만 남긴다 — 실적 발표일 전후 3일로 earn_react_* 를 만드는 데
@@ -222,6 +217,27 @@ def fetch_px(sym, last=None, force_full=False):
         return True
     except Exception:
         return False
+
+
+def to_weekly(d):
+    """일봉 → **월요일 라벨 주봉**. prices 테이블에 들어가는 유일한 형태다.
+
+    2026-11-30 — 함수로 뺐다. 2026-11-23 에 "quant_panel.us() 의 open·high·low 가
+    주봉이 아니라 월요일 하루치일 수 있다"는 의심이 현황에 열려 있었는데
+    (docs/현황.md 283행), 확인하려면 이 집계를 **테스트가 직접 돌려 봐야** 했다.
+    안에 묻혀 있으면 "읽어 보니 맞더라" 밖에 할 수 없다 → tests/test_weekly_ohlc.py.
+
+    · W-MON · label='left' · closed='left' = [월, 다음 월) 구간을 그 **월요일**로 라벨.
+      high=주중 최고 · low=주중 최저 · volume=주중 합. 하루치가 아니다.
+    · 라벨이 '주의 시작(월)' 이라는 점에 주의 — live/plan.py 는 W-FRI(주의 끝)를 쓴다.
+      둘을 섞어 조인하면 4일 어긋난다. factor_weekly.as_of 는 여기 인덱스를 그대로 쓴다.
+    · 진행 중인 주(미완성 봉)는 버린다 — 금요일까지 데이터가 없으면 그 주는 아직 안 끝났다.
+    """
+    w = d.resample('W-MON', label='left', closed='left').agg(
+        {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}).dropna()
+    if len(w) and (d.index[-1] - w.index[-1]).days < 4:
+        w = w.iloc[:-1]
+    return w
 
 
 # ─────────────────── 2) 재무 + 공시일 (EDGAR) ───────────────────

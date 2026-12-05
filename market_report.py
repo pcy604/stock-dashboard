@@ -789,7 +789,12 @@ def events_next(days=7, market=None):
 def ledger_facts():
     """실전 원장(한국) — 2026-11-22 차니 결정: 원장 성과 전부 공개(종목 권유 문구는 금지). 오늘 종가 기준 손익·손절선 거리."""
     try:
-        led = json.load(open(os.path.join(BASE, "live", "ledger.json"), encoding="utf-8"))
+        # 2026-11-30 — 원장은 공개 저장소에서 뺐다(계좌 규모). live_data 가 디스크 → Supabase 로 찾는다.
+        #   못 읽으면 {} 라 이 절은 통째로 빠진다(없는 데이터를 있는 척하지 않는다).
+        import live_data
+        led = live_data.ledger()
+        if not led:
+            raise RuntimeError("원장을 읽을 수 없다(비공개 · 자격 없음)")
         import krx_listing
         df = krx_listing.stock_listing("KRX", verbose=False)
     except Exception as e:
@@ -902,14 +907,31 @@ def facts(kind):
             print("  미국 자산·업종·대장주 생략:", str(e)[:100])
         try:   # 2026-11-14 종합 '오늘의 시장 — 미국' + 한·미 대형주 상승 비율 30거래일
             import market_internals as _MI
-            f["internals"] = dict(US=_MI.us_internals(), KR_mkt=_MI.kr_internals())
+            _us = {}
+            try:
+                _us = _MI.us_internals()          # 1차 — Yahoo 일봉(일간 기준, 정본)
+            except Exception as e:
+                print("  미국 시장 내부 1차 실패:", str(e)[:120])
+            if not _us:
+                # 2026-12-01 — 1차가 **2026-10-22~11-27 판 26개 전부 빈 값**이었는데 아무도 몰랐다
+                #   (try/except 가 print 만 하고 return {} 도 조용했다). 그 사이 미국판 쇼츠 1~2컷과
+                #   종합 탭 '오늘의 시장 — 미국' 이 비어 있었다. 산출물로 같은 모양을 만들어 메운다.
+                #   ⚠️ 기준이 다르다(주간 ret_1w) — basis='w1' 로 표시된다. 일간과 섞지 말 것.
+                _us = _MI.us_internals_from_artifacts()
+                if _us:
+                    print(f"::warning::미국 시장 내부 1차(Yahoo) 실패 → 산출물 판으로 대체"
+                          f"(기준 {_us.get('basis')} · {_us.get('universe')}종)")
+            if not _us:
+                print("::error::미국 시장 내부가 비었다 — 쇼츠 1~2컷·종합 탭 '오늘의 시장 — 미국'이 빈다")
+            f["internals_us"] = _us                       # internals_kr 과 짝이 되는 1급 키(2026-12-01)
+            f["internals"] = dict(US=_us, KR_mkt=_MI.kr_internals())
         except Exception as e:
-            print("  시장 내부(미국·추이) 생략:", str(e)[:100])
+            print("::error::시장 내부(미국·추이) 생략:", str(e)[:100])
         try:
             f["hy"] = hy_fact()
         except Exception as e:
             print("  시장 내부(미국·추이) 생략:", str(e)[:100])
-        f["ctx"] = dict(breadth=breadth_context(((f.get("internals") or {}).get("US") or {}).get("breadth_hist")),
+        f["ctx"] = dict(breadth=breadth_context((f.get("internals_us") or {}).get("breadth_hist")),
                         events=events_next(market="US"), hilo=hilo_weekly("US"))
         try:   # 2026-11-26 경제 지표 — 그날 나온 지표의 실제치·예상치 + 7일 일정(ForexFactory + FRED)
             import market_econ as _EC
@@ -1412,15 +1434,21 @@ def main(kind, telegram=False):
         today = (datetime.now(_tz.utc) + _td(hours=9)).date().isoformat()
         ks = next((x for x in f["indices"] if x.get("sym") == "^KS11"), {})
         if ks.get("date") != today:
-            print(f"⏭️ 한국 장 마감 리포트 생략 — 코스피 마지막 봉 {ks.get('date')} ≠ 오늘 {today}(휴장 또는 시세 지연)")
-            return
+            why = f"코스피 마지막 봉 {ks.get('date')} ≠ 오늘 {today}(휴장 또는 시세 지연)"
+            # 2026-12-02 — 미리보기(MR_PREVIEW)는 **저장도 발행도 하지 않는다.** 장 열기 전에
+            #   화면·쇼츠 모양을 보려는 것인데, 여기서 막혀 하루에 한 번밖에 못 보던 것을 푼다.
+            #   날짜가 어제라는 사실은 크게 적는다 — '오늘 것'으로 착각하면 안 된다.
+            if not os.environ.get("MR_PREVIEW"):
+                print(f"⏭️ 한국 장 마감 리포트 생략 — {why}")
+                return
+            print(f"⚠️ 미리보기 — {why}. 어제 봉으로 만든다(저장·발행 없음)")
         # 2026-11-24 종가 확정 검사 — 장중 스냅샷이면 미룬다(Cloudflare 가 15분 뒤 다시 깨운다). 마지막 시도(16:25 KST~)는
         #   종목 칸을 비우고 지수·수급만으로 발행 — '틀린 종가'보다 '빈칸'이 낫다.
         cc = (f.get("quality") or {}).get("close_check") or {}
         if not cc.get("ok", True):
             kst = datetime.now(_tz.utc) + _td(hours=9)
             msg = f"대형주 가중 {cc.get('big_w')}% vs 코스피 {cc.get('kospi')}% (차 {cc.get('gap')}%p > {cc.get('tol')})"
-            if (kst.hour, kst.minute) < (16, 25):
+            if (kst.hour, kst.minute) < (16, 25) and not os.environ.get("MR_PREVIEW"):
                 print(f"⏸️ 한국 리포트 보류 — 종목 시세가 종가가 아니다: {msg}")
                 return
             print(f"⚠️ 마지막 시도 — 종목 칸 비우고 발행: {msg}")

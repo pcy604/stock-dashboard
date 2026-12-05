@@ -148,7 +148,7 @@ DATA_FLOW = [
     ]),
     ("STOCK DASHBOARD", [
         ("실전 후보(주도주)", "주 1회(토요일)", 'results/leaders_accel.json', "금요일 종가 기준"),
-        ("다음 주 계획표", ['live-plan'], 'live/plan_latest.json', "토요일 저녁 확정"),
+        ("다음 주 계획표", ['live-plan'], 'live/plan_public.json', "토요일 저녁 확정"),
         ("한국 시황 리포트", "평일 15:50", 'results/market_report.json', "한국 장 마감 후"),
         ("미국 시황 리포트", "화~토 06:30", 'results/market_report.json', "미국 장 마감 후"),
         ("공통 재무(매출·영업익 YoY·PER)", ['snap'], 'results/fund_snapshot.json', ""),

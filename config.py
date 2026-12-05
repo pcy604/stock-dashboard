@@ -45,7 +45,9 @@ def _secret(fname, fallback=""):
 
 TELEGRAM_ENABLED  = True
 TELEGRAM_TOKEN    = _secret(".telegram_token")
-TELEGRAM_CHAT_ID  = _secret(".telegram_chat", "5064831796")
+# 2026-11-30 — 기본값에 실제 chat_id 를 박아 두지 않는다(공개 저장소). 없으면 발송을 건너뛴다.
+#   값은 data/.telegram_chat(.gitignore) 또는 환경변수 TELEGRAM_CHAT 에.
+TELEGRAM_CHAT_ID  = _secret(".telegram_chat", "")
 
 # 주간 신호종목 요약 텔레그램. daily-refresh가 weekly_run을 매일 돌려서
 # 매일 발송되던 스팸이라 기본 OFF.

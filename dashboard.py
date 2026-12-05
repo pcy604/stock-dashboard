@@ -1177,6 +1177,7 @@ def _ob_go(name):
 
 _ob_cur = st.session_state.get('main_tab') or '🏠 종합'
 import ui_home as _UH
+import live_data as _LD   # 2026-11-30 원장·계획표 읽기 한 곳(공개 저장소에서 분리)
 import html as _html
 _UH_VER = '2026-11-16d'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
@@ -1206,9 +1207,11 @@ try:                                   # 2026-11-15 SNS·봇 연결 띠 — 실�
 except Exception:
     pass
 
-with st.expander("📘 사용법",
-                 expanded=_first_visit and not IS_MOBILE and not _owner_seen()
-                 and not (st.query_params.get('sym') or st.query_params.get('watch'))):   # 봇 링크로 온 사람은 바로 종목 화면
+# 2026-12-05 차니 — **접은 채로 시작한다.** 외부 리뷰(12-04): "첫 화면을 사용법·개요·탭 소개
+#   카드·운용 루틴이 차지해요. 오늘의 시장 신호는 한참 스크롤해야 나와요."
+#   쇼츠 CTA 가 "전체 히트맵은 프로필 링크" 인데 눌러서 사용법이 뜨면 약속과 다른 것이 나온다.
+#   설명이 필요한 사람은 📘 를 누른다 — 누르는 비용보다 결론이 안 보이는 비용이 크다.
+with st.expander("📘 사용법", expanded=False):
   with st.container(key='mn_tabs'):                         # 2026-11-16 — 텔레그램 탭 로고 CSS 의 기준점
     st.html(_UH.tab_icon_css())
     _gts = st.tabs(["📌 개요"] + [lab for _sid, lab in _UH.SECTION_TABS])   # 2026-11-16 4차 — 설명서 하위 절을 상위로
@@ -5868,14 +5871,11 @@ def _div_yield(yi: dict, price: float):
 
 @st.cache_data(ttl=600)
 def _live_plan():
-    """실전 봇의 이번 주 계획(live/plan_latest.json) — 규칙 숫자·매수 목록·후보·지수 게이트.
+    """실전 봇의 이번 주 계획 — 규칙 숫자·매수 목록·후보·지수 게이트(live_data.plan()).
     2026-11-14: 오버라이드(운영자의 이번 주 예외 결정)는 운영 정보 → 소유자에게만. 고객 화면은 규칙대로의 판정(종가 > 5주선)."""
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'live', 'plan_latest.json'), encoding='utf-8') as f:
-            pl = json.load(f)
-    except Exception:
-        return {}
-    return _plan_public(pl)
+    # 2026-11-30 — 원장·계획표는 공개 저장소에서 뺐다(계좌 규모). live_data 가 디스크 → Supabase →
+    #   공개본(live/plan_public.json) 순으로 찾는다. 못 찾으면 {} 로 화면만 비고 죽지 않는다.
+    return _plan_public(_LD.plan())
 
 
 def _live_rule() -> dict:
@@ -5888,11 +5888,7 @@ def _bot_status(sym: str) -> tuple[str, str]:
     """이 종목이 실전 봇에서 지금 어떤 상태인가 → (문구, 톤). 계획 파일과 원장(live/ledger.json)만 읽는다."""
     pl = _live_plan() or {}
     code = sym.replace('.KS', '').replace('.KQ', '')
-    try:
-        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'live', 'ledger.json'), encoding='utf-8') as f:
-            led = json.load(f)
-    except Exception:
-        led = {}
+    led = _LD.ledger()
     for mk in ('KR', 'US'):
         pos = ((led.get(mk) or {}).get('positions') or {}).get(code)
         if pos:
@@ -9673,10 +9669,7 @@ def _home_top(V):
 
 
 def _led():
-    try:
-        return json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'live', 'ledger.json'), encoding='utf-8'))
-    except Exception:
-        return {}
+    return _LD.ledger()
 
 
 def _home_today(gt, ka, stl):
@@ -9690,10 +9683,7 @@ def _home_today(gt, ka, stl):
         me.append(('r', f"데이터 점검 {(ka or 0) + (stl or 0)}건 — 오늘 숫자는 믿지 말 것(맨 아래 정답 점검)"))
     if a['mismatch']:
         me.append(('y', "토스 앱에서 수량 확인: " + _html.escape(' / '.join(a['mismatch'][:2])) + " — 다르면 알려주기"))
-    try:
-        _bl = (Path('live/bot_last.txt').read_text(encoding='utf-8').splitlines() or [''])[0]
-    except Exception:
-        _bl = ''
+    _bl = (_LD.text('bot_last.txt').splitlines() or [''])[0]
     _bd = (re.findall(r'\d{4}-\d{2}-\d{2}', _bl) or [''])[0]
     if today.weekday() < 5 and (today.hour, today.minute) >= (9, 20) and _bd != td:
         me.append(('r', f"봇이 오늘 안 돌았음(마지막 {_html.escape(_bd or '없음')}) — 노트북 켜짐·인터넷·토스 허용 IP 확인"))
@@ -9705,7 +9695,7 @@ def _home_today(gt, ka, stl):
         me.append(('y', "이번 주는 오버라이드 주 — 성과 판정에서 분리"))
     bot = []
     try:
-        for ln in Path('live/trades.jsonl').read_text(encoding='utf-8').splitlines():
+        for ln in _LD.lines('trades.jsonl'):
             t = json.loads(ln)
             if t.get('day') == td:
                 bot.append(f"{'매수' if t.get('side') == 'BUY' else '매도'} {t.get('name')} {t.get('qty', 0):g}주 @ {t.get('px', 0):,.0f} — "
@@ -9767,10 +9757,7 @@ def _home_account():
     if not a['n'] and not a['dep']:
         return
     # 실행 건강 — 봇 마지막 실행·토스 동기화·원장 대조(2026-11-12: 이중 체결·미실행이 화면에 안 보였다)
-    try:
-        _bl = (Path('live/bot_last.txt').read_text(encoding='utf-8').splitlines() or [''])[0]
-    except Exception:
-        _bl = ''
+    _bl = (_LD.text('bot_last.txt').splitlines() or [''])[0]
     _bd = (re.findall(r'\d{4}-\d{2}-\d{2}', _bl) or [None])[0]
     _bage = (pd.Timestamp.now(tz='Asia/Seoul').normalize().tz_localize(None) - pd.Timestamp(_bd)).days if _bd else None
     deps = ((led.get('KR') or {}).get('deposits') or [])

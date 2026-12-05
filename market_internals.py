@@ -312,6 +312,102 @@ def us_internals(top_n=None, n_hist=30):      # 2026-11-27 모수 통일 — Non
     return out
 
 
+def us_internals_from_artifacts(n_hist=30):
+    """미국 시장 내부를 **이미 있는 산출물**로 만든다 — Yahoo 없이 (2026-12-01).
+
+    왜 필요한가
+      `us_internals()` 는 Yahoo 에서 미국 전 종목(2,622종) 일봉을 받는다. 실측으로
+      **2026-10-22 ~ 11-27 판 26개가 전부 빈 값**이었다 — `try/except` 가 print 만 하고
+      `return {}` 도 조용해서 한 달 넘게 아무도 몰랐다. 그 사이 미국판 쇼츠 1~2컷과
+      대시보드 '오늘의 시장 — 미국' 이 비어 있었다.
+
+    무엇으로 만드나 (전부 레포에 커밋된 산출물)
+      · `results/perf_latest.json`  종목별 시총·수익률 → 히트맵·업종·상승 비율·특징주
+      · `data/sector_detail.json`   종목 → 섹터·산업
+      · `results/us_breadth_log.json` 하루 한 줄씩 쌓는 상승 비율(아래 `breadth_log_us`)
+
+    ⚠️ **기준이 다르다.** perf_latest 는 주간(ret_1w)이 정본이라 이 판의 수익률은 **1주**다.
+       한국판(일간)과 숫자를 나란히 놓지 말 것 — `basis='w1'` 로 표시하고, 쓰는 쪽(쇼츠 카드)은
+       화면에 '최근 1주' 라고 적는다. 섞으면 2026-11-23 ui_home 분모 사고와 같은 일이 난다.
+    """
+    p_ = _j('results/perf_latest.json')
+    us = [s_ for s_ in (p_.get('stocks') or [])
+          if s_.get('market') == 'US' and s_.get('marcap') and s_.get('ret_1w') is not None]
+    if len(us) < 100:
+        return {}
+    sd = (_j('data/sector_detail.json') or {}).get('us') or {}
+    sec_of = lambda sym: SEC_KO.get((sd.get(sym) or {}).get('sector'), (sd.get(sym) or {}).get('sector'))
+    us.sort(key=lambda s_: -s_['marcap'])
+    rets = [float(s_['ret_1w']) for s_ in us]
+    up = sum(1 for r in rets if r > 0)
+    dn = sum(1 for r in rets if r < 0)
+
+    # 업종 — 시총가중 평균(한국판 sectors 와 같은 뜻)
+    grp = {}
+    for s_ in us:
+        k_ = sec_of(s_['sym'])
+        if not k_:
+            continue
+        g = grp.setdefault(k_, dict(name=k_, n=0, w=0.0, wr=0.0, lead=None, lead_ret=None))
+        g['n'] += 1
+        g['w'] += s_['marcap']
+        g['wr'] += s_['marcap'] * float(s_['ret_1w'])
+        if g['lead_ret'] is None or s_['marcap'] > (g.get('_lw') or 0):
+            g['lead'], g['lead_ret'], g['_lw'] = s_['sym'], _r(s_['ret_1w'], 1), s_['marcap']
+    sectors = sorted([dict(name=g['name'], n=g['n'], ret=_r(g['wr'] / g['w'], 1),
+                           lead=g['lead'], lead_ret=g['lead_ret'])
+                      for g in grp.values() if g['w'] and g['n'] >= 3], key=lambda x: -x['ret'])
+
+    top300 = us[:300]
+    heat = [dict(name=s_['sym'], sym=s_['sym'], sec=sec_of(s_['sym']) or '기타',
+                 mc=_r(s_['marcap'] / 1e9, 1), ret=_r(s_['ret_1w'], 1)) for s_ in top300]
+    big = us[:500]
+    byret = sorted(big, key=lambda s_: -float(s_['ret_1w']))
+    row = lambda s_: dict(name=s_['sym'], sym=s_['sym'], ret=_r(s_['ret_1w'], 1))
+    nh = [s_ for s_ in us if s_.get('new_high')]
+    return dict(
+        asof=str(p_.get('date') or '')[:10], since=None, k=5, universe=len(us),
+        breadth_all=dict(up=up, down=dn, flat=len(us) - up - dn),
+        big_n=len(big),
+        breadth_up=round(sum(1 for s_ in big if float(s_['ret_1w']) > 0) / len(big) * 100) if big else None,
+        sectors=sectors, megacaps=[row(s_) for s_ in us[:8]],
+        new_high_52w=dict(n=len(nh), universe=len(us), top=[row(s_) for s_ in nh[:8]]),
+        new_low_52w=dict(n=sum(1 for s_ in us if (s_.get('dist52') or 0) <= -60), universe=len(us), top=[]),
+        # 특징주 = **많이 움직인** 대형주(한국판은 거래대금 상위). 시총 상위를 그대로 쓰면
+        #   AAPL·MSFT 가 매일 나와 '특징'이 아니다(2026-12-01).
+        featured=[dict(**row(s_), tag=f'주간 상승률 {i}위') for i, s_ in enumerate(byret[:6], 1)],
+        top=[row(s_) for s_ in byret[:8]], bottom=[row(s_) for s_ in byret[-8:][::-1]],
+        turnover_top=[], turnover_txt=None, heatmap=heat,
+        breadth_hist=breadth_log_us(str(p_.get('date') or '')[:10], up, dn, len(us) - up - dn, n_hist),
+        hist_universe=len(big),
+        basis='w1', source='artifacts',      # ⚠️ 1주 기준 · Yahoo 판(basis='d1')과 섞지 말 것
+    )
+
+
+def breadth_log_us(today, up, down, flat, n_hist=30):
+    """미국 상승 비율을 하루 한 줄씩 쌓는다 — `results/us_breadth_log.json`.
+
+    한국은 `market_report.breadth_log` 가 같은 일을 한다(2026-11-12~). 미국은 없었다.
+    처음에는 줄 수가 모자라 막대가 몇 개뿐이다 — **지어내지 않는다.** 쓰는 쪽이 개수를 보고
+    '최근 N거래일' 로 적는다.
+    """
+    p_ = os.environ.get('MR_US_BREADTH_LOG') or os.path.join(BASE, 'results', 'us_breadth_log.json')
+    try:
+        log = _j(p_) or []
+    except Exception:
+        log = []
+    if not today:
+        return log[-n_hist:]
+    log = [r for r in log if r.get('date') != today] + [dict(date=today, up=up, down=down, flat=flat)]
+    log = sorted(log, key=lambda r: r['date'])[-400:]
+    try:
+        with open(p_, 'w', encoding='utf-8') as f:
+            json.dump(log, f, ensure_ascii=False, indent=0)
+    except Exception as e:
+        print('  미국 상승 비율 로그 저장 실패:', str(e)[:80])
+    return log[-n_hist:]
+
+
 def kr_internals(n_hist=30):
     """한국 — 시총 1,000억+ (≈ 1,200종) 일봉으로 주간·월간 시장 내부 + 대형주(1조+) 상승 비율 추이.
     일간은 네이버 전 종목 시세(market_report.kr_stock_facts)가 정본 — 여기 d1 은 화면에서 쓰지 않는다."""

@@ -1,6 +1,22 @@
 # 비밀 — 절대 커밋 금지
+# ── 실전 계좌 원장 (2026-11-30) ─────────────────────────────────────────────
+# 저장소가 공개다. 이 파일들에는 성과와 함께 **계좌 규모**가 들어 있다(현금·입금·체결 수수료·
+# 주문 수량). 화면은 소유자 로그인에만 보여 줬지만 파일은 누구나 읽고 있었다.
+#   보관: Supabase — python tools/state_store.py pull|push   (자격은 .streamlit/secrets.toml [store])
+#   공개: live/public_perf.json · live/plan_public.json      — tools/publish_live.py 가 만든다(금액 없음)
+# ⚠️ live/ 에 새 파일을 만들면 **금액·체결·사람이 들어가는지 먼저 보고** 여기 추가할지 정할 것.
+live/ledger.json
+live/trades.jsonl
+live/plan_latest.json
+live/plan_latest.md
+live/bot_last.txt
+live/switch.json
+live/rs_snap.jsonl
+.state_base/
+
 data/.telegram_token
 data/.telegram_chat
+data/.guru_chat
 data/.finnhub_key
 data/.fred_key
 data/.gemini_key
