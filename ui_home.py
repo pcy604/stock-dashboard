@@ -443,7 +443,7 @@ def _theme_box(m: dict) -> str:
                  for t in tt[:3]) or "<div class='hm-kv'>-</div>"
     if tb:
         th += "<div class='hm-kv' style='margin-top:6px'>약세: " + ', '.join(f"{_e(t['name'])} {_pct(t.get('ret'), nd=1)}" for t in tb[:3]) + "</div>"
-    return f"<div class='hm-box'><h5>강세 테마 {_SUB.format('(네이버 테마 · 구성 종목 단순 평균)')}</h5>{th}</div>"
+    return f"<div class='hm-box'><h5>강세 테마 {_SUB.format('(시장 테마 · 종목 단순평균)')}</h5>{th}</div>"
 
 
 def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period: str = 'd1', extra: dict | None = None):
@@ -460,8 +460,11 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
                         [dict(x, tag=x.get('tag') or (f"${x['amt_b']:,.1f}B" if x.get('amt_b') is not None else None))
                          for x in (m.get('turnover_top') or [])[:6]], 'tag')
     row1 = (_breadth_box(m, kr, extra) + mid +
-            f"<div class='hm-box'><h5>강세 업종 {_SUB.format('(시총가중)')}</h5>{_sec_rows(sec[:5])}</div>"
-            f"<div class='hm-box'><h5>약세 업종 {_SUB.format('(시총가중)')}</h5>{_sec_rows(sorted(sec[-5:], key=lambda s: s['ret']))}</div>")
+            # 2026-12-06 차니: "강세업종, 약세 업종이랑 강세 테마가 뭐가 다른건지 잘 모르겠음".
+            #   업종 = 공식 산업분류(KSIC) · 시총가중 / 테마 = 시장이 부르는 이름 · 단순평균.
+            #   둘 다 '강세' 라고만 써 두니 같은 걸 두 번 보여 주는 것처럼 읽혔다.
+            f"<div class='hm-box'><h5>강세 업종 {_SUB.format('(산업분류 · 시총가중)')}</h5>{_sec_rows(sec[:5])}</div>"
+            f"<div class='hm-box'><h5>약세 업종 {_SUB.format('(산업분류 · 시총가중)')}</h5>{_sec_rows(sorted(sec[-5:], key=lambda s: s['ret']))}</div>")
     nh = m.get('new_high_52w') or {}
     nh_t = _go(f"52주 신고가 {nh.get('n', '-')}종", 'h52', mk) + (
         f" <span style='font-weight:500;color:var(--ink-3)'>/ {nh['universe']:,}종</span>" if isinstance(nh.get('universe'), int) else '')
