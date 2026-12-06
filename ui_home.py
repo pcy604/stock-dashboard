@@ -59,6 +59,9 @@ CSS = """
      지시한 적 없는 변경이라 되돌렸다(.hm-g3 삭제). 14칸을 두 줄로 본다. */
   @media (max-width:560px) { .hm-g-auto, .hm-g4 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
   .hm-card { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:10px 12px 9px; }
+  /* 상승 비율 막대 밑 가로축 — 시작·중간·끝 세 눈금 (2026-12-06) */
+  .hm-ax { display:flex; justify-content:space-between; margin-top:3px;
+           font-size:10.5px; color:var(--ink-3); font-variant-numeric:tabular-nums; }
   .hm-card .nm { font-size:12px; color:var(--ink-3); font-weight:600; display:flex; justify-content:space-between; }
   .hm-card .nm i { font-style:normal; font-size:10.5px; padding:1px 6px; border-radius:999px; }
   .hm-card .nm i.up { background:var(--pos-bg); color:var(--pos); } .hm-card .nm i.dn { background:var(--neg-bg); color:var(--neg); }
@@ -746,14 +749,18 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
     last = pts[-1][1]
     avg = sum(p for _, p in pts) / len(pts)
     upd = sum(p >= 50 for _, p in pts)
+    _md = lambda d: str(d)[5:].replace('-', '/')          # 2026-12-04 → 12/04
+    ticks = ([_md(pts[0][0]), _md(pts[len(pts) // 2][0]), _md(pts[-1][0])] if len(pts) >= 3
+             else [_md(d) for d, _ in pts])
     return (f"<div class='hm-card'><div class='nm' style='justify-content:flex-start;gap:0'>{_e(label)}<span style='font-weight:500'>{_e(basis)}</span></div>"
             f"<div style='display:flex;gap:14px;align-items:baseline;margin-top:2px'><span class='px {'p' if last >= 50 else 'n'}'>{last:.0f}%</span>"
-            f"<span class='sub'>최근 {len(pts)}{unit} 평균 {avg:.0f}% · 오른 종목이 더 많은 {day} {upd}번</span></div>"
+            f"<span class='sub'>최근 {len(pts)}{unit} 평균 {avg:.0f}% · 오른 종목이 더 많은 {day} {upd}번"
+            f"<i class='sp'> · </i>점선 50%</span></div>"
             f"<div class='hm-trend'><div class='mid'></div>{bars}</div>"
-            # 2026-12-07 차니 — 가로축이 어수선했다. 날짜는 월/일만, 색 설명은 뺀다
-            #   (초록이 '오른 날'이라는 건 점선 50% 와 같이 보면 설명 없이 읽힌다).
-            f"<div class='sub'>{_e(pts[0][0][3:].replace('-', '/'))} → "
-            f"{_e(pts[-1][0][3:].replace('-', '/'))}<i class='sp'> · </i>점선 50%</div></div>")
+            # 가로축 (2026-12-06 차니: "가로축 개선해야 돼 … 간결하고 가시성 좋게").
+            #   전에는 '시작 → 끝' 한 줄이라 가운데 막대가 언제인지 읽을 수 없었다.
+            #   시작·중간·끝 세 눈금이면 축으로 읽히고, 글자 수는 오히려 준다.
+            f"<div class='hm-ax'>{''.join(f'<span>{_e(t)}</span>' for t in ticks)}</div></div>")
 
 
 def pulse_box(idx_rows: list[dict]):
