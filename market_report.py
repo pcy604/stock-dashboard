@@ -325,7 +325,8 @@ def kr_today_facts(today=None):
         return {}
     col = next((c for c in ("ChagesRatio", "ChangesRatio") if c in df), None)
     if col is None or str(df.attrs.get("asof")) != today:
-        print(f"  KRX 오늘자 등락률 없음(asof={df.attrs.get('asof')}) → 종목 등락 생략")
+        print(f"  KRX 오늘자 등락률 없음(asof={df.attrs.get('asof')} · 원천={df.attrs.get('source')})"
+              f" → 종목 등락 생략 · 이유: {' | '.join(df.attrs.get('errors') or []) or '없음'}")
         return {}
     import pandas as pd
     df = df.assign(_r=pd.to_numeric(df[col], errors="coerce"))

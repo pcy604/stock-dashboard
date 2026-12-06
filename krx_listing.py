@@ -10,9 +10,10 @@
   → 결과: 🔥상승상위·주봉스크리너의 KR 종목 692→0, CANSLIM KR·가치발굴 정지.
 
 순서
-  1) fdr.StockListing(market)                — 정상일 때
-  2) GitHub 캐시 CSV 를 날짜를 거슬러 직접 받기 — ①을 건너뛴다. 공휴일 파일은 가격이 '-' 라 검증에서 걸러진다
-  3) data/krx_listing_last.csv (마지막 정상본) — 1·2 가 성공할 때마다 갱신, 커밋된다
+  1) KRX 공식 로그인(pykrx · KRX_ID·KRX_PW)   — 2026-12-05 추가. **당일** 등락률을 주는 유일한 원천
+  2) fdr.StockListing(market)                — 무인증. 2026-12-02 부터 끊겼다
+  3) GitHub 캐시 CSV 를 날짜를 거슬러 직접 받기 — ①을 건너뛴다. 공휴일 파일은 가격이 '-' 라 검증에서 걸러진다
+  4) data/krx_listing_last.csv (마지막 정상본) — 1~3 이 성공할 때마다 갱신, 커밋된다
   셋 다 실패하면 예외를 던진다. **빈 목록을 조용히 돌려주지 않는다.**
 
 반환 DataFrame 의 attrs['source'] / attrs['asof'] 로 어디서 왔는지 남긴다.
@@ -54,6 +55,74 @@ def _clean(df):
     df = df.dropna(subset=["Marcap"])
     df["Marcap"] = df["Marcap"].astype("int64")
     return df.reset_index(drop=True)
+
+
+def _from_krx_login(today=None):
+    """KRX 공식(data.krx.co.kr) — 2025년부터 로그인 필수. KRX_ID·KRX_PW 환경변수.
+
+    2026-12-02 사고: FDR 의 무인증 경로가 끊겨 '오늘자' 등락률이 사라졌고,
+    폴백인 GitHub 캐시는 하루 이틀 늦어 market_report.kr_today_facts 가
+    'KRX 오늘자 미반영' 으로 종목 등락을 통째로 버렸다(12-02·03·04 3일 연속).
+    당일 등락률을 제때 주는 원천은 지금 이것 하나다.
+    반환: (df, asof, 실패이유) — 성공하면 이유는 빈 문자열."""
+    if not (os.environ.get("KRX_ID") and os.environ.get("KRX_PW")):
+        return None, None, "krx로그인: KRX_ID·KRX_PW 미설정"
+    try:
+        from pykrx import stock
+    except Exception as e:
+        return None, None, f"krx로그인: pykrx 없음({str(e)[:50]})"
+
+    d0 = date.fromisoformat(today) if today else date.today()
+    nm = {}
+    if os.path.exists(SNAP):
+        try:
+            s = pd.read_csv(SNAP, dtype={"Code": str})
+            nm = dict(zip(s["Code"].astype(str).str.zfill(6), s["Name"].astype(str)))
+        except Exception:
+            pass
+
+    last = "krx로그인: 최근 5일 내 거래일 자료 없음"
+    for back in range(5):
+        ds = (d0 - timedelta(days=back)).strftime("%Y%m%d")
+        try:
+            ohlcv = stock.get_market_ohlcv(ds, market="ALL")
+            cap = stock.get_market_cap(ds, market="ALL")
+        except Exception as e:
+            return None, None, f"krx로그인: {str(e)[:80]}"
+        if ohlcv is None or cap is None or not len(ohlcv) or not len(cap):
+            continue
+        amt = pd.to_numeric(cap.get("거래대금"), errors="coerce")
+        if amt is None or (amt > 0).mean() < 0.5:    # 휴장일·장중 미공시 — 거래가 선 날만 쓴다
+            continue
+        df = pd.DataFrame({
+            "Code":        [str(t).zfill(6) for t in cap.index],
+            "Close":       pd.to_numeric(cap.get("종가"), errors="coerce").values,
+            "Marcap":      pd.to_numeric(cap.get("시가총액"), errors="coerce").values,
+            "Stocks":      pd.to_numeric(cap.get("상장주식수"), errors="coerce").values,
+            "Amount":      amt.values,
+            "Volume":      pd.to_numeric(cap.get("거래량"), errors="coerce").values,
+        })
+        rate = pd.to_numeric(ohlcv.get("등락률"), errors="coerce")
+        rate.index = [str(t).zfill(6) for t in ohlcv.index]
+        df["ChagesRatio"] = df["Code"].map(rate)
+        mid = {}
+        for mk, tag in (("KOSPI", "STK"), ("KOSDAQ", "KSQ"), ("KONEX", "KNX")):
+            try:
+                for t in stock.get_market_ticker_list(ds, market=mk):
+                    mid[str(t).zfill(6)] = tag
+            except Exception:
+                pass
+        if not mid:
+            return None, None, "krx로그인: 시장 구분(KOSPI/KOSDAQ) 목록 실패"
+        df["MarketId"] = df["Code"].map(mid)
+        df = df[df["MarketId"].notna()]
+        df["Market"] = df["MarketId"].map({"STK": "KOSPI", "KSQ": "KOSDAQ", "KNX": "KONEX"})
+        df["Name"] = [nm.get(c) or c for c in df["Code"]]
+        if not _valid(df):
+            last = f"krx로그인: 검증 실패({len(df)}행)"
+            continue
+        return df, (d0 - timedelta(days=back)).isoformat(), ""
+    return None, None, last
 
 
 def _from_cache(days_back=14):
@@ -116,15 +185,22 @@ def stock_listing(market: str = "KRX", verbose: bool = True, tradable: bool = Fa
         return _filter(_memo["ALL"], market)
 
     df, src, asof, errs = None, None, None, []
-    try:
-        import FinanceDataReader as fdr
-        live = fdr.StockListing("KRX")
-        if _valid(live):
-            df, src, asof = live, "fdr", date.today().isoformat()
-        else:
-            errs.append(f"fdr: 검증 실패({len(live)}행)")
-    except Exception as e:
-        errs.append(f"fdr: {str(e)[:120]}")
+    kdf, kasof, kerr = _from_krx_login()          # 1) KRX 공식 로그인 — 당일 등락률은 여기서만 제때 나온다
+    if kdf is not None:
+        df, src, asof = kdf, "krx_login", kasof
+    elif kerr:
+        errs.append(kerr)
+
+    if df is None:
+        try:
+            import FinanceDataReader as fdr
+            live = fdr.StockListing("KRX")
+            if _valid(live):
+                df, src, asof = live, "fdr", date.today().isoformat()
+            else:
+                errs.append(f"fdr: 검증 실패({len(live)}행)")
+        except Exception as e:
+            errs.append(f"fdr: {str(e)[:120]}")
 
     if df is None:
         df, asof = _from_cache()
@@ -153,8 +229,10 @@ def stock_listing(market: str = "KRX", verbose: bool = True, tradable: bool = Fa
         except Exception:
             pass
     df.attrs = {"source": src, "asof": asof, "errors": errs}
-    if verbose and src != "fdr":
-        print(f"  [krx_listing] fdr 실패 → {src} ({asof}) 사용 · {' | '.join(errs)}", flush=True)
+    if src != "krx_login":
+        # 당일 원천(krx_login)이 아니면 이유를 반드시 남긴다 — verbose=False 로 삼켜져
+        # 2026-12-02~04 사흘간 '왜 실패했는지'가 로그에 한 줄도 없었다.
+        print(f"  [krx_listing] 당일 원천 실패 → {src} ({asof}) 사용 · {' | '.join(errs)}", flush=True)
     _memo["ALL"] = df
     return _filter(df, market)
 

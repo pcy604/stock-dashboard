@@ -32,6 +32,8 @@ jobs:
     timeout-minutes: 15
     env:
       GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+      KRX_ID: ${{ secrets.KRX_ID }}   # 한국거래소 로그인(2025~ 필수) — 당일 등락률(krx_listing)
+      KRX_PW: ${{ secrets.KRX_PW }}
       FRED_KEY: ${{ secrets.FRED_KEY }}       # 하이일드 스프레드(2026-11-14)
     steps:
       - uses: actions/checkout@v4

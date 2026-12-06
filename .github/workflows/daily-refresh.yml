@@ -68,6 +68,8 @@ jobs:
     timeout-minutes: ${{ (inputs.max_fetch && inputs.max_fetch != '600') && 120 || 80 }}
     env:
       FRED_KEY: ${{ secrets.FRED_KEY }}
+      KRX_ID: ${{ secrets.KRX_ID }}   # 한국거래소 로그인(2025~ 필수) — 당일 등락률(krx_listing)
+      KRX_PW: ${{ secrets.KRX_PW }}
       DART_KEY: ${{ secrets.DART_KEY }}
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}   # SEC EDGAR User-Agent 연락처(없으면 403)
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
