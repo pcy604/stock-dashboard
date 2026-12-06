@@ -9665,7 +9665,10 @@ def _home_top(V):
         _ma = (_m.get('asof') or _kfa) if _is_kr else (_m.get('asof') or '-')
         _kfl = load_json(Path('results/kr_flow.json')) or {}
         _UH.market_today(_m, _is_kr, _ma, flow=dict(today=krf.get('flow'), today_date=_kfa,
-                                                     summary=_kfl.get('summary') or {}, asof=_kfa) if _is_kr else None,
+                                                     summary=_kfl.get('summary') or {},
+                                                     deposit=_kfl.get('deposit') or [],   # 신용잔고 추이 그래프
+                                                     investor=_kfl.get('investor') or {},  # 개인·기관도 보여 준다
+                                                     asof=_kfa) if _is_kr else None,
                          period=_per, extra=_extra)
         _sr = _UH.sector_table(_m)
         if _sr:

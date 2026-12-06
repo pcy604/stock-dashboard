@@ -521,6 +521,37 @@ def _sgn(v, txt):
     return f"<span class='{'p' if v > 0 else 'n'}'>{txt}</span>"
 
 
+def _credit_chart(dep: list, w: int = 300, h: int = 72) -> str:
+    """신용잔고 추이 — 인라인 SVG 꺾은선(서버 왕복 없음). 자료가 모자라면 빈 문자열.
+
+    2026-12-06 차니: "신용잔고 누르면 신용잔고 그래프 볼 수 있어야 함".
+    원천 = results/kr_flow.json 의 deposit[] (날짜 · 고객예탁금 · 신용잔고, 억원).
+    """
+    pts = [(str(d.get('date'))[:10], float(d['신용잔고'])) for d in dep
+           if isinstance(d, dict) and d.get('신용잔고') is not None]
+    if len(pts) < 5:
+        return ''
+    pts.sort(key=lambda x: x[0])
+    vs = [v for _, v in pts]
+    lo, hi = min(vs), max(vs)
+    rng = (hi - lo) or 1.0
+    pad = 6
+    step = (w - pad * 2) / (len(vs) - 1)
+    xy = [(pad + i * step, pad + (h - pad * 2) * (1 - (v - lo) / rng)) for i, v in enumerate(vs)]
+    line = ' '.join(f"{x:.1f},{y:.1f}" for x, y in xy)
+    area = f"{xy[0][0]:.1f},{h - pad:.1f} " + line + f" {xy[-1][0]:.1f},{h - pad:.1f}"
+    up = vs[-1] >= vs[0]
+    col = 'var(--up)' if up else 'var(--down)'
+    return (f"<svg viewBox='0 0 {w} {h}' width='100%' height='{h}' preserveAspectRatio='none' "
+            f"style='display:block;margin:6px 0 2px'>"
+            f"<polygon points='{area}' fill='{col}' opacity='.10'/>"
+            f"<polyline points='{line}' fill='none' stroke='{col}' stroke-width='1.8' "
+            f"stroke-linejoin='round' stroke-linecap='round'/>"
+            f"<circle cx='{xy[-1][0]:.1f}' cy='{xy[-1][1]:.1f}' r='2.6' fill='{col}'/></svg>"
+            f"<div class='hm-kv'>{_e(pts[0][0][5:])} → {_e(pts[-1][0][5:])} · "
+            f"최고 {hi / 1e4:,.1f}조 · 최저 {lo / 1e4:,.1f}조</div>")
+
+
 def flow_box(fl: dict) -> str:
     """수급 박스 — 오늘(잠정) 외국인·기관 + 5·20일 누적(kr_flow) + 신용잔고. 날짜를 같이 적고 3일 넘게 묵으면 경고.
     입력 = dict(today={'KOSPI':{개인,외국인,기관},...}, today_date=, summary=kr_flow.summary, asof=오늘)."""
@@ -530,18 +561,39 @@ def flow_box(fl: dict) -> str:
     lines = []
     for mk, lab in (('KOSPI', '코스피'), ('KOSDAQ', '코스닥')):
         t, s = td.get(mk) or {}, sm.get(mk) or {}
+        # 2026-12-06 — 오늘 잠정치가 없는 날에도 kr_flow.investor 의 마지막 거래일에
+        #   개인·외국인·기관이 다 들어 있다. 박스가 그걸 안 쓰고 외국인만 보여 줬다.
+        if not t:
+            _iv = (fl.get('investor') or {}).get(mk) or []
+            if _iv and str(_iv[-1].get('date'))[:10] == str(s.get('date'))[:10]:
+                t = _iv[-1]
         f1 = t.get('외국인') if t else s.get('d1')
         i1 = t.get('기관') if t else None
         bits = [f"외국인 {_sgn(f1, _jo(f1))}"]
+        # 2026-12-06 차니: "박스 내 내용은 외국인 순매수 추이밖에 없어" — 기관·개인도 원천에 있다.
         if i1 is not None:
             bits.append(f"기관 {_sgn(i1, _jo(i1))}")
+        p1 = t.get('개인') if t else None
+        if p1 is not None:
+            bits.insert(2, f"개인 {_sgn(p1, _jo(p1))}")
         if s.get('d5') is not None:
-            bits.append(f"<em>외국인 5일 {_sgn(s['d5'], _jo(s['d5']))} · 20일 {_sgn(s.get('d20'), _jo(s.get('d20')))}</em>")
-        lines.append(f"<div class='hm-row' style='display:block'><b>{lab}</b> {' · '.join(bits[:2])}<br>{bits[2] if len(bits) > 2 else ''}</div>")
+            # 2026-12-06 차니: "코스닥 줄바꿈 맘에 안 듦" — '외국인' 을 되풀이하면 줄이 길어
+            # 20일 값만 혼자 다음 줄로 넘어간다. 위 줄에 이미 '외국인' 이 있다.
+            bits.append(f"<em style='white-space:nowrap'>5일 {_sgn(s['d5'], _jo(s['d5']))}"
+                        f" · 20일 {_sgn(s.get('d20'), _jo(s.get('d20')))}</em>")
+        _top = ' · '.join(b for b in bits if not b.startswith('<em'))
+        _sub = next((b for b in bits if b.startswith('<em')), '')
+        lines.append(f"<div class='hm-row' style='display:block'><b>{lab}</b> {_top}<br>{_sub}</div>")
     cr = sm.get('credit') or {}
     if cr.get('v') is not None:
-        lines.append(f"<div class='hm-row' style='display:block'><b>신용잔고</b> {cr['v'] / 1e4:,.1f}조 "
-                     f"<em>(고점 대비 {cr.get('from_peak', 0):+.1f}% · {_e(cr.get('date'))})</em></div>")
+        head = (f"<b>신용잔고</b> {cr['v'] / 1e4:,.1f}조 "
+                f"<em>(고점 대비 {cr.get('from_peak', 0):+.1f}% · {_e(cr.get('date'))})</em>")
+        # 2026-12-06 차니: "신용잔고 누르면 신용잔고 그래프 볼 수 있어야 함".
+        chart = _credit_chart(fl.get('deposit') or [])
+        if chart:
+            lines.append(f"<details class='hm-det'><summary>{head}<i class='cv'>▶</i></summary>{chart}</details>")
+        else:
+            lines.append(f"<div class='hm-row' style='display:block'>{head}</div>")
     when = fl.get('today_date') if td else (sm.get('KOSPI') or {}).get('date')
     stale = ''
     try:
