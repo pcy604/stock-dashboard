@@ -9507,8 +9507,12 @@ def _hilo_weekly(_mtime: float):
     return out, str(p.get('date') or '')[:10], has_nl
 
 
-def _hilo_chart():
-    """종합 — 주간 52주 신고가(위)·신저가(아래) 종목 수, 한국·미국 나란히. 막대를 누르면 종목 발굴 52주 신고가의 그 주로."""
+def _hilo_chart(kr: bool = True):
+    """종합 — 주간 52주 신고가(위)·신저가(아래). **고른 시장 하나만** 그린다.
+
+    2026-12-07 차니 — 전에는 한·미를 나란히 그려서, 미국을 골라도 한국 차트가 같이 보였다.
+    위의 시장 선택과 어긋난다. 고른 쪽만 전폭으로 그린다(쇼츠 캡처도 그만큼 단순해진다).
+    """
     try:
         _mt = os.path.getmtime(PERF_JSON)
     except Exception:
@@ -9516,10 +9520,13 @@ def _hilo_chart():
     data, asof, has_nl = _hilo_weekly(_mt)
     if not any(data.values()):
         return
+    # 2026-12-07 차니 — 조작 안내('막대를 누르면…')와 기준일은 뺀다(당일인 걸 다 안다).
+    #   남길 것은 **색의 뜻**뿐이다.
     _UH._html(_UH.CSS + "<div class='hm'><div class='hm-sec' style='margin-top:6px'><b>주간 52주 신고가 · 신저가</b>"
-                      f"<span>위 = 신고가 경신 종목 수 · 아래 = 신저가 · 막대를 누르면 그 주 신고가 종목(종목 발굴) · 기준일 {asof}</span></div></div>")
-    cols = st.columns(2)
-    for col, mk, lab in ((cols[0], 'KR', '한국 · 시총 1,000억+'), (cols[1], 'US', '미국 · 시총 $3억+')):   # 2026-11-28 국기 이모지 = 윈도우에서 'US'·'KR' 글자로 보였다
+                      "<span><span style='color:#16A34A'>■</span> 신고가 경신 종목 수 · "
+                      "<span style='color:#DC2626'>■</span> 신저가</span></div></div>")
+    mk, lab = ('KR', '한국 · 시총 1,000억+') if kr else ('US', '미국 · 시총 $3억+')
+    for _one in (1,):
         d = data.get(mk) or {}
         if not d:
             continue
@@ -9536,9 +9543,9 @@ def _hilo_chart():
         fig.update_layout(barmode='relative', height=190, margin=dict(l=6, r=6, t=26, b=6), bargap=0.2, showlegend=False,
                           title=dict(text=lab, font=dict(size=12), x=0.01, y=0.97),
                           yaxis=dict(gridcolor='#F3F4F6', zeroline=True, zerolinecolor='#9CA3AF'), xaxis=dict(tickformat='%m/%d'))
-        with col:
-            ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun', selection_mode='points',
-                                 key=f"home_hilo_{mk}", config={'displayModeBar': False})
+        ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun', selection_mode='points',
+                             key=f"home_hilo_{mk}", config={'displayModeBar': False})
+        if True:
             try:
                 pts = (ev.selection or {}).get('points') if isinstance(ev.selection, dict) else ev.selection.points
                 if pts:
@@ -9598,21 +9605,26 @@ def _home_top(V):
     _UH.dates_strip(_UH.date_items(pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None), _asof0,
                                    (idx.get('S&P500') or {}).get('date'), gt.get('made')))
     # 기간 — 글로벌 마켓·상승 비율·오늘의 시장 전부(2026-11-15). 오닐 판정은 일봉 개념이라 그대로.
-    _pk = st.segmented_control('기간', ['일간', '주간', '월간'], default='일간', key='home_per',
-                               label_visibility='collapsed') or '일간'
+    # 2026-12-07 차니 — 기간과 시장을 **한 줄**에(공간 절약). 화면 표준: 관련 컨트롤은 st.columns 한 줄.
+    #   시장 선택은 아래 '오늘의 시장'뿐 아니라 그 위 신고가·상승 비율에도 걸린다(2026-12-07 연동).
+    if 'home_mkt' not in st.session_state and str(st.query_params.get('home', '')).upper() == 'US':
+        st.session_state['home_mkt'] = '🇺🇸 미국'
+    _c1, _c2, _c3 = st.columns([1.3, 1.1, 3])
+    with _c1:
+        _pk = st.segmented_control('기간', ['일간', '주간', '월간'], default='일간', key='home_per',
+                                   label_visibility='collapsed') or '일간'
+    with _c2:
+        _mk = st.segmented_control('시장', ['🇰🇷 한국', '🇺🇸 미국'], default='🇰🇷 한국', key='home_mkt',
+                                   label_visibility='collapsed') or '🇰🇷 한국'
     _per = {'일간': 'd1', '주간': 'w1', '월간': 'm1'}[_pk]
+    _is_kr = _mk.startswith('🇰🇷')
     _asof = max([str(x.get('date') or '') for x in idx.values()] or ['-'])
     _UH.market_cards(list(idx.values()), _asof, period=_per)
     # 2026-11-28 차니 — 오닐 판정 카드 제거: 실전 규칙(5주선)과 반대 신호를 냈고 백테스트 전이다(research/oneil_gate_bt 결과로 재검토).
     # 오늘의 시장 — 한국·미국 × 일·주·월. 2026-11-15: 한국 일간도 일·주·월과 같은 종목 집합(시총 1,000억+)으로.
     #   네이버 전 종목 숫자(상한가·특징주·수급·당일 테마)는 그 위에 얹는 보조.
     _UH.LINK_BASE = ''
-    # 2026-11-26 ?home=US 로 미국 화면을 바로 — 시황 카드뉴스 캡처가 버튼 클릭에 실패해 미국판에 한국 화면이 찍혔다
-    if 'home_mkt' not in st.session_state and str(st.query_params.get('home', '')).upper() == 'US':
-        st.session_state['home_mkt'] = '🇺🇸 미국'
-    _mk = st.segmented_control('시장', ['🇰🇷 한국', '🇺🇸 미국'], default='🇰🇷 한국', key='home_mkt',
-                               label_visibility='collapsed') or '🇰🇷 한국'
-    _is_kr = _mk.startswith('🇰🇷')
+    # (기간·시장 선택은 위 한 줄로 옮겼다 — 2026-12-07)
     _extra = None
     if _is_kr:
         _kd = {k: v for k, v in _kint.items() if k not in ('periods',)}
@@ -9636,13 +9648,14 @@ def _home_top(V):
             if _hf is not None:
                 st.plotly_chart(_hf, use_container_width=True, config={'displayModeBar': False})
                 st.caption(f"출처: {'네이버 업종 16묶음' if _is_kr else 'Yahoo sector 11묶음'} · market_internals.py · 마지막 갱신: {(_m or {}).get('asof') or _kfa} · 칸을 누르면 업종 확대")
-    _hilo_chart()
+    _hilo_chart(_is_kr)
     _hk = {'d1': 'breadth_hist', 'w1': 'breadth_hist_w', 'm1': 'breadth_hist_m'}[_per]
     _kt = _UH.trend_points(_kint.get(_hk) or ((inr.get('KR_trend') or {}).get('hist') if _per == 'd1' else None))
     if _per == 'd1' and _kt and krf.get('breadth_up') is not None and _kfa > _kt[-1][0]:
         _kt.append((_kfa, float(krf['breadth_up'])))
-    _UH.trend_box([('한국 상승 종목 비율', _kt, ' · 시총 1,000억+'),
-                   ('미국 상승 종목 비율', _UH.trend_points(usf.get(_hk)), ' · 시총 $3억+')], _per)
+    # 2026-12-07 — 고른 시장 하나만(위 시장 선택과 맞춘다)
+    _UH.trend_box([('한국 상승 종목 비율', _kt, ' · 시총 1,000억+')] if _is_kr else
+                  [('미국 상승 종목 비율', _UH.trend_points(usf.get(_hk)), ' · 시총 $3억+')], _per)
     _ttl = {'d1': '오늘의 시장', 'w1': '이번 주 시장 — 최근 5거래일', 'm1': '이번 달 시장 — 최근 21거래일'}[_per]
     _UH._html(_UH.CSS + f"<div class='hm'><div class='hm-sec' style='margin-top:2px'><b>{_ttl}</b><span>지수 아래 실제 등락 종목 수 · 돈이 간 업종과 종목 · "
                       "업종 줄을 누르면 구성 종목</span></div></div>")

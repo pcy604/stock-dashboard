@@ -55,11 +55,8 @@ CSS = """
   .hm-g-auto { grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
   .hm-g4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
   /* 2026-11-28 차니 — 글로벌 마켓 7×2(글자 작음) → 3열 × N행, 카드·글자 크게. 세로 공간을 쓴다(쇼츠·모바일과 같은 모양) */
-  .hm-grid.hm-g3 { grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-  .hm-g3 .hm-card { padding:14px 16px 12px; } .hm-g3 .hm-card .nm { font-size:14px; }
-  .hm-g3 .hm-card .px { font-size:26px; } .hm-g3 .hm-card .d1 { font-size:16px; } .hm-g3 .hm-card .sub { font-size:12.5px; }
-  @media (max-width:560px) { .hm-g3 .hm-card { padding:8px 8px 7px; } .hm-g3 .hm-card .nm { font-size:11px; }
-    .hm-g3 .hm-card .px { font-size:16px; } .hm-g3 .hm-card .d1 { font-size:12px; } .hm-g3 .hm-card .sub { font-size:10px; } }
+  /* 2026-12-07 차니 — 글로벌 마켓은 **7 × 2** 다. 11-28 에 3열 큰 카드로 바뀐 것은
+     지시한 적 없는 변경이라 되돌렸다(.hm-g3 삭제). 14칸을 두 줄로 본다. */
   @media (max-width:560px) { .hm-g-auto, .hm-g4 { grid-template-columns:repeat(2,minmax(0,1fr)) !important; } }
   .hm-card { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:10px 12px 9px; }
   .hm-card .nm { font-size:12px; color:var(--ink-3); font-weight:600; display:flex; justify-content:space-between; }
@@ -331,7 +328,7 @@ def market_cards(rows: list[dict], asof: str = '', period: str = 'd1'):
           <div class="sub">{sub}<br><span class='u'>{t1}<i class='sp'> · </i>{t2}</span></div></div>""")
     _html(CSS + f"""<div class="hm"><div class="hm-sec"><b>글로벌 마켓</b>
       <span>큰 숫자 = 고른 기간 등락 · 선 = 최근 3개월 · 고점 = 52주 고점 대비 · VIX·환율·금리·달러·유가·스프레드는 오르면 위험이라 색 없음 · bp = 0.01%p</span></div>
-      <div class="hm-grid hm-g3">{''.join(cards) or '<div class="hm-src">지수 데이터 없음</div>'}</div>
+      <div class="hm-grid">{''.join(cards) or '<div class="hm-src">지수 데이터 없음</div>'}</div>
       <div class="hm-src">출처: Yahoo Finance · FRED(하이일드 스프레드 = ICE BofA US High Yield OAS) · market_report.py · 마지막 갱신: {_e(asof)}</div></div>""")
 
 
@@ -460,7 +457,7 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
                         [dict(x, tag=x.get('tag') or (f"${x['amt_b']:,.1f}B" if x.get('amt_b') is not None else None))
                          for x in (m.get('turnover_top') or [])[:6]], 'tag')
     row1 = (_breadth_box(m, kr, extra) + mid +
-            f"<div class='hm-box'><h5>강세 업종 {_SUB.format('(시총가중 · 누르면 구성 종목)')}</h5>{_sec_rows(sec[:5])}</div>"
+            f"<div class='hm-box'><h5>강세 업종 {_SUB.format('(시총가중)')}</h5>{_sec_rows(sec[:5])}</div>"
             f"<div class='hm-box'><h5>약세 업종 {_SUB.format('(시총가중)')}</h5>{_sec_rows(sorted(sec[-5:], key=lambda s: s['ret']))}</div>")
     nh = m.get('new_high_52w') or {}
     nh_t = _go(f"52주 신고가 {nh.get('n', '-')}종", 'h52', mk) + (
@@ -701,7 +698,10 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
             f"<div style='display:flex;gap:14px;align-items:baseline;margin-top:2px'><span class='px {'p' if last >= 50 else 'n'}'>{last:.0f}%</span>"
             f"<span class='sub'>최근 {len(pts)}{unit} 평균 {avg:.0f}% · 오른 종목이 더 많은 {day} {upd}번</span></div>"
             f"<div class='hm-trend'><div class='mid'></div>{bars}</div>"
-            f"<div class='sub'>{_e(pts[0][0][2:])} → {_e(pts[-1][0][2:])} · 점선 = 50% · 초록 = 오른 종목이 더 많은 {day}</div></div>")
+            # 2026-12-07 차니 — 가로축이 어수선했다. 날짜는 월/일만, 색 설명은 뺀다
+            #   (초록이 '오른 날'이라는 건 점선 50% 와 같이 보면 설명 없이 읽힌다).
+            f"<div class='sub'>{_e(pts[0][0][3:].replace('-', '/'))} → "
+            f"{_e(pts[-1][0][3:].replace('-', '/'))}<i class='sp'> · </i>점선 50%</div></div>")
 
 
 def pulse_box(idx_rows: list[dict]):
