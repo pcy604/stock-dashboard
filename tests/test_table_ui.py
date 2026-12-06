@@ -55,13 +55,13 @@ def test_word_columns_only_short_verdicts():
     assert '판정' in plan and '설명' not in plan       # 문장 속 '개선'은 판정이 아니다
 
 
-def test_restyle_keeps_formats_after_row_filter():
-    df = pd.DataFrame({'a': [1.234, -2.0, 3.5], 'b': ['x', 'y', 'z']})
-    sty = df.style.format({'a': '{:+.2f}'})
-    keep = pd.Series([False, True, True]).values
-    new = T._restyle(sty, keep)
-    html = new.to_html()
-    assert '-2.00' in html and '+3.50' in html and '+1.23' not in html
+def test_no_filter_popover_anywhere():
+    """2026-12-06 차니 — 표 위 '🔎 필터·정렬' 팝오버 폐지. 걸러내기는 표 안(AgGrid 열 머리글 필터)에서만.
+    다시 st.popover 로 표 위에 붙이면 여기서 잡는다."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / 'table_ui.py').read_text(encoding='utf-8')
+    assert 'st.popover' not in src and '_filter_ui' not in src
+    assert 'AG_LOCALE' in src and T.AG_LOCALE['greaterThanOrEqual'] == '이상'   # 필터 창은 한글
 
 
 # ── 2026-10-24 디자인 재점검 ─────────────────────────────────────

@@ -13,8 +13,10 @@
    · 높을수록 '위험'인 열(의존·집중·변동성)은 칠하지 않는다 — 초록=좋음이 뒤집힌다.
    · 문자열 숫자("+12.3%", "✅ +23%", "$12B")도 숫자로 읽어 칠한다. 날짜는 안 읽는다.
    · 결측은 칠하지 않는다. 없는 값을 있는 척하지 않는다.
-2) 필터    : 8행 이상 표 위에 🔎 필터 — 검색 · 열 조건(숫자 범위/값 선택/글자 포함) · 열 숨기기.
-   호출부에서 st.dataframe(..., filters=False) 로 끌 수 있다.
+2) 필터·정렬: **표 안에서**(AgGrid) 한다 — 머리글 클릭 정렬 · 머리글 검색칸 · 열별 필터 메뉴.
+   2026-12-06 차니 "이거 우리 사이트에서 다 없애": 표 위에 떠 있던 '🔎 필터·정렬' 팝오버를 전부 지웠다.
+   버튼 하나가 표마다 한 줄씩 먹었고, 같은 일(정렬·검색·걸러내기)을 표 안에서 이미 할 수 있었다.
+   호출부의 st.dataframe(..., filters=False) 는 그대로 받되(옛 호출 호환) 이제 아무 일도 하지 않는다.
 3) 표 형식 (2026-10-19 사용자 규칙 — 모든 표 공통)
    ① 가장 좌측 열은 행번호 'No.' (필터 후 1부터 다시 센다)
    ② 좌측 열 순서: No. → 종목 → 코드 → 시총 (있는 것만). 종목명/티커/sym 등은 이름을 통일
@@ -38,12 +40,11 @@ from pandas.io.formats.style import Styler
 GREEN = (22, 163, 74)
 RED = (220, 38, 38)
 A_MIN, A_MAX = 0.07, 0.48          # 0.48 보다 진하면 검정 글자가 배경에 먹힌다
-# 2026-11-13 3→6(+열 5개 이상): 3행·2열짜리 운영 표에까지 '🔎 필터·정렬' 패널이 붙어
-#   정작 표를 덮는 일이 있었다(경영실 기능 사용률). 머리글 클릭 정렬·No. 재번호는 AgGrid 가 하므로
-#   작은 표는 패널 없이도 정렬된다 — 패널은 '걸러낼 것이 실제로 있는 표'에만 붙인다.
+# 열 머리글 필터(깔때기)를 붙일 기준 — 몇 행 안 되는 표는 눈으로 다 보인다.
+#   (2026-12-06 전까지는 같은 기준으로 '🔎 필터·정렬' 팝오버를 붙였다. 팝오버는 폐지.)
 MIN_ROWS_FOR_FILTER = 6
 MIN_COLS_FOR_FILTER = 5
-API_VERSION = 13          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 9: grid=True(AgGrid, 2026-11-04)
+API_VERSION = 14          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 14: 필터 팝오버 폐지(2026-12-06)
 
 # 크기가 의미 없는 열 — 식별자·순번·날짜
 NO_COLOR = {'No.', '회차', '주차', '코드', '종목', '종목명', '연도', '달', '연월', '월', '시장', '섹터',
@@ -181,95 +182,7 @@ def apply_colors(sty: Styler, df: pd.DataFrame) -> Styler:
     return sty
 
 
-_NO_HELP = ("행 번호. 🔎 필터·정렬에서 정렬하면 1부터 다시 매깁니다. 머리글을 눌러 정렬하면 번호가 행을 따라 움직입니다"
-            "(브라우저 안 정렬이라 서버가 알 수 없음).")
-
-
-# ── 필터 ──────────────────────────────────────────────────────────
-def _filter_ui(st, df: pd.DataFrame, key: str):
-    """(필터된 df, 숨길 열 목록) 을 돌려준다. 위젯은 popover 안에 둔다."""
-    ss = st.session_state
-    cols = [c for c in df.columns if not str(c).startswith('_')]
-
-    def _reset():
-        for k in list(ss.keys()):
-            if isinstance(k, str) and k.startswith(key + '|'):
-                del ss[k]
-
-    _srt = ss.get(f'{key}|sort') or '기본 순서'
-    n_act = len(ss.get(f'{key}|cols') or []) + bool(ss.get(f'{key}|q')) + bool(ss.get(f'{key}|hide')) + (_srt != '기본 순서')
-    label = '🔎 필터·정렬' + (f' · {n_act}개 적용' if n_act else '')
-    mask = pd.Series(True, index=df.index)
-    with st.popover(label):
-        q = st.text_input('검색 — 글자 열 전체에서 (쉼표로 여러 개 = 또는)', key=f'{key}|q',
-                          placeholder='예: 삼성, NVDA, 반도체')
-        sel = st.multiselect('조건을 걸 열', cols, key=f'{key}|cols')
-        for c in sel:
-            raw = df[c]
-            num = numeric_view(raw)
-            if num.notna().sum() >= max(2, 0.5 * raw.notna().sum()) and num.nunique() > 1:
-                lo, hi = float(num.min()), float(num.max())
-                is_int = bool((num.dropna() % 1 == 0).all())
-                step = 1.0 if is_int else max((hi - lo) / 200, 1e-6)
-                r = st.slider(f'{c} 범위', lo, hi, (lo, hi), step=step, key=f'{key}|n|{c}')
-                if (r[0], r[1]) != (lo, hi):
-                    mask &= num.between(r[0], r[1])          # 범위를 좁히면 결측은 빠진다
-                    st.caption(f'↳ 범위를 좁히면 {c} 값이 없는 행(-)은 제외됩니다.')
-            else:
-                vals = raw.astype(str)
-                uniq = sorted(vals.unique().tolist())
-                if len(uniq) <= 40:
-                    pick = st.multiselect(f'{c} — 포함할 값 (비우면 전체)', uniq, key=f'{key}|v|{c}')
-                    if pick:
-                        mask &= vals.isin(pick)
-                else:
-                    t = st.text_input(f'{c} — 포함 글자', key=f'{key}|t|{c}')
-                    if t:
-                        mask &= vals.str.contains(re.escape(t), case=False, na=False)
-        hide = st.multiselect('숨길 열', cols, key=f'{key}|hide')
-        # 2026-11-01 정렬 — 머리글 클릭 정렬은 브라우저 안에서만 일어나 No. 가 행을 따라 섞인다(Streamlit 한계).
-        #   여기서 고르면 서버에서 정렬하고 No. 를 1부터 다시 매긴다.
-        _sc1, _sc2 = st.columns([3, 2])
-        sort_col = _sc1.selectbox('정렬 기준 (No. 가 1부터 다시)', ['기본 순서'] + [c for c in cols if c != 'No.'], key=f'{key}|sort')
-        sort_desc = _sc2.radio('방향', ['내림차순', '오름차순'], horizontal=True, key=f'{key}|dir') == '내림차순'
-        st.button('↺ 초기화', key=f'{key}|reset', on_click=_reset)
-    if q:
-        terms = [t.strip() for t in q.split(',') if t.strip()]
-        txt = df[cols].astype(str).agg(' '.join, axis=1)
-        mask &= txt.apply(lambda s: any(t.lower() in s.lower() for t in terms))
-    out = df[mask.values]
-    if len(out) != len(df):
-        st.caption(f'🔎 필터 적용 — {len(out):,} / {len(df):,}행')
-    order = None
-    if sort_col != '기본 순서' and sort_col in df.columns:
-        import numpy as np
-        raw = df[sort_col]
-        num = numeric_view(raw)
-        use_num = num.notna().sum() >= max(1, 0.5 * raw.notna().sum())
-        k = (num if use_num else raw.astype(str).where(raw.notna()))
-        k = k[mask.values]
-        pos = np.flatnonzero(mask.values)
-        srt = k.reset_index(drop=True).sort_values(ascending=not sort_desc, na_position='last', kind='stable').index.values
-        order = pos[srt]                          # 결측('-')은 방향과 관계없이 맨 아래
-    return out, hide, mask.values, order
-
-
-def _restyle(sty: Styler, keep) -> Styler:
-    """Styler 의 행을 걸러낸(또는 keep 이 위치 배열이면 그 순서로 재배열한) 새 Styler.
-    포맷 함수는 위치(행,열) 키라서 위치를 다시 매핑한다."""
-    import numpy as np
-    keep = np.asarray(keep)
-    pos = keep if keep.dtype.kind in 'iu' else np.flatnonzero(keep)
-    new = type(sty)(sty.data.iloc[pos])
-    remap = {int(old): i for i, old in enumerate(pos)}
-    new._display_funcs.update({(remap[r], c): f for (r, c), f in sty._display_funcs.items()
-                               if r in remap})
-    for a in ('_todo', 'table_styles', 'css', 'hide_index_', 'hide_columns_',
-              'hide_index_names', 'hide_column_names', 'hidden_columns', 'table_attributes'):
-        if hasattr(sty, a):
-            v = getattr(sty, a)
-            setattr(new, a, list(v) if isinstance(v, list) else (dict(v) if isinstance(v, dict) else v))
-    return new
+_NO_HELP = "화면 순서 번호 — 머리글을 눌러 정렬하거나 걸러내도 1부터 다시 셉니다."
 
 
 # ── 표 형식 (2026-10-19) ───────────────────────────────────────────
@@ -889,7 +802,23 @@ def grid_frame(df: pd.DataFrame, color=True):
     return data, bgs
 
 
-def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=True, select=False, navigate=True):
+# AgGrid 필터 창 한글 (2026-12-06) — 표 위 '🔎 필터·정렬' 팝오버를 지우고 이 창이 그 자리를 대신한다.
+#   기본 영어였다(Equals · Filter…). 사이트 전체가 한글이라 그대로 두면 여기만 튄다.
+AG_LOCALE = {
+    'equals': '같음', 'notEqual': '같지 않음',
+    'lessThan': '보다 작음', 'lessThanOrEqual': '이하', 'greaterThan': '보다 큼', 'greaterThanOrEqual': '이상',
+    'inRange': '사이', 'inRangeStart': '부터', 'inRangeEnd': '까지',
+    'contains': '포함', 'notContains': '포함하지 않음', 'startsWith': '로 시작', 'endsWith': '로 끝남',
+    'blank': '값 없음', 'notBlank': '값 있음', 'blanks': '(값 없음)',
+    'filterOoo': '걸러낼 값…', 'searchOoo': '검색…', 'applyFilter': '적용', 'resetFilter': '지우기',
+    'clearFilter': '지우기', 'cancelFilter': '취소', 'andCondition': '그리고', 'orCondition': '또는',
+    'noMatches': '맞는 값 없음', 'loadingOoo': '불러오는 중…', 'noRowsToShow': '행 없음',
+    'to': '~', 'of': '/', 'page': '쪽',
+}
+
+
+def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=True, select=False, navigate=True,
+                filt=False):
     """select=True: st.dataframe(on_select, selection_mode='single-row') 대신 — 반환값 .selection.rows 가 같은 뜻
     (원래 표에서의 위치). 정렬해도 위치는 원래 행을 가리킨다(숨은 __pos 열)."""
     from st_aggrid import AgGrid, GridOptionsBuilder, JsCode
@@ -900,8 +829,14 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
     if 'No.' in data.columns:
         data['No.'] = range(1, len(data) + 1)
     gb = GridOptionsBuilder.from_dataframe(data)
-    gb.configure_default_column(sortable=True, resizable=True, filter=False, suppressMovable=True,
-                                suppressHeaderMenuButton=True, suppressHeaderFilterButton=True,
+    # 2026-12-06 — 표 위 '🔎 필터·정렬' 팝오버를 지우면서 그 기능을 여기로 옮겼다:
+    #   열 머리글의 깔때기 아이콘 = 그 열 필터(숫자는 범위, 글자는 포함). 아이콘은 평소 투명이고
+    #   머리글에 마우스를 올리거나 필터가 걸린 열에만 보인다(아래 custom_css).
+    #   ⚠️ AgGrid 자체 툴바(show_toolbar)는 쓰지 않는다 — 표 위에 '떠 있는' 접힌 상자라 평소엔 보이지도 않고
+    #      머리글을 가린다(2026-12-06 실측: position:absolute · visibility:hidden).
+    gb.configure_default_column(sortable=True, resizable=True, filter=filt, floatingFilter=False,
+                                suppressMovable=True, suppressHeaderMenuButton=True,
+                                suppressHeaderFilterButton=not filt,
                                 cellStyle={'fontVariantNumeric': 'tabular-nums'})
     for c in data.columns:
         if str(c).startswith('__'):
@@ -924,6 +859,11 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         if _cv.get('help'):
             opts['headerTooltip'] = str(_cv['help'])
         if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c]):
+            if filt:
+                # 범위(이상·이하·사이) — 옛 팝오버의 슬라이더 자리. 기본은 '이상'(= 이 값보다 좋은 것만 보기)
+                opts['filter'] = 'agNumberColumnFilter'
+                opts['filterParams'] = {'defaultOption': 'greaterThanOrEqual', 'buttons': ['reset'],
+                                        'maxNumConditions': 2}
             f = _fmt_full(_cv)
             if _yearish(df[c]):
                 f.update(dp=0, comma=False, plus=False)
@@ -935,6 +875,8 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
                 f"if({'true' if f['plus'] else 'false'} && v>0) s='+'+s;"
                 f"return {json.dumps(f['pre'], ensure_ascii=False)}+s+{json.dumps(f['suf'], ensure_ascii=False)};}}"))
         else:
+            if filt:
+                opts['filterParams'] = {'defaultOption': 'contains', 'buttons': ['reset'], 'maxNumConditions': 1}
             opts['valueFormatter'] = JsCode("function(p){var v=p.value; return (v===null||v===undefined||v==='')?'-':v;}")
         if c in bgs:
             opts['cellStyle'] = JsCode(
@@ -948,6 +890,8 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
     if select:
         gb.configure_selection('single')
     go = gb.build()
+    if filt:
+        go['localeText'] = AG_LOCALE
     go.update(suppressFieldDotNotation=True, rowHeight=G_ROW, headerHeight=G_HEAD, animateRows=False,
               suppressCellFocus=False, ensureDomOrder=True,
               # 열 폭 = 내용에 맞춤(st.dataframe 경로의 auto_widths 와 같은 의도 — 종목명이 '…'으로 잘렸다, 실측)
@@ -972,15 +916,27 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         h += 18
     if _tot <= 1000:          # 좁은 표는 화면 폭에 맞춰 늘린다(오른쪽 빈 공간·가로 스크롤 없음)
         go['autoSizeStrategy'] = {'type': 'fitGridWidth'}
+    _css = {'.grid-toolbar': {'display': 'none !important'},        # 떠다니는 툴바는 안 쓴다(위 주석)
+            '.ag-root-wrapper': {'font-family': _FONT + ' !important', 'font-size': '14px !important',
+                                 'border-radius': '6px !important'},
+            '.ag-cell, .ag-header-cell': {'font-size': '14px !important'},
+            '.ag-header': {'background-color': '#F7F8FA !important'},
+            '.ag-header-cell-text': {'font-weight': '600 !important'}}
+    if filt:
+        # 깔때기 아이콘을 **레이아웃 밖**(absolute)에 둔다 — 아이콘이 자리를 차지하면 머리글이
+        # '52주고점대비(…' 처럼 잘린다(2026-12-06 실측). 평소 투명 · 머리글 hover 와 필터 걸린 열에만 보인다.
+        _css.update({'.ag-header-cell .ag-header-cell-filter-button':
+                     {'position': 'absolute !important', 'right': '2px', 'top': '50%',
+                      'transform': 'translateY(-50%)', 'opacity': '0', 'transition': 'opacity .12s',
+                      'z-index': '3',        # 머리글 글자 위 — 없으면 글자가 클릭을 먹는다(2026-12-06 실측)
+                      'background': '#F7F8FA', 'border-radius': '3px', 'padding': '1px'},
+                     '.ag-header-cell:hover .ag-header-cell-filter-button': {'opacity': '0.8'},
+                     '.ag-header-cell.ag-header-cell-filtered .ag-header-cell-filter-button': {'opacity': '1'},
+                     '.ag-header-cell.ag-header-cell-filtered': {'background-color': '#EEF2FF !important'}})
     resp = AgGrid(data, gridOptions=go, height=h, allow_unsafe_jscode=True, theme='streamlit', key=f"{key}|{len(data)}",
-                  update_on=['selectionChanged'] if select else [], show_toolbar=False, show_search=False,
-                  show_download_button=False,
-                  custom_css={'#gridToolBar': {'display': 'none !important'},
-                              '.ag-root-wrapper': {'font-family': _FONT + ' !important', 'font-size': '14px !important',
-                                                   'border-radius': '6px !important'},
-                              '.ag-cell, .ag-header-cell': {'font-size': '14px !important'},
-                              '.ag-header': {'background-color': '#F7F8FA !important'},
-                              '.ag-header-cell-text': {'font-weight': '600 !important'}})
+                  update_on=['selectionChanged'] if select else [],
+                  show_toolbar=False, show_search=False, show_download_button=False,
+                  custom_css=_css)
     if select:
         from types import SimpleNamespace
         sel = getattr(resp, 'selected_rows', None)
@@ -1072,24 +1028,12 @@ def install(st):
             seen = st.session_state.setdefault('_tbl_seen', {})
             seen[base] = seen.get(base, -1) + 1
             key = f'{base}#{seen[base]}'
-            use_f = (filters if filters is not None else
-                     (len(df) >= MIN_ROWS_FOR_FILTER and
-                      len([c for c in df.columns if not str(c).startswith('_')]) >= MIN_COLS_FOR_FILTER))
-            if use_f and not kw.get('on_select'):
-                _, hide, keep, order = _filter_ui(st, df, key)
-                if order is not None or not keep.all():
-                    import numpy as np
-                    pos = order if order is not None else np.flatnonzero(keep)
-                    if sty is not None:
-                        sty = _restyle(sty, pos)
-                        sty.data['No.'] = range(1, len(sty.data) + 1)
-                    df = df.iloc[pos].copy()
-                    df['No.'] = range(1, len(df) + 1)
-                if hide:
-                    order = kw.get('column_order') or list(df.columns)
-                    kw['column_order'] = [c for c in order if c not in hide]
-                if 'height' in kw and isinstance(kw['height'], int) and len(df) < len(data.data if isinstance(data, Styler) else data):
-                    kw['height'] = min(kw['height'], fit_height(len(df), kw.get('row_height')))
+            # 2026-12-06 — 표 위 '🔎 필터·정렬' 팝오버 폐지(차니). 같은 일을 표 안에서 한다:
+            #   정렬 = 머리글 클릭 · 검색 = 표 머리의 검색칸 · 걸러내기 = 열 머리글 필터 메뉴(AgGrid).
+            #   filters= 인자는 옛 호출부(수십 곳)가 그대로 돌게 받기만 하고 쓰지 않는다.
+            _toolbar = (len(df) >= MIN_ROWS_FOR_FILTER and
+                        len([c for c in df.columns if not str(c).startswith('_')]) >= MIN_COLS_FOR_FILTER
+                        and filters is not False)   # filters=False = '이 표는 건드리지 마라'(옛 호출부)
 
             # 시총 — 억원은 쉼표 정수, $B 는 소수 1자리, 섞인 열은 행마다 자기 단위(localized 가 소수 자리를 값대로 보인다)
             kw.setdefault('column_config', {})
@@ -1150,7 +1094,7 @@ def install(st):
                     gdf = gdf[[c for c in gdf.columns if not (c in _cc and _cc[c] is None)]]
                     return render_grid(st, gdf, _cc, (_u_key or key) + '|grid',
                                        kw.get('height') or fit_height(min(len(gdf), 25)), color=color,
-                                       select=_sel, navigate=_u_key is None)
+                                       select=_sel, navigate=_u_key is None, filt=_toolbar)
                 except Exception as _ge:      # 그리드 실패 → 기존 표로(화면을 죽이지 않는다) — 조용히 넘기지 않고 화면에 남긴다
                     print(f'[table_ui] AgGrid 실패 → st.dataframe: {type(_ge).__name__}: {_ge}', file=sys.stderr)
                     st.session_state.setdefault('_tbl_errors', []).append(f'AgGrid {type(_ge).__name__}: {_ge}')
