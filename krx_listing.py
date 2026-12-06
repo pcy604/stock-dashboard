@@ -20,6 +20,7 @@
 """
 import io
 import os
+import time
 from datetime import date, timedelta
 
 import pandas as pd
@@ -30,6 +31,9 @@ CACHE_URL = ("https://raw.githubusercontent.com/FinanceData/fdr_krx_data_cache/"
              "refs/heads/master/data/listing/{kind}/{d}.csv")
 _MKT = {"KRX": None, "KRX-MARCAP": None, "KOSPI": "STK", "KOSDAQ": "KSQ", "KONEX": "KNX"}
 _memo = {}
+# 당일 집계를 기다리는 한도 — 120초 × 4회 = 최대 8분.
+KRX_TODAY_TRIES = int(os.environ.get("KRX_TODAY_TRIES", "5"))
+KRX_TODAY_WAIT = int(os.environ.get("KRX_TODAY_WAIT", "120"))
 
 
 def _valid(df) -> bool:
@@ -82,18 +86,39 @@ def _from_krx_login(today=None):
             pass
 
     trace = []           # 날짜별로 왜 건너뛰었는지 — '오늘자가 왜 없나'는 이 줄로만 답할 수 있다
+    # 주말에는 기다리지 않는다 — 일요일 실행에서 오지 않을 집계를 8분 기다리게 된다.
+    is_today = (d0 == date.today() and d0.weekday() < 5)
     for back in range(5):
         ds = (d0 - timedelta(days=back)).strftime("%Y%m%d")
-        try:
-            ohlcv = stock.get_market_ohlcv(ds, market="ALL")
-            cap = stock.get_market_cap(ds, market="ALL")
-        except Exception as e:
-            trace.append(f"{ds}:오류({str(e)[:40]})")
-            break
+        # 당일분은 짧게 기다렸다 다시 묻는다 (2026-12-06).
+        #   리포트는 15:50 에 도는데 KRX 일별 집계는 그보다 늦게 끝날 때가 있다.
+        #   기다리지 않으면 조용히 어제 것으로 내려가 12-02~04 사고와 똑같아진다.
+        #   15:50 + 최대 8분 = 15:58 — 차니가 못박은 16:25 한참 안쪽이다.
+        tries = (KRX_TODAY_TRIES if (back == 0 and is_today) else 1)
+        ohlcv = cap = amt = None
+        for t in range(tries):
+            if t:
+                print(f"  [krx_listing] {ds} 아직 집계 전 — {KRX_TODAY_WAIT}초 뒤 다시 묻는다"
+                      f" ({t}/{tries - 1})", flush=True)
+                time.sleep(KRX_TODAY_WAIT)
+            try:
+                ohlcv = stock.get_market_ohlcv(ds, market="ALL")
+                cap = stock.get_market_cap(ds, market="ALL")
+            except Exception as e:
+                trace.append(f"{ds}:오류({str(e)[:40]})")
+                ohlcv = cap = None
+                break
+            if ohlcv is None or cap is None or not len(ohlcv) or not len(cap):
+                continue
+            amt = pd.to_numeric(cap.get("거래대금"), errors="coerce")
+            if amt is not None and (amt > 0).mean() >= 0.5:
+                break
         if ohlcv is None or cap is None or not len(ohlcv) or not len(cap):
-            trace.append(f"{ds}:빈값(ohlcv={0 if ohlcv is None else len(ohlcv)}·cap={0 if cap is None else len(cap)})")
+            if not (trace and trace[-1].startswith(f"{ds}:오류")):
+                trace.append(f"{ds}:빈값(ohlcv={0 if ohlcv is None else len(ohlcv)}·cap={0 if cap is None else len(cap)})")
+            if trace and trace[-1].startswith(f"{ds}:오류"):
+                break
             continue
-        amt = pd.to_numeric(cap.get("거래대금"), errors="coerce")
         if amt is None or (amt > 0).mean() < 0.5:    # 휴장일·장중 미공시 — 거래가 선 날만 쓴다
             trace.append(f"{ds}:거래대금0({0 if amt is None else round(float((amt > 0).mean()), 2)})")
             continue
