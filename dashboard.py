@@ -318,11 +318,21 @@ hr { margin: 0.6rem 0 !important; }
 [data-testid="stFormSubmitButton"] button { min-height: 38px !important; height: 38px !important; padding: 0 14px !important; }
 [data-testid="stTextInput"] input { min-height: 38px !important; height: 38px !important; }
 [data-testid="stTextInput"] [data-baseweb="input"], [data-testid="stTextInput"] [data-baseweb="base-input"] { min-height: 38px !important; height: 38px !important; }
+/* 2026-12-06 종목 발굴 머리 줄 — 발굴 목록(왼쪽) + 시장 택1(오른쪽 끝). 한 줄로 합쳐 세로 공간을 아낀다 */
+.st-key-screen_head [data-testid="stColumn"]:last-child [data-testid="stButtonGroup"] { justify-content: flex-end !important; }
+.st-key-screen_head [data-testid="stHorizontalBlock"] { align-items: center !important; }
 .an-title { font-size: 22px; font-weight: 700; line-height: 38px; margin: 0; white-space: nowrap; }
 .st-key-an_head [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+/* 2026-12-06 — 위 '첫 칸은 글자 폭만' 규칙이 **안쪽 줄(검색칸+버튼)에도** 걸려 있었다.
+   그래서 입력칸이 placeholder 폭으로 쪼그라들고 '분석' 버튼이 남은 줄을 전부 먹었다(차니 지적).
+   안쪽 줄은 st.container(key='an_q') 로 감싸고 같은 특이도의 뒤 규칙으로 되돌린다 — 입력칸이 늘어나고
+   버튼은 글자에 맞는 고정 폭. 높이는 사이트 표준 38px 하나로(옛 40px 혼재 → 중심선이 어긋났다). */
+.st-key-an_head .st-key-an_q [data-testid="stColumn"]:first-child { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+.st-key-an_head .st-key-an_q [data-testid="stColumn"]:last-child { flex: 0 0 92px !important; width: 92px !important; min-width: 92px !important; }
 .st-key-an_head [data-testid="stForm"] { padding: 0 !important; border: 0 !important; }
-.st-key-an_head [data-testid="stTextInput"] input, .st-key-an_head [data-testid="stFormSubmitButton"] button { height: 40px !important; min-height: 40px !important; box-sizing: border-box; }
-.st-key-an_head [data-testid="stTextInput"] > div, .st-key-an_head [data-testid="stTextInput"] [data-baseweb="input"] { height: 40px !important; min-height: 40px !important; }
+.st-key-an_head [data-testid="stTextInput"] input, .st-key-an_head [data-testid="stFormSubmitButton"] button { height: 38px !important; min-height: 38px !important; box-sizing: border-box; }
+.st-key-an_head [data-testid="stTextInput"] > div, .st-key-an_head [data-testid="stTextInput"] [data-baseweb="input"] { height: 38px !important; min-height: 38px !important; }
+.st-key-an_head [data-testid="stForm"] [data-testid="stHorizontalBlock"] { align-items: center !important; }
 [data-testid="stExpander"] details { padding: 0 !important;
   border: 1px solid var(--line) !important; border-radius: 6px !important; }
 [data-testid="stExpander"] summary { font-weight: 560 !important; }
@@ -762,7 +772,7 @@ if not hasattr(_ac_dil, 'summarize_dilution'):   # 클라우드가 옛 모듈을
     import importlib as _il0
     _ac_dil = _il0.reload(_ac_dil)
 import table_ui as _tui
-_TUI_REQ = 13   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
+_TUI_REQ = 14   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
 if getattr(_tui, 'API_VERSION', 0) < _TUI_REQ:   # 클라우드가 옛 모듈을 메모리에 들고 있으면 다시 읽는다
     import importlib as _il
     _tui = _il.reload(_tui)
@@ -1434,7 +1444,7 @@ except Exception:
 _MDDM = {}
 
 with tab_screen:                           # 데이터를 건드리지 않는 순수 레이아웃 → 가드 불필요
-    _GMKT = st.segmented_control("시장", ["전체", "KR", "US"], default="전체", key="screen_mkt") or "전체"   # 2026-11-16 표준: 택1 = segmented
+    pass   # (시장 선택은 아래 '발굴 목록' 과 같은 줄로 옮겼다 — 2026-12-06)
     # 2026-10-21 매크로 요약 스트립 삭제 — 같은 판정이 모든 탭 위 상단 배지에 있다(중복 제거)
     # 서브탭 순서 = 신뢰도 순서. 검증된 규칙(주도주·CANSLIM)을 앞에, 참고용 탐색을 뒤에.
     # 성적표는 2026-08-11 포트폴리오 탭으로 이관했다(실적 공시는 한 곳에서).
@@ -1449,10 +1459,16 @@ with tab_screen:                           # 데이터를 건드리지 않는 �
     # 2026-11-08 차니: 맨 위 = 실전 규칙 v1.9 후보, 그 아래 = 재료 목록(공개 — 가격·재무 사실 목록이라 숨길 이유 없음). 후보 바구니 제거.
     # 2026-11-27 차니 — 실전 후보와 재료 목록 6개를 한 줄에 나란히(맨 위). 예전엔 재료 목록이 탭 맨 아래 구석이었다.
     #   고른 목록 하나만 계산한다(메모리 — 10-24 다운). 기본 = 실전 후보.
+    # 2026-12-06 차니 — '시장' 택1이 혼자 한 줄을 먹고 그 아래 발굴 목록 줄은 오른쪽이 비어 있었다.
+    #   한 줄로 합친다: 왼쪽 = 발굴 목록 7개 · 오른쪽 빈 자리 = 시장(전체/KR/US). 세로 한 줄(약 56px)을 아낀다.
     _CORE = "🧭 실전 후보 (v1.9)"
     _TOOLS = ["🏦 시총 상위", "🔥 상승 상위", "📈 52주 신고가", "⚡ 이익가속", "🔄 흑자전환", "💎 가치 발굴 (KR)"]
-    _tool = st.segmented_control('발굴 목록', [_CORE] + _TOOLS, default=_CORE, key='tools_pick',
-                                 label_visibility='collapsed') or _CORE
+    _sc_l, _sc_r = st.container(key='screen_head').columns([5, 1.15], vertical_alignment='center', gap='small')
+    _tool = _sc_l.segmented_control('발굴 목록', [_CORE] + _TOOLS, default=_CORE, key='tools_pick',
+                                    label_visibility='collapsed') or _CORE
+    _GMKT = _sc_r.segmented_control('시장', ["전체", "KR", "US"], default="전체", key="screen_mkt",
+                                    label_visibility='collapsed',
+                                    help='표에 보일 시장 — 전체 / 한국(KR) / 미국(US)') or "전체"   # 2026-11-16 표준: 택1 = segmented
     t_core = st.container() if _tool == _CORE else None
     if t_core is not None:
         _TOOL_IDS.add(id(t_core))
@@ -6215,7 +6231,9 @@ def _tab_analysis():
         #   반영하고 '분석' 버튼은 안 눌린 상태라 아무 일도 없었다. 폼으로 묶어 Enter 도 제출로 친다
         #   (폼 안에서는 입력 중 재실행이 없어, iOS 에서 첫 탭이 입력칸 반영에 먹히는 일도 없다).
         with _h2.form("sym8_form", border=False, enter_to_submit=True):
-            c_in, c_btn = st.columns([4.2, 1], gap='small', vertical_alignment='center')
+            # 2026-12-06 — 안쪽 줄에 자체 key. 바깥 '제목 칸은 글자 폭만' CSS 가 여기까지 걸려
+            #   입력칸이 쪼그라들고 버튼이 줄을 다 먹던 것을 .st-key-an_q 규칙으로 되돌린다.
+            c_in, c_btn = st.container(key='an_q').columns([8, 1], gap='small', vertical_alignment='center')
             with c_in:
                 sym8 = st.text_input("종목명 또는 코드", placeholder="ex) KR : 005930 삼성전자 | US : AAPL",
                                      label_visibility="collapsed", key="sym8")
