@@ -81,18 +81,21 @@ def _from_krx_login(today=None):
         except Exception:
             pass
 
-    last = "krx로그인: 최근 5일 내 거래일 자료 없음"
+    trace = []           # 날짜별로 왜 건너뛰었는지 — '오늘자가 왜 없나'는 이 줄로만 답할 수 있다
     for back in range(5):
         ds = (d0 - timedelta(days=back)).strftime("%Y%m%d")
         try:
             ohlcv = stock.get_market_ohlcv(ds, market="ALL")
             cap = stock.get_market_cap(ds, market="ALL")
         except Exception as e:
-            return None, None, f"krx로그인: {str(e)[:80]}"
+            trace.append(f"{ds}:오류({str(e)[:40]})")
+            break
         if ohlcv is None or cap is None or not len(ohlcv) or not len(cap):
+            trace.append(f"{ds}:빈값(ohlcv={0 if ohlcv is None else len(ohlcv)}·cap={0 if cap is None else len(cap)})")
             continue
         amt = pd.to_numeric(cap.get("거래대금"), errors="coerce")
         if amt is None or (amt > 0).mean() < 0.5:    # 휴장일·장중 미공시 — 거래가 선 날만 쓴다
+            trace.append(f"{ds}:거래대금0({0 if amt is None else round(float((amt > 0).mean()), 2)})")
             continue
         df = pd.DataFrame({
             "Code":        [str(t).zfill(6) for t in cap.index],
@@ -119,10 +122,12 @@ def _from_krx_login(today=None):
         df["Market"] = df["MarketId"].map({"STK": "KOSPI", "KSQ": "KOSDAQ", "KNX": "KONEX"})
         df["Name"] = [nm.get(c) or c for c in df["Code"]]
         if not _valid(df):
-            last = f"krx로그인: 검증 실패({len(df)}행)"
+            trace.append(f"{ds}:검증실패({len(df)}행)")
             continue
+        if trace:
+            print(f"  [krx_listing] KRX 로그인 — {ds} 채택 · 건너뜀: {' · '.join(trace)}", flush=True)
         return df, (d0 - timedelta(days=back)).isoformat(), ""
-    return None, None, last
+    return None, None, "krx로그인: 쓸 날짜 없음 · " + (' · '.join(trace) or "5일 모두 빈값")
 
 
 def _from_cache(days_back=14):
