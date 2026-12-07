@@ -621,3 +621,62 @@ def test_market_rule_is_a_perturbation_axis_not_a_search_axis():
         if '지수' in n:
             s2 = NH._apply(base, kw)
             assert s2['filters'] == base['filters'] and s2['exit'] == base['exit']
+
+
+def _bp():
+    sp = importlib.util.spec_from_file_location('_bp_t', os.path.join(ROOT, 'research', 'band_pair.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def _fake_band(blob, n=4):
+    """한 줄에 blob 칸이 이어진 가짜 지도. 첫 칸이 최고."""
+    Z = [[10.0] * n for _ in range(n)]
+    for k in range(blob):
+        Z[1][k] = 30.0 - k                         # 30, 29, 28 … 전부 기준+1σ 위
+    g = [round(0.1 * i, 1) for i in range(n)]
+    return dict(종목=30, 묶음='가치', 필드='f', 하한=g, 상한=[round(0.4 + 0.2 * i, 1) for i in range(n)],
+                CAGR=Z, 기준=dict(CAGR=10.0), **{'1σ': 1.0},
+                한쪽=False, **{'1σ덩어리': dict(초과칸=blob, 전체칸=n * n, 최대덩어리=blob)})
+
+
+def test_band_pair_only_promotes_factors_that_read_alone():
+    """n=2 로 올리는 건 **S9 에서 1σ 덩어리 ≥3** 인 팩터뿐이다.
+
+    밴드 45칸 × 45칸 = 2,025 조합/쌍 · 19팩터면 쌍이 171개 — 전수는 34만 회다. 시간보다
+    DSR 합격선이 먼저 터진다. 혼자서도 읽히는 밴드끼리만 묶는다.
+    """
+    BP = _bp()
+    r2 = _fake_band(2); r2['필드'] = '약한놈'
+    r4 = _fake_band(4); r4['필드'] = '센놈'
+    got = BP.passed(dict(밴드=[r2, r4]), 30, min_blob=3)
+    assert set(got) == {'센놈'}
+
+
+def test_band_pair_uses_the_whole_blob_not_only_the_peak():
+    """덩어리 **안의** 밴드를 후보로 쓴다 — 최고점 한 칸만 쓰면 그 칸의 운을 2팩터로 끌고 간다.
+    (2026-12-07 1차: vol:26×dist_hi:52 의 38.25% 가 덩어리 1칸인 섬이었다)"""
+    BP = _bp()
+    r = _fake_band(4)
+    got = BP.passed(dict(밴드=[r]), 30, min_blob=3)['f']
+    assert len(got['밴드']) == 4                    # 최고점 하나가 아니라 덩어리 전체
+    assert got['밴드'][0] == [0.1, 0.4]             # 가장 좋은 칸이 먼저
+    assert all(v >= 10.0 + 1.0 for v in got['혼자'].values())   # 전부 기준+1σ 위
+
+
+def test_band_pair_rejects_synergy_inside_one_sigma():
+    """시너지가 1σ 안이면 **좋은 쪽 하나만 걸면 된다** — 조건이 적을수록 과적합이 적다."""
+    BP = _bp()
+    res = dict(market='KR', posn=30, sigma=2.0, 시도=4, elapsed_s=1.0,
+               base=dict(CAGR=10.0, MDD=-30.0), prereg={},
+               쌍=[dict(A='a', B='b', 최고=31.0, 혼자최고=30.0, 시너지=1.0, 중앙=12.0,
+                       이웃평균=20.0, 덩어리=dict(초과칸=9, 전체칸=9, 최대덩어리=9)),
+                  dict(A='c', B='d', 최고=40.0, 혼자최고=30.0, 시너지=10.0, 중앙=12.0,
+                       이웃평균=11.0, 덩어리=dict(초과칸=1, 전체칸=9, 최대덩어리=1))])
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        BP.report(res)
+    t = out.getvalue()
+    assert '좋은 쪽 하나만 걸면 된다' in t          # 덩어리가 넓어도 시너지가 없으면 기각
+    assert '덩어리 1칸(섬)' in t                     # 시너지가 커도 섬이면 기각
