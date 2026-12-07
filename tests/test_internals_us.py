@@ -144,3 +144,27 @@ def test_overnight_session_does_not_leak_a_live_bar_into_the_close():
     f = {k: v.iloc[:-1] for k, v in f.items()}
     assert not MI._drop_live_bar(f, now=et(1, 50))
     assert len(f['Close']) == 1
+
+
+def test_overnight_caption_follows_the_real_session_calendar():
+    """🌙 야간장 표시 — 한 주의 첫 세션은 **일요일 밤 21:00 ET**, 금요일 밤장은 **없다**.
+
+    (2026-12-07) 처음 만들 때 일요일 밤을 빠뜨렸다. 그러면 한국 월요일 낮 전체가 표시 없이
+    지나간다 — 한국 사용자가 야간장을 처음 만나는 바로 그 시간이다.
+    """
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    import ui_home as U
+    et = lambda d, h: dt.datetime(2026, 12, d, h, 0, tzinfo=ZoneInfo('America/New_York'))
+    for d, h, want, why in (
+        (6, 23, True, '일 23시 ET = 한국 월 13시 — 한 주의 첫 세션'),
+        (7, 1, True, '월 01시 ET = 한국 월 15시'),
+        (7, 22, True, '월 22시 ET = 한국 화 12시'),
+        (11, 2, True, '금 02시 ET = 목요일 밤장'),
+        (7, 10, False, '월 10시 ET — 정규장 전, 야간장은 끝났다'),
+        (4, 22, False, '금 22시 ET — 금요일 밤장은 없다'),
+        (5, 1, False, '토 01시 ET — 마찬가지로 없다'),
+        (5, 12, False, '토 낮'),
+    ):
+        assert bool(U._overnight_note(et(d, h))) is want, why

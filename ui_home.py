@@ -526,6 +526,8 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
                "테마 = 직접 만든 목록(data/us_themes.json · 3종+ 묶음 · 단순평균) — "
                "유니버스가 SEC 공시 미국 상장사라 외국기업 ADR(TSM·ASML·NVO 등)은 빠진다")
     src += ' · market_internals.py'
+    if not kr:
+        src += _overnight_note()
     if period != 'd1' and m.get('since'):
         src += f" · 기간 {m['since']} 종가 → {m.get('asof')} 종가"
     _html(CSS + f"""<div class="hm">
@@ -533,6 +535,29 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
       <div class="hm-four" style="margin-top:10px">{row2}</div>
       <div class="hm-mcs"><b>시총 상위 10</b>{''.join(chips) or '<span>-</span>'}</div>
       <div class="hm-src">출처: {src} · 마지막 갱신: {_e(asof)} · 상자 제목 ↗ = 새 창에서 종목 발굴 목록 전체 · 종목 이름 = 새 창 종목 분석</div></div>""")
+
+
+def _overnight_note(now=None) -> str:
+    """미국 야간장이 지금 열려 있나 — 캡션 한 줄 (2026-12-07).
+
+    나스닥·NYSE Arca 가 2026-12-06 부터 **21:00~04:00 ET** 에도 거래한다(한국 11:00~18:00).
+    화면 숫자는 **16:00 ET 종가** 기준이고 야간 체결은 다음 거래일에 붙는다 — 한국 낮에
+    보는 사람이 "지금 시세랑 다른데?" 하지 않게 그 사실을 적는다. 숫자를 새로 만들지 않는다.
+    """
+    try:
+        import datetime as _dt
+        from zoneinfo import ZoneInfo
+        et = now or _dt.datetime.now(ZoneInfo('America/New_York'))
+    except Exception:
+        return ''
+    h, wd = et.hour, et.weekday()          # 월=0 … 일=6
+    # 한 주의 첫 세션은 **일요일 밤 21:00 ET** 에 열린다(= 한국 월요일 11:00). 마지막은
+    #   금요일 저녁이라 **금요일 밤장은 없다.** 밤 21~24시는 일·월·화·수·목, 새벽 0~4시는 월~금.
+    night = (h >= 21 and wd in (6, 0, 1, 2, 3)) or (h < 4 and wd in (0, 1, 2, 3, 4))
+    if not night:
+        return ''
+    return (' · 🌙 지금 미국 <b>야간장</b>이 열려 있다(21:00~04:00 ET) — 이 표의 숫자는 '
+            '16:00 ET <b>종가</b> 기준이고, 야간 체결은 다음 거래일에 붙는다')
 
 
 def sector_table(m: dict) -> list[dict]:
