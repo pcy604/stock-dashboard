@@ -1,8 +1,8 @@
 {
-  "date": "2026-12-06",
-  "total": 356,
+  "date": "2026-12-07",
+  "total": 357,
   "kr": 131,
-  "us": 225,
+  "us": 226,
   "skipped": {
     "분기_누락": 140,
     "최신분기_영업익_공란": 89,
@@ -7783,35 +7783,6 @@
       "ttm_ni": "$-259M"
     },
     {
-      "sym": "AMBA",
-      "name": "Ambarella",
-      "market": "US",
-      "marcap": 1565679940,
-      "status": "흑자전환임박",
-      "basis": "영업이익",
-      "op": [
-        -8143000,
-        -19416000,
-        -18432000,
-        -16248000,
-        -21989000
-      ],
-      "op_ttm": -62239000,
-      "op_ttm_1y": -98710000,
-      "profit_streak": 0,
-      "loss_run_before": null,
-      "yoy_imp_pct": 63.0,
-      "rev_growth": 13.2,
-      "opm_chg": 15.5,
-      "q0_date": "2026-07-31",
-      "score": 3,
-      "q0_ni": "$-8M",
-      "q1_ni": "$-19M",
-      "q2_ni": "$-18M",
-      "q3_ni": "$-16M",
-      "ttm_ni": "$-62M"
-    },
-    {
       "sym": "SOUN",
       "name": "SOUNDHOUND AI, INC.",
       "market": "US",
@@ -9378,6 +9349,35 @@
       "ttm_ni": "79억"
     },
     {
+      "sym": "SNOW",
+      "name": "Snowflake Inc.",
+      "market": "US",
+      "marcap": 99959757387,
+      "status": "적자개선중",
+      "basis": "영업이익",
+      "op": [
+        -224513000,
+        -262967000,
+        -326154000,
+        -318159000,
+        -329473000
+      ],
+      "op_ttm": -1131793000,
+      "op_ttm_1y": -1503684000,
+      "profit_streak": 0,
+      "loss_run_before": null,
+      "yoy_imp_pct": 31.9,
+      "rev_growth": 43.1,
+      "opm_chg": 14.2,
+      "q0_date": "2026-10-31",
+      "score": 2,
+      "q0_ni": "$-225M",
+      "q1_ni": "$-263M",
+      "q2_ni": "$-326M",
+      "q3_ni": "$-318M",
+      "ttm_ni": "$-1.13B"
+    },
+    {
       "sym": "NTRA",
       "name": "Natera, Inc.",
       "market": "US",
@@ -9405,6 +9405,35 @@
       "q2_ni": "$-94M",
       "q3_ni": "$-23M",
       "ttm_ni": "$-260M"
+    },
+    {
+      "sym": "S",
+      "name": "SentinelOne, Inc.",
+      "market": "US",
+      "marcap": 9018633285,
+      "status": "적자개선중",
+      "basis": "영업이익",
+      "op": [
+        -41259000,
+        -90761000,
+        -79718000,
+        -79897000,
+        -73311000
+      ],
+      "op_ttm": -291635000,
+      "op_ttm_1y": -321670000,
+      "profit_streak": 0,
+      "loss_run_before": null,
+      "yoy_imp_pct": 43.7,
+      "rev_growth": 21.5,
+      "opm_chg": 15.2,
+      "q0_date": "2026-10-31",
+      "score": 2,
+      "q0_ni": "$-41M",
+      "q1_ni": "$-91M",
+      "q2_ni": "$-80M",
+      "q3_ni": "$-80M",
+      "ttm_ni": "$-292M"
     },
     {
       "sym": "RYTM",
