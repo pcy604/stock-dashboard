@@ -470,18 +470,33 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
         f" <span style='font-weight:500;color:var(--ink-3)'>/ {nh['universe']:,}종</span>" if isinstance(nh.get('universe'), int) else '')
     nh_box = _rank_box(nh_t, (nh.get('top') or [])[:6])
     th_ = {'d1': 7, 'w1': 14, 'm1': 28}.get(period, 7)
-    if kr and period == 'd1' and (extra or {}).get('featured'):
-        hot = _rank_box(_go('특징주', 'gain', mk) + ' ' + _SUB.format('(상한가 · 거래대금 300억+ 급등)'),
-                        (extra.get('featured') or [])[:6], 'tag')
-    else:
-        hot = _rank_box(_go('급등주', 'gain', mk) + ' ' + _SUB.format(f'(+{th_}% 이상 · 돈이 몰린 순)'),
-                        (m.get('featured') or [])[:6], 'tag')
-    up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format('(시총 1,000억+)' if kr else '(시총 $3억+)'),
-                       (m.get('top') or [])[:6])
+    _cap = '(시총 1,000억+)' if kr else '(시총 $3억+)'
     if kr:
-        row2 = _theme_box(m) + nh_box + hot + up_box
+        # 2026-12-07 차니 승인 — '급등주' 와 '상승 상위' 는 **정렬 순서만 다른 같은 질문**이었다.
+        #   12-04 실측: 여섯 줄 중 셋이 같은 종목(한국정보인증·신성델타테크·한컴위드),
+        #   한국정보인증은 52주 신고가까지 세 박스 모두에 있었다. 하나로 합치고,
+        #   빈 자리에 **하락 주도**를 넣는다(미국판엔 있는데 한국판엔 없었다).
+        #   '돈이 몰렸다'는 사실은 사라지지 않는다 — 거래대금 꼬리표로 같은 줄에 붙인다.
+        _tag = {}
+        for x in (m.get('featured') or []) + (m.get('turnover_top') or []) + ((extra or {}).get('featured') or []):
+            if x.get('sym') and x.get('tag') and x['sym'] not in _tag:
+                _tag[x['sym']] = x['tag']
+        up_rows = [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('top') or [])[:6]]
+        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(f'{_cap[:-1]} · 돈이 몰린 곳은 꼬리표)'),
+                           up_rows, 'tag')
+        dn_rows = [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('bottom') or [])[:6]]
+        dn_box = _rank_box(_go('하락 주도', 'cap', mk) + ' ' + _SUB.format(_cap), dn_rows, 'tag')
+        row2 = _theme_box(m) + nh_box + up_box + dn_box
     else:
-        row2 = hot + nh_box + up_box + _rank_box('하락 상위 ' + _SUB.format('(시총 $3억+)'), (m.get('bottom') or [])[:6])
+        # 2026-12-07 — 미국판도 한국판과 **같은 네 칸**이다. 테마를 직접 만들면서 맞췄다
+        #   (data/us_themes.json). 급등주·상승 상위 합치기도 한국판과 같은 이유로 적용.
+        _tag = {x['sym']: x['tag'] for x in (m.get('featured') or []) + (m.get('turnover_top') or [])
+                if x.get('sym') and x.get('tag')}
+        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(f'{_cap[:-1]} · 돈이 몰린 곳은 꼬리표)'),
+                           [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('top') or [])[:6]], 'tag')
+        dn_box = _rank_box(_go('하락 주도', 'cap', mk) + ' ' + _SUB.format(_cap),
+                           [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('bottom') or [])[:6]], 'tag')
+        row2 = _theme_box(m) + nh_box + up_box + dn_box
     # 시총 상위 10 — 한 줄 칩(2026-11-15: 타일 2줄이 화면을 너무 차지)
     sat = {'d1': 4, 'w1': 8, 'm1': 16}.get(period, 4)
     chips = []
@@ -496,7 +511,9 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
                "수급·특징주·전 종목 등락 = 네이버 금융(market_report.py · tools/kr_flow.py)")
     else:
         src = ("Yahoo Finance 일봉 · 대상 = SEC 공시 미국 상장사 중 시총 $3억+ · Yahoo 일봉이 오늘·1일·5일·21일 전 모두 있는 종목"
-               "(상장 1개월 미만·시세 이상치 제외 → 일·주·월 같은 종목) · 업종 = Yahoo industry(3종+ 묶음)")
+               "(상장 1개월 미만·시세 이상치 제외 → 일·주·월 같은 종목) · 업종 = Yahoo industry(3종+ 묶음) · "
+               "테마 = 직접 만든 목록(data/us_themes.json · 3종+ 묶음 · 단순평균) — "
+               "유니버스가 SEC 공시 미국 상장사라 외국기업 ADR(TSM·ASML·NVO 등)은 빠진다")
     src += ' · market_internals.py'
     if period != 'd1' and m.get('since'):
         src += f" · 기간 {m['since']} 종가 → {m.get('asof')} 종가"

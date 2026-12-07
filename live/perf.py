@@ -136,3 +136,64 @@ def summary(df: pd.DataFrame) -> dict:
         out["cagr"] = (1 + out["twr"]) ** (1 / y) - 1
         out["bench_cagr"] = (1 + out["bench_twr"]) ** (1 / y) - 1
     return out, me, bm
+
+
+# ── 올해 수익률(YTD) ────────────────────────────────────────────────────────
+# 왜 따로 있나 (2026-12-07 차니 — "마지막 페이지에 우리 원칙이랑 포트폴리오 YTD 수익률")
+#   위의 build()/summary() 는 일봉을 전부 받아 하루씩 다시 굴린다(종목 수 × 거래일). 쇼츠·공개본은
+#   주 1회 숫자 하나면 된다. 그래서 봇이 주마다 남기는 **평가액 스냅샷**(ledger.nav_hist)만으로
+#   같은 시간가중 방식(twr_index 와 같은 식)으로 지수를 만든다.
+#   ⚠️ YTD 는 '작년 마지막 스냅샷'이 있어야 성립한다. 그래서 기록은 **올해가 끝나기 전에** 시작한다
+#      — 2027-01-01 에 만들기 시작하면 2027 YTD 의 기준점이 영영 없다.
+def nav_index(hist: list, deposits: list | None = None) -> list:
+    """평가액 스냅샷 → 시간가중 수익 지수 `[[날짜, 지수]]`. 시작 1.0, **금액은 돌려주지 않는다.**
+
+    hist     : [[YYYY-MM-DD, 평가액], ...]  (비공개 원장의 nav_hist)
+    deposits : [[YYYY-MM-DD, 입금액], ...]  — 두 스냅샷 사이의 입금은 수익이 아니다(빼고 잰다)
+    """
+    by = {}
+    for d, v in (hist or []):
+        try:
+            v = float(v)
+        except (TypeError, ValueError):
+            continue
+        if v > 0:
+            by[str(d)[:10]] = v            # 같은 날 두 번 찍혔으면 나중 것
+    days = sorted(by)
+    deps = sorted((str(d)[:10], float(a)) for d, a in (deposits or []))
+    out, lvl, prev = [], 1.0, None
+    for i, d in enumerate(days):
+        f = 0.0 if i == 0 else sum(a for dd, a in deps if days[i - 1] < dd <= d)
+        base = (prev or 0.0) + f
+        if prev is not None and base > 0:
+            lvl *= by[d] / base
+        out.append([d, round(lvl, 6)])
+        prev = by[d]
+    return out
+
+
+def ytd(track: list, year: int | None = None) -> dict:
+    """지수 → 올해 수익률 %. 기준점은 **작년 마지막 스냅샷**.
+
+    작년 기록이 없으면 올해 첫 스냅샷을 기준으로 삼고 `basis='since'` 를 달아 둔다 —
+    그건 'YTD' 가 아니라 '기록 시작 이후'다. 화면·쇼츠는 그 꼬리표대로 문구를 바꾼다.
+    못 내면 {} (없는 데이터를 있는 척하지 않는다).
+    """
+    pts = [(d, v) for d, v in (track or []) if d]
+    if len(pts) < 2:
+        return {}
+    import datetime as _dt
+    year = int(year or _dt.date.today().year)
+    cut = f'{year}-01-01'
+    prior = [p for p in pts if p[0] < cut]
+    this = [p for p in pts if p[0] >= cut]
+    if not this:
+        return {}
+    base, basis = (prior[-1], 'ytd') if prior else (this[0], 'since')
+    if basis == 'since' and len(this) < 2:
+        return {}
+    last = this[-1]
+    if not base[1]:
+        return {}
+    return dict(pct=round((last[1] / base[1] - 1) * 100, 2), basis=basis,
+                base_date=base[0], asof=last[0], points=len(this) + (1 if prior else 0))

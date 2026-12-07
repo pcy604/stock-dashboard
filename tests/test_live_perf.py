@@ -54,5 +54,29 @@ def test_no_deposit_empty():
 
 
 def test_real_ledger_loads():
+    # 2026-11-30 — 원장은 공개 저장소에서 뺐다(계좌 규모). CI·클론에는 없다.
+    #   없을 때 **건너뛴다**. 단언을 낮추는 게 아니라, 있을 때는 그대로 검사한다.
+    if not (P.LIVE / "ledger.json").exists():
+        pytest.skip("live/ledger.json 은 비공개(Supabase) — 자격 있는 곳에서만 검사")
     dep, tr = P.load("KR")
     assert dep and all(a > 0 for _, a in dep)
+
+
+def test_nav_index_removes_deposits():
+    """입금만큼 늘어난 평가액은 수익이 아니다 — 지수가 1.0 그대로여야 한다."""
+    t = P.nav_index([["2026-12-06", 1_000_000], ["2026-12-13", 1_100_000]], [["2026-12-10", 100_000]])
+    assert [round(v, 6) for _, v in t] == [1.0, 1.0]
+    # 입금 없이 10% → 20% 복리(1.1 × 1.1 = 1.21)
+    t2 = P.nav_index([["2026-12-27", 100], ["2027-01-10", 110], ["2027-01-17", 121]], [])
+    assert round(t2[-1][1], 6) == 1.21
+
+
+def test_ytd_uses_last_years_snapshot_as_base():
+    t = P.nav_index([["2026-12-27", 100], ["2027-01-10", 110], ["2027-01-17", 121]], [])
+    y = P.ytd(t, 2027)
+    assert y["basis"] == "ytd" and y["base_date"] == "2026-12-27" and y["pct"] == 21.0
+    # 작년 스냅샷이 없으면 'YTD' 가 아니다 — 꼬리표로 정직하게 구분한다
+    y2 = P.ytd(P.nav_index([["2027-01-10", 100], ["2027-01-17", 110]], []), 2027)
+    assert y2["basis"] == "since" and y2["pct"] == 10.0
+    # 점이 하나면 수익률이 없다 — 0% 로 찍지 않는다
+    assert P.ytd(P.nav_index([["2027-01-10", 100]], []), 2027) == {}

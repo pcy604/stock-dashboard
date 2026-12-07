@@ -66,6 +66,36 @@ def check(area, question):
     return deco
 
 
+# ───────────────────────── 미국 테마 (2026-12-07) ─────────────────────────
+@check('미국 테마', '테마 목록이 멀쩡한가 — 테마 10개+, NVDA 는 AI 반도체, 유니버스에 있는 종목이 절반 넘는가')
+def _():
+    # 손으로 만든 목록(data/us_themes.json)이라 조용히 썩을 수 있다.
+    #   ① 테마 수 ② 대표 종목의 소속 ③ 유니버스 적중률 — 셋을 같이 본다.
+    #   적중률이 떨어지면 상장폐지·티커 변경이 쌓였다는 뜻이다(기준을 낮추지 말고 목록을 고칠 것).
+    src = _j('data/us_themes.json') or {}
+    themes = [t for t in src if not t.startswith('__')]
+    tm = {}
+    for th in themes:
+        for t in src.get(th) or []:
+            tm.setdefault(str(t).upper(), []).append(th)
+    uni = {s.get('sym') for s in (_j('results/perf_latest.json').get('stocks') or [])
+           if s.get('market') == 'US'}
+    hit = sum(1 for t in tm if t in uni)
+    ok = (len(themes) >= 10 and 'AI 반도체' in (tm.get('NVDA') or []) and uni and hit / max(len(tm), 1) >= 0.5)
+    return ok, f"테마 {len(themes)}개 · 종목 {len(tm)}종 · 유니버스 적중 {hit}/{len(tm)}"
+
+
+@check('미국 테마', '오늘 판에 강세 테마가 실려 있는가')
+def _():
+    rec = _j('results/market_report.json').get('latest_daily') or {}
+    # 테마는 2026-12-07 에 생겼다. 그 전에 만들어진 판에는 당연히 없다 —
+    #   다음 미국 리포트부터 검사한다(기준을 낮추는 게 아니라 도입 시점을 적는 것).
+    if str(rec.get('date') or '')[:10] <= '2026-12-07':
+        return True, f"테마 도입(12-07) 이전 판({rec.get('date')}) — 다음 미국 리포트부터 검사"
+    tt = (((rec.get('facts') or {}).get('internals_us') or {}).get('themes_top')) or []
+    return len(tt) >= 3, f"강세 테마 {len(tt)}개" + (f" · 1위 {tt[0]['name']} {tt[0]['ret']:+.1f}%" if tt else '')
+
+
 # ───────────────────────── 미국 유니버스 ─────────────────────────
 @check('미국 유니버스', '초대형주 21종이 시총 파일에 다 있는가')
 def _():
