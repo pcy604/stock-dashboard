@@ -5,16 +5,14 @@
 전에는 같은 문자열이 두 저장소 10곳에 손으로 박혀 있어서, 바꾸는 날 하나만 빠뜨려도
 죽은 링크가 사이트·PDF·카드에 남게 돼 있었다.
 
-바꾸는 절차 (차니가 직접 — BotFather 는 사람만 쓸 수 있다)
-  ① 텔레그램 @BotFather → /setusername → 이 봇 선택 → 새 사용자명.
-     전 세계에서 유일해야 하고 반드시 `bot` 으로 끝난다.
-  ② 아래 HANDLE 과 buza-bot `brand.HANDLE` 을 **같은 값으로** 고친다.
-  ③ ⚠️ 옛 사용자명은 즉시 풀려 누구나 가져갈 수 있다. 이미 뿌린 링크(설명서 PDF·SNS)는
-     그 순간부터 남의 봇으로 갈 수 있으니, 옛 이름을 여분 봇으로 선점해 두는 편이 안전하다.
-  ④ 토큰·chat_id·구독자는 그대로다 — 이름표만 바뀐다.
+⚠️ 봇 사용자명(@handle)은 **바꿀 수 없다.** 텔레그램 공식 문서(core.telegram.org/bots/features):
+  "Unlike the bot's name, the username cannot be changed later." BotFather 에 /setname 은 있어도
+  /setusername 은 없다(2026-12-07 확인). 바꾸려면 새 봇을 만들어야 하고, 그러면 토큰이 새로 나고
+  **구독자 전원이 새 봇을 직접 열어야 한다**(텔레그램은 사용자가 먼저 /start 해야 봇이 말을 건다).
+  자세한 대가와 절차는 buza-bot `brand.py` 주석에. 옮기기로 하면 이 HANDLE 과 거기를 같이 고친다.
 """
 
-HANDLE = 'buza_alarm_bot'        # ← BotFather 에서 바꾼 뒤 여기 + buza-bot/brand.py 를 같이
+HANDLE = 'buza_alarm_bot'        # ← 새 봇을 만든 날 여기 + buza-bot/brand.py 를 같이
 NAME = 'STOCK STUDIAN'           # 표시 이름(BotFather /setname) — 2026-12-07 변경 완료
 AT = f'@{HANDLE}'
 URL = f'https://t.me/{HANDLE}'
