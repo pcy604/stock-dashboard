@@ -1,0 +1,90 @@
+"""live_heartbeat.py — 실전 주문 봇이 '오늘 실제로 돌았나'를 바깥에서 확인한다 (2026-12-07).
+─────────────────────────────────────────────────────────────────
+왜: 11-30~12-07 노트북 git 충돌로 봇이 일주일 동안 옛 코드·모의 모드로 돌았는데 아무 경보가 없었다.
+    platform-watch 의 '토스' 항목은 산출물 신선도로 간접 판정해 계속 '정상'이었다.
+    → 봇 자체가 남기는 흔적(Supabase 의 live/bot_last.txt)을 직접 본다.
+
+본다 (평일 09:35 KST, 08:40·09:10 두 번 실행이 끝난 뒤):
+  ① 오늘 날짜 실행 기록이 있는가          없음 → 노트북 꺼짐·절전·스케줄러·업로드 실패
+  ② '🔴 실전' 인가                          '🧪 모의' → switch.json 없음·LIVE_TRADING 꺼짐
+  ③ '⛔' 가 있는가                          원장≠토스 대조 실패·토스 연결 실패로 실행 중단
+알린다: 운영자 텔레그램(TELEGRAM_TOKEN·TELEGRAM_CHAT_ID).
+돈이 걸린 감시라 **자격(SUPABASE_URL·SUPABASE_KEY)이 없어도 조용히 넘어가지 않고 알린다.**
+휴장일은 모른다 — 휴장일 경보는 메시지에 그렇게 적는다.
+"""
+import os
+import sys
+from datetime import datetime, timedelta, timezone
+
+import requests
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+
+KST = timezone(timedelta(hours=9))
+NAME = 'stock-dashboard/live/bot_last.txt'
+TABLE = os.environ.get('LIVE_STATE_TABLE', 'state_files')
+
+
+def fetch(url, key):
+    r = requests.get(f"{url.rstrip('/')}/rest/v1/{TABLE}",
+                     params={'name': f'eq.{NAME}', 'select': 'updated_at,data'},
+                     headers={'apikey': key, 'Authorization': f'Bearer {key}'}, timeout=20)
+    r.raise_for_status()
+    rows = r.json()
+    if not rows:
+        return None, ''
+    d = rows[0].get('data') or {}
+    return rows[0].get('updated_at'), (d.get('text') if isinstance(d, dict) else str(d)) or ''
+
+
+def check(now=None, url=None, key=None):
+    """문제 목록을 돌려준다. 빈 목록 = 정상."""
+    now = now or datetime.now(KST)
+    today = str(now.date())
+    url = url if url is not None else os.environ.get('SUPABASE_URL', '')
+    key = key if key is not None else os.environ.get('SUPABASE_KEY', '')
+    if not (url and key):
+        return ['감시 불가 — GitHub 비밀 SUPABASE_URL·SUPABASE_KEY 없음 (봇이 돌았는지 확인 못 함)']
+    try:
+        at, text = fetch(url, key)
+    except Exception as e:
+        return [f'감시 불가 — Supabase 조회 실패: {type(e).__name__}: {str(e)[:120]}']
+    if at is None:
+        return ['오늘 실행 기록 없음 — Supabase 에 bot_last.txt 가 한 번도 올라온 적 없다 (노트북 키·업로드 확인)']
+    probs = []
+    if f'주문 봇 {today}' not in text:
+        probs.append(f'오늘({today}) 실행 기록 없음 — 마지막 업로드 {at[:16]} UTC. 노트북 꺼짐·절전·스케줄러·git·업로드 확인')
+        return probs
+    if '🔴 실전' not in text:
+        probs.append('오늘 실행이 모의(🧪) — live/switch.json 이 없거나 live:false, 또는 LIVE_TRADING 꺼짐 → 주문이 안 나간다')
+    stops = [ln.strip() for ln in text.splitlines() if '⛔' in ln]
+    if stops:
+        probs.append('실행 중단/실패: ' + ' | '.join(stops[:3])[:300])
+    return probs
+
+
+def main():
+    now = datetime.now(KST)
+    if now.weekday() >= 5:
+        print('주말 — 건너뜀')
+        return 0
+    probs = check(now)
+    if not probs:
+        print('✅ 오늘 실전 봇 정상 실행')
+        return 0
+    msg = '🚨 실전 주문 봇 경보 ' + str(now.date()) + '\n' + '\n'.join('• ' + p for p in probs) + \
+          '\n(오늘이 휴장일이면 무시)'
+    print(msg)
+    tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
+    if tok and chat:
+        from telegram_notifier import send_message
+        send_message(tok, chat, msg)
+    else:
+        print('::warning::텔레그램 비밀 없음 — 경보를 보내지 못했다')
+    print('::error::' + probs[0])
+    return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -1,0 +1,34 @@
+# 실전 주문 봇이 오늘 실제로 돌았나 — tools/live_heartbeat.py 상단 참고 (2026-12-07).
+# 평일 09:35 KST(00:35 UTC) — 08:40·09:10 두 번 실행이 끝난 뒤. 공개 레포라 Actions 무료, 1회 1분 미만.
+name: live-heartbeat
+
+on:
+  schedule:
+    - cron: '35 0 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/live_heartbeat.py
+            telegram_notifier.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install requests
+      - name: 실전 봇 오늘 실행 확인
+        env:
+          SUPABASE_URL:     ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY:     ${{ secrets.SUPABASE_KEY }}
+          TELEGRAM_TOKEN:   ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python tools/live_heartbeat.py
