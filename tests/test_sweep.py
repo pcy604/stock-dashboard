@@ -423,3 +423,27 @@ def test_walk_forward_windows_put_both_the_crash_and_the_boom_in_oos():
         assert a1 < b0 and b1 is None                       # 겹치지 않고, 뒤는 끝까지
         assert b0 <= '2022-01-01' <= (b1 or '2099')         # 폭락
         assert b0 <= '2024-01-01'                           # 폭등
+
+
+def test_grid2_report_shows_the_blob_of_the_score_it_prints():
+    """표 한 줄에 **CAGR 최고점과 다른 점수의 덩어리**를 섞어 찍으면 안 된다.
+
+    2026-12-07 사고: vol:26×dist_hi:52 의 CAGR 38.25% 는 **덩어리 1칸**(이웃이 20% 대)인데,
+    같은 줄에 최소레짐 덩어리 108/144 가 찍혀 '섬이 아니라 능선'으로 읽혔다(차니에게 그렇게
+    보고했다가 정정). 최소레짐은 출발선이 0.183 로 낮아 1.5배를 넘기 쉽다 — 넓은 게 당연하다.
+    """
+    sp = importlib.util.spec_from_file_location('_g2_t', os.path.join(ROOT, 'research', 'factor_grid2.py'))
+    G2 = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(G2)
+    res = dict(market='KR', preset='v19', 시도=1, elapsed_s=1.0,
+               base=dict(CAGR=18.0, 최소레짐_Calmar=0.183),
+               쌍=[dict(A='vol:26', B='dist_hi:52', 교집합커버=0.665,
+                       모양_CAGR=dict(최고=38.25, 최고칸=[64.6, -10.8], 최대덩어리=1, 전체칸=144, 이웃안정=0.54),
+                       모양_최소레짐=dict(최고=1.078, 최고칸=[64.6, -10.8], 최대덩어리=108, 전체칸=144, 이웃안정=0.47),
+                       시너지=dict(CAGR=13.46, 최소레짐=0.371))])
+    txt = G2.report(res)
+    line = [l for l in txt.splitlines() if l.startswith('vol:26')][0]
+    assert '1/144' in line and '108/144' in line     # 둘 다, 각자 제 칸에
+    assert line.index('1/144') < line.index('108/144')   # CAGR 덩어리가 CAGR 쪽에
+    hdr = [l for l in txt.splitlines() if '최고CAGR' in l][0]
+    assert '덩어리C' in hdr and '덩어리R' in hdr      # 어느 점수의 덩어리인지 머리글이 말한다
