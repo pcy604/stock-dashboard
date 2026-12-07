@@ -6179,6 +6179,24 @@ def _etf_panel(sym: str):
     sec = d.get('sector') or {}
     if sec:
         st.caption('업종 비중 — ' + ' · '.join(f"{k.replace('_', ' ')} {w:.0f}%" for k, w in sorted(sec.items(), key=lambda x: -x[1])[:6]))
+    if top:
+        _etf_lookthrough(sym, top)
+
+
+def _etf_lookthrough(sym: str, top: list[dict]):
+    """🔬 룩스루 — ETF 를 종목 바스켓으로 되돌려 **종목 발굴 표와 같은 지표**로 읽는다 (2026-12-07 차니).
+
+    야후가 주는 '펀드 PER·PBR' 에는 RS·고점 대비·이익 증가율·신고가 비중이 없다. 그게 없으면
+    "이 ETF 를 사면 뭘 사는 건가" 를 우리 화면의 말로 답할 수 없다.
+    계산·그리기는 전부 `etf_lookthrough` 에 있다(화면 비의존 → 테스트가 가짜 st 로 직접 본다).
+    """
+    import etf_lookthrough as _lt
+    try:
+        _lt.render(st, _lt.lookthrough(top, _CMB), sym,
+                   src='Yahoo funds_data(구성·비중) × ' + _cm.source_label(_CMM),
+                   asof=str(_CMM.get('ret_date') or ''), tsrc=_tsrc)
+    except Exception as e:
+        st.caption(f'`룩스루 실패: {type(e).__name__}: {str(e)[:120]}`')
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)

@@ -113,3 +113,71 @@ def test_halted_week_does_not_fill_stop_at_zero():
     r = Q.run(P, dict(BASE, exit=dict(stop=0, trail=[[0, 5]], signals=[])))
     s = r['trades'][r['trades'].구분 == '매도']
     assert len(s) == 1 and s.iloc[0].가격 == 90.0               # 재개 시가에 판다 — 0 이 아니다
+
+
+# ── entry.cap — 매수로 도달 가능한 상한 ≠ max_w(익절 트림 상한) (2026-12-07 차니) ──
+def _cap_panel():
+    """10종목, 전부 같은 추세로 오름. 균등배분 목표 = 1/10 = 10%."""
+    n = 40
+    return _panel({chr(65 + i): list(np.linspace(100, 300, n)) for i in range(10)})
+
+
+_CAPBASE = dict(start='2020-01-06', filters=[], rank=dict(field='marcap', desc=True),
+                max_pos=10, max_w=0.30, trim='cap', cost=0.0,
+                entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]]),
+                exit=dict(signals=[]))
+
+
+def test_entry_cap_absent_keeps_old_behaviour():
+    """cap 을 주지 않으면 예전과 똑같아야 한다 — 기본값이 동작을 바꾸면 안 된다."""
+    P = _cap_panel()
+    a = Q.run(P, dict(_CAPBASE))
+    b = Q.run(P, dict(_CAPBASE, entry=dict(_CAPBASE['entry'], cap=None)))
+    assert abs(a['equity'].iloc[-1] - b['equity'].iloc[-1]) < 1e-9
+
+
+def test_entry_cap_sets_the_first_buy_size():
+    """첫 매수 = cap × init. cap 없으면 목표 비중(10%) × init = 5%."""
+    P = _cap_panel()
+    no = Q.run(P, dict(_CAPBASE))['trades']
+    yes = Q.run(P, dict(_CAPBASE, entry=dict(_CAPBASE['entry'], cap=0.20)))['trades']
+    w0 = no[no.구분 == '매수'].금액비중.iloc[0]
+    w1 = yes[yes.구분 == '매수'].금액비중.iloc[0]
+    assert abs(w0 - 5.0) < 0.6, w0           # 10% × 0.5
+    assert abs(w1 - 10.0) < 0.6, w1          # 20% × 0.5 — 두 배
+    assert w1 > w0 * 1.8
+
+
+def test_entry_cap_is_a_ceiling_on_buying_not_on_price_gains():
+    """cap 은 매수를 묶고, max_w 는 **주가가 올려놓은** 비중을 덜어낸다 — 서로 다른 일이다.
+
+    A 만 10배 가고 B 는 가만히 있는 패널. cap 10% 로 매수는 10% 에서 멈추지만,
+    A 의 평가 비중은 저절로 max_w(20%) 를 넘어가므로 트림(익절)은 걸려야 한다.
+    """
+    n = 40
+    P = _panel({'A': list(np.linspace(100, 1000, n)), 'B': [100] * n})
+    sp = dict(start='2020-01-06', filters=[], rank=dict(field='marcap', desc=True),
+              max_pos=2, max_w=0.20, trim='cap', cost=0.0,
+              entry=dict(init=1.0, pyramid=[[10, 0.25], [20, 0.25]], cap=0.10),
+              exit=dict(signals=[]))
+    r = Q.run(P, sp)
+    t, H = r['trades'], r['holdings']
+    # 매수 한 번이 cap 을 넘지 않는다. (금액비중의 '합' 으로는 못 본다 — 비중이 내려가면
+    #  '노출 복원' 으로 다시 사기 때문에 누적은 cap 을 넘을 수 있다. 그건 cap 위반이 아니다.)
+    buys = t[t.구분.isin(['매수', '불타기'])]
+    assert buys.금액비중.max() <= 10.0 + 0.5, buys.금액비중.max()
+    # A 는 10배 가면서 평가 비중이 저절로 max_w(20%) 를 넘어간다 — 매수가 아니라 주가가 올린 것.
+    # 매수는 한 번에 최대 10%(cap)였으므로, 20% 초과 트림이 걸렸다는 것 자체가 그 증거다.
+    trim = t[t.사유.astype(str).str.contains('초과')]
+    assert len(trim) >= 1, '주가가 올려놓은 비중은 max_w 에서 덜어내야 한다'
+    assert (trim.코드 == 'A').all()
+    assert '20%' in str(trim.사유.iloc[0])                                # cap 10% 가 아니라 max_w 20% 기준
+    assert float(H[H.코드 == 'A'].비중.iloc[0]) > 10.0                    # 마지막 주 비중도 cap 위
+
+
+def test_entry_cap_above_max_w_is_clamped():
+    """cap > max_w 는 말이 안 된다 — max_w 로 눌린다."""
+    P = _cap_panel()
+    t = Q.run(P, dict(_CAPBASE, max_w=0.12, entry=dict(_CAPBASE['entry'], cap=0.50)))['trades']
+    first = t[t.구분 == '매수'].금액비중.iloc[0]
+    assert first <= 12.0 * 0.5 + 0.6, first          # min(cap, max_w) × init

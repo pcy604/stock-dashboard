@@ -69,8 +69,14 @@ def _wk(eq) -> pd.Series:
 
 
 def _fam(market: str, preset: str, split: str, axes: dict) -> str:
-    """가족 = 같은 시장·출발 전략·분할일. 축 구성이 달라도 같은 질문을 두드린 것이므로 N 은 합친다."""
-    return f'{market}|{preset}|{split}'
+    """가족 = 같은 시장·출발 전략. 축 구성도, **검증을 어떻게 쪼갰는지도** 가족을 나누지 않는다.
+
+    2026-12-07 수정: 전에는 분할일(split)까지 열쇠에 넣었다. 그래서 검증 방식을 단일 분할에서
+    CSCV 로 바꾸자마자 S3 의 329점이 **새 가족**으로 떨어져 N 이 1,884 → 329 로 리셋됐고,
+    합격선이 저절로 내려갔다. 장부의 존재 이유를 스스로 깬 것이다. 같은 시장·같은 출발 전략을
+    두드린 시도는 평가 방식이 무엇이든 한 가족이다. (옛 줄도 접두사로 같이 읽는다 → N 은 늘기만 한다)
+    """
+    return f'{market}|{preset}'
 
 
 # ── 장부 ────────────────────────────────────────────────────────────
@@ -94,8 +100,9 @@ def ledger_read(fam: str | None = None) -> list[dict]:
                 d = json.loads(line)
             except Exception:
                 continue                      # 깨진 줄 하나가 장부 전체를 못 읽게 하지 않는다
-            if fam is None or d.get('fam') == fam:
-                out.append(d)
+            f = d.get('fam') or ''
+            if fam is None or f == fam or f.startswith(fam + '|'):
+                out.append(d)       # 옛 줄 'KR|v19|2023-01-01' 도 'KR|v19' 가족으로 읽는다
     return out
 
 

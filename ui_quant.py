@@ -962,6 +962,8 @@ def render(mkt_sel: str, tsrc):
     _strategy_box(m, spec, S, eq)
     with st.expander('🤖 자동 탐색 — 조건을 하나씩 바꿔 가며 우수 전략 찾기 (과적합 판정 포함)'):
         _auto(m, spec)
+    with st.expander('🏁 시도 리더보드 — 지금까지 몇 번 찾아봤는가 (분모를 숨기지 않습니다)'):
+        _leaderboard(m, tsrc)
 
 
 _SPLIT = {'KR': '2022-07-01', 'US': '2021-01-04'}       # 학습/검증 경계 기본값 — 결과 보기 전에 고정(research/opt_search 와 같은 KR 경계)
@@ -1238,3 +1240,65 @@ def _holdings(Hd, eq, tsrc):
     else:
         st.metric('지금 보유 PER (요구 6)', '-')
 
+
+
+# ── 🏁 시도 리더보드 (2026-12-07 차니 요구) ───────────────────────────────
+def _leaderboard(m, tsrc):
+    """장부(results/sweep_trials.jsonl)에 쌓인 모든 시도 — 상위 20 과 **합격선**을 같이 본다.
+
+    왜 화면에 두는가: 백테스트 숫자는 '몇 번 찾아봤는가' 를 모르면 읽을 수 없다.
+    같은 22% 가 3번 중 1등이면 실력이고 2,000번 중 1등이면 운이다.
+    """
+    import importlib.util
+    import os
+    pth = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'research', 'leaderboard.py')
+    led = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'results', 'sweep_trials.jsonl')
+    if not os.path.exists(led):
+        st.caption('아직 장부가 없습니다 — `python research/sweep.py` · `python research/factor_search.py` 가 쌓습니다.')
+        return
+    try:
+        sp = importlib.util.spec_from_file_location('_lb', pth)
+        LB = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(LB)
+        fams = LB.families()
+    except Exception as e:
+        st.caption(f'`리더보드를 읽지 못했습니다 — {type(e).__name__}: {e}`')
+        return
+    if not fams:
+        st.caption('장부가 비어 있습니다.')
+        return
+    st.caption('**가족** = 같은 시장·같은 출발 전략을 두드린 시도 전부. 검증 방식이 달라도 한 가족입니다 — '
+               '방식을 바꿔 시도 수를 리셋하면 합격선이 저절로 내려갑니다.')
+    names = [f['가족'] for f in fams]
+    dflt = next((n for n in names if n.startswith(m + '|')), names[0])
+    pick = st.segmented_control('가족', names, default=dflt, key='lb|fam') or dflt
+    f = next(x for x in fams if x['가족'] == pick)
+    b = LB.board(pick, top=20)
+    c = st.columns(4)
+    c[0].metric('서로 다른 조합', f"{b['시도N']:,}")
+    c[1].metric('운으로 나오는 최대 샤프', '-' if b['운으로_나오는_최대샤프'] is None else f"{b['운으로_나오는_최대샤프']:.3f}",
+                help='시도 N 개를 돌리면 **실력이 없어도** 이 정도 샤프가 하나는 나온다(SR0). 합격선은 N 과 함께 올라갑니다.')
+    c[2].metric('실제 최고 샤프', '-' if b['샤프_최고'] is None else f"{b['샤프_최고']:.3f}")
+    c[3].metric('SR0 넘는 조합', '-' if b['운을_넘는_조합수'] is None else f"{b['운을_넘는_조합수']:,}")
+    st.caption(f"장부 {b['장부줄']:,}줄 · 같은 조합 재실행 {b['재실행']:,}건(시도로 세지 않음) · "
+               f"실험 {f['실험']} · 마지막 {f['마지막']}")
+    df = LB.frame(b)
+    if df is None or df.empty:
+        st.caption('점수를 낼 수 있는 줄이 없습니다.')
+        return
+    tsrc('시도 장부 results/sweep_trials.jsonl — research/sweep.py · research/factor_search.py 가 쌓는다',
+         asof=str(f['마지막'] or ''))
+    # ⚠️ grid=False — AgGrid 는 **접힌 expander 안에서 마운트**되면 폭 0 으로 잡고 다시 재지 않는다.
+    #   (2026-12-07 실측: 펼친 뒤 .ag-root-wrapper 폭이 2px, 표 자리는 세로줄 하나로만 보였다)
+    #   이 표는 expander 안이라 기본 그리드를 쓸 수 없다 — 머리글 필터 대신 기존 표로 그린다.
+    st.dataframe(df, hide_index=True, tkey='lb|top', grid=False,
+                 src='시도 장부', asof=str(f['마지막'] or ''),
+                 column_config={'점수': st.column_config.NumberColumn('점수', format='%.2f',
+                                    help='Calmar(수익÷낙폭). 어떤 기준으로 잰 Calmar 인지는 바로 옆 점수기준 열에.'),
+                                'CAGR': st.column_config.NumberColumn('CAGR(%)', format='%.1f'),
+                                'MDD': st.column_config.NumberColumn('MDD(%)', format='%.1f'),
+                                '샤프': st.column_config.NumberColumn('샤프', format='%.3f', help='주간(비연환산) 샤프 — 위 SR0 과 같은 자로 잰 값'),
+                                '매도': st.column_config.NumberColumn('매도(건)', format='%d')})
+    st.caption('⚠️ **점수기준 열을 보십시오.** 기준이 섞여 있습니다 — 믿을 만한 기준(두 레짐 중 나쁜 쪽)이 위에 오고, '
+               '`검증 구간 Calmar ⚠️` 는 2026-12-07 폐기된 단일 분할(2023-01-01) 점수입니다. '
+               '학습 구간이 코스피 CAGR −1.1% 의 횡보장, 검증 구간이 +23.7% 의 폭등·붕괴장이라 레짐 차이와 섞여 있습니다.')
