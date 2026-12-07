@@ -328,8 +328,11 @@ hr { margin: 0.6rem 0 !important; }
    그래서 입력칸이 placeholder 폭으로 쪼그라들고 '분석' 버튼이 남은 줄을 전부 먹었다(차니 지적).
    안쪽 줄은 st.container(key='an_q') 로 감싸고 같은 특이도의 뒤 규칙으로 되돌린다 — 입력칸이 늘어나고
    버튼은 글자에 맞는 고정 폭. 높이는 사이트 표준 38px 하나로(옛 40px 혼재 → 중심선이 어긋났다). */
-.st-key-an_head .st-key-an_q [data-testid="stColumn"]:first-child { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
-.st-key-an_head .st-key-an_q [data-testid="stColumn"]:last-child { flex: 0 0 92px !important; width: 92px !important; min-width: 92px !important; }
+/* 2026-12-07 차니 — 검색칸이 줄을 다 먹고 '분석' 이 화면 끝까지 밀려 있었다(입력 1,096px).
+   제목·검색칸·버튼을 왼쪽에 모아 붙인다. 남는 폭은 비워 둔다 — 종목 코드는 길어야 6자다. */
+.st-key-an_head .st-key-an_q [data-testid="stHorizontalBlock"] { justify-content: flex-start !important; }
+.st-key-an_head .st-key-an_q [data-testid="stColumn"]:first-child { flex: 0 0 280px !important; width: 280px !important; min-width: 280px !important; }
+.st-key-an_head .st-key-an_q [data-testid="stColumn"]:last-child { flex: 0 0 84px !important; width: 84px !important; min-width: 84px !important; }
 .st-key-an_head [data-testid="stForm"] { padding: 0 !important; border: 0 !important; }
 .st-key-an_head [data-testid="stTextInput"] input, .st-key-an_head [data-testid="stFormSubmitButton"] button { height: 38px !important; min-height: 38px !important; box-sizing: border-box; }
 .st-key-an_head [data-testid="stTextInput"] > div, .st-key-an_head [data-testid="stTextInput"] [data-baseweb="input"] { height: 38px !important; min-height: 38px !important; }

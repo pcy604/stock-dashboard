@@ -43,8 +43,18 @@ CSS = """
   .hm-sec b { font-size:15px; font-weight:750; letter-spacing:-.02em; }
   .hm-sec span { font-size:12px; color:var(--ink-3); }
   .hm-grid { display:grid; gap:8px; grid-template-columns:repeat(7,minmax(0,1fr)); }
-  @media (max-width:1200px) { .hm-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
-  @media (max-width:980px) { .hm-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  /* 2026-12-07 차니 — **글로벌 마켓은 7 × 2 다.** 1200px·980px 에서 4열·3열로 접던 두 줄을 걷어냈다.
+     이 폭은 브라우저가 아니라 **컴포넌트 iframe(본문 칸)** 폭이라, 창을 조금만 좁혀도(브라우저 ~1050px)
+     980px 규칙에 걸려 사이트가 3열이 돼 있었다. 세로로 늘리는 건 쇼츠·폰 전용이지 사이트가 아니다.
+     대신 좁아지면 열 수를 줄이지 않고 **글자만 줄인다**(아래 1100px 띠). 폰(≤560px)은 11-27 승인분 유지. */
+  @media (max-width:1100px) { .hm-grid .hm-card { padding:8px 9px 7px; }
+    .hm-grid .hm-card .nm { font-size:10.5px; } .hm-grid .hm-card .px { font-size:15.5px; }
+    .hm-grid .hm-card .d1 { font-size:11.5px; } .hm-grid .hm-card .sub { font-size:10px; line-height:1.45; }
+    .hm-grid { gap:6px; } }
+  @media (max-width:840px) { .hm-grid .hm-card { padding:7px 7px 6px; }
+    .hm-grid .hm-card .nm { font-size:9.5px; } .hm-grid .hm-card .px { font-size:13.5px; }
+    .hm-grid .hm-card .d1 { font-size:10.5px; } .hm-grid .hm-card .sub { font-size:9px; }
+    .hm-grid .hm-card .sub .l200 { display:none; } .hm-grid { gap:5px; } }
   /* 2026-11-27 차니 — 폰·쇼츠(세로)에서 글로벌 마켓 7×2 → 3열 × N 행. 세로 공간을 쓰고 카드를 작게(숫자 우선). */
   @media (max-width:560px) { .hm-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
     .hm-card { padding:8px 8px 7px; } .hm-card .nm { font-size:10.5px; } .hm-card .px { font-size:15px; }
