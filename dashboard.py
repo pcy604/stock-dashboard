@@ -37,6 +37,7 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from contextlib import contextmanager
 import date_picker as _dpk       # 2026-11-07: '프리셋+직접' 기간 선택 공용(기존 매크로탭 패턴을 함수로 뽑음)
+import brand as _BRAND
 
 st.set_page_config(page_title="Stock Dashboard", page_icon="📈", layout="wide")
 
@@ -6372,7 +6373,7 @@ def _tab_analysis():
                 _chip_h = ''.join(f'<span class="chip {c}">{_h.escape(k)} <b>{_h.escape(v)}</b></span>'
                                   for c, k, v in _chips)
                 if not _is_kr0 and re.fullmatch(r'[A-Z]{1,10}', sym8_clean):   # 봇은 미국(SEC) 종목만 감시
-                    _chip_h += (f'<a class="chip bot" href="https://t.me/buza_alarm_bot?start=watch_{sym8_clean}" '
+                    _chip_h += (f'<a class="chip bot" href="{_BRAND.URL}?start=watch_{sym8_clean}" '
                                 f'target="_blank">🤖 봇에서 공시·뉴스 감시</a>')
                 _ind = str(info.get('industry') or info.get('sector') or '')
                 _hero_slot = st.empty()

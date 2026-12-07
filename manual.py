@@ -25,11 +25,12 @@ import html
 import json
 import re
 from pathlib import Path
+import brand as _BRAND
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026-11-28a'
+VERSION = '2026-12-07a'
 SITE = 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/'
-BOT = 'https://t.me/buza_alarm_bot'
+BOT = _BRAND.URL
 
 # 신뢰 등급: g=실전 규칙(봇이 실제로 쓰는 것) · y=참고(검증 중·판단 보조) · k=사실(가공 없는 목록)
 TAG_TXT = {'g': '실전 규칙', 'y': '참고', 'k': '사실'}
@@ -155,7 +156,7 @@ DATA_FLOW = [
     ]),
 ]
 
-# 텔레그램 봇 — 부자알람(@buza_alarm_bot). 문구는 buza-bot bot.py WELCOME 과 맞춘다.
+# 텔레그램 봇 — 이름은 tg_link 한 곳에서. 문구는 buza-bot bot.py WELCOME 과 맞춘다.
 BOT_CMDS = [
     ("📊 /market", "장 마감 시황 카드 — 한국 15:50 이후 · 미국 익일 오전(KST) · /market on 설정 시 자동 수신"),
     ("📰 /watch 종목", "공시 실시간 · 주요 뉴스 08·20시 요약(해당 없으면 미발송) · 한국 종목은 수급 포함"),
@@ -168,7 +169,7 @@ FLOW = [
     ("① 원천", ["가격·시총 — 네이버·KRX·Yahoo", "재무·공시 — DART·SEC EDGAR", "매크로·수급 — FRED·네이버"]),
     ("② 가공 · 점검", ["공통 지표 단일 계산(RS·YoY·PER)", "시장 판정 단일 엔진", "일일 정합성 점검(기준 사실 대조)"]),
     ("③ 화면", ["🏠 종합 — 시장 판정", "🧭 종목 발굴 → 🔍 종목 분석 — 선별·검증", "🛡️ 내 포트폴리오 — 보유 점검"]),
-    ("④ 알림", ["주간 계획(토요일)", "텔레그램 알림 봇 @buza_alarm_bot"]),
+    ("④ 알림", ["주간 계획(토요일)", f"텔레그램 알림 봇 {_BRAND.AT}"]),
 ]
 
 METHOD = [
@@ -600,7 +601,7 @@ def tg_icon(px: int = 16) -> str:
 def sec_bot() -> str:
     rows = [(f'<b style="color:var(--ink)">{_e(c)}</b>', _e(d)) for c, d in BOT_CMDS]
     return (f'<div class="mn-lead">{tg_icon(18)}텔레그램 알림 봇 <a href="{BOT}" target="_blank" '
-            f'style="color:var(--accent);font-weight:700;text-decoration:none">@buza_alarm_bot</a>(부자알람). '
+            f'style="color:var(--accent);font-weight:700;text-decoration:none">{_BRAND.AT}</a>({_BRAND.NAME}). '
             '종목 입력은 티커 · 6자리 코드 · 한글 종목명 지원.</div>'
             + _table(['명령', '하는 일'], rows, {1: 'v'})
             + '<div class="mn-src">종목 분석 화면의 텔레그램 버튼으로 /watch 즉시 등록 · 전체 명령어 /help</div>')

@@ -15,6 +15,7 @@ import html
 import re
 
 import streamlit as st
+import brand as _BRAND
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
@@ -965,7 +966,7 @@ def report_card(date: str, kind: str, summary: str, why: list[str], checks: list
 # 문구·규칙 값·갱신 시각은 전부 manual.py 한 곳에서 온다(화면과 PDF 가 같은 원천). 여기는 그리기만.
 import manual as MN
 
-_MN_VER = '2026-11-28a'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
+_MN_VER = '2026-12-07a'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
 if getattr(MN, 'VERSION', None) != _MN_VER:
     import importlib as _il
     MN = _il.reload(MN)
@@ -989,7 +990,7 @@ _TOUR_CSS = """<style>
 
 def _bot_link() -> str:
     return (f'{MN.tg_icon(15)}텔레그램 <a href="{MN.BOT}" target="_blank" style="color:var(--accent);font-weight:650;text-decoration:none">'
-            '@buza_alarm_bot</a> — 장 마감 시황 · 관심 종목 공시 알림')
+            f'{_BRAND.AT}</a> — 장 마감 시황 · 관심 종목 공시 알림')
 
 
 def tour_head():

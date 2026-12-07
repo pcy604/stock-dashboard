@@ -10,7 +10,13 @@ import requests
 
 import user_store as _us
 
-BOT = 'buza_alarm_bot'
+# 봇 이름 — **여기 한 곳**. 화면·설명서·딥링크가 전부 이걸 쓴다 (2026-12-07 차니).
+#   표시 이름은 STOCK STUDIAN 으로 바꿨고 사용자명(@handle)은 아직 옛 이름이다.
+#   바꾸는 절차와 주의(옛 사용자명은 즉시 풀려 남이 가져갈 수 있다)는 buza-bot `brand.py` 에.
+#   ⚠️ 바꿀 때 buza-bot `brand.HANDLE` 도 **같은 값으로** 고친다.
+import brand as _BRAND
+
+BOT = _BRAND.HANDLE
 _ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'      # 헷갈리는 0/O·1/I 제외
 
 
