@@ -125,6 +125,31 @@ def coverage(P, field: str) -> float:
     return round(float(np.isfinite(v).mean()), 3)
 
 
+def _dead(p: dict) -> bool:
+    """이 점은 **매매가 한 건도 없었다** — 성적이 아니라 '해당 없음'이다.
+
+    2026-12-07: KR add 모드에서 `op_yoy >= x` 30점이 전부 CAGR 0% 로 **평평한 선**으로 그려졌다.
+    v1.9 의 `op_turn==1`(흑자전환) 이 이미 걸려 있어 `op_yoy` 는 늘 결측이고, 거기에 조건을 더하면
+    후보가 0종목이 된다 — 수익률 0% 가 아니라 **돌려본 적이 없는 것**이다.
+    0% 로 찍으면 '조건을 조여도 성적이 안 변한다'(평탄)로 읽혀 거짓 결론이 나온다.
+    판별: 매도 0건 + CAGR 0 + MDD 0 → 자산곡선이 한 번도 움직이지 않았다.
+    """
+    return (not p.get('매도')) and not (p.get('CAGR') or 0) and not (p.get('MDD') or 0)
+
+
+def _blank_dead(pts: list[dict]) -> int:
+    """무매매 점의 성적을 None 으로 비운다(모양·기준초과 계산에서 자동으로 빠진다)."""
+    n = 0
+    for p in pts:
+        if _dead(p):
+            n += 1
+            p['무매매'] = True
+            for k in ('CAGR', 'MDD', 'Calmar', '최소레짐_Calmar'):
+                p[k] = None
+            p['레짐'] = None
+    return n
+
+
 def _shape(x: list[float], y: list[float]) -> dict:
     """곡선의 모양 — 고원폭 · 인접안정 · 톱니 · 추세. 최고점보다 이것들이 먼저다."""
     y = np.asarray([np.nan if v is None else v for v in y], float)
@@ -248,11 +273,14 @@ def run(market='KR', preset='v19', fields=None, points=30, start=None, end=None,
                             CAGR=row['CAGR'], MDD=row['MDD'], Calmar=row['Calmar'],
                             최소레짐_Calmar=row['최소레짐_Calmar'], 매도=row['매도'],
                             curve_field=f, curve_x=v))
+        dead = _blank_dead(pts)
+        if dead:
+            print(f'  ⚠️  {f}: {dead}/{len(pts)}점이 **매매 0건**(후보 없음) — 성적 아님, 비움', flush=True)
         x = [p['임계'] for p in pts]
         ys_c = [p['최소레짐_Calmar'] for p in pts]
         ys_g = [p['CAGR'] for p in pts]
         res['곡선'].append(dict(묶음=g, 필드=f, 방향=op, 점=pts, 얇음=THIN.get(f),
-                               커버리지=coverage(P, f), 출발매도=b_row.get('매도'),
+                               커버리지=coverage(P, f), 출발매도=b_row.get('매도'), 무매매점=dead,
                                모양_Calmar=_shape(x, ys_c),
                                모양_CAGR=_shape(x, ys_g),
                                기준초과_Calmar=_vs_base(x, ys_c, b_row.get('최소레짐_Calmar')),
@@ -337,7 +365,19 @@ def _line(c: dict, mk: str, vk: str) -> str:
 
 def report(res: dict, top: int = 12):
     b = res['base']
+    dead = {}
     for c in res.get('곡선', []):                 # 옛 결과 파일에는 기준초과가 없다 — 여기서 채운다
+        n = c.get('무매매점')
+        if n is None:                            # 옛 파일: 무매매 점이 CAGR 0% 로 남아 있다
+            n = _blank_dead(c['점'])
+            c['무매매점'] = n
+            if n:                                # 비웠으니 모양·기준초과를 다시 센다
+                x = [p['임계'] for p in c['점']]
+                c['모양_Calmar'] = _shape(x, [p['최소레짐_Calmar'] for p in c['점']])
+                c['모양_CAGR'] = _shape(x, [p['CAGR'] for p in c['점']])
+                c.pop('기준초과_CAGR', None)
+        if n:
+            dead[c['필드']] = f"{n}/{len(c['점'])}"
         if '기준초과_CAGR' not in c:
             x = [p['임계'] for p in c['점']]
             c['기준초과_Calmar'] = _vs_base(x, [p['최소레짐_Calmar'] for p in c['점']],
@@ -348,6 +388,9 @@ def report(res: dict, top: int = 12):
     print(f"  출발 v1.9  전체 CAGR {b['CAGR']}% · MDD {b['MDD']}% · 최소레짐 Calmar {b['최소레짐_Calmar']}")
     e = res['유효시도']
     print(f"  시도 {e['명목']}점 → **유효 {e['유효']}점**({e['비율']:.0%}) — 인접 임계값은 독립 시도가 아니다")
+    if dead:
+        blob = ' · '.join(f'{k} {v}' for k, v in dead.items())
+        print(f"  ⚠️ **매매 0건**(후보가 없어 돌려본 적 없는 점) — {blob}. 성적 0% 가 아니라 '해당 없음'이라 비웠다.")
     base_c = b['CAGR'] or 0
     cs = sorted(res['곡선'], key=lambda c: (-(c.get('기준초과_CAGR') or {}).get('최장연속', 0),
                                            -((c['모양_CAGR'].get('고원폭') or 0)
@@ -366,10 +409,13 @@ def report(res: dict, top: int = 12):
         print('  ' + _line(c, '모양_Calmar', '기준초과_Calmar'))
     print(f"  {'(출발 v1.9)':14s}{(b['최소레짐_Calmar'] or 0):>9.2f}")
     if res.get('case'):
+        _blank_dead(res['case'])
         print(f"\n  ── 0/1 필드 (곡선이 아니라 case)")
+        g = lambda c, k, w, d: ('-'.rjust(w) if c.get(k) is None else f"{c[k]:{w}.{d}f}")
         for c in sorted(res['case'], key=lambda x: -(x['최소레짐_Calmar'] or -9)):
-            print(f"  {c['필드']:14s} 최소레짐 {c['최소레짐_Calmar']:6.2f} · CAGR {c['CAGR']:6.1f}% "
-                  f"· MDD {c['MDD']:6.1f}% · 레짐 {c['레짐']} · 매도 {c['매도']:.0f}")
+            tail = ' ← **매매 0건**(후보 없음)' if c.get('무매매') else ''
+            print(f"  {c['필드']:14s} 최소레짐 {g(c, '최소레짐_Calmar', 6, 2)} · CAGR {g(c, 'CAGR', 6, 1)}% "
+                  f"· MDD {g(c, 'MDD', 6, 1)}% · 레짐 {c['레짐']} · 매도 {g(c, '매도', 4, 0)}{tail}")
     print("\n  읽는 법 — **연속 구간이 3점 이상**이고 톱니가 낮으면(≤0.4) 그 팩터는 '진짜' 쪽이다.")
     print("           ⚠️ **평탄**이 0.5 이상이면 그 조건은 후보를 거의 안 바꾼 것이다 — 고원이 아니다.")
     print("           ⚠️ **분위 × 커버** 를 먼저 본다. 분위가 0.1 이하(= 거의 안 걸러내는 값)인데")
@@ -400,8 +446,6 @@ def main():
         print(f'  (그림 생략: {str(e)[:120]})')
 
 
-if __name__ == '__main__':
-    main()
 
 
 # ── 그림 — 표로는 모양이 안 보인다 (kaleido PNG) ──────────────────────
@@ -412,9 +456,13 @@ def chart(res: dict, path: str | None = None, cols: int = 4):
     cs = [c for c in res['곡선'] if c['점']]
     if not cs:
         return None
+    for c in cs:                                   # 옛 결과 파일: 무매매 점이 0% 로 남아 있다
+        if c.get('무매매점') is None:
+            c['무매매점'] = _blank_dead(c['점'])
     rows = (len(cs) + cols - 1) // cols
     fig = make_subplots(rows=rows, cols=cols, shared_xaxes=False,
                         subplot_titles=[f"{c['필드']} {c['방향']} x" + ('  ⚠️얇음' if c.get('얇음') else '')
+                                        + (f"  ⚠️매매0건 {c['무매매점']}점" if c.get('무매매점') else '')
                                         for c in cs],
                         vertical_spacing=0.09, horizontal_spacing=0.055)
     b = res['base']['CAGR']
@@ -422,13 +470,23 @@ def chart(res: dict, path: str | None = None, cols: int = 4):
         r, cc = k // cols + 1, k % cols + 1
         x = list(range(len(c['점'])))                   # 분위수 순서(값은 hover 에)
         y = [p['CAGR'] for p in c['점']]
-        tx = [f"임계 {p['임계']:.4g}<br>CAGR {p['CAGR']}%<br>MDD {p['MDD']}%<br>매도 {p['매도']:.0f}"
+        # 결측(그 임계값에서 매매가 아예 없음)이 섞일 수 있다 — 포맷 전에 막는다
+        tx = [(f"임계 {p['임계']:.4g}<br>**매매 0건** — 후보가 없다(성적 아님)"
+               if p.get('무매매') else
+               f"임계 {p['임계']:.4g}<br>CAGR {p['CAGR']}%<br>MDD {p['MDD']}%"
+               f"<br>매도 {(f"{p['매도']:.0f}" if p.get('매도') is not None else '-')}")
+              + (f"<br>분위 {p['분위']:.2f}" if p.get('분위') is not None else '')
               for p in c['점']]
         fig.add_trace(go.Scatter(x=x, y=y, mode='lines+markers', hovertext=tx, hoverinfo='text',
                                  line=dict(width=2, color='#2563eb'), marker=dict(size=4),
                                  showlegend=False), row=r, col=cc)
         if b is not None:
             fig.add_hline(y=b, line=dict(color='#9ca3af', width=1, dash='dot'), row=r, col=cc)
+        if c.get('무매매점') == len(c['점']):
+            # 선이 아예 없는 칸 — 빈칸으로 두면 '0% 평탄'으로 오독된다. 글자로 말한다.
+            fig.add_annotation(x=0.5, y=0.5, xref='x domain', yref='y domain', row=r, col=cc,
+                               text='매매 0건<br>(후보 없음)', showarrow=False,
+                               font=dict(size=11, color='#b91c1c'))
         m = c['모양_CAGR']
         if m.get('고원폭'):
             # ⚠️ xref='x1 domain' 은 plotly 가 거부한다(첫 축은 'x'). row/col 을 주면 알아서 맞춘다.
@@ -446,3 +504,9 @@ def chart(res: dict, path: str | None = None, cols: int = 4):
     fig.write_image(path, scale=2)
     print(f'→ {path}')
     return path
+
+
+# ⚠️ 이 블록은 **파일 맨 끝**이어야 한다 — 가운데 두면 main() 이 아래에 정의된
+#    chart() 를 못 본다(12-07: '(그림 생략: name \'chart\' is not defined)').
+if __name__ == '__main__':
+    main()

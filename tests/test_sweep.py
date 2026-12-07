@@ -350,3 +350,33 @@ def test_nh_check_perturbations_are_single_axis():
     assert m.PERTURB[0] == ('그대로 v1.9', {})
     assert all(len(kw) <= 1 for _n, kw in m.PERTURB), '섭동은 한 축만'
     assert 'gain' in m.ONS and 'nh' in m.ONS
+
+
+def test_zero_trade_points_are_not_a_zero_percent_curve():
+    """매매가 한 건도 없던 점은 **성적 0%** 가 아니라 '해당 없음'이다.
+
+    2026-12-07 KR add 모드: v1.9 의 `op_turn==1`(흑자전환)이 이미 걸려 있으니
+    `op_yoy >= x` 는 늘 결측 → 후보 0종목 → 30점 전부 CAGR 0%. 그림에서는
+    **완벽히 평평한 선**으로 보였고, 평탄 1.00 · 고원폭 1.00 으로 '조여도 안 변한다'는
+    거짓 결론이 나왔다. 그 점들은 비워야 모양 계산에서 빠진다.
+    """
+    fc = _fc()
+    dead = [dict(임계=i, CAGR=0.0, MDD=0.0, Calmar=0.0, 최소레짐_Calmar=0.0, 매도=None, 레짐=[0, 0])
+            for i in range(5)]
+    live = dict(임계=9, CAGR=12.0, MDD=-20.0, Calmar=0.6, 최소레짐_Calmar=0.3, 매도=30.0, 레짐=[1, 2])
+    pts = dead + [live]
+    assert fc._dead(dead[0]) and not fc._dead(live)
+    assert fc._blank_dead(pts) == 5
+    assert all(p['CAGR'] is None and p['무매매'] for p in pts[:5])
+    assert pts[5]['CAGR'] == 12.0 and '무매매' not in pts[5]
+    # 비운 뒤에는 유효 점이 1개뿐 → 모양이 '평탄한 고원'으로 찍히지 않는다
+    sh = fc._shape([p['임계'] for p in pts], [p['CAGR'] for p in pts])
+    assert sh['n'] == 1 and sh.get('평탄') is None and sh.get('고원폭') is None
+
+
+def test_a_held_position_with_no_sells_is_not_called_zero_trade():
+    """매도 0건이라고 다 무매매가 아니다 — 사서 끝까지 들고 있으면 매도는 0이지만 성적은 움직인다."""
+    fc = _fc()
+    held = dict(임계=1, CAGR=15.0, MDD=-11.0, Calmar=1.3, 최소레짐_Calmar=0.4, 매도=None)
+    assert not fc._dead(held)
+    assert fc._blank_dead([held]) == 0 and held['CAGR'] == 15.0
