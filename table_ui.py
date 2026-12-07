@@ -818,7 +818,7 @@ AG_LOCALE = {
 
 
 def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=True, select=False, navigate=True,
-                filt=False):
+                filt=False, spec=()):
     """select=True: st.dataframe(on_select, selection_mode='single-row') 대신 — 반환값 .selection.rows 가 같은 뜻
     (원래 표에서의 위치). 정렬해도 위치는 원래 행을 가리킨다(숨은 __pos 열)."""
     from st_aggrid import AgGrid, GridOptionsBuilder, JsCode
@@ -842,7 +842,8 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         if str(c).startswith('__'):
             gb.configure_column(c, hide=True)
     if 'No.' in data.columns:
-        gb.configure_column('No.', headerName='No.', pinned='left', sortable=False, width=58, maxWidth=70,
+        gb.configure_column('No.', headerName='No.', pinned='left', sortable=False, width=58,
+                            minWidth=52, maxWidth=70,     # 바닥이 없으면 열이 많은 표에서 'N.' 으로 잘린다(실측)
                             type=[], filter=False, cellClass='ag-right-aligned-cell',
                             headerClass='ag-right-aligned-header',
                             valueGetter=JsCode('function(p){return p.node.rowIndex + 1;}'),
@@ -852,7 +853,16 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
             continue
         # 폭 = 머리글·값 중 가장 긴 표시 폭(한글 2칸) — 내용 맞춤. 종목명이 '…'으로 잘리던 것(실측)
         _w = max([_dw(str(c))] + [_fmt_len(v) for v in df[c].head(200)])
-        opts = {'width': int(min(360, 7.4 * _w + 30)), 'minWidth': 56}
+        # minWidth = 머리글이 절대 안 잘리는 폭. 열이 많은 표에서 AgGrid 가 폭을 균등하게 줄이면서
+        #   '매출YoY(…' · '52주고점대비(…' 로 머리글이 잘렸다(2026-12-06 실측 — 사용자 지적).
+        #   머리글 글자 실측 비율 = 반각 한 칸당 최대 7.7px(YoY 같은 ASCII) + 칸 여백 14px → 7.9×폭 + 20.
+        #   값은 잘려도 뜻이 남지만(아래 tooltip), 머리글이 잘리면 그 열이 무슨 열인지 알 수 없다.
+        #   짧은 값 열(코드·시총·%)은 **값도 잘리면 안 된다** — 'GOOGL' 이 'GO…' 가 되면 종목이 바뀐다.
+        #   그래서 바닥 = max(머리글 폭, 값 폭 단 120px 까지). 긴 글 열(종목명·업종)만 120px 에서 줄고,
+        #   잘린 글자는 마우스를 올리면 tooltip 으로 전체가 보인다.
+        _hw = int(7.9 * _dw(str(c))) + 20
+        _cw = int(min(360, 7.4 * _w + 30))
+        opts = {'width': max(_cw, _hw), 'minWidth': max(_hw, min(_cw, 120))}
         _cv = cfg.get(c) if isinstance(cfg.get(c), dict) else {}
         if _cv.get('label') and _cv['label'] != c:        # column_config 라벨(예: 'sym' → '코드')을 머리행에
             opts['headerName'] = str(_cv['label'])
@@ -877,11 +887,17 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         else:
             if filt:
                 opts['filterParams'] = {'defaultOption': 'contains', 'buttons': ['reset'], 'maxNumConditions': 1}
+            if str(c) in ('종목', '업종', '종목명'):      # 긴 이름이 '…'으로 잘려도 마우스를 올리면 전체가 보이게
+                opts['tooltipField'] = c
             opts['valueFormatter'] = JsCode("function(p){var v=p.value; return (v===null||v===undefined||v==='')?'-':v;}")
         if c in bgs:
             opts['cellStyle'] = JsCode(
                 f"function(p){{var b=p.data['{bgs[c]}']; return b?{{backgroundColor:b,fontVariantNumeric:'tabular-nums'}}"
                 ":{fontVariantNumeric:'tabular-nums'};}")
+        if c in spec:
+            # 2026-12-06 — '이 목록만의 근거' 열(맨 오른쪽). 머리글을 옅은 파랑으로 묶어
+            #   어디부터가 목록 고유인지 눈에 보이게 한다(왼쪽 뼈대는 어느 목록이나 같다).
+            opts['headerClass'] = (opts.get('headerClass', '') + ' ag-spec-col').strip()
         if c in ('종목', '코드') and NAV['fn']:
             opts['headerTooltip'] = '더블클릭하면 새 창에서 종목 분석'
             opts['cellStyle'] = opts.get('cellStyle') or {'cursor': 'pointer', 'fontVariantNumeric': 'tabular-nums'}
@@ -910,13 +926,23 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
     # 2026-11-16 — 작은 표인데 세로 스크롤이 생겼다(구간 목록 4행 중 1행만 보임, 실측):
     #   ① 열 폭 합이 화면보다 넓으면 가로 스크롤바가 마지막 행을 덮는다 → 그 높이만큼 더한다
     #   ② 같은 key 로 행 수만 바뀌면 iframe 높이가 처음 값에 머문다 → key 에 행 수를 넣는다
-    _tot = 58 + sum(int(min(360, 7.4 * max([_dw(str(c))] + [_fmt_len(v) for v in df[c].head(200)]) + 30))
+    _tot = 58 + sum(int(min(360, max(7.4 * max([_dw(str(c))] + [_fmt_len(v) for v in df[c].head(200)]) + 30,
+                                     7.9 * _dw(str(c)) + 20)))
                     for c in df.columns if c != 'No.')
     if len(data) <= 25 and _tot > 1000:
         h += 18
     if _tot <= 1000:          # 좁은 표는 화면 폭에 맞춰 늘린다(오른쪽 빈 공간·가로 스크롤 없음)
         go['autoSizeStrategy'] = {'type': 'fitGridWidth'}
+    elif _tot > avail_px() and '종목' in data.columns:
+        # 2026-12-06 — 가로로 넘치는 표에서 오른쪽(목록 고유 열)을 보려고 스크롤하면 종목명이 사라졌다.
+        #   왼쪽에 No. 와 함께 고정한다. 어느 행 이야기인지 놓치지 않게.
+        for _cg in go.get('columnDefs') or []:
+            if _cg.get('field') == '종목':
+                _cg['pinned'] = 'left'
     _css = {'.grid-toolbar': {'display': 'none !important'},        # 떠다니는 툴바는 안 쓴다(위 주석)
+            '.ag-header-cell.ag-spec-col': {'background-color': '#EFF6FF !important',
+                                            'box-shadow': 'inset 2px 0 0 #BFDBFE'},
+            '.ag-header-cell.ag-spec-col ~ .ag-header-cell.ag-spec-col': {'box-shadow': 'none'},
             '.ag-root-wrapper': {'font-family': _FONT + ' !important', 'font-size': '14px !important',
                                  'border-radius': '6px !important'},
             '.ag-cell, .ag-header-cell': {'font-size': '14px !important'},
@@ -962,7 +988,8 @@ def install(st):
     orig = st._main.dataframe
     _patch_blocks()
 
-    def dataframe(data=None, *a, filters=None, color=True, src=None, asof=None, footer=True, tkey=None, grid=None, **kw):
+    def dataframe(data=None, *a, filters=None, color=True, src=None, asof=None, footer=True, tkey=None, grid=None,
+                  spec=None, **kw):
         # grid: AgGrid 로 그린다 — 머리글 클릭 정렬에도 No. 가 1부터 고정. 2026-11-04 카나리 1개 → 11-05 기본값(전 표, 사용자 요청).
         #   grid=False 로 끌 수 있고, Styler 표(행마다 서식·색이 다른 재무제표·계절성 행렬)는 자동으로 기존 표.
         kw['_grid'] = GRID_ON if grid is None else (bool(grid) and GRID_ON)
@@ -970,13 +997,16 @@ def install(st):
         #   같은 줄 번호 키를 써서 필터 위젯 키가 겹친다(2026-10-26 DuplicateElementKey)
         # footer=False: 바로 아래 이어지는 표(한 묶음)가 출처를 대신 단다 — 같은 줄이 두 번 뜨지 않게
         try:
-            return _dataframe(data, *a, filters=filters, color=color, _tkey=tkey, **kw)
+            return _dataframe(data, *a, filters=filters, color=color, _tkey=tkey, _spec=spec, **kw)
         finally:
             if footer:
                 _footer(st, src, asof)
 
-    def _dataframe(data=None, *a, filters=None, color=True, _tkey=None, **kw):
+    def _dataframe(data=None, *a, filters=None, color=True, _tkey=None, _spec=None, **kw):
         _grid = kw.pop('_grid', False)
+        # '이 목록만의 근거' 열(common_metrics.frame 이 맨 오른쪽에 붙인다) — 머리글을 묶어 보이려고 받는다
+        if _spec is None:
+            _spec = list((getattr(data, 'attrs', None) or {}).get('spec') or ())
         # 호출부가 직접 준 선택·키(아래 '종목 클릭 이동'이 kw 에 on_select·key 를 덧붙이기 전 상태)
         _u_sel, _u_mode, _u_key = kw.get('on_select'), kw.get('selection_mode'), kw.get('key')
         try:
@@ -987,6 +1017,7 @@ def install(st):
 
             # 표 형식(행번호·좌측 열 순서·단위는 머리행) — 2026-10-19
             df, ren, conv = normalize(df)
+            _spec = [ren.get(c, c) for c in (_spec or ())]     # normalize 가 이름을 바꾼 열도 따라간다
             if kw.pop('time_desc', True) and sty is None:      # Styler 는 행 위치에 서식이 묶여 있어 뒤집지 않는다
                 df = time_desc(df)
             # 2026-10-24 행 높이 하나로 — 표마다 25·31px 가 섞여 탭마다 표 밀도가 달랐다
@@ -1094,7 +1125,8 @@ def install(st):
                     gdf = gdf[[c for c in gdf.columns if not (c in _cc and _cc[c] is None)]]
                     return render_grid(st, gdf, _cc, (_u_key or key) + '|grid',
                                        kw.get('height') or fit_height(min(len(gdf), 25)), color=color,
-                                       select=_sel, navigate=_u_key is None, filt=_toolbar)
+                                       select=_sel, navigate=_u_key is None, filt=_toolbar,
+                                       spec=[c for c in (_spec or ()) if c in gdf.columns])
                 except Exception as _ge:      # 그리드 실패 → 기존 표로(화면을 죽이지 않는다) — 조용히 넘기지 않고 화면에 남긴다
                     print(f'[table_ui] AgGrid 실패 → st.dataframe: {type(_ge).__name__}: {_ge}', file=sys.stderr)
                     st.session_state.setdefault('_tbl_errors', []).append(f'AgGrid {type(_ge).__name__}: {_ge}')

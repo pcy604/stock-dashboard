@@ -1622,7 +1622,10 @@ def _std_table(rows, specific, *, sort_by=None, ascending=False, src=None, path=
         _tsrc(src + ' · ' + _cm.source_label(_CMM), path=path)
     import sys as _sys
     _fr = _sys._getframe(1)                       # 부른 자리(줄 번호)가 표의 필터 키 — 서브탭마다 달라야 한다
-    if getattr(st, '_tbl_ver', 0) >= 9:
+    if getattr(st, '_tbl_ver', 0) >= 14:
+        st.dataframe(df, hide_index=True, column_config=cfg, tkey=f'std:{_fr.f_lineno}',
+                     grid=True if grid is None else grid, spec=list(df.attrs.get('spec') or ()))
+    elif getattr(st, '_tbl_ver', 0) >= 9:
         st.dataframe(df, hide_index=True, column_config=cfg, tkey=f'std:{_fr.f_lineno}',
                      grid=True if grid is None else grid)   # 옛 래퍼(v9)는 None 을 '끔'으로 읽는다
     elif getattr(st, '_tbl_ver', 0) >= 7:
@@ -2145,7 +2148,7 @@ with (t_cap or st.empty()), guard('시총 상위'):
         st.subheader(f"🏦 시총 상위 {len(_cdf)}종 — 정렬: 시총(달러 환산)")
         _tsrc('KRX·SEC 시총 → common_metrics · 기간 수익률 returns.json · ' + _cm.source_label(_CMM), path='results/returns.json')
         if getattr(st, '_tbl_ver', 0) >= 7:
-            st.dataframe(_cdf, hide_index=True, column_config=_cm.help_config(st, _cdf), tkey='cap_top')
+            st.dataframe(_cdf, hide_index=True, column_config=_cm.help_config(st, _cdf), tkey='cap_top')   # spec 은 df.attrs 로 전달
         else:
             st.dataframe(_cdf, hide_index=True, column_config=_cm.help_config(st, _cdf), key='cap_top')
         st.caption(cap_caption())

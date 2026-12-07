@@ -7,10 +7,16 @@
 해법: **종목 목록 표는 전부 같은 뼈대**를 쓴다.
 
   [고정 좌측] No. · 종목 · 코드 · (시장) · 시총 · 업종
-  [탭 고유]   그 탭이 왜 이 종목을 골랐는지 — 최대 5열
-  [공통 우측] RS · 1개월(%) · 52주고점대비(%) · 매출YoY(%) · 영업익YoY(%) · PER(배)
+  [공통]      RS · 1개월(%) · 52주고점대비(%) · 매출YoY(%) · 영업익YoY(%) · PER(배)
+  [목록 고유] 이 목록이 왜 이 종목을 골랐는지 — 맨 오른쪽, 최대 5열
 
 공통 열은 여기 한 곳에서만 계산한다. 탭은 `frame(rows, specific=[...])` 로 감싸기만 한다.
+
+2026-12-06 차니 — **고유 열을 가운데에서 맨 오른쪽으로 옮겼다.** 그 전에는 목록마다 고유 열 수가
+달라(2~5개) 공통 블록이 시작하는 자리가 목록마다 어긋났다. 7개 목록을 나란히 놓으면 'RS 가 어디
+있는지'를 매번 다시 찾아야 했다(실화면). 이제 **왼쪽 11열은 어느 목록에서나 같은 자리**이고,
+목록마다 다른 것은 오른쪽 꼬리뿐이다. 그 꼬리는 화면에서 머리글이 옅은 파랑으로 구분된다
+(table_ui.render_grid 의 spec 인자).
 
 RS 정의 — 백테스트(research/rs_accel_bt.rs_rank)와 같은 IBD 식 가중:
   0.4 × 3개월 + 0.2 × 6개월 + 0.2 × 9개월 + 0.2 × 12개월 수익률 → **그 시장 안** 백분위(0~99).
@@ -171,6 +177,8 @@ def frame(rows: pd.DataFrame, base: pd.DataFrame, specific: list[str], market: s
     · 공통 열은 base(build 결과)에서만 가져온다 — 탭이 같은 이름의 열을 줘도 공통 값으로 덮지 않고 버린다.
     · 시총: 한국만 → 시총(억원), 미국만 → 시총($B), 섞이면 → 시총($B) 로 넘겨 table_ui 가 행마다 단위를 바꾸고
       머리행을 '시총(억원·$B)' 로 단다. 기본 순서는 달러 환산 시총(정렬 키가 필요할 때).
+    · 열 순서(2026-12-06): 뼈대 → 공통 → **목록 고유(맨 오른쪽)**. 고유 열 이름은 `df.attrs['spec']` 에도 담아
+      화면이 그 블록만 따로 표시할 수 있게 한다.
     """
     if rows is None or rows.empty:
         return pd.DataFrame()
@@ -193,10 +201,10 @@ def frame(rows: pd.DataFrame, base: pd.DataFrame, specific: list[str], market: s
     else:
         df['시총($B)'] = usd_b               # table_ui.normalize 가 한국 행만 억원으로 바꾼다
     df['업종'] = b['업종']
-    for c in spec:
-        df[c] = r[c]
     for c in COMMON:
         df[c] = b[c]
+    for c in spec:                 # 목록 고유 열은 맨 오른쪽(2026-12-06) — 왼쪽 뼈대를 목록마다 같게
+        df[c] = r[c]
     df['_sort_usd'] = b['_mc_usd']
     if market != '전체' or df['시장'].nunique() <= 1:
         df = df.drop(columns=['시장'])
@@ -204,7 +212,9 @@ def frame(rows: pd.DataFrame, base: pd.DataFrame, specific: list[str], market: s
         key = '_sort_usd' if sort_by == '시총' else sort_by
         if key in df.columns:
             df = df.sort_values(key, ascending=ascending, na_position='last')
-    return df.drop(columns=['_sort_usd']).reset_index(drop=True)
+    out = df.drop(columns=['_sort_usd']).reset_index(drop=True)
+    out.attrs['spec'] = list(spec)
+    return out
 
 
 def help_config(st, df: pd.DataFrame) -> dict:

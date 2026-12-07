@@ -22,10 +22,21 @@ def _base():
 
 
 def test_frame_column_contract():
+    """2026-12-06 차니 — 목록 고유 열은 **맨 오른쪽**. 왼쪽 11열은 어느 목록에서나 같은 자리여야 한다."""
     rows = pd.DataFrame({'코드': ['NVDA', '005930'], 'X(%)': [1, 2], 'Y': ['a', 'b']})
     df = cm.frame(rows, _base(), ['X(%)', 'Y'], market='전체')
-    assert list(df.columns) == ['종목', '코드', '시장', '시총($B)', '업종', 'X(%)', 'Y'] + cm.COMMON
+    assert list(df.columns) == ['종목', '코드', '시장', '시총($B)', '업종'] + cm.COMMON + ['X(%)', 'Y']
+    assert df.attrs['spec'] == ['X(%)', 'Y']                  # 화면이 그 블록만 묶어 보이게 하는 표시
     assert df['코드'].tolist() == ['NVDA', '005930']          # 탭이 정한 순서를 지킨다
+
+
+def test_frame_skeleton_is_identical_across_lists():
+    """목록이 달라도 왼쪽 뼈대(No. 제외 11열)는 글자 하나까지 같다 — 7개 목록을 오가며 'RS 가 어디였지'를
+    다시 찾지 않게 한 규칙(2026-12-06)."""
+    rows = pd.DataFrame({'코드': ['NVDA', '005930'], 'A': [1, 2], 'B': [3, 4], 'C': [5, 6]})
+    heads = {tuple(cm.frame(rows, _base(), sp, market='전체').columns[:11])
+             for sp in ([], ['A'], ['A', 'B'], ['A', 'B', 'C'])}
+    assert len(heads) == 1
 
 
 def test_frame_single_market_units():
