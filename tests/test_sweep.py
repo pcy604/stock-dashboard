@@ -87,3 +87,45 @@ def test_axes_are_real_axes():
     # 기본 --axes 값이 전부 실재하는 축이어야 한다(오타가 있으면 KeyError 로 죽는다)
     for k in 'max_pos,trail,rs_min,rs_exit,rebalance,min_hold'.split(','):
         assert k in QS.AXES, k
+
+
+# ── S1 축별 민감도 (2026-12-07) ──────────────────────────────────────
+def test_sens_axes_are_real_and_cover_defaults():
+    """SENS 의 촘촘한 후보는 실재하는 축이어야 하고, AXES 기본값을 전부 품어야 한다.
+    (기본값이 빠지면 S1 의 '최고 값' 과 S2 격자가 서로 다른 눈금을 본다)"""
+    S = _sweep()
+    import quant_search as QS
+    assert set(S.SENS) == set(QS.AXES), set(S.SENS) ^ set(QS.AXES)
+    for k, vals in S.SENS.items():
+        assert len(vals) >= 3, k
+        missing = [v for v in QS.AXES[k][1] if v not in vals]
+        assert not missing, f'{k}: AXES 기본값 {missing} 이 SENS 에 없다'
+
+
+def test_sens_axes_apply_without_error():
+    """축마다 모든 SENS 값이 spec 에 들어가야 한다 — 백테스트는 돌리지 않는다."""
+    S = _sweep()
+    import quant_search as QS
+    import quant_engine as Q
+    base = Q.merged(dict(start='2018-01-01', filters=[], rank=dict(field='rs', desc=True)))
+    for k, vals in S.SENS.items():
+        for v in vals:
+            spec = QS.apply(base, {k: v}, 'SPX')
+            assert isinstance(spec, dict) and spec is not base
+            S._spec_id(spec)                       # 서명이 만들어지는가(직렬화 가능한가)
+
+
+def test_spearman_without_scipy():
+    """학습↔검증 순위상관은 순위→피어슨으로 낸다. pandas 의 method='spearman' 은 scipy 를 부르는데
+    이 환경·Streamlit Cloud 에는 scipy 가 없다(2026-12-07 실제로 터졌다)."""
+    import pandas as pd
+    try:
+        import scipy  # noqa: F401
+        has = True
+    except ImportError:
+        has = False
+    a, b = [1.0, 2.0, 3.0, 4.0], [10.0, 5.0, 7.0, 1.0]
+    rho = float(pd.Series(a).rank().corr(pd.Series(b).rank()))
+    assert rho < 0
+    if has:                                        # scipy 가 있는 환경이면 같은 값이 나오는지도 본다
+        assert abs(rho - float(pd.Series(a).corr(pd.Series(b), method='spearman'))) < 1e-9

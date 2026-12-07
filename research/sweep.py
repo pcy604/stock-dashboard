@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import itertools
 import json
@@ -139,32 +140,147 @@ def family_dsr(fam: str, r_selected) -> dict:
                 dsr=d.get('dsr'), sr0=d.get('sr0'), psr0=d.get('psr0'))
 
 
-# ── 탐색 ────────────────────────────────────────────────────────────
-def run_sweep(market: str, preset: str, split: str, axis_keys: list[str], tag: str,
-              start: str | None = None, end: str | None = None, limit: int = 2000,
-              axis_values: dict | None = None) -> dict:
+# ── 준비 (민감도·격자 공용) ──────────────────────────────────────────
+def _prep(market, preset, split, start, end, n_units):
+    """출발 전략·패널·진행률 찍는 run() 을 한 번에. n_units = 돌릴 '조합 수'(1조합 = 학습+검증 2회)."""
     QS, UQ = _mods()
     if preset not in PRESET_ALIAS:
         raise SystemExit(f'출발 전략 이름이 틀렸습니다: {preset} — 쓸 수 있는 것 {list(PRESET_ALIAS)}')
     base = UQ._fill(UQ.PRESETS[PRESET_ALIAS[preset]], market)
     base = dict(base, start=start or ('2017-06-01' if market == 'KR' else '2014-03-01'),
                 end=end or pd.Timestamp.today().strftime('%Y-%m-%d'))
-    axes = {k: list((axis_values or {}).get(k) or QS.AXES[k][1]) for k in axis_keys}
-    n = int(np.prod([len(v) for v in axes.values()]))
-    if n > limit:
-        raise SystemExit(f'조합 {n:,}개 — 상한 {limit:,}. --limit 를 올리거나 축을 줄이십시오(1조합 ≈ 4초).')
-
     idx = (UQ._IDX[market][0] if hasattr(UQ, '_IDX') else '')
-    P = UQ._panel(market)                     # 한 번만 읽고 전 조합에 돌려 쓴다(54MB parquet)
+    P = UQ._panel(market)                     # 한 번만 읽고 전부에 돌려 쓴다(54MB parquet)
     t0 = time.time()
     done = {'i': 0}
+    tot = 2 * int(n_units)
 
     def run(spec):
         done['i'] += 1
         if done['i'] % 20 == 0:
             el = time.time() - t0
-            print(f"  … {done['i']}/{2 * n} 실행 {el:.0f}s (남은 예상 {el / done['i'] * (2 * n - done['i']):.0f}s)", flush=True)
+            print(f"  … {done['i']}/{tot} 실행 {el:.0f}s (남은 예상 {max(0, el / done['i'] * (tot - done['i'])):.0f}s)", flush=True)
         return UQ.run_raw(market, spec, P)
+
+    return base, idx, P, run, t0, tot
+
+
+# ── S1 축별 민감도 ───────────────────────────────────────────────────
+# "다 돌렸다" 는 거짓이다(12-07 차니 지적). 15축 기본 후보만 해도 전 조합 7,166만 개 —
+# 전수는 3,200년 걸린다. 그러니 먼저 **한 축씩만 촘촘히** 흔들어 어느 축이 성적을 움직이는지 본다.
+# 안 움직이는 축을 격자에 넣으면 조합 수(= DSR 의 N)만 늘어 합격선을 혼자 올린다.
+SENS = {
+    'max_pos':   [3, 5, 7, 10, 15, 20, 30, 40],
+    'trail':     [0, 10, 12, 15, 17, 20, 22, 25, 30, 35, 40],
+    'rs_min':    [0, 50, 60, 65, 70, 75, 80, 85, 90, 95],
+    'rs_exit':   [0, 30, 40, 50, 60, 70, 80],
+    'rebalance': [1, 2, 3, 4, 6, 8, 13],
+    'min_hold':  [0, 2, 4, 6, 8, 13, 26],
+    'init':      [0.25, 0.34, 0.5, 0.75, 1.0],
+    'index_ma':  [0, 3, 5, 8, 10, 13, 20, 40],
+    'cooldown':  [0, 1, 2, 4, 6, 8, 13],
+    'max_new':   [0, 1, 2, 3, 5, 8],
+    'max_w':     [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 1.0],
+    'weight':    ['equal', 'rank', 'mcap', 'inv_vol'],
+    'trim':      ['cap', 'target', 'none'],
+    'rank_out':  [0, 10, 20, 40, 60, 80, 120],
+    'ma_entry':  [0, 3, 5, 8, 10, 13, 20, 40],
+}
+
+
+def run_sens(market: str, preset: str, split: str, tag: str = 'sens',
+             start: str | None = None, end: str | None = None, only: list[str] | None = None) -> dict:
+    """한 축씩만 흔든다. 축마다 (검증 CAGR 최소~최대 · 학습과 검증이 같은 방향인가)를 낸다.
+
+    이것도 **시도다** — 여기서 어느 축을 격자에 넣을지 고르므로, 장부에 전부 적어 N 에 센다.
+    """
+    QS, UQ = _mods()
+    base, idx, P, run, t0, n_total = _prep(market, preset, split, start, end,
+                                           sum(len(v) for k, v in SENS.items() if not only or k in only))
+    fam = _fam(market, preset, split, {})
+    run_id = time.strftime('%Y%m%dT%H%M%S')
+    pre = (pd.Timestamp(split) - pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+    O = QS._overfit()
+
+    def both(spec):
+        tr = run(dict(copy.deepcopy(spec), start=base['start'], end=pre))
+        te = run(dict(copy.deepcopy(spec), start=split, end=base['end']))
+        return tr, te
+
+    b_tr, b_te = both(base)
+    out_axes, rows = {}, []
+    for k, vals in SENS.items():
+        if only and k not in only:
+            continue
+        pts = []
+        for v in vals:
+            spec = QS.apply(base, {k: v}, idx)
+            tr, te = both(spec)
+            a, b = QS._row(tr.get('stats')), QS._row(te.get('stats'))
+            eq = pd.concat([QS._wk(tr.get('equity')), QS._wk(te.get('equity'))])
+            sh = float(O.sharpe(np.asarray(eq, float))) if len(eq) > 2 else None
+            pts.append(dict(값=_py(v), 학습_CAGR=_py(a['CAGR']), 검증_CAGR=_py(b['CAGR']),
+                            검증_MDD=_py(b['MDD']), 검증_Calmar=_py(b['Calmar'])))
+            rows.append(dict(fam=fam, run=run_id, tag=f'{tag}:{k}', market=market, preset=preset, split=split,
+                             combo={k: _py(v)}, spec_id=_spec_id(spec), sharpe=sh,
+                             학습_CAGR=_py(a['CAGR']), 검증_CAGR=_py(b['CAGR']), 검증_MDD=_py(b['MDD'])))
+        te_v = [p['검증_CAGR'] for p in pts if p['검증_CAGR'] is not None]
+        tr_v = [p['학습_CAGR'] for p in pts if p['학습_CAGR'] is not None]
+        # 같은 방향인가 — 학습에서 좋았던 값이 검증에서도 좋은가(순위 상관). 음수면 이 축은 뒤집힌다.
+        rho = None
+        if len(te_v) == len(tr_v) >= 3:
+            # 순위로 바꾼 뒤 피어슨 = 스피어만. pandas 의 method='spearman' 은 scipy 를 부르는데
+            # 이 환경(과 Streamlit Cloud)에는 scipy 가 없다.
+            rho = pd.Series(tr_v).rank().corr(pd.Series(te_v).rank())
+            rho = None if rho is None or not np.isfinite(rho) else float(rho)
+        out_axes[k] = dict(이름=QS.AXES[k][0], 점=pts,
+                           검증_폭=round(max(te_v) - min(te_v), 2) if te_v else None,
+                           검증_최고=dict(값=max(pts, key=lambda p: (p['검증_CAGR'] or -1e9))['값'],
+                                     CAGR=round(max(te_v), 2)) if te_v else None,
+                           학습검증_순위상관=None if rho is None or not np.isfinite(rho) else round(rho, 3))
+    ledger_append(rows)
+    out = dict(run=run_id, tag=tag, market=market, preset=preset, split=split, kind='sens',
+               base_tr=b_tr and QS._row(b_tr.get('stats')), base_te=QS._row(b_te.get('stats')),
+               n_points=len(rows), axes=out_axes, elapsed_s=round(time.time() - t0, 1))
+    p = os.path.join(ROOT, 'results', f'sweep_{tag}.json')
+    with open(p, 'w', encoding='utf-8') as f:
+        json.dump(out, f, ensure_ascii=False, indent=1, default=_py)
+    print(f'→ {p}')
+    return out
+
+
+def report_sens(out: dict):
+    b = out['base_te']
+    print(f"\n[{out['tag']}] {out['market']} · {out['preset']} · 축별 민감도 {out['n_points']}점 · {out['elapsed_s']}s")
+    print(f"  출발 전략 검증 CAGR {b['CAGR']:.1f}% (낙폭 {b['MDD']:.1f}%)\n")
+    print(f"  {'축':<11}{'검증 폭':>8}{'최고 값':>10}{'최고 CAGR':>11}{'학습↔검증':>10}   판정")
+    for k, a in sorted(out['axes'].items(), key=lambda kv: -(kv[1]['검증_폭'] or 0)):
+        w, best, rho = a['검증_폭'], a['검증_최고'], a['학습검증_순위상관']
+        # 폭이 좁으면 격자에 넣어 봐야 N 만 는다. 순위상관이 음수면 학습에서 고른 값이 검증에서 뒤집힌다.
+        if w is None:
+            v = '— 측정 실패'
+        elif w < 5:
+            v = '❌ 안 움직인다 — 격자에서 뺀다'
+        elif rho is not None and rho < 0:
+            v = '⚠️ 뒤집힌다 — 학습으로 못 고른다'
+        else:
+            v = '✅ 격자 후보'
+        print(f"  {k:<11}{w if w is None else f'{w:>7.1f}p'}{str(best['값']) if best else '-':>10}"
+              f"{(best['CAGR'] if best else 0):>10.1f}%{('-' if rho is None else f'{rho:+.2f}'):>10}   {v}")
+    print("\n  검증 폭 = 그 축만 흔들었을 때 검증 CAGR 의 최대−최소 · 학습↔검증 = 순위상관(음수면 학습 성적이 검증을 뒤집어 예측)")
+    print("  ⚠️ 한 축씩 본 것이라 축끼리의 상호작용은 안 보인다. 여기서 고른 축으로 격자를 돌리는 것이 다음 단계다.")
+
+
+# ── 탐색 ────────────────────────────────────────────────────────────
+def run_sweep(market: str, preset: str, split: str, axis_keys: list[str], tag: str,
+              start: str | None = None, end: str | None = None, limit: int = 2000,
+              axis_values: dict | None = None) -> dict:
+    QS, UQ = _mods()
+    axes = {k: list((axis_values or {}).get(k) or QS.AXES[k][1]) for k in axis_keys}
+    n = int(np.prod([len(v) for v in axes.values()]))
+    if n > limit:
+        raise SystemExit(f'조합 {n:,}개 — 상한 {limit:,}. --limit 를 올리거나 축을 줄이십시오(1조합 ≈ 4초).')
+    base, idx, P, run, t0, _ = _prep(market, preset, split, start, end, n)
 
     # 화면의 120개 뚜껑은 '클라우드가 4분 안에 끝나야 한다'는 제약이다 — 오프라인에는 해당 없음.
     _cap, QS.MAX_COMBOS = QS.MAX_COMBOS, max(QS.MAX_COMBOS, n)
@@ -260,6 +376,11 @@ def main():
     ap.add_argument('--limit', type=int, default=2000)
     ap.add_argument('--list', action='store_true')
     ap.add_argument('--audit', action='store_true')
+    ap.add_argument('--sens', action='store_true',
+                    help='S1 축별 민감도 — 한 축씩만 촘촘히 흔들어 어느 축이 성적을 움직이는지 본다(격자보다 먼저)')
+    ap.add_argument('--only', default=None, help='--sens 에서 볼 축만 쉼표로(기본 전부)')
+    ap.add_argument('--values', default=None,
+                    help="축별 후보값 직접 지정 — 'max_pos=5,7,10,15;ma_entry=0,3,5,10' (안 준 축은 AXES 기본값)")
     a = ap.parse_args()
     if a.list:
         QS, _ = _mods()
@@ -281,9 +402,28 @@ def main():
                 print(f'  실행 {t}: {n:,}건')
             print('  누적 DSR 은 수익률 시계열이 필요해 탐색 실행 때 함께 낸다.')
         return
+    if a.sens:
+        only = [x.strip() for x in a.only.split(',')] if a.only else None
+        report_sens(run_sens(a.market, a.preset, a.split, a.tag or f'sens_{a.market}_{a.preset}',
+                             start=a.start, end=a.end, only=only))
+        return
+    av = {}
+    for part in (a.values or '').split(';'):
+        if '=' not in part:
+            continue
+        k, _, vs = part.partition('=')
+        out = []
+        for x in vs.split(','):
+            x = x.strip()
+            try:
+                f = float(x)
+                out.append(int(f) if f.is_integer() and k.strip() not in ('init', 'max_w') else f)
+            except ValueError:
+                out.append(x)                       # 글자 축(weight·trim)
+        av[k.strip()] = out
     tag = a.tag or f"{a.market}_{a.preset}_{a.axes.replace(',', '-')}"
     report(run_sweep(a.market, a.preset, a.split, a.axes.split(','), tag,
-                     start=a.start, end=a.end, limit=a.limit))
+                     start=a.start, end=a.end, limit=a.limit, axis_values=av or None))
 
 
 if __name__ == '__main__':
