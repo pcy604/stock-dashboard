@@ -596,3 +596,28 @@ def test_band_sigma_is_read_per_position_count():
         f = lambda p: max((_j.load(open(p, encoding='utf-8'))[k]['통계'].get('표준편차') or 0)
                           for k in ('시작주', '무작위탈락'))
         assert f(a) > f(b) * 2
+
+
+def test_market_rule_is_a_perturbation_axis_not_a_search_axis():
+    """시장 상태 규칙(지수 N주선)은 **섭동축**이다 — 탐색 격자의 축이 아니다.
+
+    2026-12-07 차니 5번: "지수가 5일선 아래인 경우 매도 전략 취하면 결과가 또 어떻게 나올지
+    모르잖아?" 맞는 말인데, 탐색축으로 넣으면 경우의 수가 (밴드 수)×(규칙 수)로 곱해져
+    DSR 합격선이 터진다. 고정하고 찾은 뒤 흔들어서 부호가 유지되나 보는 게 맞다.
+    """
+    sp = importlib.util.spec_from_file_location('_nh_t', os.path.join(ROOT, 'research', 'nh_check.py'))
+    NH = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(NH)
+    names = [n for n, _ in NH.PERTURB]
+    assert any('지수' in n for n in names), '시장 규칙이 섭동 목록에 없다'
+    base = dict(filters=[dict(field='rs', op='>=', value=80)], exit=dict(cooldown=2, trail=[[0, 20]]),
+                entry=dict(init=0.5, pyramid=[]), exposure=dict(index='KOSPI', ma=5, below=0.0, mode='entry'))
+    got = {n: NH._apply(base, kw)['exposure'] for n, kw in NH.PERTURB if '지수' in n}
+    assert got['지수 규칙 없음']['below'] == 1.0      # 밑이어도 그대로 산다 = 규칙 끔
+    assert got['지수 이탈 시 반만']['below'] == 0.5
+    assert got['지수선 10주']['ma'] == 10 and got['지수선 3주']['ma'] == 3
+    # 섭동은 **한 축만** 건드린다 — 다른 축이 같이 움직이면 무엇 때문인지 알 수 없다
+    for n, kw in NH.PERTURB:
+        if '지수' in n:
+            s2 = NH._apply(base, kw)
+            assert s2['filters'] == base['filters'] and s2['exit'] == base['exit']

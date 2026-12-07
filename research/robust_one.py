@@ -13,7 +13,21 @@ S6 에서 PBO 0.27/0.49 · IS→OOS 기울기 −0.78/−1.05 로 직접 확인�
      12-07 `rev_yoy ≥ −9%` 가 그랬다: CAGR 18.0 → 23.9, 고원폭 0.47(그날 최대), 매도는
      457 → 447 로 거의 안 줄었는데, **이득의 86% 가 2025·2026 두 해**였고 2017~2023 은
      오히려 같거나 나빴다. 29종목 차이가 만든 숫자다. 곡선 모양만 보면 절대 못 걸러낸다.
-  ③ 두 시장 — KR 과 US 에서 부호가 같은가. 다르면 '시장별 규칙'으로만 쓴다.
+  ③ 두 시장 — KR 과 US 에서 부호가 같은가.
+
+⚠️ **2026-12-07 차니 — ③ 은 기각 사유가 아니다. 꼬리표다.**
+   > "KR이랑 US랑 장이 구조적으로 달라서, 모두 적용 가능한 필터 찾는 시도가 과연 맞는건가 싶어"
+
+   맞는 지적이고, 두 가지가 섞여 있었다.
+     (a) '두 시장에 다 통하는 필터를 찾는다' — 목표로서 틀렸다. 한국은 개인 수급·중소형,
+         미국은 기관·대형주 중심이고 회계·공시·상장 문턱이 다르다. PSR 1.68 이 한국에서
+         하위 30% 면 미국에서는 하위 3% 다. **같은 숫자가 다른 뜻이다.**
+     (b) '다른 시장을 공짜 외표본으로 쓴다' — 유효하다. 단 **실패가 기각 사유는 아니다.**
+         "보편적이지 않다"는 것만 말한다.
+   나는 (b) 를 (a) 처럼 하드 게이트로 썼다. 그래서 ③ 은 판정에서 빼고 `시장범위` 라는
+   꼬리표로만 적는다 — '두 시장' 또는 '한국 전용'. 채택을 막는 건 ①②뿐이다.
+   그리고 애초에 **값이 아니라 분위로 걸면** 이 문제의 절반이 사라진다(quant_engine 의
+   pct_between · research/band_sweep.py).
 
 실행:  python research/robust_one.py
        python research/robust_one.py --only nh:52,acc
@@ -77,7 +91,8 @@ def run(markets=('KR', 'US'), preset='v19', only=None) -> dict:
     cands = {k: v for k, v in CANDS.items()
              if not only or any(o in k or o in json.dumps(v, ensure_ascii=False) for o in only)}
     out = dict(run=time.strftime('%Y%m%dT%H%M%S'), kind='robust_one', preset=preset,
-               관문=['섭동 ≥9/12', '연도 집중 ≤50%', '두 시장 부호'],
+               관문=['섭동 ≥9/12', '연도 집중 ≤50%'],
+               꼬리표=['시장범위 — 두 시장 / 한국 전용 (기각 사유 아님, 12-07 차니)'],
                최근2년=list(RECENT), 시장={})
     for mkt in markets:
         base, _i, P, runner, t0, _ = S._prep(mkt, preset, 'none(CSCV)', None, None,

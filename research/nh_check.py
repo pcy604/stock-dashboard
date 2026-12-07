@@ -51,6 +51,15 @@ PERTURB = [
     ('weight rank', dict(weight='rank')),
     ('계단 5→20%', dict(ladder=(0.5, [[10, 0.5], [20, 0.5], [35, 0.5]]))),
     ('계단 5→15%', dict(ladder=(0.5, [[10, 0.5], [20, 0.5]]))),
+    # 2026-12-07 차니 5번 — "지수가 5일선 아래인 경우 매도 전략 취하기 뭐 이런 식이면
+    # 결과가 또 어떻게 나올지 모르잖아?" 맞다. 다만 이걸 **탐색 격자의 축**으로 넣으면
+    # 경우의 수가 (밴드 수)×(시장 규칙 수)로 곱해지고 DSR 합격선이 터진다.
+    # 올바른 자리는 여기다 — 시장 규칙을 고정하고 찾은 뒤, **흔들어서 부호가 유지되나** 본다.
+    # 같은 질문인데 방향이 반대다: 탐색으로 넣으면 과적합, 섭동으로 넣으면 검증이다.
+    ('지수선 3주', dict(exposure='ma3')),
+    ('지수선 10주', dict(exposure='ma10')),
+    ('지수 규칙 없음', dict(exposure='off')),
+    ('지수 이탈 시 반만', dict(exposure='half')),
 ]
 ONS = ['gain', 'nh', 'last', 'rs_hold']
 
@@ -70,6 +79,15 @@ def _apply(base, kw):
                 s['exit']['trail'] = [[0, int(v.replace('trail', ''))]]
             elif v == 'cool0':
                 s['exit']['cooldown'] = 0
+        elif k == 'exposure':
+            e = dict(s.get('exposure') or {})
+            if v == 'off':
+                e['below'] = 1.0            # 지수가 밑이어도 그대로 산다 = 규칙 끔
+            elif v == 'half':
+                e['below'] = 0.5
+            else:
+                e['ma'] = int(v.replace('ma', ''))
+            s['exposure'] = e
         elif k == 'ladder':
             s['entry'] = dict(s['entry'], init=v[0], pyramid=copy.deepcopy(v[1]))
         else:
