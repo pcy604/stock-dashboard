@@ -1,42 +1,42 @@
 {
- "generated": "2026-12-04",
- "asof": "2026-12-04",
+ "generated": "2026-12-07",
+ "asof": "2026-12-03",
  "intraday": false,
  "checks": {
   "perf_price": {
-   "n": 1208,
-   "ok": 1183,
-   "rate": 0.979,
+   "n": 1213,
+   "ok": 511,
+   "rate": 0.421,
    "threshold": 0.9,
-   "pass_": true,
+   "pass_": false,
    "note": "현재가 3% 이내"
   },
   "perf_52w": {
-   "n": 1208,
-   "ok": 1201,
-   "rate": 0.994,
+   "n": 1213,
+   "ok": 1192,
+   "rate": 0.983,
    "threshold": 0.9,
    "pass_": true,
    "note": "52주 신고가 -3% 판정 일치"
   },
   "coverage": {
-   "n": 633,
-   "ok": 613,
-   "rate": 0.968,
+   "n": 644,
+   "ok": 624,
+   "rate": 0.969,
    "threshold": 0.8,
    "pass_": true,
    "note": "원천 시총 3,000억+ 중 perf 에 있는 비율"
   },
   "perf_52w_count": {
-   "n": 6,
-   "ok": 16,
-   "rate": 2.67,
+   "n": 7,
+   "ok": 23,
+   "rate": 3.29,
    "threshold": 0.3,
-   "pass_": true,
+   "pass_": false,
    "note": "앱/원천 신고가 근접 종목 수 비 (0.3~3배 · 주봉 vs 일봉 차 허용)"
   }
  },
- "source_52w_near": 6,
- "app_52w_near": 16,
- "ok": true
+ "source_52w_near": 7,
+ "app_52w_near": 23,
+ "ok": false
 }
