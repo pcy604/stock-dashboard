@@ -19,6 +19,8 @@
   python tools/state_store.py seed    # 1회 이전용 — 지금 디스크 파일을 그대로 올림
   python tools/state_store.py status  # 원격에 무엇이 있나(값은 안 찍는다)
 
+붙는 법: `supabase` 패키지가 아니라 **PostgREST + requests** 다(2026-12-07 — `_sb` 주석 참고).
+
 자격 증명 (아래 순서로 찾는다)
   ① 환경변수 SUPABASE_URL · SUPABASE_KEY(service_role)
   ② .streamlit/secrets.toml 의 [store] url/key   ← 로컬 PC·Streamlit Cloud 가 이미 쓰는 자리(user_store.py)
@@ -84,17 +86,51 @@ def ready() -> bool:
 
 
 def _sb():
-    from supabase import create_client
+    """(엔드포인트, 헤더) — `supabase` 패키지가 아니라 **PostgREST 를 requests 로** 부른다.
+
+    2026-12-07 사고: 여기서 `from supabase import create_client` 를 했는데 그 패키지가
+    `requirements.txt` 에 없었다. 11-30 이관 뒤로 CI 는 **단 한 번도** 원장을 못 읽고 못 썼다
+    (live-plan 로그 `ModuleNotFoundError: No module named 'supabase'`). pull 은
+    `continue-on-error`, push 는 `|| echo ::warning` 이라 빨갛게 뜨지도 않았고, 그 사이
+    `live/public_perf.json` 은 일주일 내내 '보유 0종' 으로 커밋됐다.
+    같은 저장소의 `user_store.py` 는 처음부터 requests 로만 붙었다 — 그 방식으로 맞춘다.
+      · 새 의존성이 없다(화면 부팅도 안 무거워진다).
+      · 2026-10-21 에 배운 URL 함정을 그대로 물려받는다 — Data API 화면이 주는 URL 은
+        `…supabase.co/rest/v1` 까지 들어 있다. `create_client` 는 그걸 받으면 그냥 죽는다.
+    """
     u, k = _creds()
     if not (u and k):
         raise RuntimeError('Supabase 자격이 없다 — SUPABASE_URL/SUPABASE_KEY 또는 .streamlit/secrets.toml [store]')
-    return create_client(u, k)
+    base = str(u).strip().rstrip('/')
+    for suf in ('/rest/v1', '/rest'):
+        if base.endswith(suf):
+            base = base[: -len(suf)]
+    h = {'apikey': k, 'Content-Type': 'application/json'}
+    if str(k).startswith('eyJ'):      # 옛 JWT 키만 Bearer — 새 sb_secret_ 키는 apikey 헤더만 받는다
+        h['Authorization'] = f'Bearer {k}'
+    return base + f'/rest/v1/{TABLE}', h
+
+
+def _req(method: str, sb, **kw):
+    import requests
+    url, h = sb
+    r = requests.request(method, url, headers={**h, **kw.pop('extra_headers', {})},
+                         timeout=kw.pop('timeout', 30), **kw)
+    if r.status_code >= 400:
+        raise RuntimeError(f'Supabase {method} {r.status_code}: {r.text[:300]}')
+    return r
 
 
 def _remote(sb, names=None):
     names = [PREFIX + n for n in (names or PRIVATE)]
-    r = sb.table(TABLE).select('name,data').in_('name', names).execute()
-    return {x['name'][len(PREFIX):]: (x['data'] or {}).get('text', '') for x in (r.data or [])}
+    r = _req('GET', sb, params={'select': 'name,data',
+                                'name': 'in.(' + ','.join(f'"{n}"' for n in names) + ')'})
+    return {x['name'][len(PREFIX):]: (x['data'] or {}).get('text', '') for x in (r.json() or [])}
+
+
+def _upsert(sb, rows: list):
+    _req('POST', sb, json=rows,
+         extra_headers={'Prefer': 'resolution=merge-duplicates,return=minimal'})
 
 
 def _now():
@@ -154,7 +190,7 @@ def push(force: bool = False) -> int:
     if not rows:
         print('원장 변경 없음' if not warn else '올린 것 없음(위 경고 확인)')
         return 1 if warn else 0
-    sb.table(TABLE).upsert(rows).execute()
+    _upsert(sb, rows)
     print('⬆️ 원장 올리기: ' + ', '.join(r['name'][len(PREFIX):] for r in rows))
     return 1 if warn else 0
 
@@ -166,7 +202,7 @@ def seed() -> int:
     if not rows:
         print('올릴 파일이 없다')
         return 1
-    _sb().table(TABLE).upsert(rows).execute()
+    _upsert(_sb(), rows)
     print('seed:', ', '.join(r['name'][len(PREFIX):] for r in rows))
     return 0
 
@@ -188,9 +224,14 @@ def main(argv) -> int:
     if not fn:
         print(__doc__)
         return 2
+    # 끝값을 **구분**한다 (2026-12-07). 전에는 '자격 없음'과 '진짜 실패'가 똑같이 1 이라
+    #   워크플로가 둘을 가려낼 수 없었고, 그래서 둘 다 경고로 삼켰다 — 패키지가 없어 한 주 내내
+    #   원장을 못 읽은 걸 아무도 몰랐다(live-plan ModuleNotFoundError).
+    #     2 = 자격이 없다(개발 PC·포크 — 건너뛰는 게 맞다)
+    #     1 = 자격은 있는데 실패했다 → 워크플로는 여기서 **멈춰야 한다**
     if not ready():
         print('::warning::Supabase 자격이 없다 — 원장 동기화를 건너뛴다(파일은 건드리지 않음)')
-        return 1
+        return 2
     try:
         return fn()
     except Exception as e:

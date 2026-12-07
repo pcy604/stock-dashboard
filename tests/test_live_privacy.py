@@ -143,11 +143,17 @@ def test_private_wins_when_present(tmp_path, monkeypatch):
 
 
 def test_state_store_does_nothing_without_credentials(monkeypatch):
-    """자격이 없다고 원장을 지우거나 빈 값으로 덮지 않는다."""
+    """자격이 없다고 원장을 지우거나 빈 값으로 덮지 않는다.
+
+    끝값 2 = '자격이 없어 건너뛴다'. 2026-12-07 에 1 에서 2 로 **올렸다** — 전에는
+    '자격 없음'과 '진짜 실패'가 똑같이 1 이라 워크플로가 둘을 가리지 못하고 둘 다 삼켰고,
+    그래서 CI 가 일주일 내내 원장을 못 읽은 걸 아무도 몰랐다. 구분은
+    `tests/test_state_store.py` 가 따로 지킨다.
+    """
     monkeypatch.setattr(SS, '_creds', lambda: (None, None))
     assert SS.ready() is False
-    assert SS.main(['pull']) == 1          # 경고 후 1 — 파일은 건드리지 않는다
-    assert SS.main(['push']) == 1
+    assert SS.main(['pull']) == 2          # 경고 후 2 — 파일은 건드리지 않는다
+    assert SS.main(['push']) == 2
 
 
 # ── ④ 개인 식별자 ───────────────────────────────────────────────────────────
@@ -180,25 +186,17 @@ def test_no_real_key_in_docs():
 
 
 # ── ⑤ 올리기 안전장치 — 쓰다 만 파일이 멀쩡한 원장을 덮는 사고 ────────────────
-def _fake_sb(remote_text: str, sent: list):
-    import types
+def _fake_store(monkeypatch, remote_text: str, sent: list):
+    """원격을 **전송 계층 이음매**(`_remote`/`_upsert`)에서 가로챈다.
 
-    class T:
-        def select(self, *a):
-            return self
-
-        def in_(self, *a):
-            return self
-
-        def execute(self):
-            return types.SimpleNamespace(
-                data=[{'name': SS.PREFIX + 'live/ledger.json', 'data': {'text': remote_text}}])
-
-        def upsert(self, rows):
-            sent.append([r['name'] for r in rows])
-            return types.SimpleNamespace(execute=lambda: None)
-
-    return types.SimpleNamespace(table=lambda t: T())
+    2026-12-07 이전에는 supabase 클라이언트(`sb.table(...).upsert(...)`)를 흉내 냈다. 그래서
+    전송 방식을 requests 로 바꾸자 안전장치 테스트가 통째로 깨졌다 — 지키려던 것(쓰다 만 파일이
+    멀쩡한 원장을 덮지 않는다)은 하나도 안 바뀌었는데도. 이음매에서 막으면 전송이 또 바뀌어도
+    이 네 건은 그대로 선다.
+    """
+    monkeypatch.setattr(SS, '_sb', lambda: ('https://x.invalid/rest/v1/state_files', {}))
+    monkeypatch.setattr(SS, '_remote', lambda sb, names=None: {'live/ledger.json': remote_text})
+    monkeypatch.setattr(SS, '_upsert', lambda sb, rows: sent.append([r['name'] for r in rows]))
 
 
 @pytest.fixture
@@ -213,27 +211,27 @@ def store(tmp_path, monkeypatch):
 
 def test_push_blocks_truncated_file(store, monkeypatch):
     sent = []
-    monkeypatch.setattr(SS, '_sb', lambda: _fake_sb('X' * 10000, sent))
+    _fake_store(monkeypatch, 'X' * 10000, sent)
     (store / 'live/ledger.json').write_text('X' * 100, encoding='utf-8')   # 원격의 1%
     assert SS.push() == 1 and sent == [], '크게 줄어든 파일을 올려 버렸다'
 
 
 def test_push_blocks_empty_file(store, monkeypatch):
     sent = []
-    monkeypatch.setattr(SS, '_sb', lambda: _fake_sb('X' * 100, sent))
+    _fake_store(monkeypatch, 'X' * 100, sent)
     (store / 'live/ledger.json').write_text('   ', encoding='utf-8')
     assert SS.push() == 1 and sent == [], '빈 파일을 올려 버렸다'
 
 
 def test_push_sends_normal_change(store, monkeypatch):
     sent = []
-    monkeypatch.setattr(SS, '_sb', lambda: _fake_sb('X' * 10000, sent))
+    _fake_store(monkeypatch, 'X' * 10000, sent)
     (store / 'live/ledger.json').write_text('Y' * 9500, encoding='utf-8')
     assert SS.push() == 0 and sent, '정상 변경이 안 올라갔다'
 
 
 def test_push_force_overrides(store, monkeypatch):
     sent = []
-    monkeypatch.setattr(SS, '_sb', lambda: _fake_sb('X' * 10000, sent))
+    _fake_store(monkeypatch, 'X' * 10000, sent)
     (store / 'live/ledger.json').write_text('Y' * 100, encoding='utf-8')
     assert SS.push(force=True) == 0 and sent, '--force 가 안 먹는다'

@@ -26,10 +26,27 @@ NAME = 'stock-dashboard/live/bot_last.txt'
 TABLE = os.environ.get('LIVE_STATE_TABLE', 'state_files')
 
 
+def endpoint(url: str) -> str:
+    # 2026-10-21 에 user_store 가 겪은 함정 — Data API 화면이 주는 URL 은 '…supabase.co/rest/v1'
+    #   까지 들어 있다. 그대로 붙이면 /rest/v1/rest/v1 (PGRST125). 같은 비밀값을 여기서도 쓴다.
+    base = str(url).strip().rstrip('/')
+    for suf in ('/rest/v1', '/rest'):
+        if base.endswith(suf):
+            base = base[: -len(suf)]
+    return f'{base}/rest/v1/{TABLE}'
+
+
+def headers(key: str) -> dict:
+    h = {'apikey': key}
+    if str(key).startswith('eyJ'):   # 옛 JWT 키만 Bearer — 새 sb_secret_ 키는 apikey 헤더만 받는다
+        h['Authorization'] = f'Bearer {key}'
+    return h
+
+
 def fetch(url, key):
-    r = requests.get(f"{url.rstrip('/')}/rest/v1/{TABLE}",
+    r = requests.get(endpoint(url),
                      params={'name': f'eq.{NAME}', 'select': 'updated_at,data'},
-                     headers={'apikey': key, 'Authorization': f'Bearer {key}'}, timeout=20)
+                     headers=headers(key), timeout=20)
     r.raise_for_status()
     rows = r.json()
     if not rows:

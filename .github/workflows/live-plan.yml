@@ -34,13 +34,18 @@ jobs:
 
       # 2026-11-30 — 계획표 원본(매수 수량·금액)은 공개 저장소에 두지 않는다. Supabase 에서 받아 와
       #   거기에 되돌려 놓고, 레포에는 **금액을 뺀 공개본**만 커밋한다(tools/publish_live.py).
-      #   자격이 없으면 경고만 내고 계속 간다 — 계획표 생성·텔레그램 발송은 막지 않는다.
+      # 2026-12-07 — `continue-on-error: true` 로 두었더니 **한 주 내내 조용히 실패**했다
+      #   (`supabase` 패키지가 requirements 에 없어 ModuleNotFoundError). 원장을 못 받은 채로
+      #   계속 달려서 `live/public_perf.json` 이 '보유 0종' 으로 커밋됐다.
+      #   이제 state_store 가 끝값으로 구분한다 — 2=자격 없음(건너뜀) · 1=진짜 실패(멈춘다).
       - name: 원장 내려받기(비공개)
-        continue-on-error: true
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        run: python tools/state_store.py pull
+        run: |
+          python tools/state_store.py pull; rc=$?
+          if [ "$rc" = "2" ]; then echo '::warning::자격이 없어 원장 동기화를 건너뛴다'; exit 0; fi
+          exit $rc
 
       - name: 계획표 만들기 · 텔레그램
         run: python live/plan.py --send
@@ -54,8 +59,10 @@ jobs:
           # publish_live 가 **먼저** 와야 한다 — 평가액 스냅샷(nav_hist · YTD 원천)을 원장에
           #   적고 나서 push 해야 Supabase 에 올라간다(2026-12-07). 순서를 바꾸면 YTD 가 안 쌓인다.
           python tools/publish_live.py; rc=$?
-          python tools/state_store.py push || echo '::warning::원장 업로드 실패'
-          exit $rc
+          python tools/state_store.py push; pc=$?
+          # 2 = 자격 없음(건너뜀) · 1 = 진짜 실패 → 그냥 삼키지 않는다(2026-12-07).
+          if [ "$pc" = "2" ]; then echo '::warning::자격이 없어 원장 업로드를 건너뛴다'; pc=0; fi
+          [ "$rc" -gt "$pc" ] && exit $rc || exit $pc
 
       - name: 커밋
         if: always()
