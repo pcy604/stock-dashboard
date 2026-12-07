@@ -380,3 +380,46 @@ def test_a_held_position_with_no_sells_is_not_called_zero_trade():
     held = dict(임계=1, CAGR=15.0, MDD=-11.0, Calmar=1.3, 최소레짐_Calmar=0.4, 매도=None)
     assert not fc._dead(held)
     assert fc._blank_dead([held]) == 0 and held['CAGR'] == 15.0
+
+
+def _wf():
+    sp = importlib.util.spec_from_file_location('_wf_t', os.path.join(ROOT, 'research', 'walk_fwd.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def test_walk_forward_picks_with_the_in_sample_eye_only():
+    """고르는 눈은 IS 뿐이어야 한다 — OOS 가 아무리 좋아도 고르는 데 쓰면 그건 검증이 아니다."""
+    WF = _wf()
+    rows = [dict(임계=1, IS=dict(Calmar=0.2, weeks=200), OOS=dict(Calmar=9.0), 매도=50),
+            dict(임계=2, IS=dict(Calmar=0.9, weeks=200), OOS=dict(Calmar=-1.0), 매도=40),
+            dict(임계=3, IS=dict(Calmar=0.5, weeks=200), OOS=dict(Calmar=5.0), 매도=30)]
+    assert WF._pick(rows)['임계'] == 2            # IS 최고. OOS 가 최악이어도 그걸 고른다.
+
+
+def test_walk_forward_breaks_ties_toward_the_looser_threshold():
+    """IS 동점이면 **매매가 많은(= 덜 조인)** 쪽을 고른다 — 동점에서 과적합 쪽으로 기울지 않게."""
+    WF = _wf()
+    rows = [dict(임계=1, IS=dict(Calmar=0.8, weeks=200), OOS=dict(Calmar=1.0), 매도=120),
+            dict(임계=2, IS=dict(Calmar=0.8, weeks=200), OOS=dict(Calmar=1.0), 매도=12)]
+    assert WF._pick(rows)['임계'] == 1
+
+
+def test_walk_forward_ignores_a_window_too_short_to_judge():
+    """IS 조각이 20주도 안 되면 그 점은 고르지 않는다 — 몇 주짜리 Calmar 는 숫자가 아니다."""
+    WF = _wf()
+    rows = [dict(임계=1, IS=dict(Calmar=99.0, weeks=5), OOS=dict(Calmar=1.0), 매도=3),
+            dict(임계=2, IS=dict(Calmar=0.3, weeks=200), OOS=dict(Calmar=1.0), 매도=40)]
+    assert WF._pick(rows)['임계'] == 2
+    assert WF._pick([rows[0]]) is None
+
+
+def test_walk_forward_windows_put_both_the_crash_and_the_boom_in_oos():
+    """OOS 가 한쪽 장세만 들면 외표본이 아니라 그냥 다른 레짐이다 — 2022 폭락과 23~25 폭등을 둘 다."""
+    WF = _wf()
+    for mk in ('KR', 'US'):
+        (a0, a1), (b0, b1) = WF.WINDOW[mk]
+        assert a1 < b0 and b1 is None                       # 겹치지 않고, 뒤는 끝까지
+        assert b0 <= '2022-01-01' <= (b1 or '2099')         # 폭락
+        assert b0 <= '2024-01-01'                           # 폭등
