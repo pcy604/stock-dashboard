@@ -51,8 +51,11 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: |
+          # publish_live 가 **먼저** 와야 한다 — 평가액 스냅샷(nav_hist · YTD 원천)을 원장에
+          #   적고 나서 push 해야 Supabase 에 올라간다(2026-12-07). 순서를 바꾸면 YTD 가 안 쌓인다.
+          python tools/publish_live.py; rc=$?
           python tools/state_store.py push || echo '::warning::원장 업로드 실패'
-          python tools/publish_live.py
+          exit $rc
 
       - name: 커밋
         if: always()

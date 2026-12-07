@@ -311,6 +311,13 @@ def mark_peaks(L, closes):
             c = closes[s][0]
             p["last_px"], p["peak"] = c, max(p.get("peak", c), c)
             p["stop"] = max(p.get("stop", p["avg"] * (1 - STOP)), p["peak"] * (1 - STOP))
+    # last_px 가 **언제 시세인지** 원장에 남긴다 (2026-12-07). 오늘 날짜가 아니라 `closes` 가
+    #   실제로 받아 온 일봉 날짜다(last_closes 는 진행 중 봉을 뺀다 — 월요일엔 금요일 종가).
+    #   이게 없으면 평가액 스냅샷(nav_hist)이 옛 시세로 찍혀 YTD 가 틀린다 —
+    #   tools/publish_live.record_nav 가 이 날짜를 보고 너무 오래된 스냅샷은 버린다.
+    ds = sorted(str(v[1])[:10] for v in closes.values() if len(v) > 1 and v[1])
+    if ds:
+        L["px_day"] = ds[-1]
 
 
 # ── 실행 ───────────────────────────────────────────────────────────────
