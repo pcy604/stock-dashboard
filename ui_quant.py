@@ -78,12 +78,14 @@ PRESETS = {
     #    '**조밀한 격자로 고른 그 값**이 아무 값이나 집는 것보다 나은가'를 묻는다.
     #    KR: 5년 중 4년을 같은 값(1.681)으로 골랐다(임계변동 0.02) · vs무작위 +4.80
     #    US: 같은 성질(임계변동 0.06) · vs무작위 +4.45  ← 시장을 바꿔도 부호가 같다
+    #    ⚠️ **수준은 다르다** — US 는 7.245 를 골랐다. KR 값 1.681 을 US 에 쓰면 CAGR 5.43% 로
+    #       출발(7.2%)만 못하다. 그래서 값이 아니라 자리표 'PSR_WF' 를 넣고 _fill 이 시장별로 푼다.
     #    ⚠️ 공짜가 아니다 — 2023 -26.4%p · 2024 -39.9%p 를 내주고 2022 +15.7 · 2026 +18.1 을 번다.
     #       폭락장·폭등장에 벌고 **중간장을 내주는** 교환이다. 받을지는 차니 결정 사항이다.
-    '후보 ⓒ 실전 규칙 + PSR 1.68 이하 (워크포워드 두 시장 통과 · 중간장을 내주는 교환)': dict(
+    '후보 ⓒ 실전 규칙 + PSR 상한 (한국 1.68 · 미국 7.24 — 시장마다 그 시장이 고른 값 · 중간장을 내주는 교환)': dict(
         filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
                  dict(field='op_turn', op='==', value=1), dict(field='ma_gap:5', op='>', value=0),
-                 dict(field='psr', op='<=', value=1.681)],
+                 dict(field='psr', op='<=', value='PSR_WF')],
         rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
         entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]]),
         exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
@@ -245,7 +247,16 @@ def _fill(spec, m):
     for f in s.get('filters', []):
         if f.get('value') == 'LIQ':
             f['value'] = _LIQ[m]
+        elif isinstance(f.get('value'), str) and f['value'] in _MKT_VAL:
+            f['value'] = _MKT_VAL[f['value']][m]
     return s
+
+
+# 시장마다 **그 시장이 고른 값**을 쓰는 자리표. 한 값을 두 시장에 쓰면 안 되는 경우다.
+#   PSR_WF (2026-12-07): 매년 다시 고르기에서 KR 은 5년 중 4년을 1.681 로, US 는 4년을 7.245 로
+#   골랐다. 팩터는 두 시장에서 같이 통했지만 **수준이 다르다**(한국 중소형 vs 미국 대형).
+#   KR 값을 US 에 그대로 쓰면 CAGR 5.43% 로 출발 7.2% 만 못하다(12-07 실측).
+_MKT_VAL = {'PSR_WF': {'KR': 1.681, 'US': 7.245}}
 
 
 _MUL = {'marcap': (1e8, 1e9), 'turnover': (1e8, 1e6)}      # 화면 단위 → 원·달러 (KR 억원 · US $B / $M)

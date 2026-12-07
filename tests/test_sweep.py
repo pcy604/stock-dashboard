@@ -520,3 +520,21 @@ def test_anchored_flags_a_threshold_that_filters_nothing():
     with contextlib.redirect_stdout(out):
         WF.report_anchored(res)
     assert '아무것도 안 거르는 값' in out.getvalue()
+
+
+def test_market_specific_threshold_is_not_reused_across_markets():
+    """시장마다 **그 시장이 고른 값**을 쓴다 — 한 값을 두 시장에 쓰고 '두 시장 통과'라고 부르면 거짓이다.
+
+    2026-12-07: 매년 다시 고르기에서 KR 은 psr 1.681 을, US 는 7.245 를 골랐다(한국 중소형과
+    미국 대형의 PSR 분포가 다르다). 처음 화면에 올릴 때 1.681 을 두 시장에 썼고, US 에서는
+    CAGR 5.43% 로 출발(7.2%)만 못했다. 팩터가 두 시장에서 통한다는 것과 **임계값이 옮겨간다**는
+    것은 다른 주장이다.
+    """
+    import ui_quant as U
+    name = [k for k in U.PRESETS if k.startswith('후보 ⓒ')][0]
+    raw = [f['value'] for f in U.PRESETS[name]['filters'] if f['field'] == 'psr']
+    assert raw == ['PSR_WF'], '후보 ⓒ 는 숫자가 아니라 시장별 자리표를 들어야 한다'
+    got = {m: [f['value'] for f in U._fill(U.PRESETS[name], m)['filters'] if f['field'] == 'psr'][0]
+           for m in ('KR', 'US')}
+    assert got['KR'] != got['US'] and got['KR'] == 1.681 and got['US'] == 7.245
+    assert '한국 1.68' in name and '미국 7.24' in name   # 이름이 두 값을 다 말한다
