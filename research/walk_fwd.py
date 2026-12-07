@@ -173,7 +173,7 @@ def anchored(res: dict, first: int | None = None) -> dict:
             alls = [r['연도'].get(nxt, r['연도'].get(y + 1)) for r in ok]
             alls = [v for v in alls if v is not None]
             mid = float(np.median(alls)) if alls else None
-            picks.append(dict(고른해=y, 임계=pk['임계'], 적용해=y + 1, 수익=got, 출발=bas,
+            picks.append(dict(고른해=y, 임계=pk['임계'], 분위=pk.get('분위'), 적용해=y + 1, 수익=got, 출발=bas,
                               차=round(got - bas, 2), 무작위=(None if mid is None else round(mid, 2)),
                               차무작위=(None if mid is None else round(got - mid, 2)),
                               무효=(abs(got - bas) < 1e-9)))
@@ -188,8 +188,11 @@ def anchored(res: dict, first: int | None = None) -> dict:
                         중앙차_무작위=(round(float(np.median(rnd)), 2) if rnd else None),
                         무작위이긴해=(int(sum(1 for d in rnd if d > 0)) if rnd else None),
                         무효선택=int(sum(1 for p in picks if p.get('무효'))),
-                        임계변동=round(float(np.std([p['임계'] for p in picks])
-                                      / (abs(np.mean([p['임계'] for p in picks])) + 1e-9)), 3)))
+                        # 임계변동 = 해마다 고른 값이 얼마나 춤추나. **분위수**로 잰다 —
+                        #   값 그대로 std/|mean| 로 재면 평균이 0 근처인 축(ma_gap:20 은 0 언저리)에서
+                        #   23.94 같은 숫자가 나와 아무 뜻이 없다(12-07). 분위는 늘 0~1 이라 비교된다.
+                        임계변동=(round(float(np.std([p['분위'] for p in picks])), 3)
+                              if all(p.get('분위') is not None for p in picks) else None)))
     res['매년'] = sorted(out, key=lambda r: -r['중앙차'])
     return res
 
@@ -219,14 +222,16 @@ def report_anchored(res: dict):
         g = lambda v, w, p='+': ('-'.rjust(w) if v is None else f'{v:{p}{w}.2f}')
         print(f"  {r['필드']:14s}{g(r['중앙차'], 8)}{r['이긴해']:>5d}/{r['n']:<2d}"
               f"{g(vr, 10)}{(kr_ if kr_ is not None else 0):>5d}/{r['n']:<2d}"
-              f"{r['무효선택']:>4d}/{r['n']:<1d}{g(r['최악'], 8)}{r['임계변동']:>9.2f}  {vd}")
+              f"{r['무효선택']:>4d}/{r['n']:<1d}{g(r['최악'], 8)}"
+              f"{('-'.rjust(9) if r['임계변동'] is None else f"{r['임계변동']:9.2f}")}  {vd}")
     print('\n  읽는 법 — **두 칸이 다 양수**여야 한다.')
     print('           `vs출발` = 팩터가 도움이 되나. 출발의 성적이 0 근처면 이 칸은 아무 말도 못 한다')
     print('           (US OOS CAGR -0.19% → 19개 중 15개가 "이겼다").')
     print('           `vs무작위` = **고르는 행위**가 값을 만드나. 그 해 임계값 전체의 중앙값과 견준다.')
     print('           0 근처면 조밀한 격자로 고른 의미가 없다 — 아무 값이나 집어도 같았다.')
     print('           **무효** = 그 해 고른 값이 출발과 한 글자도 다르지 않았다(안 거르는 값).')
-    print('           **임계변동**이 크면 해마다 고르는 값이 춤춘다 = 그 팩터에는 안정된 값이 없다.')
+    print('           **임계변동** = 해마다 고른 값의 **분위수** 표준편차(0~1). 0.2 를 넘으면 그 팩터에는')
+    print('           안정된 값이 없다 — 올해 고를 값이 작년과 다르다면 내년에도 다를 것이다.')
 
 
 def report(res: dict):

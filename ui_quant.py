@@ -46,10 +46,12 @@ PRESETS = {
                                      exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
                                      exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
                                                signals=[dict(type='field', field='rs', op='<', value=70)])),
-    # ── 2026-12-07 후보 둘. 둘 다 **한국에서만** 살아남았다 — 이름에 그대로 적는다.
-    #    근거: docs/research/2026-12-07_S5_팩터곡선_S6_집중도.md · results/nh_check.json
+    # ── 2026-12-07 후보들. 이름에 **마지막 검사 결과**를 그대로 적는다 — 성적이 나쁜 신호를
+    #    화면에서 지우지 않는다(CLAUDE.md). 지우는 대신 왜 떨어졌는지를 이름이 말한다.
+    #    근거: docs/research/2026-12-07_S5_팩터곡선_S6_집중도.md
+    #         results/nh_check.json · robust_one.json · walk_fwd_KR_add.json · walk_fwd_US_add.json
     #    ⚠️ 실전 규칙(v1.9)은 바꾸지 않았다. 채택은 차니 결정 사항이다.
-    '후보 ⓐ 실전 규칙 + 불타기를 52주 신고가일 때만 (한국 섭동 12/12)': dict(
+    '후보 ⓐ 실전 규칙 + 불타기를 52주 신고가일 때만 (한국 섭동 12/12 · ⚠️ 워크포워드 미통과)': dict(
         filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
                  dict(field='op_turn', op='==', value=1), dict(field='ma_gap:5', op='>', value=0)],
         rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
@@ -60,8 +62,28 @@ PRESETS = {
     # ⓑ 는 **v1.9 에 더한 것이 아니다** — RS≥80·흑자전환·5주선 위를 전부 빼고 변동성 상한 하나로
     #   갈아치운 것이다. 더하면 교집합이 너무 작아 CAGR 4.8% 로 무너진다(12-07 실측).
     #   단독으로는 두 레짐 CAGR 26.3% / 22.2% — v1.9(4.9 / 39.4)와 달리 장을 안 가린다.
-    '후보 ⓑ 변동성만: 시총 하한 + 26주 변동성 45% 이하 (RS·흑자전환 조건 없음 · 한국 곡선 20/30)': dict(
+    #   ⚠️ 12-07 저녁 워크포워드에서 떨어졌다: 매년 다시 고르면 출발 v1.9 대비 **중앙 -26.4%p**,
+    #      5년 중 1년만 이겼다(results/walk_fwd_KR_add.json). 2017~21 만 보고 고른 29.25 는
+    #      2022~26 에 Calmar 0.465 로 출발(1.047)의 절반도 안 된다. 그래도 지우지 않는다.
+    '후보 ⓑ 변동성만: 시총 하한 + 26주 변동성 45% 이하 (⚠️ 워크포워드 기각 — 매년 다시 고르면 중앙 -26.4%p)': dict(
         filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='vol:26', op='<=', value=45)],
+        rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
+        entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]]),
+        exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
+        exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
+                  signals=[dict(type='field', field='rs', op='<', value=70)])),
+    # ── ⓒ 는 **이번 검증 과정을 전부 통과한 유일한 조건**이다(2026-12-07).
+    #    S5 조밀곡선 → S7 2팩터 격자 → 섭동 12축 → 연도 집중 → 두 시장 → 워크포워드 →
+    #    **매년 다시 고르기 + vs무작위**. 마지막 관문이 중요하다 — '출발을 이겼다'가 아니라
+    #    '**조밀한 격자로 고른 그 값**이 아무 값이나 집는 것보다 나은가'를 묻는다.
+    #    KR: 5년 중 4년을 같은 값(1.681)으로 골랐다(임계변동 0.02) · vs무작위 +4.80
+    #    US: 같은 성질(임계변동 0.06) · vs무작위 +4.45  ← 시장을 바꿔도 부호가 같다
+    #    ⚠️ 공짜가 아니다 — 2023 -26.4%p · 2024 -39.9%p 를 내주고 2022 +15.7 · 2026 +18.1 을 번다.
+    #       폭락장·폭등장에 벌고 **중간장을 내주는** 교환이다. 받을지는 차니 결정 사항이다.
+    '후보 ⓒ 실전 규칙 + PSR 1.68 이하 (워크포워드 두 시장 통과 · 중간장을 내주는 교환)': dict(
+        filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
+                 dict(field='op_turn', op='==', value=1), dict(field='ma_gap:5', op='>', value=0),
+                 dict(field='psr', op='<=', value=1.681)],
         rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
         entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]]),
         exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
