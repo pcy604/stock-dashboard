@@ -572,6 +572,11 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     sig_rb = S['exit'].get('sig_every') == 'rebalance'   # 탈출 신호를 리밸런싱 주에만 본다(월간 실험)
     pend = []            # (kind, j, frac_of_equity or None, reason) — 다음 주 시가
     eq_s, ex_s, trades = [], [], []
+    # 비중 이력 — 차니 요구(2026-12-07): "최대비중종목 비중이 20%는 반드시 되어야 함 /
+    #   20% x5종목이 아니라, 최대비중 종목이 2~3개 있고 나머지 종목은 더 낮은 비중".
+    #   이걸 확인하려면 주마다 **비중 분포**가 있어야 한다. 엔진은 마지막 포트만 돌려줬다.
+    #   w_s[t] = (1등 비중, 상위3 합, 보유 종목 수) — 전부 자본 대비.
+    w_s = []
 
     def val(t):
         return cash + sum(p['u'] * (C[t, j] if np.isfinite(C[t, j]) else p['last']) for j, p in pos.items())
@@ -688,6 +693,12 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
         eq_s.append(E)
         stock_w = 1 - cash / E if E > 0 else 0
         ex_s.append(stock_w)
+        if E > 0 and pos:
+            ws = sorted((p_['u'] * (C[t, j_] if np.isfinite(C[t, j_]) else p_['last']) / E
+                         for j_, p_ in pos.items()), reverse=True)
+            w_s.append((ws[0], sum(ws[:3]), len(ws)))
+        else:
+            w_s.append((0.0, 0.0, 0))
         if t + 1 >= t1:
             break
         # ④ 다음 주 주문 결정
@@ -842,7 +853,9 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     if bench_px is not None:
         b = bench_px.reindex(idx, method='ffill')
         bench = b / b.iloc[0]
+    wdf = pd.DataFrame(w_s[:len(idx)], index=idx, columns=['1등', '상위3', '종목수'])
     return dict(equity=eq, bench=bench, exposure=pd.Series(ex_s, index=idx), trades=T,
+                비중이력=wdf,
                 holdings=_holdings(P, pos, C, len(eq_s) + t0 - 1, val(len(eq_s) + t0 - 1)),
                 stats=stats(eq, bench, T))
 
