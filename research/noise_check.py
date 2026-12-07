@@ -57,7 +57,14 @@ def _stat(xs):
 
 
 def run(market='KR', preset='v19', field='psr', points=30, offsets=12, seeds=8,
-        posns=(10, 30), base_pos=None) -> dict:
+        posns=(10, 30), base_pos=None, cand=None, out=None) -> dict:
+    """cand=[dict(field=..., op='pct_between', value=[lo,hi])] 로 **후보를 얹은 상태**의 σ.
+
+    ⛔ 2026-12-07 차니 — **시계열을 잘라 비교하지 않는다.** 2017~2021 과 2022~2026 은
+       시대가 다르다. 앞 구간에서 고른 것을 뒤 구간에 대보는 검증은 '팩터가 좋나'가 아니라
+       '두 시대가 같나'를 재고, 시대는 늘 다르다. 여기에 구간 자르기 옵션을 두지 않는다
+       (한 번 넣었다가 지웠다 — research/band_wf.py 와 함께 폐기).
+    """
     S, FS, FC = _mod('sweep'), _mod('factor_search'), _mod('factor_curve')
     QS, UQ = S._mods()
     n_units = (offsets + seeds + len(posns) * points) // 2 + 2
@@ -69,6 +76,10 @@ def run(market='KR', preset='v19', field='psr', points=30, offsets=12, seeds=8,
     res = dict(base_pos=base.get('max_pos'), run=time.strftime('%Y%m%dT%H%M%S'), kind='noise', market=market, preset=preset,
                field=field, points=int(points))
 
+    if cand:
+        base['filters'] = list(base.get('filters') or []) + [dict(c) for c in cand]
+        base['logic'] = ''
+        res['cand'] = [dict(c) for c in cand]
     def cagr(spec, **kw):
         r = UQ.run_raw(market, copy.deepcopy(spec), P, **kw)
         st = QS._row(r.get('stats'))
@@ -124,8 +135,10 @@ def run(market='KR', preset='v19', field='psr', points=30, offsets=12, seeds=8,
               f"· 톱니 {sh.get('톱니')} · 최고 {sh.get('최고')} · 출발 {r['기준']}", flush=True)
 
     res['elapsed_s'] = round(time.time() - t0, 1)
-    p = os.path.join(ROOT, 'results',
-                     f'noise_{market}' + (f'_{base_pos}' if base_pos else '') + '.json')
+    p = out or os.path.join(
+        ROOT, 'results', f'noise_{market}' + (f'_{base_pos}' if base_pos else '') + '.json')
+    if not os.path.isabs(p):
+        p = os.path.join(ROOT, p)
     json.dump(res, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'→ {p}')
     return res
@@ -168,12 +181,20 @@ def main():
     ap.add_argument('--posns', default='10,30')
     ap.add_argument('--base-pos', type=int, default=0)
     ap.add_argument('--load', default='')
+    ap.add_argument('--cand', default='', help="'dist_hi:52=0.7~1.0' — 후보를 얹은 σ")
+    ap.add_argument('--out', default='')
     a = ap.parse_args()
     if a.load:
         report(json.load(open(a.load, encoding='utf-8')))
         return
+    cand = []
+    for c in (a.cand.split(',') if a.cand else []):
+        f, bd = c.rsplit('=', 1)
+        lo, hi = bd.split('~')
+        cand.append(dict(field=f, op='pct_between', value=[float(lo), float(hi)]))
     report(run(a.market, a.preset, a.field, a.points, a.offsets, a.seeds,
-               tuple(int(x) for x in a.posns.split(',')), a.base_pos or None))
+               tuple(int(x) for x in a.posns.split(',') if x), a.base_pos or None,
+               cand=cand or None, out=a.out or None))
 
 
 if __name__ == '__main__':
