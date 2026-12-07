@@ -89,7 +89,7 @@ def _nbrs(Z, i, j):
 
 
 def run(market='KR', preset='v19', fields=None, posns=(30,), step=STEP, min_w=MIN_W,
-        sigma=None) -> dict:
+        sigma=None, out=None) -> dict:
     S, FS, FC = _mod('sweep'), _mod('factor_search'), _mod('factor_curve')
     QS, UQ = S._mods()
     picks = [f for f in FC.FIELDS if not fields or f[1] in fields]
@@ -178,7 +178,8 @@ def run(market='KR', preset='v19', fields=None, posns=(30,), step=STEP, min_w=MI
 
     res['시도'] = sum(len(r['점']) for r in res['밴드'])
     res['elapsed_s'] = round(time.time() - t0, 1)
-    p = os.path.join(ROOT, 'results', f'band_{market}.json')
+    p = out or os.path.join(ROOT, 'results', f'band_{market}.json')
+    if not os.path.isabs(p): p = os.path.join(ROOT, p)
     json.dump(res, open(p, 'w', encoding='utf-8'), ensure_ascii=False, indent=1, default=S._py)
     print(f'→ {p}')
     return res
@@ -252,6 +253,7 @@ def main():
     ap.add_argument('--min-width', type=float, default=MIN_W)
     ap.add_argument('--load', default='')
     ap.add_argument('--chart', action='store_true')
+    ap.add_argument('--out', default='')   # 다른 종목 수로 다시 돌릴 때 band_KR.json 을 덮지 않게
     a = ap.parse_args()
     if a.load:
         r = json.load(open(a.load, encoding='utf-8'))
@@ -260,7 +262,8 @@ def main():
             chart(r)
         return
     r = run(a.market, a.preset, [x for x in a.fields.split(',') if x] or None,
-            tuple(int(x) for x in a.posns.split(',')), a.step, a.min_width)
+            tuple(int(x) for x in a.posns.split(',')), a.step, a.min_width,
+            out=a.out or None)
     report(r)
     chart(r)
 
