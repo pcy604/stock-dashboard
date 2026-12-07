@@ -8,7 +8,10 @@
   filters  [{'field':'marcap','op':'>=','value':1e9}, {'field':'ma_gap:40','op':'>','value':0}, {'field':'per','op':'between','value':[0,25]}]
   logic    '1 AND (2 OR 3)' — 조건 번호(1부터)를 AND·OR·NOT·괄호로. 비우면 모두 AND
   rank     {'field':'rs','desc':True}
-  weight   'equal'|'rank'|'mcap'|'inv_vol' · max_w 0.15 (종목 상한 X — 넘으면 리밸런싱 때 덜어냄 = 익절)
+  weight   'equal'|'rank'|'mcap'|'inv_vol'|'tier' · max_w 0.15
+           tier {'n':3,'w':0.20,'by':'gain','band':0.3} — 상위 n 칸에 w 씩, 남은 몫을 나머지가 나눈다
+           by: 무엇을 보고 큰 칸을 주는가 — gain(보유 수익률, 기본)·rank(후보 순위)·arrive(먼저 산 순, 대조군)
+           (2026-12-07 차니 — "최대비중 종목이 2~3개 있고 나머지는 더 낮은 비중") (종목 상한 X — 넘으면 리밸런싱 때 덜어냄 = 익절)
   trim     'cap'(기본, 상한까지만 덜기) | 'target'(그 종목 목표 비중까지 덜기) | 'none'(덜지 않음)   (2026-11-07 v1.8 후보 검증)
   max_new  리밸런싱 한 번에 새로 사는 종목 수 상한(기본 없음 = 빈자리 전부)                        (2026-11-07 v1.8 후보 검증)
   exposure {'base':1.0, 'index':'SPX', 'ma':40, 'below':0.3, 'months':[1..12], 'mode':'scale'|'entry', 'daily':False}
@@ -23,6 +26,8 @@
   entry    {'init':0.5, 'pyramid':[[20,0.25],[40,0.25]], 'cap':0.20}
            (요구 3 — 첫 매수는 기준 비중의 init, +n%(진입가 대비) 마다 기준의 x 만큼 추가.
             기준 = cap 이 있으면 cap, 없으면 목표 비중(= 균등배분, max_pos 10 이면 10%).
+            on: 불타기를 **언제** 하는가 — gain(진입가 대비, 기본) · last(직전 매수가 대비) ·
+                nh(그 주가 52주 신고가) · rs_hold(RS 가 살 때보다 안 떨어짐) · ma(ma 주선 위)
             cap = **매수로 도달할 수 있는 상한**(2026-12-07 차니 — "매수로 인한 비중 확대는 최대 20%, 10%는 너무 작다").
             max_w 와 다른 것: max_w 는 주가가 올라 저절로 커진 비중을 **덜어내는** 상한(익절)이고,
             cap 은 **능동적으로 사서** 올릴 수 있는 상한이다. cap ≤ max_w 로 쓴다.
@@ -105,7 +110,7 @@ DEFAULT_SPEC = dict(
     rank=dict(field='rs', desc=True),
     weight='equal', max_w=0.10, trim='cap', max_new=None,
     exposure=dict(base=1.0, index='', ma=40, below=0.0, months=list(range(1, 13))),
-    entry=dict(init=1.0, pyramid=[], cap=None),
+    entry=dict(init=1.0, pyramid=[], cap=None, on='gain', ma=10),
     exit=dict(stop=0, trail=[], min_hold=0, cooldown=0, signals=[dict(type='rank_out', m=40)]),
     cost=0.003,
 )
@@ -235,7 +240,39 @@ def _cond(M, op, val):
     if op == 'between':
         lo, hi = val
         return (M >= lo) & (M <= hi)
+    if op in PCT_OPS:
+        raise ValueError(f"{op} 는 _cond 가 아니라 _pct_cond 로 푼다 (모수가 필요하다)")
     return {'>=': M >= val, '<=': M <= val, '>': M > val, '<': M < val, '==': M == val, '!=': M != val}[op]
+
+
+# ── 분위 조건 — **값이 아니라 그 주의 순위로 건다** (2026-12-07 차니) ──────────────
+#   왜: 'PSR 1.681 이하' 는 ① 시장마다 뜻이 다르고(한국 하위 30% ≈ 미국 하위 3%)
+#   ② 시간이 가면 뜻이 변한다(시장 전체가 재평가되면 같은 숫자가 다른 자리다).
+#   그래서 워크포워드에서 해마다 고른 값이 춤췄다(rev_qoq 2022: 138.7 → 2024: -60.87).
+#   'PSR 하위 30%' 로 걸면 시장·시간 둘 다에 중립이다.
+#   모수(누구들 사이의 30%인가) = **다른 조건을 전부 통과한 종목들**. 그래야 사람이 말하는
+#   뜻과 같다("내가 보는 종목들 중 PSR 하위 30%"). 전 상장종목 기준이면 유동성 미달
+#   소형주가 모수를 채워 하위 30% 가 엉뚱한 자리가 된다.
+PCT_OPS = {'pct<=': 'q_hi', 'pct>=': 'q_lo', 'pct_between': 'band'}
+
+
+def _pct_cond(M, op, val, base):
+    """그 주에 base(True) 인 종목들 사이에서의 분위(0~1, 작을수록 작은 값)로 건다.
+
+    base: 다른 조건을 전부 통과한 종목 마스크(시간×종목, bool ndarray).
+    모수가 2종목 미만인 주는 **전부 False** — 2종목 중 하위 30% 는 뜻이 없다.
+    """
+    X = M.where(pd.DataFrame(base, index=M.index, columns=M.columns))
+    q = X.rank(axis=1, pct=True, na_option='keep')
+    enough = X.notna().sum(axis=1) >= 2
+    if op == 'pct<=':
+        r = q <= float(val)
+    elif op == 'pct>=':
+        r = q >= float(val)
+    else:
+        lo, hi = val
+        r = (q >= float(lo)) & (q <= float(hi))
+    return r.where(enough, False).fillna(False)
 
 
 def parse_logic(expr, n):
@@ -359,9 +396,15 @@ def cash_state(px: pd.Series, c: dict) -> pd.Series:
 
 
 def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = None, entry_block=None,
-        index_px_daily: pd.Series = None, cash_px: pd.Series = None):
+        index_px_daily: pd.Series = None, cash_px: pd.Series = None, shock: float = 0.0, seed: int = 0):
     """cash_px: spec.cash 용 지수 종가(cash.unit='w' 면 주봉, 'd' 면 일봉). 없으면 cash 무시.
     반환 dict(equity, bench, exposure, trades(DataFrame), holdings(DataFrame), stats, last_pf)
+
+    shock: **생존편향 크기를 재는** 상장폐지 충격(주당 확률). 보유 종목이 매주 확률 shock 로
+      0원이 된다. CLAUDE.md — 생존편향은 "한계입니다"라고 적지 말고 크기를 잰다.
+      손익분기 연 5% 부도율(실제 평시 0.3~0.5%)이 기준. 주당 확률이므로 연 5% ≈ shock 0.001.
+      기본 0.0 = 끄기. 명세(spec) 가 아니라 **인자**다 — 전략의 일부가 아니라 검사 도구이기 때문.
+      (research/spec_engine.py 의 shock 과 같은 뜻 · 같은 방식)
 
     entry_block: (날짜 × 종목) bool 행렬 — True 면 그 주 그 종목은 신규·불타기 금지(보유분은 그대로).
       2026-11-05: 지수 게이트를 '소속 시장'별로(코스피 종목 = 코스피 5주선, 코스닥 종목 = 코스닥 5주선) — 실전 규칙과 같게.
@@ -375,7 +418,20 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     t1 = len(dates) if not S.get('end') else int(np.searchsorted(dates, pd.Timestamp(S['end']), side='right'))
     O, H, L, C = (P.base(k).values for k in ('open', 'high', 'low', 'close'))
     O = np.where(np.isfinite(O), O, C)
-    conds = [np.asarray(_cond(P.get(f['field']), f['op'], f['value']).fillna(False).values, bool) for f in S['filters']]
+    # 분위 조건은 **다른 조건을 통과한 종목들**을 모수로 쓴다 → 값 조건을 먼저 푼다.
+    plain = [f for f in S['filters'] if f['op'] not in PCT_OPS]
+    conds = [None] * len(S['filters'])
+    for i, f in enumerate(S['filters']):
+        if f['op'] not in PCT_OPS:
+            conds[i] = np.asarray(_cond(P.get(f['field']), f['op'], f['value']).fillna(False).values, bool)
+    if any(f['op'] in PCT_OPS for f in S['filters']):
+        base = np.ones(C.shape, bool)
+        for i, f in enumerate(S['filters']):
+            if conds[i] is not None:
+                base &= conds[i]
+        for i, f in enumerate(S['filters']):
+            if conds[i] is None:
+                conds[i] = np.asarray(_pct_cond(P.get(f['field']), f['op'], f['value'], base).values, bool)
     ok = eval(parse_logic(S.get('logic', ''), len(conds)), {'__builtins__': {}}, {'c': conds, 'True': np.ones(C.shape, bool)}) \
         if conds else np.ones(C.shape, bool)
     rk = P.get(S['rank']['field']).values
@@ -485,7 +541,29 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     pyr = sorted([tuple(map(float, x)) for x in (S['entry'].get('pyramid') or [])])
     init = float(S['entry'].get('init', 1.0))
     ecap = float(S['entry'].get('cap') or 0) or None       # 매수로 도달 가능한 상한(없으면 목표 비중)
+    pyr_on = str(S['entry'].get('on') or 'gain')           # 불타기 조건: gain(기본)·last·nh·rs_hold·ma
+    pyr_ma = int(S['entry'].get('ma') or 10)               # on='ma' 일 때 몇 주선 위인가
+    nh52 = P.get('nh:52') if pyr_on == 'nh' else None
+    rsm = P.get('rs') if pyr_on == 'rs_hold' else None
+    pyr_mam = P.get(f'ma_gap:{pyr_ma}') if pyr_on == 'ma' else None
+    nh52 = np.asarray(nh52, float) if nh52 is not None else None
+    rsm = np.asarray(rsm, float) if rsm is not None else None
+    pyr_mam = np.asarray(pyr_mam, float) if pyr_mam is not None else None
     max_w, max_pos = float(S['max_w']), int(S['max_pos'])
+    # ── tier 비중 프로파일 (2026-12-07 차니 — "최대비중 종목이 2~3개, 나머지는 더 낮은 비중") ──
+    #   상위 n 칸에 w 씩, 남은 몫을 나머지 칸이 똑같이 나눈다. 합은 1.0(= 노출 100%).
+    _tr = S.get('tier') or {}
+    tier_n, tier_w = int(_tr.get('n', 3)), float(_tr.get('w', 0.20))
+    # by = **무엇을 보고 '최대비중 종목' 을 정하는가**. 이게 핵심 설계 선택이다:
+    #   'arrive' 먼저 산 종목이 큰 칸을 영구히 차지한다(= 사실상 '운'. 비교용 대조군)
+    #   'rank'   매주 후보 순위(RS 등)로 다시 줄을 세운다
+    #   'gain'   매주 **보유 수익률**로 줄을 세운다 — 이긴 종목에 더 싣는다(대가들이 말하는 그것)
+    tier_by = str(_tr.get('by', 'gain'))
+    tier_band = float(_tr.get('band', 0.3))      # 목표의 ±30% 밖일 때만 손댄다(회전 억제)
+
+    def tier_prof():
+        rest = max(0.0, 1.0 - tier_w * min(tier_n, max_pos)) / max(1, max_pos - tier_n)
+        return [tier_w if i < tier_n else rest for i in range(max_pos)]
     cash, pos, cool, tws = 1.0, {}, {}, {}
     rent = S['exit'].get('reentry') or {}          # {'k':1.0(%), 'weeks':26} — 스탑 매도가 × (1+k%) 매수 스탑, weeks 안에서만
     reent = {}
@@ -503,8 +581,16 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                            코드=P.syms[j], 구분=side, 가격=float(px), 금액비중=round(amt * 100, 2), 사유=why,
                            수익률=None if ret is None else round(ret * 100, 1)))
 
+    rng = np.random.default_rng(int(seed)) if shock > 0 else None
     for t in range(t0, t1):
         E = val(t - 1) if t > t0 else 1.0
+        if shock > 0:                       # 상장폐지 충격 — 보유 종목이 주당 확률 shock 로 0원
+            for j in list(pos):
+                if rng.random() < shock:
+                    p = pos.pop(j)
+                    log(t, j, '매도', 0.0, 0.0, '상폐 충격(생존편향 검사)', -1.0)
+                    cool[j] = t + int(S['exit'].get('cooldown', 0))
+                    pend = [x for x in pend if x[1] != j]
         # ① 시가 체결 — 지난주 결정
         for kind, j, w, why in pend:
             px = O[t, j]
@@ -526,10 +612,14 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 cash -= amt * (1 + cost)
                 if j in pos:
                     p = pos[j]; p['avg'] = (p['avg'] * p['u'] + amt) / (p['u'] + amt / px); p['u'] += amt / px
-                    if kind == 'add' and '노출 복원' not in why:
+                    # '노출 복원'·'재배치' 는 **불타기가 아니다** — 단계(adds)를 먹지도, iw 를 더하지도 않는다.
+                    #   (재배치는 바로 위에서 iw 를 이미 그 칸의 값으로 바꿔 놓았다)
+                    if kind == 'add' and '노출 복원' not in why and '재배치' not in why:
                         p['adds'] += 1; p['iw'] += amt / E / max(expo[t - 1], 1e-9)
+                        p['last_buy'] = px            # entry.on='last' — 다음 불타기는 이 가격 기준
                 else:
                     pos[j] = dict(u=amt / px, avg=px, entry=px, peak=px, t0=t, adds=0, stop=0.0, last=px, tw=tws.get(j, max_w),
+                                  last_buy=px, rs0=(float(rsm[t, j]) if rsm is not None and np.isfinite(rsm[t, j]) else -1e9),
                                   iw=amt / E / max(expo[t - 1], 1e-9))     # iw = 노출 100% 일 때의 의도 비중
                     if S['exit'].get('stop'):
                         pos[j]['stop'] = px * (1 - float(S['exit']['stop']) / 100)
@@ -644,9 +734,21 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
         for j, p in pos.items():                                     # 불타기(요구 3)
             if j in sold or not np.isfinite(C[t, j]):
                 continue
-            g = C[t, j] / p['entry'] - 1
+            # 불타기 기준가 — 'gain'(기본): 진입가 대비 · 'last': **직전 매수가** 대비(계단식)
+            g = C[t, j] / (p.get('last_buy') or p['entry']) - 1 if pyr_on == 'last' else C[t, j] / p['entry'] - 1
             w_now = p['u'] * C[t, j] / E
-            if p['adds'] < len(pyr) and g * 100 >= pyr[p['adds']][0] and tgt_e > 0 and not (entry_block is not None and entry_block[t, j]):
+            # 2026-12-07 차니 — "불타기를 언제 해야 할지 이런 것도 잘 정해야 하고".
+            #   gain(현행) 은 '조금 올랐다' 는 사실만 본다. 추세가 살아 있는지는 안 본다.
+            #   nh: 그 주가 52주 신고가일 때만 · rs_hold: RS 가 살 때보다 안 떨어졌을 때만 ·
+            #   ma: 그 종목이 pyr_ma 주선 위일 때만. 전부 '오르는 중' 을 확인하고 더 산다.
+            _gate = True
+            if pyr_on == 'nh':
+                _gate = bool(nh52 is not None and np.isfinite(nh52[t, j]) and nh52[t, j] >= 1)
+            elif pyr_on == 'rs_hold':
+                _gate = bool(rsm is not None and np.isfinite(rsm[t, j]) and rsm[t, j] >= p.get('rs0', -1e9))
+            elif pyr_on == 'ma':
+                _gate = bool(pyr_mam is not None and np.isfinite(pyr_mam[t, j]) and pyr_mam[t, j] > 0)
+            if p['adds'] < len(pyr) and g * 100 >= pyr[p['adds']][0] and _gate and tgt_e > 0 and not (entry_block is not None and entry_block[t, j]):
                 unit = ecap if ecap is not None else p.get('tw', max_w)      # 불타기 단위의 기준
                 ceil = min(ecap, max_w) if ecap is not None else max_w        # 불타기가 넘을 수 없는 선
                 add = min(pyr[p['adds']][1] * unit, ceil - w_now)
@@ -667,8 +769,29 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 for j in pos:
                     if j not in sold and j not in top and t - pos[j]['t0'] >= int(S['exit'].get('min_hold', 0)):
                         pend.append(('sell', j, None, f"순위 이탈(상위 {int(r.get('m', max_pos * 2))} 밖)")); sold.add(j)
+            if S['weight'] == 'tier' and tier_by in ('rank', 'gain') and S.get('trim', 'cap') != 'none':
+                # 주간 재배치 — 보유 종목을 by 기준으로 다시 줄 세워 큰 칸·작은 칸을 옮긴다.
+                #   by='gain' 이면 **이긴 종목이 큰 칸으로 올라오고** 진 종목은 작은 칸으로 내려간다.
+                #   목표의 ±band 밖일 때만 손대서 매주 전부 갈아타는 것을 막는다.
+                prof = tier_prof()
+                live = [j for j in pos if j not in sold and np.isfinite(C[t, j])]
+                if tier_by == 'rank':
+                    live.sort(key=lambda j: -(rk[t, j] if np.isfinite(rk[t, j]) else -np.inf))
+                else:
+                    live.sort(key=lambda j: -(C[t, j] / pos[j]['entry']))
+                for i, j in enumerate(live):
+                    p = pos[j]
+                    want = min(prof[min(i, max_pos - 1)] * tgt_e, max_w)
+                    p['iw'] = prof[min(i, max_pos - 1)]              # 노출 복원·불타기 기준도 같이 옮긴다
+                    tws[j] = float(want)
+                    cur = p['u'] * C[t, j] / E
+                    if want - cur > tier_band * want:
+                        pend.append(('add', j, want - cur, f'재배치 {i + 1}번 칸 → {want * 100:.1f}%'))
+                    elif cur - want > tier_band * want:
+                        pend.append(('trim', j, want, f'재배치 {i + 1}번 칸 → {want * 100:.1f}%'))
+            _rebal = {x[1] for x in pend if x[0] in ('add', 'trim')}
             for j, p in pos.items():                                 # 노출이 돌아오면 줄였던 종목을 의도 비중까지 복원
-                if j in sold or not np.isfinite(C[t, j]):
+                if j in sold or j in _rebal or not np.isfinite(C[t, j]):
                     continue
                 want = min(p['iw'] * tgt_e, max_w) - p['u'] * C[t, j] / E
                 if want > 0.2 * p['iw'] * tgt_e:
@@ -684,7 +807,14 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 new = new[:int(S['max_new'])]
             if new:
                 n_all = len(pos) - len(sold) + len(new)
-                if S['weight'] == 'rank':
+                if S['weight'] == 'tier':
+                    # 빈 칸 중 **가장 위 칸**부터 신규에 준다. by='arrive' 면 이 자리가 영구적이고,
+                    # by='rank'/'gain' 이면 아래 주간 재배치가 매주 다시 줄을 세운다.
+                    prof = tier_prof()
+                    held = len(pos) - len(sold)
+                    slots = prof[held:held + len(new)] or [prof[-1]] * len(new)
+                    raw = np.array(slots + [prof[-1]] * (len(new) - len(slots)), float)[:len(new)]
+                elif S['weight'] == 'rank':
                     raw = np.array([max_pos - i for i in range(len(new))], float)
                 elif S['weight'] == 'mcap':
                     raw = np.array([mc[t, j] if np.isfinite(mc[t, j]) else 0 for j in new])
@@ -692,8 +822,12 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                     raw = np.array([1 / vol[t, j] if vol is not None and np.isfinite(vol[t, j]) and vol[t, j] > 0 else 0 for j in new])
                 else:
                     raw = np.ones(len(new))
-                share = tgt_e * len(new) / max(n_all, max_pos) if S['weight'] == 'equal' else tgt_e * len(new) / max_pos
-                tw = np.minimum(raw / raw.sum() * share if raw.sum() > 0 else raw, max_w)
+                if S['weight'] == 'tier':
+                    # raw 가 이미 목표 '비중' 이다 — 정규화하면 상위 집중이 사라진다. 노출만 곱한다.
+                    tw = np.minimum(raw * tgt_e, max_w)
+                else:
+                    share = tgt_e * len(new) / max(n_all, max_pos) if S['weight'] == 'equal' else tgt_e * len(new) / max_pos
+                    tw = np.minimum(raw / raw.sum() * share if raw.sum() > 0 else raw, max_w)
                 rank_of = {j: i + 1 for i, j in enumerate(order[:max_pos * 3])}
                 for j, w in zip(new, tw):
                     if w > 0:

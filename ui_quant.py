@@ -46,6 +46,57 @@ PRESETS = {
                                      exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
                                      exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
                                                signals=[dict(type='field', field='rs', op='<', value=70)])),
+    # ── 2026-12-07 후보들. 이름에 **마지막 검사 결과**를 그대로 적는다 — 성적이 나쁜 신호를
+    #    화면에서 지우지 않는다(CLAUDE.md). 지우는 대신 왜 떨어졌는지를 이름이 말한다.
+    #    근거: docs/research/2026-12-07_S5_팩터곡선_S6_집중도.md
+    #         results/nh_check.json · robust_one.json · walk_fwd_KR_add.json · walk_fwd_US_add.json
+    #    ⚠️ 실전 규칙(v1.9)은 바꾸지 않았다. 채택은 차니 결정 사항이다.
+    '후보 ⓐ 실전 규칙 + 불타기를 52주 신고가일 때만 (한국 섭동 12/12 · ⚠️ 워크포워드 미통과)': dict(
+        filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
+                 dict(field='op_turn', op='==', value=1), dict(field='ma_gap:5', op='>', value=0)],
+        rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
+        entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]], on='nh'),
+        exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
+        exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
+                  signals=[dict(type='field', field='rs', op='<', value=70)])),
+    # ⓑ 는 **v1.9 에 더한 것이 아니다** — RS≥80·흑자전환·5주선 위를 전부 빼고 변동성 상한 하나로
+    #   갈아치운 것이다. 더하면 교집합이 너무 작아 CAGR 4.8% 로 무너진다(12-07 실측).
+    #   단독으로는 두 레짐 CAGR 26.3% / 22.2% — v1.9(4.9 / 39.4)와 달리 장을 안 가린다.
+    #   ⚠️ 12-07 저녁 워크포워드에서 떨어졌다: 매년 다시 고르면 출발 v1.9 대비 **중앙 -26.4%p**,
+    #      5년 중 1년만 이겼다(results/walk_fwd_KR_add.json). 2017~21 만 보고 고른 29.25 는
+    #      2022~26 에 Calmar 0.465 로 출발(1.047)의 절반도 안 된다. 그래도 지우지 않는다.
+    '후보 ⓑ 변동성만: 시총 하한 + 26주 변동성 45% 이하 (⚠️ 워크포워드 기각 — 매년 다시 고르면 중앙 -26.4%p)': dict(
+        filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='vol:26', op='<=', value=45)],
+        rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
+        entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]]),
+        exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
+        exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
+                  signals=[dict(type='field', field='rs', op='<', value=70)])),
+    # ── ⓒ 는 **이번 검증 과정을 전부 통과한 유일한 조건**이다(2026-12-07).
+    #    S5 조밀곡선 → S7 2팩터 격자 → 섭동 12축 → 연도 집중 → 두 시장 → 워크포워드 →
+    #    **매년 다시 고르기 + vs무작위**. 마지막 관문이 중요하다 — '출발을 이겼다'가 아니라
+    #    '**조밀한 격자로 고른 그 값**이 아무 값이나 집는 것보다 나은가'를 묻는다.
+    #    KR: 5년 중 4년을 같은 값(1.681)으로 골랐다(임계변동 0.02) · vs무작위 +4.80
+    #    US: 같은 성질(임계변동 0.06) · vs무작위 +4.45  ← 시장을 바꿔도 부호가 같다
+    #    ⚠️ **수준은 다르다** — US 는 7.245 를 골랐다. KR 값 1.681 을 US 에 쓰면 CAGR 5.43% 로
+    #       출발(7.2%)만 못하다. 그래서 값이 아니라 자리표 'PSR_WF' 를 넣고 _fill 이 시장별로 푼다.
+    #    ⚠️⚠️ 12-07 2차 — **그 '전 과정'에 분위 검사가 없었다.** 같은 조건을 '값'이 아니라
+    #       '그 주 모수 안의 분위'로 걸면 KR 23.65% → 9.45%(하위 30%) · 선택률을 맞춰도
+    #       (하위 50%) 15.46% 로 무너진다. psr<=1.681 은 v1.9 모수의 35~59% 를 남기는데
+    #       해마다 그 비율이 달라진다 — 즉 이 조건은 **절대 밸류에이션 수준**에 기대고 있다.
+    #       시장·시간을 못 넘는 바로 그 성질이다(KR 1.681 ↔ US 7.245 로 안 옮겨간 것과 같다).
+    #       근거: docs/research/2026-12-07_오차막대_분위밴드.md · research/band_sweep.py
+    #    ⚠️ 공짜가 아니다 — 2023 -26.4%p · 2024 -39.9%p 를 내주고 2022 +15.7 · 2026 +18.1 을 번다.
+    #       폭락장·폭등장에 벌고 **중간장을 내주는** 교환이다. 받을지는 차니 결정 사항이다.
+    '후보 ⓒ 실전 규칙 + PSR 상한 (한국 1.68 · 미국 7.24 · ⚠️ 분위로 바꾸면 무너진다 — 절대 밸류에이션 의존)': dict(
+        filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
+                 dict(field='op_turn', op='==', value=1), dict(field='ma_gap:5', op='>', value=0),
+                 dict(field='psr', op='<=', value='PSR_WF')],
+        rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
+        entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]]),
+        exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
+        exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
+                  signals=[dict(type='field', field='rs', op='<', value=70)])),
     # 2026-11-08 차니 — 지수 신호 현금 확대(이탈·재진입). 사전 등록 검증(research/cash_gate_check.py): 한국 실전 규칙 기준 96조합 합격 0
     '실전 규칙 + 지수 10주선 이탈 시 현금 50% (2번 연속 회복 시 복귀)': dict(
         filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
@@ -141,8 +192,13 @@ def _run(m, spec_json):
     return run_raw(m, json.loads(spec_json))
 
 
-def run_raw(m, spec, P=None):
-    """캐시 없는 실행 — 🤖 자동 탐색(quant_search)이 수백 번 부른다(결과를 캐시에 피클하지 않게). P 를 주면 그 패널로."""
+def run_raw(m, spec, P=None, shock=0.0, seed=0):
+    """캐시 없는 실행 — 🤖 자동 탐색(quant_search)이 수백 번 부른다(결과를 캐시에 피클하지 않게). P 를 주면 그 패널로.
+
+    shock: 생존편향 검사용 상장폐지 충격(주당 확률). 0 이면 평소와 완전히 같다.
+      ⚠️ 이 인자 없이 `Q.run(P, spec)` 을 직접 불러 충격만 재면 **지수 노출·벤치마크가 빠져**
+      비교가 깨진다(12-07 실측: 같은 전략이 18.0% → 10.5% 로 보였다). 반드시 이 함수로 잰다.
+    """
     spec = json.loads(json.dumps(spec))      # 아래에서 spec['exposure'] 등을 고친다 — 호출자 dict 를 건드리지 않게(공유 dict 로 연속 실행하면 결과가 바뀌었다)
     P = P if P is not None else _panel(m)
     pre = ''
@@ -173,16 +229,17 @@ def run_raw(m, spec, P=None):
             note = f'{type(e).__name__}'
         if blk is None:      # 패널에 소속 시장이 없거나 코스닥 지수가 없음 → 코스피 하나로(화면에 밝힌다)
             spec['exposure']['index'] = 'KOSPI'
-            r = Q.run(P, spec, cash_px=_cpx, index_px=_index('KOSPI'), bench_px=_index(bm))
+            r = Q.run(P, spec, cash_px=_cpx, index_px=_index('KOSPI'), bench_px=_index(bm), shock=shock, seed=seed)
             r['note'] = pre + '⚠️ 소속 시장 자료가 아직 없어 코스닥 종목도 코스피 5주선으로 계산했습니다' + (f' ({note})' if note else '') + \
                         ' — 실전 규칙(소속 시장별)과 다릅니다.'
             return r
         spec['exposure']['index'] = ''
-        r = Q.run(P, spec, cash_px=_cpx, bench_px=_index(bm), entry_block=blk)
+        r = Q.run(P, spec, cash_px=_cpx, bench_px=_index(bm), entry_block=blk, shock=shock, seed=seed)
         r['note'] = pre
         return r
     ixd = _index_daily(ixn) if ixn and ex.get('daily') else None
-    r = Q.run(P, spec, cash_px=_cpx, index_px=_index(ixn) if ixn else None, bench_px=_index(bm), index_px_daily=ixd)
+    r = Q.run(P, spec, cash_px=_cpx, index_px=_index(ixn) if ixn else None, bench_px=_index(bm),
+              index_px_daily=ixd, shock=shock, seed=seed)
     r['note'] = pre
     return r
 
@@ -196,7 +253,16 @@ def _fill(spec, m):
     for f in s.get('filters', []):
         if f.get('value') == 'LIQ':
             f['value'] = _LIQ[m]
+        elif isinstance(f.get('value'), str) and f['value'] in _MKT_VAL:
+            f['value'] = _MKT_VAL[f['value']][m]
     return s
+
+
+# 시장마다 **그 시장이 고른 값**을 쓰는 자리표. 한 값을 두 시장에 쓰면 안 되는 경우다.
+#   PSR_WF (2026-12-07): 매년 다시 고르기에서 KR 은 5년 중 4년을 1.681 로, US 는 4년을 7.245 로
+#   골랐다. 팩터는 두 시장에서 같이 통했지만 **수준이 다르다**(한국 중소형 vs 미국 대형).
+#   KR 값을 US 에 그대로 쓰면 CAGR 5.43% 로 출발 7.2% 만 못하다(12-07 실측).
+_MKT_VAL = {'PSR_WF': {'KR': 1.681, 'US': 7.245}}
 
 
 _MUL = {'marcap': (1e8, 1e9), 'turnover': (1e8, 1e6)}      # 화면 단위 → 원·달러 (KR 억원 · US $B / $M)
