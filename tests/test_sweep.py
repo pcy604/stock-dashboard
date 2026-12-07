@@ -538,3 +538,61 @@ def test_market_specific_threshold_is_not_reused_across_markets():
            for m in ('KR', 'US')}
     assert got['KR'] != got['US'] and got['KR'] == 1.681 and got['US'] == 7.245
     assert '한국 1.68' in name and '미국 7.24' in name   # 이름이 두 값을 다 말한다
+
+
+def _bs():
+    sp = importlib.util.spec_from_file_location('_bs_t', os.path.join(ROOT, 'research', 'band_sweep.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def test_band_cells_are_two_sided_and_wide_enough():
+    """밴드 격자 — 하한 < 상한이고 폭이 최소치 이상. 폭 0.1 짜리 띠는 종목이 모자라 성적이 아니다."""
+    BS = _bs()
+    cs = BS.cells(0.1, 0.2)
+    assert all(hi - lo >= 0.2 - 1e-9 for lo, hi in cs)
+    assert (0.0, 1.0) in cs and (0.4, 0.6) in cs
+    assert (0.5, 0.5) not in cs and (0.6, 0.4) not in cs
+    assert len(cs) == 45
+
+
+def test_band_blob_tells_a_ridge_from_an_island():
+    """1σ 를 넘는 칸이 **한 덩어리로 3칸 이상**이어야 밴드다. 1칸이면 섬(과적합)이다."""
+    BS = _bs()
+    Z = np.full((5, 5), 10.0)
+    Z[2, 2] = 40.0                                   # 외딴 한 칸
+    r = BS._blob(Z, 20.0)
+    assert r['초과칸'] == 1 and r['최대덩어리'] == 1
+    Z2 = np.full((5, 5), 10.0)
+    Z2[1:4, 2] = 40.0                                # 세로로 3칸
+    r2 = BS._blob(Z2, 20.0)
+    assert r2['초과칸'] == 3 and r2['최대덩어리'] == 3
+
+
+def test_band_blob_does_not_join_diagonal_cells():
+    """대각선은 잇지 않는다(4방향) — 대각로 이으면 흩어진 섬들이 한 덩어리로 보인다."""
+    BS = _bs()
+    Z = np.full((3, 3), 1.0)
+    Z[0, 0] = Z[1, 1] = Z[2, 2] = 9.0
+    assert BS._blob(Z, 5.0)['최대덩어리'] == 1
+
+
+def test_band_sigma_is_read_per_position_count():
+    """σ 는 **그 종목 수에서** 잰 것을 쓴다 — 10칸 σ 를 30칸 지도에 들이대면 과하게 엄하다.
+    (12-07 실측: KR 10칸 2.92%p · 30칸 0.74%p — 거의 1/N)"""
+    import json as _j
+    for n, want in ((10, 2.92), (30, 0.74)):
+        f = os.path.join(ROOT, 'results', f'noise_KR_{n}.json' if n != 10 else 'noise_KR.json')
+        if not os.path.exists(f):
+            continue
+        nz = _j.load(open(f, encoding='utf-8'))
+        got = max((nz[k]['통계'].get('표준편차') or 0) for k in ('시작주', '무작위탈락'))
+        assert abs(got - want) < 0.5, f'{n}칸 σ 가 {got} — 기록({want})과 다르다'
+    # 10칸 σ 가 30칸 σ 보다 확실히 커야 한다(한 종목의 무게가 다르다)
+    a = os.path.join(ROOT, 'results', 'noise_KR.json')
+    b = os.path.join(ROOT, 'results', 'noise_KR_30.json')
+    if os.path.exists(a) and os.path.exists(b):
+        f = lambda p: max((_j.load(open(p, encoding='utf-8'))[k]['통계'].get('표준편차') or 0)
+                          for k in ('시작주', '무작위탈락'))
+        assert f(a) > f(b) * 2

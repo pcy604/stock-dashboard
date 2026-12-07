@@ -328,3 +328,49 @@ def test_entry_on_last_measures_gain_from_the_previous_buy():
     la = l[(l.코드 == 'A') & l.사유.str.startswith('불타기')]
     assert len(la) <= len(ga)
     assert la.날짜.min() >= ga.날짜.min()         # 첫 불타기가 더 늦거나 같다
+
+
+def test_pct_filter_ranks_within_the_other_conditions_not_all_listings():
+    """분위 조건의 모수 = **다른 조건을 전부 통과한 종목들**.
+
+    2026-12-07 차니: 'PSR 1.681 이하'는 시장마다·시간마다 뜻이 다르다(한국 하위 30% ≈ 미국 하위 3%).
+    'PSR 하위 30%'로 걸어야 중립인데, **누구들 사이의 30%인가**가 결과를 가른다. 전 상장종목
+    기준이면 유동성 미달 소형주가 모수를 채워 하위 30%가 엉뚱한 자리가 된다.
+    """
+    import pandas as pd
+    import quant_engine as Q
+    idx = pd.date_range('2020-01-03', periods=3, freq='W-FRI')
+    # A~D 중 시총이 되는 건 A·B 뿐. psr 은 A=1 B=2 C=3 D=4.
+    psr = pd.DataFrame([[1.0, 2.0, 3.0, 4.0]] * 3, index=idx, columns=list('ABCD'))
+    big = np.array([[True, True, False, False]] * 3)
+    # 모수를 A·B 로 좁히면 하위 50% = A 하나. 전 종목(A~D) 이었다면 A·B 둘 다 들어온다.
+    got = Q._pct_cond(psr, 'pct<=', 0.5, big)
+    assert list(got.iloc[0]) == [True, False, False, False]
+    allfour = np.ones((3, 4), bool)
+    got2 = Q._pct_cond(psr, 'pct<=', 0.5, allfour)
+    assert list(got2.iloc[0]) == [True, True, False, False]
+
+
+def test_pct_filter_refuses_a_week_with_too_few_names():
+    """모수가 2종목 미만인 주는 전부 False — 1종목 중 '하위 30%' 는 뜻이 없다."""
+    import pandas as pd
+    import quant_engine as Q
+    idx = pd.date_range('2020-01-03', periods=2, freq='W-FRI')
+    psr = pd.DataFrame([[1.0, 2.0], [1.0, np.nan]], index=idx, columns=list('AB'))
+    got = Q._pct_cond(psr, 'pct<=', 0.5, np.ones((2, 2), bool))
+    assert list(got.iloc[0]) == [True, False]
+    assert list(got.iloc[1]) == [False, False]      # 둘째 주는 A 혼자 → 아무도 안 뽑는다
+
+
+def test_pct_band_is_two_sided():
+    """x1 < per < x2 를 분위로 — 비단조 팩터(가치 함정: PER 이 너무 낮으면 망해가는 회사)를
+    한쪽만 거는 필터로는 표현할 수 없다(2026-12-07 차니)."""
+    import pandas as pd
+    import quant_engine as Q
+    idx = pd.date_range('2020-01-03', periods=1, freq='W-FRI')
+    per = pd.DataFrame([[1.0, 2.0, 3.0, 4.0, 5.0]], index=idx, columns=list('ABCDE'))
+    got = Q._pct_cond(per, 'pct_between', [0.3, 0.7], np.ones((1, 5), bool))
+    assert list(got.iloc[0]) == [False, True, True, False, False]    # 분위 0.2/0.4/0.6/0.8/1.0 → B·C
+    # 양쪽 끝을 다 자른다 — 한쪽만 거는 pct<= 0.7 이면 A 까지 들어온다(가치 함정이 섞인다)
+    one = Q._pct_cond(per, 'pct<=', 0.7, np.ones((1, 5), bool))
+    assert list(one.iloc[0]) == [True, True, True, False, False]

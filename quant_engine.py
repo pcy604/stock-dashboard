@@ -240,7 +240,39 @@ def _cond(M, op, val):
     if op == 'between':
         lo, hi = val
         return (M >= lo) & (M <= hi)
+    if op in PCT_OPS:
+        raise ValueError(f"{op} 는 _cond 가 아니라 _pct_cond 로 푼다 (모수가 필요하다)")
     return {'>=': M >= val, '<=': M <= val, '>': M > val, '<': M < val, '==': M == val, '!=': M != val}[op]
+
+
+# ── 분위 조건 — **값이 아니라 그 주의 순위로 건다** (2026-12-07 차니) ──────────────
+#   왜: 'PSR 1.681 이하' 는 ① 시장마다 뜻이 다르고(한국 하위 30% ≈ 미국 하위 3%)
+#   ② 시간이 가면 뜻이 변한다(시장 전체가 재평가되면 같은 숫자가 다른 자리다).
+#   그래서 워크포워드에서 해마다 고른 값이 춤췄다(rev_qoq 2022: 138.7 → 2024: -60.87).
+#   'PSR 하위 30%' 로 걸면 시장·시간 둘 다에 중립이다.
+#   모수(누구들 사이의 30%인가) = **다른 조건을 전부 통과한 종목들**. 그래야 사람이 말하는
+#   뜻과 같다("내가 보는 종목들 중 PSR 하위 30%"). 전 상장종목 기준이면 유동성 미달
+#   소형주가 모수를 채워 하위 30% 가 엉뚱한 자리가 된다.
+PCT_OPS = {'pct<=': 'q_hi', 'pct>=': 'q_lo', 'pct_between': 'band'}
+
+
+def _pct_cond(M, op, val, base):
+    """그 주에 base(True) 인 종목들 사이에서의 분위(0~1, 작을수록 작은 값)로 건다.
+
+    base: 다른 조건을 전부 통과한 종목 마스크(시간×종목, bool ndarray).
+    모수가 2종목 미만인 주는 **전부 False** — 2종목 중 하위 30% 는 뜻이 없다.
+    """
+    X = M.where(pd.DataFrame(base, index=M.index, columns=M.columns))
+    q = X.rank(axis=1, pct=True, na_option='keep')
+    enough = X.notna().sum(axis=1) >= 2
+    if op == 'pct<=':
+        r = q <= float(val)
+    elif op == 'pct>=':
+        r = q >= float(val)
+    else:
+        lo, hi = val
+        r = (q >= float(lo)) & (q <= float(hi))
+    return r.where(enough, False).fillna(False)
 
 
 def parse_logic(expr, n):
@@ -386,7 +418,20 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     t1 = len(dates) if not S.get('end') else int(np.searchsorted(dates, pd.Timestamp(S['end']), side='right'))
     O, H, L, C = (P.base(k).values for k in ('open', 'high', 'low', 'close'))
     O = np.where(np.isfinite(O), O, C)
-    conds = [np.asarray(_cond(P.get(f['field']), f['op'], f['value']).fillna(False).values, bool) for f in S['filters']]
+    # 분위 조건은 **다른 조건을 통과한 종목들**을 모수로 쓴다 → 값 조건을 먼저 푼다.
+    plain = [f for f in S['filters'] if f['op'] not in PCT_OPS]
+    conds = [None] * len(S['filters'])
+    for i, f in enumerate(S['filters']):
+        if f['op'] not in PCT_OPS:
+            conds[i] = np.asarray(_cond(P.get(f['field']), f['op'], f['value']).fillna(False).values, bool)
+    if any(f['op'] in PCT_OPS for f in S['filters']):
+        base = np.ones(C.shape, bool)
+        for i, f in enumerate(S['filters']):
+            if conds[i] is not None:
+                base &= conds[i]
+        for i, f in enumerate(S['filters']):
+            if conds[i] is None:
+                conds[i] = np.asarray(_pct_cond(P.get(f['field']), f['op'], f['value'], base).values, bool)
     ok = eval(parse_logic(S.get('logic', ''), len(conds)), {'__builtins__': {}}, {'c': conds, 'True': np.ones(C.shape, bool)}) \
         if conds else np.ones(C.shape, bool)
     rk = P.get(S['rank']['field']).values
