@@ -106,3 +106,41 @@ def test_breadth_log_appends_and_dedupes(tmp_path):
 def test_breadth_counts_add_up(us):
     b = us['breadth_all']
     assert b['up'] + b['down'] + b['flat'] == us['universe']
+
+
+# ── 야간장(2026-12-06~) — 진행 중인 봉을 종가로 쓰지 않는가 ──────────────────
+def test_overnight_session_does_not_leak_a_live_bar_into_the_close():
+    """나스닥·NYSE Arca 가 2026-12-06 부터 21:00~04:00 ET 에도 거래한다.
+
+    그 전에는 한국 낮 시간에 미국 거래가 없어 '진행 중인 봉' 이 생길 수 없었다. 이제는 생긴다.
+    공식 종가는 여전히 16:00 ET — 그 전에 받은 오늘 봉을 종가로 쓰면 등락률·신고가·시장 폭이
+    **조용히** 틀린다. 정기 실행(16:30 ET)은 원래 안전하고, 이 검사는 미리보기·수동 실행용이다.
+    """
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+
+    import pandas as pd
+
+    import market_internals as MI
+    idx = pd.to_datetime(['2026-12-04', '2026-12-07'])
+    mk = lambda: {k: pd.DataFrame({'AAPL': [1.0, 2.0], 'NVDA': [3.0, 4.0]}, index=idx)
+                  for k in ('Close', 'High', 'Low', 'Volume')}
+    et = lambda h, m: dt.datetime(2026, 12, 7, h, m, tzinfo=ZoneInfo('America/New_York'))
+
+    # 야간장 한복판(한국 15:50) · 정규장 장중 — 둘 다 오늘 봉은 종가가 아니다
+    for h, m in ((1, 50), (10, 0)):
+        f = mk()
+        assert MI._drop_live_bar(f, now=et(h, m)), f'{h}:{m} ET 에 진행 중 봉을 안 뺐다'
+        for k, v in f.items():
+            assert str(v.index[-1].date()) == '2026-12-04', f'{k} 가 아직 오늘 봉을 들고 있다'
+
+    # 마감 뒤(정기 실행 16:30) — 오늘이 곧 종가다. 빼면 하루 늦은 리포트가 나간다
+    f = mk()
+    assert not MI._drop_live_bar(f, now=et(16, 30))
+    assert str(f['Close'].index[-1].date()) == '2026-12-07'
+
+    # 오늘 봉이 애초에 없으면 건드리지 않는다
+    f = mk()
+    f = {k: v.iloc[:-1] for k, v in f.items()}
+    assert not MI._drop_live_bar(f, now=et(1, 50))
+    assert len(f['Close']) == 1

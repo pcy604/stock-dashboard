@@ -100,6 +100,45 @@ def _r(v, n=2):
     return None if v is None or v != v else round(float(v), n)
 
 
+# ── 야간장(2026-12-06~) 방어 ────────────────────────────────────────────────
+# 나스닥·NYSE Arca 가 2026-12-06 일요일 21:00 ET 부터 **23시간 거래**를 시작했다
+# (야간 세션 21:00~04:00 ET = 한국 11:00~18:00). 그 전에는 한국 낮 시간에 미국 거래가
+# 아예 없어서 '진행 중인 봉' 이 생길 수 없었다 — **이제는 생길 수 있다.**
+#
+# 공식 종가·종가 단일가는 여전히 16:00 ET 다. 야간 체결은 **다음 거래일**에 붙는다.
+# 그래서 16:00 ET 전에 받은 '오늘 봉' 은 종가가 아니라 **진행 중인 값**이다. 그걸 종가로
+# 쓰면 등락률·신고가·시장 폭이 전부 조용히 틀린다(한국 쪽은 live/bot.last_closes 가
+# 처음부터 '오늘 진행 중 봉 제외' 를 하고 있었다 — 미국에도 같은 걸 넣는다).
+#
+# 정기 실행(21:30 UTC = 16:30 ET)은 원래 안전하다. 이 방어는 **미리보기·수동 실행**을 위한
+# 것이다 — cron 에 기대면 아무 때나 돌리는 날 틀린 숫자가 나간다.
+US_CLOSE_ET = (16, 5)        # 16:00 종가 + 집계 여유 5분
+
+
+def _drop_live_bar(frames: dict, now=None) -> str:
+    """미국 일봉에서 **아직 안 끝난 오늘 봉**을 떼어 낸다. 돌려주는 건 로그 한 줄('' = 뗀 것 없음)."""
+    import pandas as pd
+    try:
+        from zoneinfo import ZoneInfo
+        import datetime as dt
+        et = now or dt.datetime.now(ZoneInfo('America/New_York'))
+    except Exception:
+        return ''                                  # 시간대를 모르면 건드리지 않는다
+    c = frames.get('Close')
+    if c is None or not len(c):
+        return ''
+    last = pd.Timestamp(c.index[-1]).date()
+    if last != et.date():
+        return ''                                  # 오늘 봉이 아예 없다 — 정상
+    if (et.hour, et.minute) >= US_CLOSE_ET:
+        return ''                                  # 종가가 확정됐다 — 그대로 쓴다
+    for k, v in frames.items():
+        if v is not None and len(v) and pd.Timestamp(v.index[-1]).date() == last:
+            frames[k] = v.iloc[:-1]
+    return (f'  미국 일봉: {last} 봉은 아직 장중({et:%H:%M} ET · 종가 16:00)이라 뺐다 '
+            f'— 야간장(21:00~04:00 ET)이 생겨 한국 낮에도 진행 중 봉이 온다')
+
+
 def _dl(syms, period='1y', batch=100):
     """Yahoo 일봉 — 100종씩 끊어 받는다(한 번에 수백 종은 중간에 끊긴 적이 있다, price_store 문서)."""
     import pandas as pd
@@ -321,10 +360,14 @@ def us_internals(top_n=None, n_hist=30):      # 2026-11-27 모수 통일 — Non
         return {}
     sd = (_j('data/sector_detail.json') or {}).get('us') or {}
     d = _dl([s['sym'] for s in us])
+    msg = _drop_live_bar(d)                 # 야간장 — 아직 안 끝난 오늘 봉을 종가로 쓰지 않는다
+    if msg:
+        print(msg)
     c = _clean(d['Close'])
     if c.empty or len(c) < 60:   # 2026-11-28 — 11-27 판에서 조용히 비었다(오늘의 시장·히트맵 미국 공백). 이유를 남기고 50종씩 한 번 더
         print(f"  미국 시장 내부: 1차 일봉 {c.shape} — 50종씩 재시도")
         d = _dl([s['sym'] for s in us], batch=50)
+        _drop_live_bar(d)
         c = _clean(d['Close'])
         if c.empty or len(c) < 60:
             print(f"  미국 시장 내부 생략: 일봉 {c.shape}(Yahoo)")
