@@ -967,6 +967,32 @@ def render(mkt_sel: str, tsrc):
 _SPLIT = {'KR': '2022-07-01', 'US': '2021-01-04'}       # 학습/검증 경계 기본값 — 결과 보기 전에 고정(research/opt_search 와 같은 KR 경계)
 
 
+def _axv(v):
+    """탐색 축 값 하나를 글자로 — 숫자는 :g, 글자(비중 배분·상한 초과분 처리)는 그대로(2026-12-07)."""
+    return f'{v:g}' if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)
+
+
+def axis_values(QS, k, txt):
+    """탐색 축 입력칸 한 줄 → (값 목록, 오류문구 또는 None). 화면 비의존 — 테스트가 이걸 본다.
+
+    2026-12-07 — 값이 **글자인 축**도 있다(비중 배분 equal/rank/mcap/inv_vol · 상한 초과분 cap/target/none).
+    예전엔 전부 float() 로 읽어, 그런 축을 고르면 영원히 '숫자를 쉼표로' 만 떴고 탐색이 시작되지 않았다.
+    """
+    name, dflt = QS.AXES[k][0], QS.AXES[k][1]
+    pick = [x.strip() for x in str(txt).split(',') if x.strip()]
+    if all(isinstance(v, str) for v in dflt):
+        ok = [v for v in pick if v in dflt]
+        err = None if len(ok) == len(pick) else f"{name}: 쓸 수 있는 값은 {', '.join(dflt)}"
+        return sorted(set(ok), key=dflt.index), err
+    try:
+        vals = [float(x) for x in pick]
+    except ValueError:
+        return [], f'{name}: 숫자를 쉼표로 구분해 주십시오'
+    # 정수로 떨어지면 정수로(화면 표시·조합 서명이 10.0 과 10 으로 갈리지 않게). 비중 축은 소수를 유지한다.
+    keep_float = k in ('init', 'max_w')
+    return sorted(set(v if keep_float or not v.is_integer() else int(v) for v in vals)), None
+
+
 def _auto(m, spec):
     """2026-11-20 차니 요구 6 — 사람이 하나씩 바꾸는 대신 전 조합을 돌리고, 학습에서 고른 것을 검증 구간에서 채점."""
     import quant_search as QS
@@ -978,15 +1004,23 @@ def _auto(m, spec):
     cols = st.columns(max(1, min(4, len(keys)))) if keys else []
     for i, k in enumerate(keys):
         txt = cols[i % len(cols)].text_input(QS.AXES[k][0], ', '.join(str(v) for v in QS.AXES[k][1]), key=f'qs_v|{m}|{k}')
-        try:
-            vals = [float(x) for x in txt.replace(' ', '').split(',') if x != '']
-            axes[k] = sorted(set(int(v) if v.is_integer() and k != 'init' else v for v in vals))
-        except ValueError:
-            st.caption(f'`{QS.AXES[k][0]}: 숫자를 쉼표로 구분해 주십시오`')
+        vals, err = axis_values(QS, k, txt)
+        if err:
+            st.caption(f'`{err}`')
+        if vals:
+            axes[k] = vals
     c1, c2 = st.columns([1, 2])
     split = str(c1.date_input('학습/검증 경계', pd.Timestamp(_SPLIT[m]), key=f'qs_split|{m}'))
     n = len(QS.combos(axes)) if axes else 0
     c2.caption(f'조합 **{n}개** · 예상 약 {n * 2 // 60 + 1}분 (상한 {QS.MAX_COMBOS}개) · 시작 {spec.get("start")} · 학습 ~{split} · 검증 {split}~')
+    if n > QS.MAX_COMBOS:
+        # 2026-12-07 — 상한은 **화면이 버티는 선**이고 통계 기준이 아니다. 막기만 하지 않고 어디서 돌리는지 적는다.
+        c2.caption(f'`상한은 화면이 버티는 선입니다(통계 기준 아님). 더 많은 조합은 화면 밖에서: '
+                   f'python research/sweep.py --market {m} --preset v19 --split {split} '
+                   f'--axes {",".join(axes)} --tag 내가_붙일_이름`'
+                   if axes else '')
+        c2.caption('그 쪽은 돌린 조합을 **시도 원장**(results/sweep_trials.jsonl)에 전부 적고, '
+                   '과적합 판정(DSR)의 N 을 원장 전체로 셉니다 — 많이 돌릴수록 합격선이 올라갑니다.')
     if st.button('🤖 탐색 실행', disabled=not axes or n > QS.MAX_COMBOS, key=f'qs_go|{m}'):
         bar = st.progress(0.0, '조합 계산 중…')
         try:
@@ -1020,7 +1054,7 @@ def _auto(m, spec):
     if v.get('overfit_err'):
         st.caption(f"`과적합 지표 계산 실패: {v['overfit_err']}`")
     st.caption(f"출발 전략 — 학습 {bt['CAGR']:.1f}% / {bt['MDD']:.1f}% · 검증 {be['CAGR']:.1f}% / {be['MDD']:.1f}% · "
-               f"고른 조합 = " + ' · '.join(f"{QS.AXES[k][0].split('(')[0]} {sel[k]:g}" for k in res['axes']))
+               f"고른 조합 = " + ' · '.join(f"{QS.AXES[k][0].split('(')[0]} {_axv(sel[k])}" for k in res['axes']))
     ren = {k: QS.AXES[k][0].split('(')[0] for k in res['axes']}
     show = df.sort_values('학습_Calmar', ascending=False).head(30)
     show = show[list(res['axes']) + ['학습_CAGR', '학습_MDD', '학습_Calmar', '검증_CAGR', '검증_MDD', '검증_Calmar', '검증_BM']]

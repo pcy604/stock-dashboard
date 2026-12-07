@@ -53,6 +53,34 @@ def _init(s, v):
     s['entry'] = dict(init=v, pyramid=[] if v >= 1 else [[10, (1 - v) / 2], [20, (1 - v) / 2]])
 
 
+def _cooldown(s, v):
+    s.setdefault('exit', {})['cooldown'] = int(v)
+
+
+def _max_new(s, v):
+    s['max_new'] = int(v) or None                    # 0 = 상한 없음(빈자리 전부)
+
+
+def _max_w(s, v):
+    s['max_w'] = float(v)
+
+
+def _rank_out(s, v):
+    ex = s.setdefault('exit', {})
+    sig = [x for x in ex.get('signals', []) if x.get('type') != 'rank_out']
+    if v:
+        sig.append(dict(type='rank_out', m=int(v)))
+    ex['signals'] = sig
+
+
+def _ma_entry(s, v):
+    """종목 자신의 n주선 위에서만 진입(v1.9 는 5). 0 = 이 조건 없음. 지수 이평(_index_ma)과 다른 축이다."""
+    f = [x for x in s.get('filters', []) if not str(x.get('field', '')).startswith('ma_gap:')]
+    if v:
+        f.append(dict(field=f'ma_gap:{int(v)}', op='>', value=0))
+    s['filters'] = f
+
+
 def _index_ma(s, v, idx=''):
     ex = s.setdefault('exposure', {})
     if v:
@@ -72,8 +100,19 @@ AXES = {
     'min_hold':  ('최소 보유(주)', [0, 4, 8], lambda s, v: s.setdefault('exit', {}).update(min_hold=int(v))),
     'init':      ('첫 매수 비중(1=한 번에)', [1.0, 0.5], _init),
     'index_ma':  ('지수 n주선 아래 신규 중지(0=없음)', [0, 5, 10], _index_ma),
+    # 2026-12-07 추가 — 오프라인 대량 탐색(research/sweep.py)용. 전부 엔진에 이미 있던 명세 항목이다
+    'cooldown':  ('매도 후 재매수 금지(주)', [0, 2, 4, 8], _cooldown),
+    'max_new':   ('한 번에 새로 사는 종목 수 상한(0=없음)', [0, 2, 3, 5], _max_new),
+    'max_w':     ('한 종목 비중 상한(넘으면 덜어냄 = 익절)', [0.15, 0.2, 0.3, 0.5], _max_w),
+    'weight':    ('비중 배분', ['equal', 'rank', 'mcap', 'inv_vol'], lambda s, v: s.update(weight=str(v))),
+    'trim':      ('상한 초과분 처리', ['cap', 'target', 'none'], lambda s, v: s.update(trim=str(v))),
+    'rank_out':  ('순위 m 밖으로 밀리면 매도(0=없음)', [0, 20, 40, 80], _rank_out),
+    'ma_entry':  ('종목 n주선 위에서만 진입(0=없음)', [0, 5, 10, 20], _ma_entry),
 }
-MAX_COMBOS = 120          # 조합 하나 ≈ 2초(학습+검증 2회) → 120개 ≈ 4분. 클라우드 화면이 버티는 선
+# ⚠️ 여기 없는 것, 일부러: ① exit.stop(진입가 대비 손절) — 이 프로젝트의 손절은 전부 **고점 대비**다(CLAUDE.md).
+#    ② 시총 하한(LIQ) — 모수는 한국 1,000억+·미국 $3억+ 로 고정(11-27 규칙 14). 바꾸면 화면·발행 숫자와 어긋난다.
+MAX_COMBOS = 120          # **화면 전용 상한** — 조합 하나 ≈ 2초(학습+검증 2회) → 120개 ≈ 4분, 클라우드가 버티는 선.
+#   통계적 근거가 아니다. 대량 탐색은 화면 밖 `research/sweep.py` 가 이 상한을 올려 돌리고 시도를 장부에 적는다.
 
 
 def combos(axes: dict) -> list[dict]:
@@ -83,8 +122,12 @@ def combos(axes: dict) -> list[dict]:
 
 def apply(base: dict, combo: dict, idx: str = '') -> dict:
     s = copy.deepcopy(base)
-    for k, v in combo.items():
-        fn = AXES[k][2]
+    # 적용 순서는 combo 가 아니라 **AXES 선언 순서**다 — _max_pos 가 max_w 를 끌어올리므로,
+    # max_w 축을 같이 쓸 때 호출 순서에 따라 결과가 달라지면 안 된다(max_w 가 뒤에 와서 이긴다).
+    for k in AXES:
+        if k not in combo:
+            continue
+        v, fn = combo[k], AXES[k][2]
         fn(s, v, idx) if k == 'index_ma' else fn(s, v)
     return s
 
