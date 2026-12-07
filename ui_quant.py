@@ -1286,13 +1286,18 @@ def _leaderboard(m, tsrc):
     if df is None or df.empty:
         st.caption('점수를 낼 수 있는 줄이 없습니다.')
         return
-    _tsrc('시도 장부 (results/sweep_trials.jsonl)', path='results/sweep_trials.jsonl')
-    st.dataframe(df, use_container_width=True, hide_index=True, tkey='lb|top',
+    tsrc('시도 장부 results/sweep_trials.jsonl — research/sweep.py · research/factor_search.py 가 쌓는다',
+         asof=str(f['마지막'] or ''))
+    # ⚠️ grid=False — AgGrid 는 **접힌 expander 안에서 마운트**되면 폭 0 으로 잡고 다시 재지 않는다.
+    #   (2026-12-07 실측: 펼친 뒤 .ag-root-wrapper 폭이 2px, 표 자리는 세로줄 하나로만 보였다)
+    #   이 표는 expander 안이라 기본 그리드를 쓸 수 없다 — 머리글 필터 대신 기존 표로 그린다.
+    st.dataframe(df, hide_index=True, tkey='lb|top', grid=False,
                  src='시도 장부', asof=str(f['마지막'] or ''),
-                 column_config={'점수': st.column_config.NumberColumn('점수(Calmar)', format='%.2f'),
+                 column_config={'점수': st.column_config.NumberColumn('점수', format='%.2f',
+                                    help='Calmar(수익÷낙폭). 어떤 기준으로 잰 Calmar 인지는 바로 옆 점수기준 열에.'),
                                 'CAGR': st.column_config.NumberColumn('CAGR(%)', format='%.1f'),
                                 'MDD': st.column_config.NumberColumn('MDD(%)', format='%.1f'),
-                                '샤프': st.column_config.NumberColumn('샤프(주간)', format='%.3f'),
+                                '샤프': st.column_config.NumberColumn('샤프', format='%.3f', help='주간(비연환산) 샤프 — 위 SR0 과 같은 자로 잰 값'),
                                 '매도': st.column_config.NumberColumn('매도(건)', format='%d')})
     st.caption('⚠️ **점수기준 열을 보십시오.** 기준이 섞여 있습니다 — 믿을 만한 기준(두 레짐 중 나쁜 쪽)이 위에 오고, '
                '`검증 구간 Calmar ⚠️` 는 2026-12-07 폐기된 단일 분할(2023-01-01) 점수입니다. '

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import os
 
@@ -213,3 +214,16 @@ def test_leaderboard_bar_rises_with_more_trials():
     big = LB.board('KR|v19', ledger=rows(1500))
     assert big['시도N'] > small['시도N']
     assert big['운으로_나오는_최대샤프'] > small['운으로_나오는_최대샤프']
+
+
+def test_leaderboard_screen_block_uses_the_injected_tsrc():
+    """ui_quant._leaderboard 는 dashboard 의 `_tsrc` 를 전역으로 쓰면 안 된다 — 인자로 받은 tsrc 를 쓴다.
+
+    2026-12-07 실화면: `_tsrc` 를 전역으로 불러 NameError 가 나고 '전략 실험실 섹션을 그리지
+    못했습니다' 로 탭 하나가 통째로 죽었다(guard 가 삼켜 테스트는 전부 통과했다).
+    """
+    import re
+    src = io.open(os.path.join(ROOT, 'ui_quant.py'), encoding='utf-8').read()
+    body = src[src.index('def _leaderboard('):]
+    assert not re.search(r'(?<![\w.])_tsrc\s*\(', body), 'ui_quant 에 _tsrc 는 없다 — tsrc 인자를 쓰십시오'
+    assert re.search(r'(?<![\w.])tsrc\s*\(', body), '표 밑에 출처·마지막 갱신을 달아야 한다(CLAUDE.md 표 규칙 ④)'
