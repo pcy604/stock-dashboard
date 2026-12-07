@@ -1,10 +1,101 @@
 {
- "asof": null,
+ "asof": "2026-12-08",
  "sleeves": {
   "KR": {
-   "n": 0,
-   "since": null,
-   "positions": [],
+   "n": 10,
+   "since": "2026-11-03",
+   "positions": [
+    {
+     "sym": "356680",
+     "name": "엑스게이트",
+     "ret_pct": 157.58,
+     "from_peak_pct": 0.0,
+     "opened": "2026-11-09",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "010170",
+     "name": "대한광통신",
+     "ret_pct": 37.05,
+     "from_peak_pct": 0.0,
+     "opened": "2026-11-09",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "129920",
+     "name": "대성하이텍",
+     "ret_pct": 19.57,
+     "from_peak_pct": -2.37,
+     "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "036630",
+     "name": "세종텔레콤",
+     "ret_pct": 9.06,
+     "from_peak_pct": -1.67,
+     "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "035080",
+     "name": "그래디언트",
+     "ret_pct": 1.45,
+     "from_peak_pct": 0.0,
+     "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "122990",
+     "name": "와이솔",
+     "ret_pct": -1.65,
+     "from_peak_pct": -1.65,
+     "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "209640",
+     "name": "와이제이링크",
+     "ret_pct": -2.26,
+     "from_peak_pct": -3.7,
+     "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "451760",
+     "name": "컨텍",
+     "ret_pct": -6.48,
+     "from_peak_pct": -9.66,
+     "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "396300",
+     "name": "HT로보틱스",
+     "ret_pct": -7.68,
+     "from_peak_pct": -14.62,
+     "opened": "2026-11-09",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "228850",
+     "name": "레이언스",
+     "ret_pct": -9.06,
+     "from_peak_pct": -12.09,
+     "opened": "2026-11-09",
+     "adds": 0,
+     "added": false
+    }
+   ],
    "ytd": null
   },
   "US": {
@@ -17,6 +108,6 @@
  "note": "금액은 공개하지 않는다 — 비율과 종목만",
  "ytd": null,
  "ytd_note": "",
- "avg_ret_pct": null,
- "win_n": 0
+ "avg_ret_pct": 19.76,
+ "win_n": 5
 }
