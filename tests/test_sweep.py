@@ -447,3 +447,30 @@ def test_grid2_report_shows_the_blob_of_the_score_it_prints():
     assert line.index('1/144') < line.index('108/144')   # CAGR 덩어리가 CAGR 쪽에
     hdr = [l for l in txt.splitlines() if '최고CAGR' in l][0]
     assert '덩어리C' in hdr and '덩어리R' in hdr      # 어느 점수의 덩어리인지 머리글이 말한다
+
+
+def test_walk_forward_anchored_rechooses_each_year():
+    """S8b — 그 해까지만 보고 고르고, **다음 한 해**를 쓰기만 한다. 미래를 보고 고르면 안 된다."""
+    WF = _wf()
+    # A: 2020년까지 최고였다가 2021년에 무너진다 / B: 그 반대
+    A = dict(임계=1, 매도=50, 누적={2019: dict(Calmar=0.9, weeks=120), 2020: dict(Calmar=0.9, weeks=170)},
+             연도={'2020': 30.0, '2021': -40.0})
+    B = dict(임계=2, 매도=50, 누적={2019: dict(Calmar=0.1, weeks=120), 2020: dict(Calmar=0.1, weeks=170)},
+             연도={'2020': 5.0, '2021': 60.0})
+    res = dict(market='KR', 창=dict(IS=['2017-06-01', '2021-12-31']),
+               base=dict(연도={'2020': 10.0, '2021': 10.0}),
+               곡선=[dict(필드='f', 점=[A, B])])
+    r = WF.anchored(res, first=2018)['매년']
+    assert r == []                                   # 선택이 2회뿐 → 3회 미만이면 안 쓴다
+    for y in (2021, 2022):                           # 같은 모양을 한 해 더 늘린다
+        A['누적'][y] = dict(Calmar=0.9, weeks=200); B['누적'][y] = dict(Calmar=0.1, weeks=200)
+    A['연도']['2022'] = -10.0; A['연도']['2023'] = -10.0
+    B['연도']['2022'] = 20.0; B['연도']['2023'] = 20.0
+    res['base']['연도'].update({'2022': 10.0, '2023': 10.0})
+    r = WF.anchored(res, first=2018)['매년'][0]
+    # 고르는 해 = 연도표에 있는 해 중 마지막 전까지(2020·21·22) → 쓰는 해 2021·22·23
+    assert r['n'] == 3
+    assert [p['적용해'] for p in r['선택']] == [2021, 2022, 2023]
+    assert [p['임계'] for p in r['선택']] == [1, 1, 1]      # 누적 Calmar 가 높은 A 를 매번 고른다
+    assert r['이긴해'] == 0 and r['중앙차'] < 0             # A 는 고른 뒤 전부 졌다 — 그게 요점이다
+    assert r['선택'][0]['차'] == -50.0                      # 2021: A -40 vs 출발 +10

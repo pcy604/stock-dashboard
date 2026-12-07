@@ -72,12 +72,18 @@ def run(market='KR', preset='v19', fields=None, points=20, mode='add', tag=None)
     base, _idx, P, runner, t0, _ = S._prep(market, preset, 'none(CSCV)', None, None,
                                            max(1, (len(picks) * points + len(digs)) // 2))
 
+    yrs = list(range(int(a1[:4]), 2027))
+
     def ev(spec):
         r = runner(copy.deepcopy(spec))
         eq = r.get('equity')
         st = QS._row(r.get('stats'))
+        # 매년 다시 고르기(S8b)에 필요한 두 조각 — 자본곡선을 더 자를 뿐, 런은 한 번 그대로다.
+        #   누적[y] = 시작~y년말 (고르는 눈)  ·  연도[y] = y년 한 해 수익률 (성적)
         return dict(IS=FS._seg(eq, a0, a1), OOS=FS._seg(eq, b0, b1),
-                    전체=FS._seg(eq), 매도=S._py(st.get('n')))
+                    전체=FS._seg(eq), 매도=S._py(st.get('n')),
+                    누적={y: FS._seg(eq, None, f'{y}-12-31') for y in yrs},
+                    연도=FS._years(eq))
 
     b = ev(base)
     res = dict(run=time.strftime('%Y%m%dT%H%M%S'), tag=tag, kind='walk_fwd', market=market,
@@ -124,6 +130,76 @@ def run(market='KR', preset='v19', fields=None, points=20, mode='add', tag=None)
     return res
 
 
+def anchored(res: dict, first: int | None = None) -> dict:
+    """S8b — **매년 다시 고른다** (anchored walk-forward).
+
+    S8 은 2021년 말에 한 번 고르고 끝이다. 고른 값이 한 번뿐이라 결과가 그 한 번의
+    운에 크게 달린다. 게다가 KR 의 IS(2017-06~2021-12)는 **횡보장**이라 배울 게 적다 —
+    거기서 고른 게 안 먹힌다고 '팩터가 가짜'라고 단정하면 검사가 너무 가혹하다.
+
+    그래서 매년 말에 **그때까지만 보고** 다시 고르고, **다음 한 해**의 성적을 적는다.
+    2020~2025 → 여섯 번의 독립된 선택과 여섯 해의 외표본. 런을 더 돌리지 않는다 —
+    같은 자본곡선을 더 잘게 자를 뿐이다.
+
+    적는 것: 해마다 `고른 값` · `그 해 수익률` · `출발 v1.9 의 그 해 수익률` · 차.
+    여섯 해 **차의 중앙값과 몇 해나 이겼나** 가 결론이다. 평균이 아니라 중앙값을 쓴다 —
+    한 해가 전부를 만드는 일(rev_yoy 가 그랬다)을 섞지 않기 위해서다.
+    """
+    b = res['base']
+    out = []
+    for c in res.get('곡선', []):
+        rows = [r for r in c['점'] if r.get('누적') and r.get('연도')]
+        if not rows:
+            continue
+        ys = sorted({int(y) for r in rows for y in r['연도']})
+        y0 = first or (int(res['창']['IS'][1][:4]) - 2)      # KR 기본 2019년 말에 첫 선택
+        picks, diffs = [], []
+        for y in [y for y in ys if y0 <= y < ys[-1]]:
+            ok = [r for r in rows
+                  if (r['누적'].get(y) or r['누적'].get(str(y)) or {}).get('Calmar') is not None
+                  and (r['누적'].get(y) or r['누적'].get(str(y)) or {}).get('weeks', 0) > 50]
+            if not ok:
+                continue
+            key = lambda r: ((r['누적'].get(y) or r['누적'].get(str(y)))['Calmar'], r.get('매도') or 0)
+            pk = max(ok, key=key)
+            nxt = str(y + 1)
+            got = pk['연도'].get(nxt, pk['연도'].get(y + 1))
+            bas = b['연도'].get(nxt, b['연도'].get(y + 1))
+            if got is None or bas is None:
+                continue
+            picks.append(dict(고른해=y, 임계=pk['임계'], 적용해=y + 1,
+                              수익=got, 출발=bas, 차=round(got - bas, 2)))
+            diffs.append(got - bas)
+        if len(picks) < 3:
+            continue
+        out.append(dict(필드=c['필드'], n=len(picks), 선택=picks,
+                        중앙차=round(float(np.median(diffs)), 2),
+                        이긴해=int(sum(1 for d in diffs if d > 0)),
+                        최악=round(float(min(diffs)), 2),
+                        임계변동=round(float(np.std([p['임계'] for p in picks])
+                                      / (abs(np.mean([p['임계'] for p in picks])) + 1e-9)), 3)))
+    res['매년'] = sorted(out, key=lambda r: -r['중앙차'])
+    return res
+
+
+def report_anchored(res: dict):
+    rows = res.get('매년') or []
+    if not rows:
+        print('\n  (매년 다시 고르기: 쓸 자료 없음 — 누적·연도 조각이 없는 옛 결과 파일)')
+        return
+    print(f"\n## S8b — **매년 다시 고른다** ({res['market']}) · 선택 {rows[0]['n']}회")
+    print('  그 해까지만 보고 고르고, 다음 한 해를 쓰기만 한다. 차 = 그 해 수익률 − 출발 v1.9 의 그 해.')
+    print(f"\n  {'필드':14s}{'중앙차':>8}{'이긴해':>8}{'최악':>8}{'임계변동':>9}  해마다 (고른값 → 차)")
+    for r in rows:
+        tail = ' · '.join(f"{p['적용해']}: {p['임계']:.4g}→{p['차']:+.1f}" for p in r['선택'])
+        vd = '통과' if (r['중앙차'] > 0 and r['이긴해'] > r['n'] / 2) else '기각'
+        print(f"  {r['필드']:14s}{r['중앙차']:>+8.2f}{r['이긴해']:>5d}/{r['n']:<2d}{r['최악']:>+8.2f}"
+              f"{r['임계변동']:>9.2f}  {vd} · {tail}")
+    print('\n  읽는 법 — **중앙차 > 0 이고 이긴 해가 절반 넘어야** 한다. 평균이 아니라 중앙값이다')
+    print('           (한 해가 전부를 만드는 일을 섞지 않으려고 — rev_yoy 가 그랬다).')
+    print('           **임계변동**이 크면 해마다 고르는 값이 춤춘다 = 그 팩터에는 안정된 값이 없다.')
+
+
 def report(res: dict):
     b = res['base']
     print(f"\n## S8 — 앞 절반에서 고르고, 뒷 절반에서 쓰기만 한다 ({res['market']} · 모드 {res['mode']})")
@@ -159,6 +235,15 @@ def report(res: dict):
             oc = c['OOS'].get('Calmar')
             print(f"  {c['필드']:14s} IS Calmar {c['IS'].get('Calmar')} → OOS {oc} "
                   f"(출발 {bo:.3f}) · OOS CAGR {c['OOS'].get('CAGR')}%")
+    qs = [c['IS선택'].get('분위') for c in rows if c['IS선택'].get('분위') is not None]
+    if qs:
+        edge = sum(1 for q in qs if q <= 0.1 or q >= 0.9)
+        print(f"\n  ⚠️ **IS 가 고른 값이 격자 끝에 붙은 팩터 {edge}/{len(qs)}**(분위 ≤0.1 또는 ≥0.9).")
+        print("     끝으로 달아난다는 건 IS 구간 안에 '적당한 값'이 없다는 뜻이다 — 더 조일수록")
+        print("     좋아지기만 하니 격자 끝을 집는다. 고원이 아니라 **벼랑 끝**을 고른 것이다.")
+    if (b['OOS'].get('CAGR') or 0) <= 2:
+        print(f"\n  ⚠️ **출발 v1.9 의 OOS CAGR 가 {b['OOS'].get('CAGR')}% 다.** 바닥이 0 이면 '출발 대비 +'")
+        print("     는 아무 말도 못 한다 — 무엇을 더해도 이긴다. 이 시장에서는 이 표로 고르지 말 것.")
     print("\n  읽는 법 — **'출발대비'가 양수**여야 채택한다. 그래야 '2021년의 우리가 고를 수 있었고,")
     print("           그 뒤 5년 동안 실제로 도움이 됐다' 는 뜻이다.")
     print("           **ρ 가 음수**면 IS 에서 좋을수록 OOS 가 나빴다는 뜻 — 출발대비가 양수여도 운이다.")
@@ -176,10 +261,15 @@ def main():
     ap.add_argument('--load', default='')
     a = ap.parse_args()
     if a.load:
-        report(json.load(open(a.load, encoding='utf-8')))
+        r = json.load(open(a.load, encoding='utf-8'))
+        report(r)
+        report_anchored(anchored(r))
         return
     res = run(a.market, a.preset, [x for x in a.fields.split(',') if x] or None, a.points, a.mode)
     report(res)
+    report_anchored(anchored(res))
+    out = os.path.join(ROOT, 'results', f'walk_fwd_{a.market}' + ('_add' if a.mode == 'add' else '') + '.json')
+    json.dump(res, open(out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 
 
 if __name__ == '__main__':
