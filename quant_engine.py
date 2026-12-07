@@ -20,7 +20,13 @@
                           'ma'(n선 위 마감) · 'confirm'(n선 위 k번 연속) · 'rising'(n선 위 + n선 기울기 상승) · 'band'(n선 × (1+x%) 위)
            rule='stall' : 지수가 hi(주|일) 신고가를 낸 뒤 n(주|일) 동안 새 신고가가 없으면 × level. 재진입 =
                           'new_high'(다시 hi 신고가) · 'ma'(m선 위 마감)
-  entry    {'init':0.5, 'pyramid':[[20,0.25],[40,0.25]]}   (요구 3 — 첫 매수는 목표 비중의 init, +n% 마다 목표의 x 만큼 추가, 목표 = 상한)
+  entry    {'init':0.5, 'pyramid':[[20,0.25],[40,0.25]], 'cap':0.20}
+           (요구 3 — 첫 매수는 기준 비중의 init, +n%(진입가 대비) 마다 기준의 x 만큼 추가.
+            기준 = cap 이 있으면 cap, 없으면 목표 비중(= 균등배분, max_pos 10 이면 10%).
+            cap = **매수로 도달할 수 있는 상한**(2026-12-07 차니 — "매수로 인한 비중 확대는 최대 20%, 10%는 너무 작다").
+            max_w 와 다른 것: max_w 는 주가가 올라 저절로 커진 비중을 **덜어내는** 상한(익절)이고,
+            cap 은 **능동적으로 사서** 올릴 수 있는 상한이다. cap ≤ max_w 로 쓴다.
+            cap × max_pos > 100% 면 현금이 모자라 뒤 순위가 못 채워진다 — 사실상 종목 수를 줄이는 효과)
   exit     {'stop':15, 'trail':[[0,25],[50,20],[100,15]], 'min_hold':0, 'cooldown':4,
             'signals':[{'type':'ma_break','n':5}, {'type':'rsi_down','n':14,'level':70}, ...],
             'daily':False}   (요구 4·5. daily=True — 매수·리밸런싱·순위는 그대로 주봉, **보유 종목의 고점·래칫·
@@ -99,7 +105,7 @@ DEFAULT_SPEC = dict(
     rank=dict(field='rs', desc=True),
     weight='equal', max_w=0.10, trim='cap', max_new=None,
     exposure=dict(base=1.0, index='', ma=40, below=0.0, months=list(range(1, 13))),
-    entry=dict(init=1.0, pyramid=[]),
+    entry=dict(init=1.0, pyramid=[], cap=None),
     exit=dict(stop=0, trail=[], min_hold=0, cooldown=0, signals=[dict(type='rank_out', m=40)]),
     cost=0.003,
 )
@@ -478,6 +484,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     tr_l = sorted([tuple(map(float, x)) for x in (S['exit'].get('trail') or [])])
     pyr = sorted([tuple(map(float, x)) for x in (S['entry'].get('pyramid') or [])])
     init = float(S['entry'].get('init', 1.0))
+    ecap = float(S['entry'].get('cap') or 0) or None       # 매수로 도달 가능한 상한(없으면 목표 비중)
     max_w, max_pos = float(S['max_w']), int(S['max_pos'])
     cash, pos, cool, tws = 1.0, {}, {}, {}
     rent = S['exit'].get('reentry') or {}          # {'k':1.0(%), 'weeks':26} — 스탑 매도가 × (1+k%) 매수 스탑, weeks 안에서만
@@ -640,10 +647,16 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
             g = C[t, j] / p['entry'] - 1
             w_now = p['u'] * C[t, j] / E
             if p['adds'] < len(pyr) and g * 100 >= pyr[p['adds']][0] and tgt_e > 0 and not (entry_block is not None and entry_block[t, j]):
-                add = min(pyr[p['adds']][1] * p.get('tw', max_w), max_w - w_now)
+                unit = ecap if ecap is not None else p.get('tw', max_w)      # 불타기 단위의 기준
+                ceil = min(ecap, max_w) if ecap is not None else max_w        # 불타기가 넘을 수 없는 선
+                add = min(pyr[p['adds']][1] * unit, ceil - w_now)
                 if add > 0.001:
-                    pend.append(('add', j, add, f"불타기 +{pyr[p['adds']][0]:.0f}%"))
-            elif w_now > max_w * 1.05 and S.get('trim', 'cap') != 'none':   # 상한 초과 → 덜기(익절)
+                    pend.append(('add', j, add, f"불타기 +{pyr[p['adds']][0]:.0f}%")); continue
+            # 2026-12-07 수정: 이 검사는 전에 위 불타기의 `elif` 였다. 그래서 **불타기 단계가 남아 있는
+            #   종목은 비중 상한을 넘겨도 영원히 안 덜어냈다** — 한 주에 크게 뛴 종목(g 가 바로 다음
+            #   단계를 넘지만 자리가 없어 add ≤ 0)이 매주 위 가지로 들어가 트림을 건너뛰었다.
+            #   상한 초과 익절은 불타기와 무관하게 늘 본다. (add 가 나간 주는 w_now < 상한이라 둘이 겹치지 않는다)
+            if w_now > max_w * 1.05 and S.get('trim', 'cap') != 'none':   # 상한 초과 → 덜기(익절)
                 to = p.get('tw', max_w) if S.get('trim') == 'target' else max_w
                 pend.append(('trim', j, to, f'상한 {max_w * 100:.0f}% 초과 → {to * 100:.0f}% 익절'))
         if (t - t0) % int(S['rebalance']) == 0 and tgt_e > 0:        # 리밸런싱: 신규 편입
@@ -685,7 +698,8 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 for j, w in zip(new, tw):
                     if w > 0:
                         tws[j] = float(w)                            # 목표 비중 — 불타기 단위·상한의 기준
-                        pend.append(('buy', j, w * init, f"편입(순위 {rank_of.get(j, '-')})"))
+                        w0 = min(ecap, max_w) if ecap is not None else w
+                        pend.append(('buy', j, w0 * init, f"편입(순위 {rank_of.get(j, '-')})"))
 
     idx = dates[t0:t0 + len(eq_s)]
     eq = pd.Series(eq_s, index=idx)

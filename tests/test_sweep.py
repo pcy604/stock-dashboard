@@ -129,3 +129,87 @@ def test_spearman_without_scipy():
     assert rho < 0
     if has:                                        # scipy 가 있는 환경이면 같은 값이 나오는지도 본다
         assert abs(rho - float(pd.Series(a).corr(pd.Series(b), method='spearman'))) < 1e-9
+
+
+# ── 가족 열쇠 — 검증 방식을 바꿔도 N 이 리셋되면 안 된다 (2026-12-07) ──────────
+def test_family_key_ignores_the_split():
+    """분할일·평가 방식이 달라도 같은 시장·출발 전략이면 한 가족이다.
+
+    전에는 split 이 열쇠에 있어서, 단일 분할 → CSCV 로 바꾸자마자 N 이 1,884 → 329 로
+    리셋되고 합격선이 저절로 내려갔다. 장부의 존재 이유를 깨는 버그였다.
+    """
+    S = _sweep()
+    assert S._fam('KR', 'v19', '2023-01-01', {}) == S._fam('KR', 'v19', 'none(CSCV)', {})
+    assert S._fam('KR', 'v19', 'x', {}) != S._fam('US', 'v19', 'x', {})
+    assert S._fam('KR', 'v19', 'x', {}) != S._fam('KR', 'blank', 'x', {})
+
+
+def test_ledger_read_picks_up_old_rows_with_the_split_in_the_family(tmp_path, monkeypatch):
+    """옛 줄(fam 에 분할일이 붙어 있던 것)도 새 가족으로 읽혀야 한다 — N 은 줄지 않는다."""
+    S = _sweep()
+    p = tmp_path / 'led.jsonl'
+    p.write_text('\n'.join(json.dumps(r, ensure_ascii=False) for r in [
+        dict(fam='KR|v19|2023-01-01', spec_id='a', sharpe=0.1),
+        dict(fam='KR|v19|none(CSCV)', spec_id='b', sharpe=0.2),
+        dict(fam='KR|v19', spec_id='c', sharpe=0.3),
+        dict(fam='US|v19', spec_id='d', sharpe=0.4),
+        dict(fam='KR|v19x', spec_id='e', sharpe=0.5),      # 접두사만 같은 다른 가족 — 끼면 안 된다
+    ]) + '\n', encoding='utf-8')
+    monkeypatch.setattr(S, 'LEDGER', str(p))
+    got = {r['spec_id'] for r in S.ledger_read('KR|v19')}
+    assert got == {'a', 'b', 'c'}, got
+
+
+# ── 🏁 리더보드 (2026-12-07) ────────────────────────────────────────────
+def _lb():
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('_lb_t', os.path.join(ROOT, 'research', 'leaderboard.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+_LED_ROWS = [
+    dict(fam='KR|v19|2023-01-01', spec_id='a', sharpe=0.10, run='1', tag='v19_wide',
+         combo={'max_pos': 5}, 검증_Calmar=2.70, 검증_CAGR=78.9, 검증_MDD=-29.2, 검증_n=120),
+    dict(fam='KR|v19|none(CSCV)', spec_id='b', sharpe=0.15, run='2', tag='s3_KR_v19:c',
+         combo={'이름': 'op_turn==1 + acc==1'}, 최소레짐_Calmar=1.00, CAGR=22.6, MDD=-29.1, 매도=283),
+    dict(fam='KR|v19|none(CSCV)', spec_id='b', sharpe=0.15, run='3', tag='s3_KR_v19:c',
+         combo={'이름': 'op_turn==1 + acc==1'}, 최소레짐_Calmar=1.00, CAGR=22.6, MDD=-29.1, 매도=283),
+    dict(fam='US|v19', spec_id='c', sharpe=0.11, run='2', tag='s3_US_v19:c',
+         combo={'이름': 'psr<=5'}, 최소레짐_Calmar=0.59, CAGR=14.6, MDD=-25.7, 매도=496),
+]
+
+
+def test_leaderboard_counts_each_combo_once_across_old_and_new_families():
+    LB = _lb()
+    fams = {f['가족']: f for f in LB.families(ledger=_LED_ROWS)}
+    assert set(fams) == {'KR|v19', 'US|v19'}
+    assert fams['KR|v19']['시도N'] == 2          # a, b — b 를 두 번 돌렸어도 1개
+    assert fams['KR|v19']['장부줄'] == 3
+    assert fams['KR|v19']['재실행'] == 1
+
+
+def test_leaderboard_puts_the_trusted_score_above_the_retired_one():
+    """폐기된 단일 분할 점수(2.70)가 살아 있는 기준(1.00)을 밀어내면 안 된다."""
+    LB = _lb()
+    b = LB.board('KR|v19', top=10, ledger=[r for r in _LED_ROWS if r['fam'].startswith('KR|v19')])
+    assert b['상위'][0]['점수기준'] == '두 레짐 중 나쁜 쪽 Calmar'
+    assert b['상위'][0]['점수'] == 1.0
+    assert b['상위'][-1]['점수기준'].endswith('⚠️')     # 폐기된 기준은 뒤로, 표시를 달고
+    assert b['상위'][-1]['점수'] == 2.7                # 점수 자체는 숨기지 않는다
+
+
+def test_leaderboard_bar_rises_with_more_trials():
+    """SR0(운으로 나오는 최대 샤프)는 시도가 늘면 올라간다 — 리더보드가 그걸 보여줘야 한다."""
+    LB = _lb()
+    import numpy as _np
+    rng = _np.random.default_rng(0)
+    def rows(n):
+        return [dict(fam='KR|v19', spec_id=f's{i}', sharpe=float(rng.normal(0, 0.05)),
+                     Calmar=0.5, CAGR=10.0, MDD=-20.0, combo={'이름': f'x{i}'}, tag='t', run='1')
+                for i in range(n)]
+    small = LB.board('KR|v19', ledger=rows(50))
+    big = LB.board('KR|v19', ledger=rows(1500))
+    assert big['시도N'] > small['시도N']
+    assert big['운으로_나오는_최대샤프'] > small['운으로_나오는_최대샤프']
