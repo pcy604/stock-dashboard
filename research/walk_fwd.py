@@ -167,15 +167,27 @@ def anchored(res: dict, first: int | None = None) -> dict:
             bas = b['연도'].get(nxt, b['연도'].get(y + 1))
             if got is None or bas is None:
                 continue
-            picks.append(dict(고른해=y, 임계=pk['임계'], 적용해=y + 1,
-                              수익=got, 출발=bas, 차=round(got - bas, 2)))
+            # ⚠️ '출발 대비'는 출발이 0 근처면 아무 말도 못 한다(US OOS CAGR -0.19% → 19개 중 15개
+            #    가 '이겼다'). 진짜 질문은 **고르는 행위가 값을 만드는가** 다 — 그래서 그 해
+            #    임계값 전체의 **중앙값**(= 아무거나 집었을 때)과도 견준다.
+            alls = [r['연도'].get(nxt, r['연도'].get(y + 1)) for r in ok]
+            alls = [v for v in alls if v is not None]
+            mid = float(np.median(alls)) if alls else None
+            picks.append(dict(고른해=y, 임계=pk['임계'], 적용해=y + 1, 수익=got, 출발=bas,
+                              차=round(got - bas, 2), 무작위=(None if mid is None else round(mid, 2)),
+                              차무작위=(None if mid is None else round(got - mid, 2)),
+                              무효=(abs(got - bas) < 1e-9)))
             diffs.append(got - bas)
         if len(picks) < 3:
             continue
+        rnd = [p['차무작위'] for p in picks if p['차무작위'] is not None]
         out.append(dict(필드=c['필드'], n=len(picks), 선택=picks,
                         중앙차=round(float(np.median(diffs)), 2),
                         이긴해=int(sum(1 for d in diffs if d > 0)),
                         최악=round(float(min(diffs)), 2),
+                        중앙차_무작위=(round(float(np.median(rnd)), 2) if rnd else None),
+                        무작위이긴해=(int(sum(1 for d in rnd if d > 0)) if rnd else None),
+                        무효선택=int(sum(1 for p in picks if p.get('무효'))),
                         임계변동=round(float(np.std([p['임계'] for p in picks])
                                       / (abs(np.mean([p['임계'] for p in picks])) + 1e-9)), 3)))
     res['매년'] = sorted(out, key=lambda r: -r['중앙차'])
@@ -189,14 +201,31 @@ def report_anchored(res: dict):
         return
     print(f"\n## S8b — **매년 다시 고른다** ({res['market']}) · 선택 {rows[0]['n']}회")
     print('  그 해까지만 보고 고르고, 다음 한 해를 쓰기만 한다. 차 = 그 해 수익률 − 출발 v1.9 의 그 해.')
-    print(f"\n  {'필드':14s}{'중앙차':>8}{'이긴해':>8}{'최악':>8}{'임계변동':>9}  해마다 (고른값 → 차)")
+    rows = sorted(rows, key=lambda r: -((r.get('중앙차_무작위') if r.get('중앙차_무작위') is not None else -99)))
+    print(f"\n  {'필드':14s}{'vs출발':>8}{'이긴해':>8}{'vs무작위':>10}{'이긴해':>8}{'무효':>6}"
+          f"{'최악':>8}{'임계변동':>9}  판정")
     for r in rows:
-        tail = ' · '.join(f"{p['적용해']}: {p['임계']:.4g}→{p['차']:+.1f}" for p in r['선택'])
-        vd = '통과' if (r['중앙차'] > 0 and r['이긴해'] > r['n'] / 2) else '기각'
-        print(f"  {r['필드']:14s}{r['중앙차']:>+8.2f}{r['이긴해']:>5d}/{r['n']:<2d}{r['최악']:>+8.2f}"
-              f"{r['임계변동']:>9.2f}  {vd} · {tail}")
-    print('\n  읽는 법 — **중앙차 > 0 이고 이긴 해가 절반 넘어야** 한다. 평균이 아니라 중앙값이다')
-    print('           (한 해가 전부를 만드는 일을 섞지 않으려고 — rev_yoy 가 그랬다).')
+        vs_b = r['중앙차'] > 0 and r['이긴해'] > r['n'] / 2
+        vr, kr_ = r.get('중앙차_무작위'), r.get('무작위이긴해')
+        vs_r = vr is not None and vr > 0 and (kr_ or 0) > r['n'] / 2
+        if r['무효선택'] >= r['n'] / 2:
+            vd = f"기각 — {r['무효선택']}/{r['n']} 해는 **아무것도 안 거르는 값**을 골랐다"
+        elif vs_b and vs_r:
+            vd = '통과 — 고르는 행위가 값을 만든다'
+        elif vs_b:
+            vd = '기각 — 출발은 이겼지만 **아무 값이나 집어도 같다**(고를 이유가 없다)'
+        else:
+            vd = '기각 — 출발도 못 이긴다'
+        g = lambda v, w, p='+': ('-'.rjust(w) if v is None else f'{v:{p}{w}.2f}')
+        print(f"  {r['필드']:14s}{g(r['중앙차'], 8)}{r['이긴해']:>5d}/{r['n']:<2d}"
+              f"{g(vr, 10)}{(kr_ if kr_ is not None else 0):>5d}/{r['n']:<2d}"
+              f"{r['무효선택']:>4d}/{r['n']:<1d}{g(r['최악'], 8)}{r['임계변동']:>9.2f}  {vd}")
+    print('\n  읽는 법 — **두 칸이 다 양수**여야 한다.')
+    print('           `vs출발` = 팩터가 도움이 되나. 출발의 성적이 0 근처면 이 칸은 아무 말도 못 한다')
+    print('           (US OOS CAGR -0.19% → 19개 중 15개가 "이겼다").')
+    print('           `vs무작위` = **고르는 행위**가 값을 만드나. 그 해 임계값 전체의 중앙값과 견준다.')
+    print('           0 근처면 조밀한 격자로 고른 의미가 없다 — 아무 값이나 집어도 같았다.')
+    print('           **무효** = 그 해 고른 값이 출발과 한 글자도 다르지 않았다(안 거르는 값).')
     print('           **임계변동**이 크면 해마다 고르는 값이 춤춘다 = 그 팩터에는 안정된 값이 없다.')
 
 

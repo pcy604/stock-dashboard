@@ -8,6 +8,7 @@
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import io
 import json
@@ -474,3 +475,48 @@ def test_walk_forward_anchored_rechooses_each_year():
     assert [p['임계'] for p in r['선택']] == [1, 1, 1]      # 누적 Calmar 가 높은 A 를 매번 고른다
     assert r['이긴해'] == 0 and r['중앙차'] < 0             # A 는 고른 뒤 전부 졌다 — 그게 요점이다
     assert r['선택'][0]['차'] == -50.0                      # 2021: A -40 vs 출발 +10
+
+
+def test_anchored_asks_whether_choosing_adds_value_not_just_the_factor():
+    """'출발을 이겼다'로는 모자라다 — **고르는 행위**가 값을 만들어야 한다.
+
+    2026-12-07 US: 출발 v1.9 의 OOS CAGR 가 -0.19% 라 19개 중 15개가 '출발을 이겼다'.
+    관문이 통과한 게 아니라 **바닥이 0 이라 무엇을 더해도 이긴** 것이다. 그래서 그 해
+    임계값 **전체의 중앙값**(= 아무거나 집었을 때)과도 견준다. rev_yoy 는 vs출발 +7.8 로
+    4/5 를 이겼지만 vs무작위 -2.95 였다 — 조밀한 격자로 고른 의미가 없었다.
+    """
+    WF = _wf()
+    cum = {y: dict(Calmar=0.9, weeks=200) for y in range(2019, 2025)}
+    lo = {y: dict(Calmar=0.1, weeks=200) for y in range(2019, 2025)}
+    yr = lambda v: {str(y): v for y in range(2020, 2025)}
+    # 고른 값(A)은 출발(+0)보다 낫지만, 안 고른 값들(B·C)이 더 낫다 → 고를 이유가 없다
+    pts = [dict(임계=1, 매도=50, 누적=cum, 연도=yr(5.0)),
+           dict(임계=2, 매도=50, 누적=lo, 연도=yr(20.0)),
+           dict(임계=3, 매도=50, 누적=lo, 연도=yr(25.0))]
+    res = dict(market='KR', 창=dict(IS=['2017-06-01', '2021-12-31']),
+               base=dict(연도=yr(0.0)), 곡선=[dict(필드='f', 점=pts)])
+    r = WF.anchored(res, first=2019)['매년'][0]
+    assert r['중앙차'] > 0 and r['이긴해'] == r['n']        # 출발은 매년 이겼다
+    assert r['중앙차_무작위'] < 0 and r['무작위이긴해'] == 0  # 그런데 아무거나 집는 게 낫다
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        WF.report_anchored(res)
+    assert '아무 값이나 집어도 같다' in out.getvalue()
+
+
+def test_anchored_flags_a_threshold_that_filters_nothing():
+    """고른 값이 출발과 성적이 한 글자도 안 달랐으면 **아무것도 안 거른 것**이다 — 통과가 아니다.
+    (US rs 가 5년 중 4년을 그렇게 골랐다)"""
+    WF = _wf()
+    cum = {y: dict(Calmar=0.9, weeks=200) for y in range(2019, 2025)}
+    yr = lambda v: {str(y): v for y in range(2020, 2025)}
+    res = dict(market='KR', 창=dict(IS=['2017-06-01', '2021-12-31']),
+               base=dict(연도=yr(10.0)),
+               곡선=[dict(필드='f', 점=[dict(임계=1, 매도=50, 누적=cum, 연도=yr(10.0)),
+                                      dict(임계=2, 매도=40, 누적=cum, 연도=yr(3.0))])])
+    r = WF.anchored(res, first=2019)['매년'][0]
+    assert r['무효선택'] == r['n']
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        WF.report_anchored(res)
+    assert '아무것도 안 거르는 값' in out.getvalue()
