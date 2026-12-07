@@ -195,7 +195,14 @@ def main(argv) -> int:
     # ① 평가액 스냅샷을 **비공개 원장에** 한 점 남긴다(YTD 의 원천). --check 는 아무것도 쓰지 않는다.
     #    ⚠️ 이 뒤에 `tools/state_store.py push` 가 와야 Supabase 에 올라간다(live-plan.yml 순서).
     led = _j(LIVE / 'ledger.json')
-    if led and '--check' not in argv:
+    if not led:
+        # 2026-12-07 — 원장이 없으면 공개본이 **조용히 빈 채로** 나가고, 신선도 검사만
+        #   '내부 날짜 필드 없음' 으로 빨개진다(12-05·12-07 live-plan 실패의 진짜 원인).
+        #   원인을 여기서 이름으로 적는다 — KRX 사흘 사고와 같은 교훈이다.
+        print('::warning::실전 원장을 읽지 못했다 — 공개 성과·올해 수익률이 빈 채로 나간다. '
+              'Supabase 에 원장이 올라와 있는지(`python tools/state_store.py status`), '
+              '노트북 봇이 push 하고 있는지 확인할 것')
+    elif '--check' not in argv:
         print('  ' + record_nav(led))
         (LIVE / 'ledger.json').write_text(json.dumps(led, ensure_ascii=False, indent=1), encoding='utf-8')
     perf, plan = build_perf(led or None), build_plan()
@@ -209,8 +216,26 @@ def main(argv) -> int:
         print('✅ 공개본 검사 통과(금액 없음)')
         return 0
     LIVE.mkdir(parents=True, exist_ok=True)
-    PERF_OUT.write_text(json.dumps(perf, ensure_ascii=False, indent=1), encoding='utf-8')
-    PLAN_OUT.write_text(json.dumps(plan, ensure_ascii=False, indent=1), encoding='utf-8')
+    # 2026-12-07 — **빈 공개본이 멀쩡한 공개본을 덮지 않게.** 원장·계획표 원본을 못 읽으면
+    #   build_* 가 빈 껍데기를 돌려주는데, 그걸 그대로 쓰면 CI 가 그 빈 파일을 자동 커밋한다
+    #   (Supabase pull 이 한 번 실패하는 날 사이트의 실전 성과·계획표가 통째로 사라진다).
+    #   state_store.push 의 '크게 줄어든 파일은 멈춘다' 와 같은 안전장치다.
+    kept = []
+    for out, new_, filled in ((PERF_OUT, perf, sum(s['n'] for s in perf['sleeves'].values())),
+                              (PLAN_OUT, plan, len(plan['index']))):
+        if not filled and _j(out):
+            old_ = _j(out)
+            had = (sum(s.get('n') or 0 for s in (old_.get('sleeves') or {}).values())
+                   if out is PERF_OUT else len(old_.get('index') or {}))
+            if had:
+                kept.append(out.name)
+                continue        # 내용이 있던 파일을 빈 것으로 덮지 않는다
+        out.write_text(json.dumps(new_, ensure_ascii=False, indent=1), encoding='utf-8')
+    if kept:
+        print(f'::warning::원본을 못 읽어 {" · ".join(kept)} 은(는) 그대로 두었다 '
+              '— 빈 공개본이 멀쩡한 것을 덮지 않게. 원인을 먼저 고칠 것')
+        # 아래 요약은 **디스크에 있는 것**을 읽어 찍는다 — 안 쓴 값을 쓴 척하지 않는다
+        perf, plan = _j(PERF_OUT) or perf, _j(PLAN_OUT) or plan
     n = sum(s['n'] for s in perf['sleeves'].values())
     y = perf.get('ytd') or {}
     print(f'{PERF_OUT}  보유 {n}종 · 평균 {perf["avg_ret_pct"]}% · '
