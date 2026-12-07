@@ -147,7 +147,8 @@ _LIM = {1: 60, 5: 100, 21: 200}     # 기간 수익률 상한(%) — 넘으면 �
 PERIODS = (('d1', 1), ('w1', 5), ('m1', 21))
 
 
-def _view(c, h, v, meta, k, big, amt_fmt, mc_div, sec_of, min_sec=3, hm_of=None, themes_of=None, lo=None):
+def _view(c, h, v, meta, k, big, amt_fmt, mc_div, sec_of, min_sec=3, hm_of=None, themes_of=None, lo=None,
+          min_theme=5):
     """k거래일 수익률로 본 시장 내부 — 일간(k=1)·주간(5)·월간(21) 같은 모양. 2026-11-14.
     meta {sym: (이름, 시총)} · big = 대형주 sym 집합(상승·하락 상위는 대형주에서만) · amt_fmt(거래대금) → 글자."""
     import pandas as pd
@@ -177,7 +178,7 @@ def _view(c, h, v, meta, k, big, amt_fmt, mc_div, sec_of, min_sec=3, hm_of=None,
     heat = [dict(name=nm(x.sym), sym=x.sym, sec=(hm_of(x.sym) if hm_of else x.ind) or '기타',
                  mc=_r(x.mc / mc_div, 1), ret=_r(x.ret, 1))
             for x in rows.sort_values('mc', ascending=False).head(300).itertuples()]
-    themes = _themes(r, nm, themes_of) if themes_of else {}
+    themes = _themes(r, nm, themes_of, min_theme) if themes_of else {}
     mega = [dict(name=nm(x.sym), sym=x.sym, ret=_r(x.ret, 1), mc=_r(x.mc / mc_div, 0 if mc_div == 1e9 else 1))
             for x in rows.sort_values('mc', ascending=False).head(10).itertuples()]
     hh = h.reindex(columns=c.columns)
@@ -264,10 +265,12 @@ def _common(c):
     return [s for s in c.columns if ok.get(s, False)]
 
 
-def _pack(c, h, v, meta, big, amt_fmt, mc_div, sec_of, n_hist, hm_of=None, themes_of=None, lo=None):
+def _pack(c, h, v, meta, big, amt_fmt, mc_div, sec_of, n_hist, hm_of=None, themes_of=None, lo=None,
+          min_theme=5):
     c = c[_common(c)]
     views = {p: _view(c, h.loc[:c.index[-1]], v.loc[:c.index[-1]], meta, k, big, amt_fmt, mc_div, sec_of,
-                      hm_of=hm_of, themes_of=themes_of, lo=None if lo is None else lo.loc[:c.index[-1]]) for p, k in PERIODS}
+                      hm_of=hm_of, themes_of=themes_of, min_theme=min_theme,
+                      lo=None if lo is None else lo.loc[:c.index[-1]]) for p, k in PERIODS}
     out = dict(views.get('d1') or {})
     if not out:
         return {}
@@ -278,6 +281,34 @@ def _pack(c, h, v, meta, big, amt_fmt, mc_div, sec_of, n_hist, hm_of=None, theme
     out['breadth_hist_m'] = _trend_res(bc, 'ME', 12)         # 월간 12개월
     out['hist_universe'] = int(bc.shape[1])
     return out
+
+
+_US_THEME_MEMO = {}
+
+
+def us_theme_map() -> dict:
+    """미국 테마 — 종목 → 테마 이름들. 원천 `data/us_themes.json` (직접 만든 목록, 2026-12-07).
+
+    왜 직접 만드나
+      한국은 네이버 테마를 그대로 쓴다. 미국에는 그만한 무료 공개 테마 분류가 없다.
+      업종(Yahoo industry)은 '산업' 이지 '테마' 가 아니다 — 원자력·양자컴퓨팅·비만치료제처럼
+      업종을 가로지르는 돈의 흐름은 업종 분류로는 안 보인다.
+
+    한계(먼저 적는다)
+      · 손으로 고른 목록이라 **빠진 테마·빠진 종목이 있다.** 유지보수가 필요하다.
+      · 유니버스가 SEC 공시 미국 상장사라 외국기업 ADR(TSM·ASML·NVO·ARM 등)은 빠진다.
+        'AI 반도체' 에 TSM 이 없는 건 테마 정의가 아니라 유니버스 한계다.
+      · 종목 수가 적은 테마는 평균이 흔들린다 — 그래서 화면에 **종목 수를 같이 찍는다.**
+    """
+    if _US_THEME_MEMO:
+        return _US_THEME_MEMO
+    src = _j('data/us_themes.json') or {}
+    for th, syms in src.items():
+        if th.startswith('__'):
+            continue
+        for t in syms or []:
+            _US_THEME_MEMO.setdefault(str(t).upper(), []).append(th)
+    return _US_THEME_MEMO
 
 
 def us_internals(top_n=None, n_hist=30):      # 2026-11-27 모수 통일 — None = 전 종목(시총 $3억+). 옛 상위 500/1500
@@ -305,7 +336,9 @@ def us_internals(top_n=None, n_hist=30):      # 2026-11-27 모수 통일 — Non
     ind = lambda s: (lambda x: IND_KO.get(x, x) if x else None)((sd.get(s) or {}).get('industry'))
     fmt = lambda a: f"${a / 1e9:,.1f}B"
     hm = lambda s: SEC_KO.get((sd.get(s) or {}).get('sector'), (sd.get(s) or {}).get('sector'))
+    _tm = us_theme_map()
     out = _pack(c, d['High'], d['Volume'], meta, big, fmt, 1e9, ind, n_hist, hm_of=hm,
+                themes_of=lambda sy: _tm.get(sy), min_theme=3,
                 lo=d['Low'] if 'Low' in d else None)
     if out:
         out['basis'] = 'd1'
@@ -365,7 +398,23 @@ def us_internals_from_artifacts(n_hist=30):
     byret = sorted(big, key=lambda s_: -float(s_['ret_1w']))
     row = lambda s_: dict(name=s_['sym'], sym=s_['sym'], ret=_r(s_['ret_1w'], 1))
     nh = [s_ for s_ in us if s_.get('new_high')]
+    # 테마 — 구성 종목 단순 평균(한국판과 같은 정의). 원천 data/us_themes.json.
+    _tm = us_theme_map()
+    _th = {}
+    for s_ in us:
+        for t in _tm.get(s_['sym'], ()):
+            _th.setdefault(t, []).append(s_)
+    _trow = []
+    for t, ss in _th.items():
+        if len(ss) < 3:
+            continue
+        rr = [float(x['ret_1w']) for x in ss]
+        ld = sorted(ss, key=lambda x: -float(x['ret_1w']))[:3]
+        _trow.append(dict(name=t, n=len(ss), ret=_r(sum(rr) / len(rr), 1),
+                          up=sum(1 for v in rr if v > 0), lead=[row(x) for x in ld]))
+    _trow.sort(key=lambda x: -x['ret'])
     return dict(
+        themes_top=_trow[:6], themes_bottom=_trow[::-1][:4],
         asof=str(p_.get('date') or '')[:10], since=None, k=5, universe=len(us),
         breadth_all=dict(up=up, down=dn, flat=len(us) - up - dn),
         big_n=len(big),
