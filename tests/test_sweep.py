@@ -227,3 +227,126 @@ def test_leaderboard_screen_block_uses_the_injected_tsrc():
     body = src[src.index('def _leaderboard('):]
     assert not re.search(r'(?<![\w.])_tsrc\s*\(', body), 'ui_quant 에 _tsrc 는 없다 — tsrc 인자를 쓰십시오'
     assert re.search(r'(?<![\w.])tsrc\s*\(', body), '표 밑에 출처·마지막 갱신을 달아야 한다(CLAUDE.md 표 규칙 ④)'
+
+
+# ── S5 팩터 곡선 — 모양 지표가 '뾰족한 것' 과 '넓은 것' 을 실제로 가르는가 (2026-12-07) ──
+def _fc():
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('_fc_t', os.path.join(ROOT, 'research', 'factor_curve.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def test_shape_tells_a_plateau_from_a_spike():
+    """고원(넓은 혹)과 톱니(뾰족한 하나)를 지표가 갈라야 한다 — 못 가르면 쓸 수 없는 지표다."""
+    FC = _fc()
+    x = list(range(30))
+    hump = [1.0 + 2.0 * (1 - abs(i - 15) / 15) for i in x]        # 넓은 혹
+    spike = [1.0] * 30
+    spike[15] = 5.0                                                # 한 점만 튐
+    a, b = FC._shape(x, hump), FC._shape(x, spike)
+    assert a['고원폭'] > b['고원폭']
+    assert a['인접안정'] > b['인접안정']
+    assert (a['톱니'] or 0) < 0.2                                  # 매끈
+    # 한 점만 튀는 곡선은 차분이 거의 0 이라 '톱니' 가 안 나온다 — 그래서 '평탄' 을 같이 본다.
+    #   (US rs 가 30점 전부 같은 값인데 고원폭 1.00 으로 찍혀 '완벽한 고원' 처럼 보였던 사고)
+    assert b['평탄'] > 0.9 and a['평탄'] == 0.0
+
+
+def test_vs_base_counts_the_run_not_the_peak():
+    """출발선 초과 **연속** 구간 — 좋은 구간 안에 한 점이 튀어도 구간을 잃지 않아야 한다.
+    (12-07 vol:26: 24~62 전체가 출발선의 2~5배인데 45 하나가 0.98 로 튀어 고원폭이 0.03 이었다)"""
+    FC = _fc()
+    x = list(range(20))
+    y = [0.1] * 6 + [0.4, 0.5, 0.45, 0.6, 0.98, 0.7, 0.5, 0.44] + [0.1] * 6
+    v = FC._vs_base(x, y, 0.2, 1.5)                                # 기준 0.2 × 1.5 = 0.3
+    assert v['최장연속'] == 8                                      # 0.4~0.44 가 끊기지 않는다
+    assert v['연속구간'] == [6, 13]
+    assert FC._shape(x, y)['고원폭'] < 0.2                          # 고원폭만 보면 놓친다
+    assert FC._vs_base(x, y, None) == {}                          # 기준이 없으면 안 센다
+
+
+def test_grid_q_uses_quantiles_not_linear_values():
+    """임계값 격자는 분위수로 자른다 — 값으로 균등히 자르면 꼬리 하나가 격자를 다 먹는다."""
+    FC = _fc()
+
+    class P:                                  # per 처럼 오른쪽 꼬리가 긴 분포
+        @staticmethod
+        def get(_f):
+            return np.concatenate([np.linspace(1, 20, 990), np.linspace(100, 650, 10)])
+
+    g = FC.grid_q(P, 'per', 10)
+    vals = [v for v, _q in g]
+    assert len(vals) >= 8
+    assert sum(1 for v in vals if v <= 20) >= 8        # 분위수니까 대부분 몸통에 꽂힌다
+    assert all(0.01 <= q <= 0.99 for _v, q in g)
+    assert vals == sorted(vals)
+
+
+def test_coverage_is_the_non_missing_share():
+    FC = _fc()
+
+    class P:
+        @staticmethod
+        def get(_f):
+            return np.array([1.0, np.nan, 3.0, np.inf, np.nan])
+
+    assert FC.coverage(P, 'x') == 0.4          # inf 도 '없음' 으로 센다
+
+
+# ── S7 2팩터 격자 — 섬과 능선 ──
+def _g2():
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('_g2_t', os.path.join(ROOT, 'research', 'factor_grid2.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def test_island_finds_the_biggest_connected_blob():
+    G2 = _g2()
+    Z = np.zeros((5, 5))
+    Z[0, 0] = Z[0, 2] = 9.0                       # 고립된 섬 둘
+    Z[2:5, 2] = 9.0                               # 3칸 능선
+    d = G2._island(Z, 1.0)
+    assert d['초과칸'] == 5 and d['최대덩어리'] == 3
+    assert G2._island(np.zeros((3, 3)), 1.0)['최대덩어리'] == 0
+
+
+def test_shape2_marks_a_lone_spike_as_an_island():
+    """한 칸만 좋은 격자는 '이웃안정' 이 낮고 덩어리가 1 이어야 한다 = 과적합 신호."""
+    G2 = _g2()
+    Z = np.full((6, 6), 0.1)
+    Z[3, 3] = 2.0
+    m = G2._shape2(Z, list(range(6)), list(range(6)), 0.2)
+    assert m['최고칸'] == [3, 3]
+    assert m['이웃안정'] < 0.1
+    assert m['최대덩어리'] == 1
+    Z2 = np.full((6, 6), 0.1)
+    Z2[2:5, 2:5] = 1.0                            # 3×3 능선
+    m2 = G2._shape2(Z2, list(range(6)), list(range(6)), 0.2)
+    # 최고칸은 3×3 능선의 **모서리**(2,2) 라 8이웃 중 5칸이 바깥이다 — 이웃안정이 1 이 될 수 없다.
+    assert m2['최대덩어리'] == 9 and m2['이웃안정'] > 0.4
+    assert m2['이웃안정'] > m['이웃안정'] * 4            # 섬보다는 훨씬 안정
+
+
+def test_grid2_only_promotes_axes_that_passed_one_factor():
+    """2팩터 1번 자리에는 S5 를 통과한 축만 올린다 — 전면 격자는 DSR 의 N 만 키운다."""
+    G2 = _g2()
+    for mkt, ax in G2.PASSED.items():
+        assert ax, mkt
+        assert all(a in G2.AX for a in ax)
+        assert all(b in G2.AX for b in G2.PARTNERS[mkt])
+
+
+# ── 불타기 조건 섭동 검사 — 무효 섭동을 집계에서 빼는가 ──
+def test_nh_check_perturbations_are_single_axis():
+    """섭동은 **한 축만** 바꿔야 한다. 두 축을 같이 바꾸면 무엇이 효과인지 모른다."""
+    import importlib.util
+    sp = importlib.util.spec_from_file_location('_nh_t', os.path.join(ROOT, 'research', 'nh_check.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    assert m.PERTURB[0] == ('그대로 v1.9', {})
+    assert all(len(kw) <= 1 for _n, kw in m.PERTURB), '섭동은 한 축만'
+    assert 'gain' in m.ONS and 'nh' in m.ONS

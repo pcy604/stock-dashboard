@@ -192,10 +192,57 @@ def test_golden_상폐는_마지막종가에_전액_청산된다():
 # ──────────────────────────────────────────────────────────────────────────
 # 6. 생존편향 — 상폐 충격을 넣는 손잡이가 엔진에 있는지
 # ──────────────────────────────────────────────────────────────────────────
-def test_상폐충격_손잡이가_없다는_사실을_고정():
-    """CLAUDE.md: '생존편향은 한계라고 적지 말고 크기를 재라'(leaders_port_bt 는 shock= 로 잰다).
-    quant_engine 에는 그 손잡이가 없다 — 이 테스트는 **생기면 실패해서** 감사 문서를
-    갱신하라고 알린다. 손잡이가 추가되면 이 테스트를 지우고 충격 반영 테스트를 쓸 것."""
-    assert 'shock' not in Q.DEFAULT_SPEC, 'shock 이 생겼다 → 감사 문서와 이 테스트를 갱신'
+def test_상폐충격_손잡이가_기본으로_꺼져_있다():
+    """2026-12-07 — 손잡이가 생겼다(감사 문서 3절의 백로그였다).
+    **명세(spec)가 아니라 인자**다 — 전략의 일부가 아니라 검사 도구이기 때문.
+    그리고 기본값은 '없는 것과 완전히 같아야' 한다."""
     import inspect
-    assert 'shock' not in inspect.signature(Q.run).parameters
+    assert 'shock' not in Q.DEFAULT_SPEC, 'shock 은 명세가 아니다 — 전략에 섞이면 안 된다'
+    sg = inspect.signature(Q.run).parameters
+    assert 'shock' in sg and sg['shock'].default == 0.0
+    assert 'seed' in sg and sg['seed'].default == 0
+
+
+def test_상폐충격_0이면_한_숫자도_안_바뀐다():
+    """검사 도구를 넣어 평소 결과가 바뀌면 그건 도구가 아니라 버그다."""
+    P = _panel({'A': [100, 110, 121, 133, 146, 161, 177, 195, 214, 236]})
+    a = Q.run(P, dict(BASE, max_pos=1))
+    b = Q.run(P, dict(BASE, max_pos=1), shock=0.0)
+    assert np.allclose(a['equity'].values, b['equity'].values)
+    assert len(a['trades']) == len(b['trades'])
+
+
+def test_상폐충격_1이면_첫_주에_전액_날아간다():
+    """shock=1.0 = 보유 종목이 매주 확실히 0원. 손계산: 산 돈은 전부 사라지고 현금만 남는다."""
+    P = _panel({'A': [100, 110, 121, 133, 146, 161, 177, 195, 214, 236]})
+    r = Q.run(P, dict(BASE, max_pos=1, max_w=1.0, cost=0.0,
+                      entry=dict(init=1.0, pyramid=[]), exit=dict(signals=[])), shock=1.0)
+    s = r['trades'][r['trades'].구분 == '매도']
+    assert len(s) >= 1
+    assert s.iloc[0].가격 == 0.0                        # 0원
+    assert s.iloc[0].수익률 == -100.0                   # 전손
+    assert '상폐 충격' in str(s.iloc[0].사유)
+    assert r['equity'].iloc[-1] < 0.05                  # 노출 100% 였으므로 거의 전액 손실
+
+
+def test_상폐충격_같은_seed_는_같은_결과():
+    """재현되지 않는 검사는 숫자를 못 비교한다."""
+    P = _panel({c: [100 + i * 3 + k for i in range(30)] for k, c in enumerate('ABCDE')})
+    sp = dict(BASE, max_pos=5, max_w=0.25, exit=dict(signals=[]))
+    a = Q.run(P, sp, shock=0.02, seed=7)['equity']
+    b = Q.run(P, sp, shock=0.02, seed=7)['equity']
+    c = Q.run(P, sp, shock=0.02, seed=8)['equity']
+    assert np.allclose(a.values, b.values)
+    assert not np.allclose(a.values, c.values)
+
+
+def test_상폐충격은_클수록_나빠진다():
+    """단조성 — 충격을 키웠는데 성적이 좋아지면 구현이 틀린 것이다(여러 seed 의 중앙값으로)."""
+    P = _panel({c: [100 + i * 3 + k for i in range(40)] for k, c in enumerate('ABCDEFGHIJ')})
+    sp = dict(BASE, max_pos=10, max_w=0.10, exit=dict(signals=[]))
+    med = []
+    for sh in (0.0, 0.005, 0.02):
+        es = [Q.run(P, sp, shock=sh, seed=k)['equity'].iloc[-1] for k in range(5)]
+        med.append(float(np.median(es)))
+    assert med[0] >= med[1] >= med[2]
+    assert med[2] < med[0]

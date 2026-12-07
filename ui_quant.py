@@ -46,6 +46,27 @@ PRESETS = {
                                      exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
                                      exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
                                                signals=[dict(type='field', field='rs', op='<', value=70)])),
+    # ── 2026-12-07 후보 둘. 둘 다 **한국에서만** 살아남았다 — 이름에 그대로 적는다.
+    #    근거: docs/research/2026-12-07_S5_팩터곡선_S6_집중도.md · results/nh_check.json
+    #    ⚠️ 실전 규칙(v1.9)은 바꾸지 않았다. 채택은 차니 결정 사항이다.
+    '후보 ⓐ 실전 규칙 + 불타기를 52주 신고가일 때만 (한국 섭동 12/12)': dict(
+        filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
+                 dict(field='op_turn', op='==', value=1), dict(field='ma_gap:5', op='>', value=0)],
+        rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
+        entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]], on='nh'),
+        exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
+        exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
+                  signals=[dict(type='field', field='rs', op='<', value=70)])),
+    # ⓑ 는 **v1.9 에 더한 것이 아니다** — RS≥80·흑자전환·5주선 위를 전부 빼고 변동성 상한 하나로
+    #   갈아치운 것이다. 더하면 교집합이 너무 작아 CAGR 4.8% 로 무너진다(12-07 실측).
+    #   단독으로는 두 레짐 CAGR 26.3% / 22.2% — v1.9(4.9 / 39.4)와 달리 장을 안 가린다.
+    '후보 ⓑ 변동성만: 시총 하한 + 26주 변동성 45% 이하 (RS·흑자전환 조건 없음 · 한국 곡선 20/30)': dict(
+        filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='vol:26', op='<=', value=45)],
+        rank=dict(field='rs', desc=True), rebalance=1, max_pos=10, max_w=0.30,
+        entry=dict(init=0.5, pyramid=[[10, 0.25], [20, 0.25]]),
+        exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
+        exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
+                  signals=[dict(type='field', field='rs', op='<', value=70)])),
     # 2026-11-08 차니 — 지수 신호 현금 확대(이탈·재진입). 사전 등록 검증(research/cash_gate_check.py): 한국 실전 규칙 기준 96조합 합격 0
     '실전 규칙 + 지수 10주선 이탈 시 현금 50% (2번 연속 회복 시 복귀)': dict(
         filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
@@ -141,8 +162,13 @@ def _run(m, spec_json):
     return run_raw(m, json.loads(spec_json))
 
 
-def run_raw(m, spec, P=None):
-    """캐시 없는 실행 — 🤖 자동 탐색(quant_search)이 수백 번 부른다(결과를 캐시에 피클하지 않게). P 를 주면 그 패널로."""
+def run_raw(m, spec, P=None, shock=0.0, seed=0):
+    """캐시 없는 실행 — 🤖 자동 탐색(quant_search)이 수백 번 부른다(결과를 캐시에 피클하지 않게). P 를 주면 그 패널로.
+
+    shock: 생존편향 검사용 상장폐지 충격(주당 확률). 0 이면 평소와 완전히 같다.
+      ⚠️ 이 인자 없이 `Q.run(P, spec)` 을 직접 불러 충격만 재면 **지수 노출·벤치마크가 빠져**
+      비교가 깨진다(12-07 실측: 같은 전략이 18.0% → 10.5% 로 보였다). 반드시 이 함수로 잰다.
+    """
     spec = json.loads(json.dumps(spec))      # 아래에서 spec['exposure'] 등을 고친다 — 호출자 dict 를 건드리지 않게(공유 dict 로 연속 실행하면 결과가 바뀌었다)
     P = P if P is not None else _panel(m)
     pre = ''
@@ -173,16 +199,17 @@ def run_raw(m, spec, P=None):
             note = f'{type(e).__name__}'
         if blk is None:      # 패널에 소속 시장이 없거나 코스닥 지수가 없음 → 코스피 하나로(화면에 밝힌다)
             spec['exposure']['index'] = 'KOSPI'
-            r = Q.run(P, spec, cash_px=_cpx, index_px=_index('KOSPI'), bench_px=_index(bm))
+            r = Q.run(P, spec, cash_px=_cpx, index_px=_index('KOSPI'), bench_px=_index(bm), shock=shock, seed=seed)
             r['note'] = pre + '⚠️ 소속 시장 자료가 아직 없어 코스닥 종목도 코스피 5주선으로 계산했습니다' + (f' ({note})' if note else '') + \
                         ' — 실전 규칙(소속 시장별)과 다릅니다.'
             return r
         spec['exposure']['index'] = ''
-        r = Q.run(P, spec, cash_px=_cpx, bench_px=_index(bm), entry_block=blk)
+        r = Q.run(P, spec, cash_px=_cpx, bench_px=_index(bm), entry_block=blk, shock=shock, seed=seed)
         r['note'] = pre
         return r
     ixd = _index_daily(ixn) if ixn and ex.get('daily') else None
-    r = Q.run(P, spec, cash_px=_cpx, index_px=_index(ixn) if ixn else None, bench_px=_index(bm), index_px_daily=ixd)
+    r = Q.run(P, spec, cash_px=_cpx, index_px=_index(ixn) if ixn else None, bench_px=_index(bm),
+              index_px_daily=ixd, shock=shock, seed=seed)
     r['note'] = pre
     return r
 
