@@ -39,11 +39,11 @@
     "{\"docsConfig\":{\"theme\":\"luma\",\"$schema\":\"https://mintlify.com/docs.json\",\"name\":\"X\",\"colors\":{\"primary\":\"#0D0D0D\",\"light\":\"#B2B2B2\",\"dark\":\"#0D0D0D\"},\"logo\":{\"light\":\"https://mintcdn.com/x-preview/CX6FNhUUR8mtNZ97/logo/light.svg?fit=max\\u0026auto=format\\u0026n=CX6FNhUUR8mtNZ97\\u0026q=85\\u0026s=b2e6f",
     "{\"page\":{\"pagePath\":\"overview\",\"slug\":\"/overview\",\"pageMetadata\":{\"title\":\"X Developer Platform\",\"sidebarTitle\":\"Overview\",\"mode\":\"wide\",\"icon\":\"house\",\"description\":\"Build, analyze, and innovate with X's real-time global data. Access posts, users, trends, and more through modern APIs with flexible "
    ],
-   "last_change": "2026-12-01",
+   "last_change": "2026-12-08",
    "last_diff": [],
    "n_lines": 115,
    "platform": "X (Twitter) API",
-   "sha": "a4aac043f904cf5e"
+   "sha": "7f231790f8c9818a"
   },
   "https://docs.github.com/en/actions/reference/limits": {
    "first_seen": "2026-11-22",
@@ -366,10 +366,11 @@
    "key_lines": [
     "🎈❄️ Community Cloud users are eligible to get 12 months of Snowflake's CoCo at no cost! Limited spots, apply by Nov 30 → Apply now"
    ],
-   "last_change": "2026-11-22",
+   "last_change": "2026-12-08",
+   "last_diff": [],
    "n_lines": 136,
    "platform": "Streamlit Community Cloud",
-   "sha": "30ba397d738acee7"
+   "sha": "bcdc50b70dcefeb5"
   },
   "https://supabase.com/pricing": {
    "first_seen": "2026-11-22",
@@ -438,11 +439,11 @@
     "Yes. If your organization has an AWS spend commitment (such as a PPA or EDP), you can buy Pro or Team through AWS Marketplace so eligible Supabase spend counts toward that commitment. Billing details and plan management then run through AWS, and Spend Cap is unavailable for AWS-managed organizations",
     "Pricing"
    ],
-   "last_change": "2026-12-01",
+   "last_change": "2026-12-08",
    "last_diff": [],
    "n_lines": 1129,
    "platform": "Supabase",
-   "sha": "bc7884496c5c3db7"
+   "sha": "848d05dd74fd415e"
   },
   "https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data": {
    "first_seen": "2026-11-22",
@@ -458,10 +459,11 @@
     "Fee-based EDGAR Public Dissemination Service (PDS), including subscription and …",
     "Interactive Data Filings and RSS Feeds"
    ],
-   "last_change": "2026-11-22",
+   "last_change": "2026-12-08",
+   "last_diff": [],
    "n_lines": 336,
    "platform": "SEC EDGAR",
-   "sha": "5eece0ae19171774"
+   "sha": "e6d91ad0b8570a98"
   }
  }
 }
