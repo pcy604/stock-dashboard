@@ -44,6 +44,18 @@ def _j(rel):
         return json.load(f)
 
 
+# 2026-12-08 — 실전 원장·계획표·bot_last 는 11-30 부터 레포에 없다(.gitignore · Supabase 보관).
+#   디스크만 보던 세 점검이 CI 에서 매일 FileNotFoundError 로 빨갛게 떴다. 읽기는 live_data 한 곳으로
+#   (디스크 → Supabase → 공개본). 못 읽으면 **통과시키지 않고** 이유를 적는다 — 기준을 낮추지 않는다.
+def _live():
+    if BASE not in sys.path:
+        sys.path.insert(0, BASE)
+    import live_data
+    return live_data
+
+_NO_PRIV = '비공개 원장을 읽지 못함 — Supabase 자격(GitHub Secrets SUPABASE_URL·SUPABASE_KEY=service_role) 또는 노트북 state_store push 확인'
+
+
 def _age(s):
     try:
         return (TODAY - pd.Timestamp(str(s)[:10]).date()).days
@@ -608,7 +620,9 @@ def _():
 
 @check('퀀트 백테스트', '실전 시범 계획표가 이번 주 것인가(토요일 생성, 8일 이내) — live/plan_latest.json')
 def _():
-    d = _j('live/plan_latest.json')
+    d = _live().plan()   # 비공개본 → 없으면 공개본(made 같음)
+    if not d:
+        return False, '계획표 없음(비공개·공개본 모두) — live-plan 워크플로 확인'
     n = sum(len((v or {}).get('buys') or []) for v in (d.get('sleeves') or {}).values())
     return _age(d.get('made')) <= 8, f"작성 {d.get('made')}({_age(d.get('made'))}일) · 신규 매수 {n}건"
 
@@ -624,10 +638,9 @@ def _bdays_since(d):
 
 @check('실전 봇', '주문 봇이 최근 2영업일 안에 돌았는가 (live/bot_last.txt 날짜)')
 def _():
-    try:
-        line = open(os.path.join(BASE, 'live/bot_last.txt'), encoding='utf-8').readline()
-    except Exception:
-        return False, 'bot_last.txt 없음'
+    line = (_live().text('bot_last.txt') or '').split('\n', 1)[0]
+    if not line:
+        return False, 'bot_last.txt 없음 · ' + _NO_PRIV
     import re as _re
     d = (_re.findall(r'\d{4}-\d{2}-\d{2}', line) or [None])[0]
     n = _bdays_since(d) if d else 9999
@@ -636,7 +649,9 @@ def _():
 
 @check('실전 봇', '원장 보유 수량과 토스 스냅샷 수량이 같은가 (이중 체결·미체결 감지)')
 def _():
-    led = _j('live/ledger.json')
+    led = _live().ledger()
+    if not led:
+        return False, _NO_PRIV
     t = {str(h.get('sym')): float(h.get('qty') or 0) for h in ((led.get('toss') or {}).get('holdings') or [])}
     if not t:
         return True, '토스 스냅샷 없음 — 판정 생략'
