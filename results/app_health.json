@@ -1,14 +1,14 @@
 {
- "at": "2026-12-09T06:39:12Z",
+ "at": "2026-12-09T22:20:09Z",
  "url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
  "checks": [
   {
    "page": "배포 빌드 = main",
    "ok": true,
    "deployed": {
-    "sha": "89552e4bcc9f",
-    "ts": 1796795760,
-    "at": "2026-12-09 05:56"
+    "sha": "dc21ce768fbe",
+    "ts": 1796852340,
+    "at": "2026-12-09 21:39"
    },
    "why": "최신 main 과 같다",
    "behind": 0,
@@ -19,7 +19,7 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 9309,
+   "text_len": 9162,
    "samples": [],
    "finished": true
   },
@@ -64,7 +64,7 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 10026,
+   "text_len": 9544,
    "samples": [],
    "finished": true
   },
@@ -73,10 +73,11 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 9485,
+   "text_len": 8457,
    "samples": [],
    "finished": true
   }
  ],
+ "woke": true,
  "ok": true
 }
