@@ -34,6 +34,10 @@ CSS = """
   .hm-hero .gl { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:12.5px; color:var(--ink-2); margin:0 0 6px;
              font-variant-numeric:tabular-nums; }
   .hm-hero .gl b { color:var(--ink); font-weight:700; }
+  /* 한 줄(코스피 5,241.50 · 5주선 5,075.50 (위))이 폰 폭을 넘으면 flex 아이템은
+     min-width:auto 때문에 줄이지 못하고 오른쪽이 잘려 나간다 — 2026-12-10 쇼츠 5페이지가
+     '… 5,075.50 (위' 에서 끊겼다. 줄일 수 있게 열어 주고, 한글은 낱말째 넘긴다. */
+  .hm-hero .gl > span { min-width:0; word-break:keep-all; overflow-wrap:anywhere; }
   .hm-hero p { font-size:14px; color:var(--ink-2); margin:6px 0 0; max-width:900px; line-height:1.65; }
   .hm-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
   .hm-chip { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface);
@@ -86,8 +90,11 @@ CSS = """
   .hm-bar { display:flex; height:10px; border-radius:6px; overflow:hidden; background:var(--line-2); margin:6px 0 6px; }
   .hm-bar span { display:block; height:100%; }
   .hm-kv { font-size:12px; color:var(--ink-2); line-height:1.7; font-variant-numeric:tabular-nums; }
+  /* word-break:keep-all — 기본값이면 한글은 **아무 글자 사이에서나** 끊긴다. 그래서 업종 줄의
+     '▶' 가 혼자 다음 줄로 내려가고 회사 이름이 가운데서 잘렸다(2026-12-10 쇼츠 3페이지 실물).
+     띄어쓰기에서만 끊되, 띄어쓰기 없는 긴 이름은 넘치지 않게 anywhere 로 받아 준다. */
   .hm-row { display:flex; justify-content:space-between; font-size:12.5px; padding:3px 0; border-bottom:1px dashed var(--line-2);
-            font-variant-numeric:tabular-nums; }
+            font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere; }
   .hm-row:last-child { border-bottom:0; } .hm-row em { font-style:normal; color:var(--ink-3); font-size:11.5px; }
   .hm-mega { display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)); }
   .hm-mega > span { font-size:12px; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface);
@@ -111,7 +118,8 @@ CSS = """
   details.hm-det { border-bottom:1px dashed var(--line-2); }
   details.hm-det:last-child { border-bottom:0; }
   details.hm-det > summary { list-style:none; cursor:pointer; display:flex; justify-content:space-between; gap:8px;
-            font-size:12.5px; padding:3px 0; font-variant-numeric:tabular-nums; }
+            font-size:12.5px; padding:3px 0; font-variant-numeric:tabular-nums;
+            word-break:keep-all; overflow-wrap:anywhere; }
   details.hm-det > summary::-webkit-details-marker { display:none; }
   details.hm-det > summary em { font-style:normal; color:var(--ink-3); font-size:11.5px; }
   details.hm-det > summary:hover { background:var(--line-2); border-radius:4px; }
@@ -811,7 +819,10 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
     return (f"<div class='hm-card'><div class='nm' style='justify-content:flex-start;gap:0'>{_e(label)}<span style='font-weight:500'>{_e(basis)}</span></div>"
             f"<div style='display:flex;gap:14px;align-items:baseline;margin-top:2px'><span class='px {'p' if last >= 50 else 'n'}'>{last:.0f}%</span>"
             f"<span class='sub'>최근 {len(pts)}{unit} 평균 {avg:.0f}% · 오른 종목이 더 많은 {day} {upd}번"
-            f"<i class='sp'> · </i>점선 50%</span></div>"
+            # 2026-12-10 — 폰(≤560px)에서는 `.sp` 가 display:none 이라 가운뎃점이 사라진다.
+            #   그런데 '점선 50%' 를 `.u` 로 안 감싸서 앞 글자에 그대로 붙었다('…더 많은 날 14번점선 50%').
+            #   쇼츠 2페이지 실물로 확인. `.u` 는 폰에서 제 줄로 내려가는 토막이다.
+            f"<i class='sp'> · </i><span class='u'>점선 50%</span></span></div>"
             f"<div class='hm-trend'><div class='mid'></div>{bars}</div>"
             # 가로축 (2026-12-06 차니: "가로축 개선해야 돼 … 간결하고 가시성 좋게").
             #   전에는 '시작 → 끝' 한 줄이라 가운데 막대가 언제인지 읽을 수 없었다.
