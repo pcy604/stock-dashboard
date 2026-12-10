@@ -738,37 +738,53 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
             print(f'⚠️  {mk} 패널을 못 읽었다: {type(e).__name__}: {e}', flush=True)
             continue
         P = panels[mk]
-        units = plan(mk, P, done)
-        st_now = units[0]['stage'] if units else 0
-        prog[f'{mk}|{st_now}'] = dict(market=mk, stage=st_now, done=0, left=len(units))
-        print(f'▶ {mk} {st_now}단계 · 할 일 {len(units):,}칸 · 예산 {share:.0f}s', flush=True)
         t_mk = time.time()
-        for u in units:
+        # 한 단계가 예산 중간에 끝나면 **다시 계획표를 받아** 다음 단계를 이어 돌린다.
+        #   2026-12-10 첫 CI 실행: US 0단계(자리표 1칸)만 22초에 끝내고 18분 예산을 버렸다 —
+        #   관문에 걸릴 때마다 한 번의 실행이 통째로 날아간다(6시간마다니 하루 4번).
+        while True:
+            left = min(share - (time.time() - t_mk), budget - (time.time() - t0))
             est = float(np.median(times)) if len(times) >= 3 else 3.0
-            if time.time() - t_mk + est > share or time.time() - t0 + est > budget:
+            if left < est:
                 break
-            t1 = time.time()
-            try:
-                r = evaluate(mk, u['name'], u['spec'], P,
-                             {k: v for k, v in u.items() if k not in ('spec', 'name')})
-                r['spec'] = u['spec']
-                r['run'] = run_id
-            except Exception as e:                   # 한 칸이 죽어도 계획표는 계속 간다 — 이유를 장부에 남긴다
-                r = dict(u, 오류=f'{type(e).__name__}: {e}'[:200], run=run_id)
-                r.pop('spec', None)
-            times.append(time.time() - t1)
-            done[u['uid']] = r
-            prog[f'{mk}|{st_now}']['done'] += 1
-            prog[f'{mk}|{st_now}']['left'] -= 1
-            led.append(dict(fam=S._fam(mk, preset, 'none(CSCV)+종목반분할', {}), run=run_id,
-                            tag=f'exhaustive:{u["stage"]}', market=mk, preset=preset,
-                            split='none(CSCV)+종목반분할', combo={'이름': u['name'], 'uid': u['uid']},
-                            spec_id=S._spec_id(u['spec']), CAGR=r.get('CAGR'), MDD=r.get('MDD'),
-                            Calmar=r.get('Calmar'), 최소레짐_Calmar=r.get('점수'), 매도=r.get('매도')))
-            if prog[f'{mk}|{st_now}']['done'] % 25 == 0:
-                print(f"  … {prog[f'{mk}|{st_now}']['done']}/{len(units)} · "
-                      f"{time.time() - t_mk:.0f}s · 한 칸 {np.median(times):.2f}s", flush=True)
-        print(f"✓ {mk} {prog[f'{mk}|{st_now}']['done']}칸 · {time.time() - t_mk:.0f}s", flush=True)
+            units = plan(mk, P, done)
+            if not units:
+                print(f'✓ {mk} 계획표를 다 끝냈다', flush=True)
+                break
+            st_now = units[0]['stage']
+            k = f'{mk}|{st_now}'
+            prog.setdefault(k, dict(market=mk, stage=st_now, done=0, left=len(units)))
+            prog[k]['left'] = len(units)
+            print(f'▶ {mk} {st_now}단계 · 할 일 {len(units):,}칸 · 남은 예산 {left:.0f}s', flush=True)
+            for u in units:
+                est = float(np.median(times)) if len(times) >= 3 else 3.0
+                if time.time() - t_mk + est > share or time.time() - t0 + est > budget:
+                    break
+                t1 = time.time()
+                try:
+                    r = evaluate(mk, u['name'], u['spec'], P,
+                                 {kk: v for kk, v in u.items() if kk not in ('spec', 'name')})
+                    r['spec'] = u['spec']
+                    r['run'] = run_id
+                except Exception as e:               # 한 칸이 죽어도 계획표는 계속 간다 — 이유를 장부에 남긴다
+                    r = dict(u, 오류=f'{type(e).__name__}: {e}'[:200], run=run_id)
+                    r.pop('spec', None)
+                times.append(time.time() - t1)
+                done[u['uid']] = r
+                prog[k]['done'] += 1
+                prog[k]['left'] -= 1
+                led.append(dict(fam=S._fam(mk, preset, 'none(CSCV)+종목반분할', {}), run=run_id,
+                                tag=f'exhaustive:{u["stage"]}', market=mk, preset=preset,
+                                split='none(CSCV)+종목반분할', combo={'이름': u['name'], 'uid': u['uid']},
+                                spec_id=S._spec_id(u['spec']), CAGR=r.get('CAGR'), MDD=r.get('MDD'),
+                                Calmar=r.get('Calmar'), 최소레짐_Calmar=r.get('점수'), 매도=r.get('매도')))
+                if prog[k]['done'] % 25 == 0:
+                    print(f"  … {prog[k]['done']}/{len(units)} · {time.time() - t_mk:.0f}s · "
+                          f"한 칸 {np.median(times):.2f}s", flush=True)
+            if prog[k]['left'] > 0:                  # 예산이 떨어져 멈춘 것 — 다음 실행이 이어 돌린다
+                break
+        print(f"✓ {mk} {sum(v['done'] for v in prog.values() if v['market'] == mk)}칸 · "
+              f"{time.time() - t_mk:.0f}s", flush=True)
 
     if led:
         S.ledger_append(led)
