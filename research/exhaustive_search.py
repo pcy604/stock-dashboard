@@ -404,6 +404,11 @@ def plan(market: str, P, done: dict) -> list[dict]:
                 continue
             s4.append(dict(uid=f'{PLAN_VER}|4a|{market}|{k}={v}', stage=4, market=market,
                            name=f'{k}={v}', 축=k, 값=v, spec=QS.apply(b3, {k: v})))
+    # 4b(난수 조합)는 **4a 민감도가 다 끝난 뒤에만** 짠다. 4a 가 한 칸이라도 남아 있으면
+    #   `moved` 가 더 늘어날 수 있고, moved 가 바뀌면 rng 가 다른 150칸을 뽑아 계획표가
+    #   영원히 늘어난다(12-10 실측: 한 실행이 4b 47칸을 새로 만들었다).
+    if [u for u in s4 if u['uid'] not in done]:
+        return [u for u in s4 if u['uid'] not in done]
     moved = moved_axes(done, market)
     for n in range(S4_RANDOM):
         if len(moved) < 2:
@@ -443,18 +448,26 @@ def top_fields(done: dict, market: str, k: int = 8) -> list[tuple]:
         if s is None:
             continue
         f = r.get('필드')
-        if f not in best or s > best[f][0]:
-            best[f] = (s, (f, r['구간'], r['구간수'], r['하한'], r['상한']))
-    return [v[1] for _k, v in sorted(best.items(), key=lambda kv: -kv[1][0])[:k]]
+        # 동점이면 **구간 번호가 작은 쪽**을 고른다 — '먼저 읽은 쪽'을 고르면 장부 순서로 갈린다
+        key = (s, -int(r.get('구간') or 0))
+        if f not in best or key > best[f][0]:
+            best[f] = (key, (f, r['구간'], r['구간수'], r['하한'], r['상한']))
+    # ⚠️ 정렬에 **필드 이름**을 같이 넣는다 — 점수가 같을 때 dict 순서로 갈리면 계획표가
+    #   기계마다 달라진다(12-10: CI 가 내 로컬에 없던 209칸을 새로 만들었다).
+    return [v[1] for _k, v in sorted(best.items(), key=lambda kv: (-kv[1][0][0], kv[1][0][1], kv[0]))[:k]]
 
 
 def alt_buckets(done: dict, market: str) -> list[tuple]:
-    """1단계에서 성적이 난 **모든** (필드, 구간) — 난수 짝 표본용."""
+    """1단계에서 성적이 난 **모든** (필드, 구간) — 난수 짝 표본용.
+
+    ⚠️ 반드시 **정렬**해서 돌려준다. rng.sample 은 입력 순서에 따라 다른 짝을 고르므로,
+    dict 순서(= 장부를 읽은 순서)가 섞이면 같은 PLAN_VER 인데도 기계마다 계획표가 달라진다.
+    """
     out = []
     for r in done.values():
         if r.get('stage') == 1 and r.get('market') == market and scored(r) is not None:
             out.append((r['필드'], r['구간'], r['구간수'], r['하한'], r['상한']))
-    return out
+    return sorted(out)
 
 
 def baseline(done: dict, market: str) -> dict | None:
@@ -483,7 +496,8 @@ def best_spec(done: dict, market: str, stage: int) -> dict | None:
             if r.get('stage') == stage and r.get('market') == market and scored(r) is not None]
     if not rows:
         return None
-    return max(rows, key=scored).get('spec')
+    # 동점이면 uid 로 가른다 — max() 가 dict 순서로 갈리면 다음 단계 전체가 달라진다
+    return max(rows, key=lambda r: (scored(r), r.get('uid', ''))).get('spec')
 
 
 def moved_axes(done: dict, market: str) -> list[str]:
@@ -496,7 +510,9 @@ def moved_axes(done: dict, market: str) -> list[str]:
             if s is not None:
                 by.setdefault(r['축'], []).append(s)
     S = _mod('sweep')
-    return [k for k, v in by.items() if len(v) > 2 and (max(v) - min(v)) > 0.05 and k in S.SENS]
+    # AX_ORDER 순서로 돌려준다(dict 순서가 아니다) — 위 alt_buckets 와 같은 이유.
+    return [k for k in AX_ORDER
+            if k in by and len(by[k]) > 2 and (max(by[k]) - min(by[k])) > 0.05 and k in S.SENS]
 
 
 # ── 장부 ────────────────────────────────────────────────────────────
@@ -712,6 +728,22 @@ def report(done: dict, val: dict, prog: dict) -> str:
     return '\n'.join(L)
 
 
+def _write_if_changed(path: str, text: str, drop) -> bool:
+    """내용이 같으면 쓰지 않는다 — 시각만 바뀐 파일을 매번 커밋하면 저장소가 불어난다
+    (CLAUDE.md 2026-11-16). 12-10 실측: 계획표를 다 끝낸 실행이 '마지막 갱신' 한 줄 때문에
+    6시간마다 커밋을 하나씩 남겼다. `drop` 은 비교에서 뺄 줄을 고르는 함수다."""
+    old = ''
+    if os.path.exists(path):
+        with open(path, encoding='utf-8') as f:
+            old = f.read()
+    keep = lambda t: '\n'.join(ln for ln in t.splitlines() if not drop(ln))
+    if old and keep(old) == keep(text):
+        return False
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
+    return True
+
+
 # ── 실행 ────────────────────────────────────────────────────────────
 def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only: bool = False) -> dict:
     t0 = time.time()
@@ -794,12 +826,14 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
     summary = dict(run=run_id, plan=PLAN_VER, 끝낸칸=len(done), 이번칸=len(done) - n0,
                    압축=nc, elapsed_s=round(time.time() - t0, 1), 진행=prog, 검증=val,
                    남은칸={mk: len(plan(mk, panels[mk], done)) for mk in panels} if panels else {})
-    with open(SUMMARY, 'w', encoding='utf-8') as f:
-        json.dump(summary, f, ensure_ascii=False, indent=1, default=float)
-    with open(REPORT, 'w', encoding='utf-8') as f:
-        f.write(report(done, val, prog))
-    print(f"→ {REPORT} · {SUMMARY} · 이번 {summary['이번칸']}칸 · 누적 {len(done):,}칸 · "
-          f"{summary['elapsed_s']}s", flush=True)
+    # 실행마다 달라지는 줄(run·경과·시각)은 비교에서 뺀다 — 그것만 다르면 파일을 건드리지 않는다
+    _sum_skip = ('"run":', '"elapsed_s":', '"이번칸":', '"압축":')
+    w1 = _write_if_changed(SUMMARY, json.dumps(summary, ensure_ascii=False, indent=1, default=float),
+                           lambda ln: ln.strip().startswith(_sum_skip))
+    w2 = _write_if_changed(REPORT, report(done, val, prog),
+                           lambda ln: ln.startswith('마지막 갱신'))
+    print(f"→ {REPORT}{'' if w2 else '(그대로)'} · {SUMMARY}{'' if w1 else '(그대로)'} · "
+          f"이번 {summary['이번칸']}칸 · 누적 {len(done):,}칸 · {summary['elapsed_s']}s", flush=True)
     return summary
 
 

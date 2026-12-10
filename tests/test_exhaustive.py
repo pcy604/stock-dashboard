@@ -174,3 +174,44 @@ def test_장세_합격선은_0이_아니라_v19다():
     assert E.regime_pass(better, None) is None, "자리표가 없으면 '모른다'(❌ 가 아니다)"
     assert E.regime_pass({'장세': {'상승': None, '횡보': 5.0, '하락': 1.0}}, base) is None
     assert E._mark(None) == '-' and E._mark(False) == '❌' and E._mark(True) == '✅'
+
+
+def test_계획표는_장부_순서에_좌우되지_않는다():
+    """같은 PLAN_VER·같은 결과라면 **어느 기계에서 읽어도 같은 칸**이 나와야 한다.
+
+    12-10 사고: CI 가 내 로컬에 없던 209칸을 새로 만들었다. 2·4단계의 난수 표본이
+    `done.values()` 순서로 만든 목록에서 뽑혀, 장부를 읽은 순서가 다르면 다른 짝이 나왔다.
+    계획표가 '유한'한 근거가 무너진다 — 돌릴수록 새 칸이 생기니 영원히 끝나지 않는다.
+    """
+    def fake_base(market, preset='v19', start=None, end=None):
+        return dict(filters=[dict(field='marcap', op='>=', value=1e11)], start='2017-06-01', end='2026-12-05')
+
+    class P:
+        syms = pd.Index([f'{i:06d}' for i in range(50)])
+
+        def get(self, _f):
+            return np.linspace(0, 100, 3000)
+
+    old, E.base_spec = E.base_spec, fake_base
+    try:
+        u0 = E.plan('KR', P(), {})
+        done = {u0[0]['uid']: dict(u0[0], 매도=400, 점수=0.18,
+                                   장세={'상승': -15.0, '횡보': 3.0, '하락': 43.0})}
+        s1 = E.plan('KR', P(), done)
+        # 1단계를 끝낸 장부를 두 가지 순서로 만든다 — 점수까지 똑같게(동점 포함)
+        a = dict(done, **{x['uid']: dict(x, 매도=100, 점수=0.4, CAGR=10.0, spec=x['spec']) for x in s1})
+        b = dict(done, **{x['uid']: dict(x, 매도=100, 점수=0.4, CAGR=10.0, spec=x['spec'])
+                          for x in reversed(s1)})
+        assert [x['uid'] for x in E.plan('KR', P(), a)] == [x['uid'] for x in E.plan('KR', P(), b)]
+    finally:
+        E.base_spec = old
+
+
+def test_시각만_바뀌면_파일을_쓰지_않는다(tmp_path):
+    """계획표를 다 끝낸 실행이 '마지막 갱신' 한 줄 때문에 6시간마다 커밋을 남겼다(12-10)."""
+    p = tmp_path / 'r.md'
+    drop = lambda ln: ln.startswith('마지막 갱신')
+    assert E._write_if_changed(str(p), '마지막 갱신 1\n본문 A', drop) is True
+    assert E._write_if_changed(str(p), '마지막 갱신 2\n본문 A', drop) is False, '시각만 달라졌다 — 쓰지 않는다'
+    assert p.read_text(encoding='utf-8').startswith('마지막 갱신 1'), '쓰지 않았으니 옛 내용 그대로'
+    assert E._write_if_changed(str(p), '마지막 갱신 2\n본문 B', drop) is True, '본문이 달라졌으면 쓴다'
