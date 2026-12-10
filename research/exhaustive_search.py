@@ -44,15 +44,18 @@
     python research/exhaustive_search.py --report-only     # 돌리지 않고 보고서만 다시 쓴다
     python research/exhaustive_search.py --restart         # 계획표를 처음부터(장부는 보존)
 
-산출물(전부 `results/exhaustive/`): trials.jsonl(시도 원장) · summary.json · REPORT.md
+산출물(전부 `results/exhaustive/`): tried.jsonl(전 칸 · 얇은 줄) · cand.jsonl(후보 · 월간곡선) ·
+           summary.json · REPORT.md · trials.jsonl(p1 동결 장부, 읽기만)
 """
 from __future__ import annotations
 
 import argparse
 import copy
 import hashlib
+import itertools
 import importlib.util
 import json
+import math
 import os
 import random
 import time
@@ -62,15 +65,23 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'results', 'exhaustive')
-TRIALS = os.path.join(OUT, 'trials.jsonl')
+TRIALS = os.path.join(OUT, 'trials.jsonl')      # p1 장부(동결) — p2 는 아래 둘로 나눈다
+TRIED = os.path.join(OUT, 'tried.jsonl')        # 전 칸, 얇은 줄(uid + 숫자만, 95B)
+CAND = os.path.join(OUT, 'cand.jsonl')          # 후보만, 두꺼운 줄(월간곡선·레짐·반분할)
 SUMMARY = os.path.join(OUT, 'summary.json')
 REPORT = os.path.join(OUT, 'REPORT.md')
 
-PLAN_VER = 'p1'          # 계획표를 바꾸면 올린다 — uid 가 달라져 처음부터 다시 돈다
+PLAN_VER = 'p2'          # 계획표를 바꾸면 올린다 — uid 가 달라져 처음부터 다시 돈다
 MARKETS = ('KR', 'US')
 NB = 5                   # 1단계 분위 구간 수
 MIN_SELL = 30            # 매도 n건 미만은 '성적' 으로 세지 않는다(우연이다)
-KEEP_SPEC = 40           # 상위 n개만 명세(spec)를 남긴다 — 나머지는 계획표에서 다시 만들 수 있다
+# p2 저장 설계 — 계획표가 시장당 22,158칸이라 칸마다 1.6KB 를 적으면 71MB 가 된다(저장소 폭발).
+#   ① 전 칸은 **얇은 줄**(uid + 숫자 10개, 95B) → 4.2MB. 명세는 적지 않는다 — uid 로 다시 만든다.
+#   ② 후보(자리표 지배 · 파레토 앞면 · PBO 표본)만 **두꺼운 줄**(월간곡선·레짐·장세 주수·반분할).
+#   ③ PBO 는 ②의 **무작위 표본**으로 잰다. 표본은 치우치지 않으니 PBO 추정이 정직하다.
+#      단 DSR 의 N 은 **실제 시도 수**(①의 전 칸)를 쓴다 — 표본 수를 N 으로 쓰면 합격선이 거짓으로 낮아진다.
+PBO_SAMPLE = 400         # 단계·시장마다 월간곡선을 남길 무작위 표본
+_SLIM = ('CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수')
 
 # ── 1단계 필드 ───────────────────────────────────────────────────────
 #   factor_curve.FIELDS 와 같은 집합(같은 팩터를 두 파일이 다르게 보면 비교가 안 된다).
@@ -280,32 +291,27 @@ def scored(r: dict) -> float | None:
     return s if isinstance(s, (int, float)) and np.isfinite(s) else None
 
 
-# ── 계획표 ──────────────────────────────────────────────────────────
-def bucket_bounds(P, field: str, nb: int = NB) -> list[tuple[float, float]]:
-    """패널의 실제 분위수로 구간 경계. 값으로 균등 분할하면 PER 처럼 꼬리가 긴 필드는
-    구간 하나에 29/30이 몰려 '구간별' 이 아니게 된다(factor_curve 와 같은 이유)."""
-    v = pd.Series(np.asarray(P.get(field), float).ravel()).replace([np.inf, -np.inf], np.nan).dropna()
-    if len(v) < 500:
-        return []
-    qs = [float(v.quantile(i / nb)) for i in range(nb + 1)]
-    out = []
-    for i in range(nb):
-        lo, hi = round(qs[i], 4), round(qs[i + 1], 4)
-        if i and lo == out[-1][0]:                   # 같은 값이 겹치는 구간(이산 필드) 은 버린다
-            continue
-        out.append((lo, hi))
-    return out
+# ── 계획표 p2 ───────────────────────────────────────────────────────
+#   p1 의 두 가지 잘못을 고친다(2026-12-10 차니 지적 "진짜 모든 조건에서 다 해봤냐").
+#   ① 2단계가 전수가 아니었다 — 상위 8필드의 **최량 구간 하나씩**만 짝지어 131칸을 돌렸다.
+#      22필드 전 쌍 × 5×5 구간 = 5,775칸이 진짜 격자다(2.3% 만 본 것).
+#   ② 구간을 **전 기간 풀의 절대값**으로 잘랐다. 'PER 6.6~11.2' 는 2018년과 2026년에 다른
+#      자리라, 조건이 아니라 **시기**를 고른다(12-07: 고정값 PSR 23.65% → 분위로 9.45%).
+#      엔진의 `pct_between`(그 주 유니버스 내 분위)을 쓴다 — 시장·시간에 중립.
+#   ③ 선별 기준에서 단일 점수(최소 레짐 Calmar)를 뺐다. 그 점수는 저변동만 고른다.
+#      대신 **지배**(자리표보다 CAGR 도 높고 MDD 도 얕다)로 추린다 — 어느 한쪽을 깎아
+#      다른 쪽을 올린 칸은 통과하지 못한다.
+PCT_BINS = [(round(i / NB, 3), round((i + 1) / NB, 3)) for i in range(NB)]   # 5분위 띠
+PCT_CUTS = [round(x, 2) for x in np.arange(0.1, 0.95, 0.1)]                  # 단측 임계 9점
+S2_MAX_PAIRS_FOR_TRIPLE = 150     # 3팩터로 넘길 생존 쌍
+S3_BASES = 5                      # 이산 필터·포트폴리오를 얹을 생존 전략 수
 
 
-def _spec_bucket(base: dict, field: str, lo: float, hi: float, i: int, nb: int) -> dict:
+def _pct_spec(base: dict, conds: list[tuple]) -> dict:
+    """시총 하한만 남기고 분위 조건으로 **갈아치운다**. conds = [(field, op, value), ...]"""
     FS = _mod('factor_search')
     s = copy.deepcopy(base)
-    conds = []
-    if i > 0:
-        conds.append(dict(field=field, op='>=', value=lo))
-    if i < nb - 1:
-        conds.append(dict(field=field, op='<=', value=hi))
-    s['filters'] = FS._liq_filter(base) + conds      # 모수(시총 하한)만 남기고 이 구간으로 갈아치운다
+    s['filters'] = FS._liq_filter(base) + [dict(field=f, op=op, value=v) for f, op, v in conds]
     s['logic'] = ''
     return s
 
@@ -325,153 +331,8 @@ def base_spec(market: str, preset: str = 'v19', start=None, end=None) -> dict:
                 end=end or pd.Timestamp.today().strftime('%Y-%m-%d'))
 
 
-def plan(market: str, P, done: dict) -> list[dict]:
-    """이 시장에서 **아직 안 돌린** 작업 단위. 단계는 앞 단계가 끝나야 열린다(관문)."""
-    base = base_spec(market)
-    units: list[dict] = []
-    rng = random.Random(f'{PLAN_VER}|{market}')
-
-    # ── 0단계: 출발 v1.9 기준선 — 장세별 초과수익의 **자리표**다.
-    #   '세 장세 전부에서 벤치마크 초과' 를 합격선으로 쓰면 **아무것도 통과하지 못한다**(12-10 실측:
-    #   상승장에서는 10종목+현금이 지수를 못 이긴다 — v1.9 자신도 -37%p). 아무도 못 넘는 선은
-    #   다 넘는 선과 똑같이 쓸모없다. 그래서 자리표는 0 이 아니라 **지금 실제로 쓰는 규칙**이다.
-    u0 = dict(uid=f'{PLAN_VER}|0|{market}|base', stage=0, market=market, name='출발 v1.9', spec=base)
-    if u0['uid'] not in done:
-        return [u0]
-
-    # ── 1단계: 단일 팩터 분위 구간
-    s1 = []
-    for g, f in FIELDS:
-        bb = bucket_bounds(P, f)
-        for i, (lo, hi) in enumerate(bb):
-            s1.append(dict(uid=f'{PLAN_VER}|1|{market}|{f}|{i}/{len(bb)}', stage=1, market=market,
-                           name=f'{f} {i + 1}/{len(bb)}분위', 묶음=g, 필드=f, 구간=i, 구간수=len(bb),
-                           하한=lo, 상한=hi,
-                           spec=_spec_bucket(base, f, lo, hi, i, len(bb))))
-    units += [u for u in s1 if u['uid'] not in done]
-    if units:
-        return units
-
-    # ── 2단계: 팩터 2~3개 조합 (1단계 상위 필드의 최량 구간)
-    tops = top_fields(done, market, k=8)
-    s2 = []
-    if tops:
-        for a, b in [(x, y) for i, x in enumerate(tops) for y in tops[i + 1:]]:
-            s2.append(_combo_unit(market, base, [a, b], rng, 2))
-        trip = [tuple(sorted(rng.sample(range(len(tops)), 3))) for _ in range(40)] if len(tops) >= 3 else []
-        for t in sorted(set(trip)):
-            s2.append(_combo_unit(market, base, [tops[i] for i in t], rng, 3))
-        # 난수 표본 — 최량 구간이 아닌 **다른 구간** 짝도 본다(최량만 보면 봉우리만 보고 모양을 못 본다)
-        alt = alt_buckets(done, market)
-        for _ in range(60):
-            if len(alt) < 2:
-                break
-            s2.append(_combo_unit(market, base, rng.sample(alt, 2), rng, 2, tag='alt'))
-    units += [u for u in s2 if u['uid'] not in done]
-    if units:
-        return units
-
-    # ── 3단계: 이산 필터 조합 (2단계 최량 위에 더한다)
-    bestspec = best_spec(done, market, 2) or base
-    s3 = []
-    names = [d[0] for d in DIGITAL]
-    sets: list[tuple] = []
-    for i, a in enumerate(names):
-        sets.append((a,))
-        for b in names[i + 1:]:
-            sets.append((a, b))
-    for i, a in enumerate(names):
-        for j in range(i + 1, len(names)):
-            for k in range(j + 1, len(names)):
-                sets.append((a, names[j], names[k]))
-    D = {d[0]: d for d in DIGITAL}
-    for s in sets:
-        conds = [dict(field=D[n][1], op=D[n][2], value=D[n][3]) for n in s]
-        s3.append(dict(uid=f'{PLAN_VER}|3|{market}|{"+".join(s)}', stage=3, market=market,
-                       name='+'.join(s), 필터=list(s), spec=_spec_add(bestspec, conds)))
-    units += [u for u in s3 if u['uid'] not in done]
-    if units:
-        return units
-
-    # ── 4단계: 포트폴리오 규칙 (3단계 최량 위에)
-    _UQ, QS = _uq()
-    S = _mod('sweep')
-    b3 = best_spec(done, market, 3) or bestspec
-    s4 = []
-    for k in AX_ORDER:
-        for v in S.SENS.get(k, []):
-            if k not in QS.AXES:
-                continue
-            s4.append(dict(uid=f'{PLAN_VER}|4a|{market}|{k}={v}', stage=4, market=market,
-                           name=f'{k}={v}', 축=k, 값=v, spec=QS.apply(b3, {k: v})))
-    # 4b(난수 조합)는 **4a 민감도가 다 끝난 뒤에만** 짠다. 4a 가 한 칸이라도 남아 있으면
-    #   `moved` 가 더 늘어날 수 있고, moved 가 바뀌면 rng 가 다른 150칸을 뽑아 계획표가
-    #   영원히 늘어난다(12-10 실측: 한 실행이 4b 47칸을 새로 만들었다).
-    if [u for u in s4 if u['uid'] not in done]:
-        return [u for u in s4 if u['uid'] not in done]
-    moved = moved_axes(done, market)
-    for n in range(S4_RANDOM):
-        if len(moved) < 2:
-            break
-        ks = rng.sample(moved, rng.randint(2, min(4, len(moved))))
-        combo = {k: rng.choice(S.SENS[k]) for k in ks}
-        uid = f'{PLAN_VER}|4b|{market}|' + ','.join(f'{k}={combo[k]}' for k in sorted(combo))
-        s4.append(dict(uid=uid, stage=4, market=market, name=uid.split('|')[-1],
-                       조합=combo, spec=QS.apply(b3, combo)))
-    units += [u for u in s4 if u['uid'] not in done]
-    return units
-
-
-def _combo_unit(market, base, picks, rng, size, tag='grid'):
-    FS = _mod('factor_search')
-    conds, names = [], []
-    for f, i, nb, lo, hi in picks:
-        if i > 0:
-            conds.append(dict(field=f, op='>=', value=lo))
-        if i < nb - 1:
-            conds.append(dict(field=f, op='<=', value=hi))
-        names.append(f'{f}[{i + 1}/{nb}]')
-    s = copy.deepcopy(base)
-    s['filters'] = FS._liq_filter(base) + conds
-    s['logic'] = ''
-    return dict(uid=f'{PLAN_VER}|2|{market}|{tag}|{"+".join(sorted(names))}', stage=2, market=market,
-                name='+'.join(names), 팩터=names, spec=s)
-
-
-def top_fields(done: dict, market: str, k: int = 8) -> list[tuple]:
-    """1단계에서 **필드마다 가장 좋았던 구간**을 골라 상위 k개 필드."""
-    best: dict[str, tuple] = {}
-    for r in done.values():
-        if r.get('stage') != 1 or r.get('market') != market:
-            continue
-        s = scored(r)
-        if s is None:
-            continue
-        f = r.get('필드')
-        # 동점이면 **구간 번호가 작은 쪽**을 고른다 — '먼저 읽은 쪽'을 고르면 장부 순서로 갈린다
-        key = (s, -int(r.get('구간') or 0))
-        if f not in best or key > best[f][0]:
-            best[f] = (key, (f, r['구간'], r['구간수'], r['하한'], r['상한']))
-    # ⚠️ 정렬에 **필드 이름**을 같이 넣는다 — 점수가 같을 때 dict 순서로 갈리면 계획표가
-    #   기계마다 달라진다(12-10: CI 가 내 로컬에 없던 209칸을 새로 만들었다).
-    return [v[1] for _k, v in sorted(best.items(), key=lambda kv: (-kv[1][0][0], kv[1][0][1], kv[0]))[:k]]
-
-
-def alt_buckets(done: dict, market: str) -> list[tuple]:
-    """1단계에서 성적이 난 **모든** (필드, 구간) — 난수 짝 표본용.
-
-    ⚠️ 반드시 **정렬**해서 돌려준다. rng.sample 은 입력 순서에 따라 다른 짝을 고르므로,
-    dict 순서(= 장부를 읽은 순서)가 섞이면 같은 PLAN_VER 인데도 기계마다 계획표가 달라진다.
-    """
-    out = []
-    for r in done.values():
-        if r.get('stage') == 1 and r.get('market') == market and scored(r) is not None:
-            out.append((r['필드'], r['구간'], r['구간수'], r['하한'], r['상한']))
-    return sorted(out)
-
-
 def baseline(done: dict, market: str) -> dict | None:
-    """0단계 출발 v1.9 — 장세별 초과수익의 자리표."""
+    """0단계 출발 v1.9 — 장세 합격선이자 **지배 판정의 자리표**."""
     return done.get(f'{PLAN_VER}|0|{market}|base')
 
 
@@ -491,77 +352,369 @@ def regime_pass(r: dict, base: dict | None) -> bool | None:
     return True
 
 
-def best_spec(done: dict, market: str, stage: int) -> dict | None:
-    rows = [r for r in done.values()
-            if r.get('stage') == stage and r.get('market') == market and scored(r) is not None]
-    if not rows:
-        return None
-    # 동점이면 uid 로 가른다 — max() 가 dict 순서로 갈리면 다음 단계 전체가 달라진다
-    return max(rows, key=lambda r: (scored(r), r.get('uid', ''))).get('spec')
+def dominates(r: dict, cagr: float | None, mdd: float | None) -> bool:
+    """CAGR 은 더 높고 MDD 는 더 얕은가(MDD 는 음수라 '크다' = 얕다).
+
+    한쪽만 좋은 칸을 통과시키면 '수익을 2배로 올리고 낙폭도 2배'를 개선으로 세게 된다.
+    """
+    if cagr is None or mdd is None:
+        return False
+    if (r.get('매도') or 0) < MIN_SELL:
+        return False
+    c, m = r.get('CAGR'), r.get('MDD')
+    return c is not None and m is not None and c > cagr and m > mdd
+
+
+def beats_v19(done: dict, market: str) -> list[dict]:
+    """자리표(v1.9)를 지배하는 칸 — 단계 불문. 선별은 전부 이걸로 한다."""
+    b = baseline(done, market) or {}
+    return [r for r in done.values()
+            if r.get('market') == market and r.get('stage') and dominates(r, b.get('CAGR'), b.get('MDD'))]
+
+
+def pareto(rows: list[dict], keys=('CAGR', 'MDD')) -> list[dict]:
+    """파레토 앞면 — 두 축 다 더 나은 칸이 없는 칸들. 단일 점수로 줄 세우지 않는다."""
+    ok = [r for r in rows if all(isinstance(r.get(k), (int, float)) for k in keys)
+          and (r.get('매도') or 0) >= MIN_SELL]
+    out = []
+    for r in ok:
+        if not any(o is not r and all(o[k] >= r[k] for k in keys) and any(o[k] > r[k] for k in keys)
+                   for o in ok):
+            out.append(r)
+    return sorted(out, key=lambda r: -r['CAGR'])
+
+
+def _s1_uids(market: str) -> list[str]:
+    """1단계 — 필드마다 ① 5분위 띠 5칸 ② 단측 임계 18칸(양방향 9점). 전부 분위."""
+    out = []
+    for _g, f in FIELDS:
+        out += [f'{PLAN_VER}|1b|{market}|{f}:{i}' for i in range(len(PCT_BINS))]
+        out += [f'{PLAN_VER}|1c|{market}|{f}:{op}{c}' for c in PCT_CUTS for op in ('pct<=', 'pct>=')]
+    return out
+
+
+def _s2_pair_uids(market: str) -> list[str]:
+    """2단계 a — **22필드 전 쌍 × 5×5 구간 = 5,775칸.** 이게 '조밀한 2팩터 격자'다.
+
+    p1 은 상위 8필드의 최량 구간만 짝지어 131칸(2.3%)을 돌리고 '전수' 라고 적었다.
+    """
+    fs = [f for _g, f in FIELDS]
+    return [f'{PLAN_VER}|2a|{market}|{a}:{i}+{b}:{j}'
+            for a, b in itertools.combinations(fs, 2)
+            for i in range(len(PCT_BINS)) for j in range(len(PCT_BINS))]
+
+
+def _s2_triple_uids(market: str, done: dict) -> list[str]:
+    """2단계 b — 3팩터. 2단계 a 에서 **자리표를 지배한 쌍**에만 세 번째를 붙인다.
+
+    전 조합은 C(22,3)×125 = 192,500칸(KR 73시간)이라 못 한다. 그래서 '좋은 쌍' 기준을
+    단일 점수가 아니라 **지배**(CAGR 도 높고 MDD 도 얕다)로 둔다 — 한쪽만 좋은 쌍은 안 넘긴다.
+    """
+    b0 = baseline(done, market) or {}
+    win = [r for r in done.values()
+           if r.get('market') == market and r.get('tag') == '2a'
+           and dominates(r, b0.get('CAGR'), b0.get('MDD'))]
+    if not win:
+        return []
+    win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
+    fs = [f for _g, f in FIELDS]
+    return [f'{PLAN_VER}|2b|{market}|{r["몸통"]}+{c}:{k}'
+            for r in win for c in fs if c not in (r.get('팩터') or [])
+            for k in range(len(PCT_BINS))]
+
+
+def survivors(done: dict, market: str, tags: tuple, n: int) -> list[dict]:
+    """다음 단계를 얹을 전략 — 자리표를 지배한 칸의 **파레토 앞면 상위 n**.
+    하나만 고르면 그 하나가 틀렸을 때 뒤 단계가 전부 헛돈다(p1 이 그랬다)."""
+    b0 = baseline(done, market) or {}
+    rows = [r for r in done.values() if r.get('market') == market and r.get('tag') in tags
+            and dominates(r, b0.get('CAGR'), b0.get('MDD'))]
+    if not rows:                                  # 지배가 없으면 CAGR 순으로라도 — 빈손으로 멈추지 않게
+        rows = [r for r in done.values() if r.get('market') == market and r.get('tag') in tags
+                and (r.get('매도') or 0) >= MIN_SELL and r.get('CAGR') is not None]
+    front = pareto(rows) or sorted(rows, key=lambda r: (-(r.get('CAGR') or -999), r.get('uid', '')))
+    return front[:n]
+
+
+def _s3_uids(market: str, done: dict) -> list[str]:
+    """3단계 — 이산 필터 1~3개 조합을 **생존 전략 5개 각각** 위에 얹는다."""
+    names = [d[0] for d in DIGITAL]
+    sets = [(a,) for a in names]
+    sets += list(itertools.combinations(names, 2)) + list(itertools.combinations(names, 3))
+    base = survivors(done, market, ('2a', '2b'), S3_BASES)
+    if not base:
+        b0 = baseline(done, market)
+        if not b0:
+            return []
+        base = [b0]
+    return [f'{PLAN_VER}|3|{market}|{r.get("몸통") or "base"}~{"+".join(s)}' for r in base for s in sets]
+
+
+def _s4_uids(market: str, done: dict, rng) -> list[str]:
+    """4단계 — 포트폴리오 규칙. 축 하나씩 전수(생존 3개 위에) + 움직인 축만 난수."""
+    _UQ, QS = _uq()
+    S = _mod('sweep')
+    base = survivors(done, market, ('3',), 3) or survivors(done, market, ('2a', '2b'), 3)
+    if not base:
+        return []
+    out = [f'{PLAN_VER}|4a|{market}|{r["몸통"]}~{k}={v}'
+           for r in base for k in AX_ORDER if k in QS.AXES for v in S.SENS.get(k, [])]
+    if [u for u in out if u not in done]:         # 4a 가 다 끝나야 4b 를 짠다(계획표 폭주 방지)
+        return out
+    body = base[0]['몸통']
+    moved = moved_axes(done, market)
+    for _n in range(S4_RANDOM):
+        if len(moved) < 2:
+            break
+        ks = rng.sample(moved, rng.randint(2, min(4, len(moved))))
+        combo = {k: rng.choice(S.SENS[k]) for k in ks}
+        out.append(f'{PLAN_VER}|4b|{market}|{body}~'
+                   + ','.join(f'{k}={combo[k]}' for k in sorted(combo)))
+    return out
 
 
 def moved_axes(done: dict, market: str) -> list[str]:
-    """4a 민감도에서 **성적을 움직인** 축만 4b 난수 조합에 넣는다.
-    안 움직이는 축을 넣으면 시도 수(= DSR 의 N)만 늘어 합격선을 혼자 올린다."""
+    """4a 민감도에서 **CAGR 을 1%p 넘게 움직인** 축만 4b 난수 조합에 넣는다.
+    안 움직이는 축을 넣으면 시도 수(= DSR 의 N)만 늘어 합격선을 혼자 올린다.
+    AX_ORDER 순서로 돌려준다(dict 순서가 아니다) — 장부 순서에 계획표가 좌우되지 않게."""
     by: dict[str, list[float]] = {}
     for r in done.values():
-        if r.get('stage') == 4 and r.get('market') == market and r.get('축'):
-            s = scored(r)
-            if s is not None:
-                by.setdefault(r['축'], []).append(s)
+        if r.get('tag') == '4a' and r.get('market') == market and r.get('축'):
+            c = r.get('CAGR')
+            if c is not None and (r.get('매도') or 0) >= MIN_SELL:
+                by.setdefault(r['축'], []).append(float(c))
     S = _mod('sweep')
-    # AX_ORDER 순서로 돌려준다(dict 순서가 아니다) — 위 alt_buckets 와 같은 이유.
     return [k for k in AX_ORDER
-            if k in by and len(by[k]) > 2 and (max(by[k]) - min(by[k])) > 0.05 and k in S.SENS]
+            if k in by and len(by[k]) > 2 and (max(by[k]) - min(by[k])) > 1.0 and k in S.SENS]
 
 
-# ── 장부 ────────────────────────────────────────────────────────────
-def load() -> dict:
-    done: dict[str, dict] = {}
-    if not os.path.exists(TRIALS):
-        return done
-    with open(TRIALS, encoding='utf-8') as f:
+def plan(market: str, P, done: dict) -> list[str]:
+    """이 시장에서 **아직 안 돌린** uid 들. 단계는 앞 단계가 끝나야 열린다(관문).
+    명세는 돌릴 때 `spec_of(uid, base)` 로 만든다 — 계획표는 uid 목록일 뿐이다."""
+    rng = random.Random(f'{PLAN_VER}|{market}')
+    u0 = f'{PLAN_VER}|0|{market}|base'
+    if u0 not in done:
+        return [u0]
+    for maker in (lambda: _s1_uids(market),
+                  lambda: _s2_pair_uids(market),
+                  lambda: _s2_triple_uids(market, done),
+                  lambda: _s3_uids(market, done),
+                  lambda: _s4_uids(market, done, rng)):
+        left = [u for u in maker() if u not in done]
+        if left:
+            return left
+    return []
+
+
+# ── 장부 — 얇은 줄(전 칸) + 두꺼운 줄(후보) ──────────────────────────
+def _uid_meta(uid: str) -> dict:
+    """uid 하나로 그 칸이 무엇인지 되살린다 — 명세·분류를 파일에 적지 않아도 되게.
+
+    uid 가 **유일한 열쇠**다. 꼴은 `{판}|{꼬리표}|{시장}|{몸통}` 이고, 몸통은 `~` 로 이어진 겹이다.
+      1b  per:0                               (per 1분위 띠)
+      1c  per:pct<=0.1                        (per 하위 10%)
+      2a  per:0+psr:3                         (2팩터 격자)
+      2b  per:0+psr:3+rs:4                    (3팩터)
+      3   per:0+psr:3~흑자전환+이익가속        (이산 필터를 그 위에)
+      4a  per:0+psr:3~흑자전환+이익가속~max_pos=15
+      4b  per:0+psr:3~흑자전환+이익가속~cooldown=4,max_w=0.3
+    겹을 그대로 적으니 **명세를 저장하지 않고도** 어느 칸이든 다시 만들 수 있다(spec_of).
+    """
+    p = uid.split('|')
+    if len(p) < 4:
+        return {}
+    tag, mk, body = p[1], p[2], '|'.join(p[3:])
+    st = {'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3, '4a': 4, '4b': 4}.get(tag)
+    out = dict(uid=uid, market=mk, stage=st, tag=tag, 몸통=body)
+    if tag == '0':
+        return dict(out, 종류='자리표', 이름='출발 v1.9')
+    layers = body.split('~')
+    fs, bins, nm = [], [], []
+    for x in layers[0].split('+'):
+        f, _, v = x.rpartition(':')
+        fs.append(f)
+        if v.isdigit():
+            bins.append(int(v))
+            nm.append(f'{f}[{int(v) + 1}/{NB}]')
+        else:
+            op = 'pct<=' if v.startswith('pct<=') else 'pct>='
+            c = float(v[len(op):])
+            bins.append(v)
+            nm.append(f'{f} ' + (f'하위 {int(c * 100)}%' if op == 'pct<=' else f'상위 {100 - int(c * 100)}%'))
+            out.update(방향=op, 임계=c)
+    # 조건 = spec_of 가 쓰는 **원값**(띠는 int, 임계는 'pct<=0.1' 꼴). 구간은 보고서용이라
+    # 1c 에서 None 으로 덮인다 — 둘을 한 열쇠로 쓰면 임계 칸의 명세가 깨진다(12-10 실측 396칸 전멸).
+    out.update(필드=fs[0], 팩터=fs, 조건=bins, 구간=bins, 이름='+'.join(nm))
+    if tag == '1b':
+        out.update(종류='띠', 구간=bins[0], 구간수=NB, 하한=PCT_BINS[bins[0]][0], 상한=PCT_BINS[bins[0]][1])
+    elif tag == '1c':
+        out.update(종류='임계', 구간=None)
+    elif tag == '2a':
+        out['종류'] = '2팩터격자'
+    elif tag == '2b':
+        out['종류'] = '3팩터'
+    if len(layers) > 1:
+        out.update(종류='이산', 필터=layers[1].split('+'), 바탕=layers[0],
+                   이름=out['이름'] + ' + ' + layers[1])
+    if len(layers) > 2:
+        out.update(종류='규칙', 바탕='~'.join(layers[:2]), 이름=out['이름'] + ' · ' + layers[2])
+        if tag == '4a':
+            k, _, v = layers[2].partition('=')
+            out.update(축=k, 값=v)
+        else:
+            out['조합'] = dict(kv.split('=', 1) for kv in layers[2].split(','))
+    return out
+
+
+def _cond_of(f: str, v) -> dict:
+    """몸통의 한 조각 → 조건 하나. 전부 분위(pct_*)다 — 절대값은 쓰지 않는다."""
+    if isinstance(v, int):
+        lo, hi = PCT_BINS[v]
+        return dict(field=f, op='pct_between', value=[lo, hi])
+    op = 'pct<=' if str(v).startswith('pct<=') else 'pct>='
+    return dict(field=f, op=op, value=float(str(v)[len(op):]))
+
+
+def spec_of(uid: str, base: dict):
+    """uid → 명세. 파일에 명세를 적지 않는 대신 **언제든 다시 만든다**(겹을 차례로 쌓는다)."""
+    m = _uid_meta(uid)
+    if not m:
+        return None
+    if m['tag'] == '0':
+        return copy.deepcopy(base)
+    FS = _mod('factor_search')
+    s = copy.deepcopy(base)
+    s['filters'] = FS._liq_filter(base) + [_cond_of(f, v)
+                                           for f, v in zip(m['팩터'], m['조건'])]
+    s['logic'] = ''
+    if m.get('필터'):
+        D = {d[0]: d for d in DIGITAL}
+        s['filters'] = list(s['filters']) + [dict(field=D[n][1], op=D[n][2], value=D[n][3])
+                                             for n in m['필터'] if n in D]
+    if m.get('축') or m.get('조합'):
+        _UQ, QS = _uq()
+        S = _mod('sweep')
+        combo = m.get('조합') or {m['축']: m['값']}
+        fix = {}
+        for k, v in combo.items():
+            cand = [x for x in S.SENS.get(k, []) if str(x) == str(v)]
+            fix[k] = cand[0] if cand else v        # 글자로 적힌 값을 원래 자료형으로
+        s = QS.apply(s, fix)
+    return s
+
+
+def _slim(r: dict) -> dict:
+    """얇은 줄 — uid + 숫자. 명세·월간곡선·레짐은 넣지 않는다(95B)."""
+    g = r.get('장세') or {}
+    o = {'uid': r['uid']}
+    for k in _SLIM:
+        v = r.get(k)
+        if v is not None:
+            o[k] = v
+    if r.get('오류'):
+        o['오류'] = r['오류']
+    if any(g.get(k) is not None for k in ('상승', '횡보', '하락')):
+        o['장세3'] = [g.get('상승'), g.get('횡보'), g.get('하락')]
+    return o
+
+
+def _unslim(o: dict) -> dict:
+    """얇은 줄 → 계획표·보고서가 쓰는 꼴(uid 로 분류를 되살린다)."""
+    r = dict(_uid_meta(o['uid']), **{k: v for k, v in o.items() if k != 'uid'})
+    g = r.pop('장세3', None)
+    if g:
+        r['장세'] = dict(zip(('상승', '횡보', '하락'), g))
+    return r
+
+
+def _readl(path: str) -> list[dict]:
+    out = []
+    if not os.path.exists(path):
+        return out
+    with open(path, encoding='utf-8') as f:
         for ln in f:
             ln = ln.strip()
             if not ln:
                 continue
             try:
-                r = json.loads(ln)
+                out.append(json.loads(ln))
             except Exception:
                 continue
-            if r.get('uid'):
-                done[r['uid']] = r               # 같은 uid 가 또 있으면 나중 줄이 이긴다
+    return out
+
+
+def load() -> dict:
+    """얇은 줄로 전 칸을 싣고, 두꺼운 줄(후보)이 있으면 그 위에 덮는다.
+    p1 장부(trials.jsonl)는 읽기만 한다 — PLAN_VER 가 달라 계획표에는 안 쓰이고, 보고서에서 뺀다."""
+    done: dict[str, dict] = {}
+    for o in _readl(TRIED):
+        if o.get('uid'):
+            done[o['uid']] = _unslim(o)
+    for r in _readl(CAND):                       # 두꺼운 줄이 이긴다(월간곡선·반분할을 들고 있다)
+        if r.get('uid'):
+            done[r['uid']] = dict(done.get(r['uid']) or {}, **r)
     return done
 
 
+def _is_cand(r: dict, b0: dict, keep: set) -> bool:
+    return (r['uid'] in keep or r.get('stage') == 0
+            or dominates(r, (b0 or {}).get('CAGR'), (b0 or {}).get('MDD')))
+
+
 def save_all(done: dict):
+    """얇은 줄은 전 칸, 두꺼운 줄은 후보 + 단계·시장마다 무작위 표본 PBO_SAMPLE 개."""
     os.makedirs(OUT, exist_ok=True)
-    tmp = TRIALS + '.tmp'
+    keep: set = set()
+    for mk in MARKETS:
+        b0 = baseline(done, mk)
+        for st in (0, 1, 2, 3, 4):
+            rows = [r for r in done.values() if r.get('market') == mk and r.get('stage') == st]
+            if not rows:
+                continue
+            # ① 파레토 앞면 ② CAGR 상위 40 ③ 무작위 표본(PBO 가 '고른 것들' 로만 재지 않게)
+            keep |= {r['uid'] for r in pareto(rows)}
+            keep |= {r['uid'] for r in sorted(rows, key=lambda r: -(r.get('CAGR') or -999))[:40]}
+            have = [r for r in rows if r.get('m')]
+            rng = random.Random(f'pbo|{mk}|{st}')
+            keep |= {r['uid'] for r in rng.sample(have, min(PBO_SAMPLE, len(have)))}
+            keep |= {r['uid'] for r in rows if dominates(r, (b0 or {}).get('CAGR'), (b0 or {}).get('MDD'))}
+    rows = sorted(done.values(), key=lambda x: (x.get('stage') or 0, x.get('market', ''), x.get('uid', '')))
+    tmp = TRIED + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
-        for r in sorted(done.values(), key=lambda x: (x.get('stage', 0), x.get('market', ''), x.get('uid', ''))):
-            f.write(json.dumps(r, ensure_ascii=False, default=float) + '\n')
-    os.replace(tmp, TRIALS)
+        for r in rows:
+            f.write(json.dumps(_slim(r), ensure_ascii=False, default=float) + '\n')
+    os.replace(tmp, TRIED)
+    tmp = CAND + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        for r in rows:
+            if r['uid'] in keep:
+                f.write(json.dumps({k: v for k, v in r.items() if k != 'spec'},
+                                   ensure_ascii=False, default=float) + '\n')
+    os.replace(tmp, CAND)
 
 
 def compact(done: dict) -> int:
-    """상위 KEEP_SPEC 개만 **명세**를 남긴다 — 저장소 경량화(CLAUDE.md 2026-11-16).
-
-    ⚠️ 월간곡선(`m`)은 **지우지 않는다.** PBO 를 상위 몇 개로만 재면 '고른 것들만' 보게 되어
-    과적합이 작아 보인다 — 자기기만이다. 계획표가 유한하므로(1,260칸) 파일도 유한하다.
-    """
+    """p2 는 명세를 아예 저장하지 않으므로 할 일이 없다 — 메모리의 spec 만 떼어 둔다."""
     n = 0
-    for mk in MARKETS:
-        for st in (1, 2, 3, 4):
-            rows = [r for r in done.values() if r.get('stage') == st and r.get('market') == mk]
-            if len(rows) <= KEEP_SPEC:
-                continue
-            keep = {id(r) for r in sorted(rows, key=lambda r: -(scored(r) if scored(r) is not None else -9))[:KEEP_SPEC]}
-            for r in rows:
-                if id(r) not in keep and r.get('spec'):
-                    r.pop('spec', None)
-                    r['명세생략'] = True
-                    n += 1
+    for r in done.values():
+        if r.pop('spec', None) is not None:
+            n += 1
     return n
+
+
+def _dsr_true(OV, r_sel, sr, n_true: int) -> dict:
+    """DSR 의 다중시도 보정은 '표본 수' 가 아니라 **진짜 시도 수**로 해야 한다.
+    월간곡선은 PBO 표본(PBO_SAMPLE 칸)만 들고 있으므로, 그 수로 보정하면
+    시도를 400번만 한 셈이 되어 DSR 이 부풀어 보인다(p2 는 단계마다 수천~1만 칸)."""
+    d = OV.dsr(r_sel, sr)
+    n = max(int(n_true or 0), len(sr))
+    if n > len(sr) >= 2:
+        v = float(np.var(np.asarray(sr, float), ddof=1))
+        z1 = OV._N.inv_cdf(1 - 1.0 / n)
+        z2 = OV._N.inv_cdf(1 - 1.0 / (n * math.e))
+        sr0 = float(math.sqrt(v) * ((1 - OV.EULER) * z1 + OV.EULER * z2))
+        d.update(sr0=round(sr0, 4), n_trials=n, dsr=round(OV.psr(r_sel, sr0), 4))
+    return d
 
 
 # ── 검증 ────────────────────────────────────────────────────────────
@@ -580,7 +733,9 @@ def validate(done: dict, panels: dict) -> dict:
                 continue
             M, keep = _matrix(rows)
             key = f'{mk}/{st}단계'
-            d: dict = {'시도': len(rows), '월': int(M.shape[0]) if M.size else 0}
+            n_all = sum(1 for r in done.values() if r.get('stage') == st
+                        and r.get('market') == mk and not r.get('오류'))
+            d: dict = {'시도': n_all, '표본': len(rows), '월': int(M.shape[0]) if M.size else 0}
             try:
                 if M.shape[0] >= 32 and M.shape[1] >= 4:
                     d['PBO'] = OV.pbo(M, s=16)
@@ -590,7 +745,7 @@ def validate(done: dict, panels: dict) -> dict:
                 if M.size:
                     sr = np.asarray([OV.sharpe(M[:, j]) for j in range(M.shape[1])], float)
                     j = int(np.nanargmax(sr))
-                    d['DSR'] = OV.dsr(M[:, j], sr)
+                    d['DSR'] = _dsr_true(OV, M[:, j], sr, n_all)
                     d['DSR최량'] = rows[keep[j]].get('이름')
             except Exception as e:
                 d['DSR오류'] = f'{type(e).__name__}: {e}'[:120]
@@ -601,20 +756,26 @@ def validate(done: dict, panels: dict) -> dict:
         P = panels.get(mk)
         for st in (1, 2, 3, 4):
             rows = [r for r in done.values()
-                    if r.get('stage') == st and r.get('market') == mk and scored(r) is not None and r.get('spec')]
-            for r in sorted(rows, key=lambda r: -scored(r))[:5]:
+                    if r.get('stage') == st and r.get('market') == mk
+                    and (r.get('매도') or 0) >= MIN_SELL and r.get('CAGR') is not None]
+            b0 = baseline(done, mk) or {}
+            # 결선 = **파레토 앞면**(CAGR·MDD 두 축) 상위 5. 단일 점수로 줄 세우지 않는다.
+            for r in (pareto(rows) or sorted(rows, key=lambda r: -r['CAGR']))[:5]:
                 e = dict(market=mk, stage=st, 이름=r.get('이름'), 점수=scored(r),
+                         v19지배=dominates(r, b0.get('CAGR'), b0.get('MDD')),
+                         BM지배=dominates(r, b0.get('BM_CAGR'), b0.get('MDD')),
                          CAGR=r.get('CAGR'), MDD=r.get('MDD'), 승률=r.get('승률'),
                          Sharpe=r.get('Sharpe'), 장세=r.get('장세'),
                          장세합격=regime_pass(r, baseline(done, mk)))
                 if P is not None:
-                    e['반분할'] = r.setdefault('반분할', half_check(mk, r['spec'], P))
+                    sp = r.get('spec') or spec_of(r['uid'], base_spec(mk))
+                    e['반분할'] = r.setdefault('반분할', half_check(mk, sp, P)) if sp else None
                 else:
                     e['반분할'] = r.get('반분할')
                 fin.append(e)
     out['결선'] = fin
     out['기준선'] = {mk: {k: (baseline(done, mk) or {}).get(k)
-                       for k in ('CAGR', 'MDD', 'Sharpe', '승률', '점수', '장세')}
+                       for k in ('CAGR', 'MDD', 'Sharpe', '승률', '점수', 'BM_CAGR', '장세')}
                   for mk in MARKETS if baseline(done, mk)}
     return out
 
@@ -622,6 +783,11 @@ def validate(done: dict, panels: dict) -> dict:
 # ── 보고서 ──────────────────────────────────────────────────────────
 def _n(x, d='-'):
     return d if x is None else (f'{x:,.2f}' if isinstance(x, float) else str(x))
+
+
+def _i(x, d='-'):
+    """매도 건수는 정수다 — '335.00' 으로 찍으면 표에서 수치가 아니라 소음이 된다."""
+    return d if x is None else f'{int(round(float(x))):,}'
 
 
 def _mark(v) -> str:
@@ -635,11 +801,14 @@ def report(done: dict, val: dict, prog: dict) -> str:
     A('# 무인 전수 백테스트 — 누적 보고서')
     A('')
     A(f"마지막 갱신 {time.strftime('%Y-%m-%d %H:%M')} UTC · 계획표 {PLAN_VER} · "
-      f"누적 시도 {len(done):,}건 · 원천 `results/exhaustive/trials.jsonl`")
+      f"누적 시도 {len(done):,}건 · 원천 `results/exhaustive/tried.jsonl`(전 칸) · "
+      f"`cand.jsonl`(후보·월간곡선)")
     A('')
-    A('> 점수 = **최소 레짐 Calmar**(두 레짐 중 나쁜 쪽). 매도 '
-      f'{MIN_SELL}건 미만은 성적으로 세지 않는다. 1단계는 시총 하한만 남기고 그 구간으로 **갈아치운** 성적이고, '
-      '3·4단계는 앞 단계 최량 위에 **더한** 성적이다 — 섞어 읽으면 틀린다.')
+    A('> 줄 세우는 기준은 **CAGR·MDD 두 축의 지배**다(단일 점수 아님 — 12-10 차니 지적). 매도 '
+      f'{MIN_SELL}건 미만은 성적으로 세지 않는다. 1·2단계 조건은 **매주 유니버스 안의 분위**(pct_between/'
+      'pct<=·pct>=)이지 전 기간 절대값이 아니다 — 절대값으로 자르면 종목이 아니라 **시기**를 고른다(12-07 함정). '
+      '1·2단계는 시총 하한만 남기고 그 조건으로 **갈아치운** 성적이고, 3·4단계는 앞 단계 생존자 위에 '
+      '**더한** 성적이다 — 섞어 읽으면 틀린다.')
     A('')
     for mk, b in sorted((val.get('기준선') or {}).items()):
         g = b.get('장세') or {}
@@ -656,6 +825,40 @@ def report(done: dict, val: dict, prog: dict) -> str:
     A('')
 
     # 1단계
+    A('## 자리표·벤치마크를 **지배**한 칸 (CAGR 더 높고 MDD 더 얕다)')
+    A('')
+    A('> 2026-12-10 차니 지적으로 넣었다. p1 은 최소 레짐 Calmar 1등만 보고해서 '
+      "'이기는 전략이 없다'고 적었는데, 같은 장부를 CAGR·MDD 두 축으로 보면 "
+      '벤치마크를 양쪽 다 앞선 칸이 수백 개였다. 단일 점수로 줄 세우면 보고가 거짓이 된다.')
+    A('')
+    A('| 시장 | 매도 30건+ 칸 | v1.9 지배 | 벤치마크 지배 | 파레토 앞면 |')
+    A('|---|---|---|---|---|')
+    for mk in MARKETS:
+        rs = [r for r in done.values() if r.get('market') == mk and r.get('stage')
+              and (r.get('매도') or 0) >= MIN_SELL and r.get('CAGR') is not None]
+        if not rs:
+            continue
+        b0 = (val.get('기준선') or {}).get(mk) or {}
+        A(f"| {mk} | {len(rs):,} | {sum(1 for r in rs if dominates(r, b0.get('CAGR'), b0.get('MDD'))):,} | "
+          f"{sum(1 for r in rs if dominates(r, b0.get('BM_CAGR'), b0.get('MDD'))):,} | "
+          f"{len(pareto(rs)):,} |")
+    A('')
+    for mk in MARKETS:
+        rs = [r for r in done.values() if r.get('market') == mk and r.get('stage')
+              and (r.get('매도') or 0) >= MIN_SELL and r.get('CAGR') is not None]
+        fr = pareto(rs)[:10]
+        if not fr:
+            continue
+        A(f'### {mk} 파레토 앞면 상위 10')
+        A('')
+        A('| 조합 | 단계 | CAGR(%) | MDD(%) | 승률(%) | Sharpe | 매도 | 장세초과 상승/횡보/하락(%p) |')
+        A('|---|---|---|---|---|---|---|---|')
+        for r in fr:
+            g = r.get('장세') or {}
+            A(f"| {r.get('이름')} | {r.get('stage')} | {_n(r.get('CAGR'))} | {_n(r.get('MDD'))} | "
+              f"{_n(r.get('승률'))} | {_n(r.get('Sharpe'))} | {_i(r.get('매도'))} | "
+              f"{_n(g.get('상승'))} / {_n(g.get('횡보'))} / {_n(g.get('하락'))} |")
+        A('')
     A('## 1단계 — 단일 팩터 분위 구간별')
     A('')
     for mk in MARKETS:
@@ -664,15 +867,19 @@ def report(done: dict, val: dict, prog: dict) -> str:
             continue
         A(f'### {mk}')
         A('')
-        A('| 필드 | 구간 | 범위 | CAGR(%) | MDD(%) | 승률(%) | Sharpe | 점수 | 매도 | 비고 |')
-        A('|---|---|---|---|---|---|---|---|---|---|')
+        b0 = (val.get('기준선') or {}).get(mk) or {}
+        A('| 필드 | 조건 | CAGR(%) | MDD(%) | 승률(%) | Sharpe | 매도 | v1.9지배 | 비고 |')
+        A('|---|---|---|---|---|---|---|---|---|')
         for f in [x[1] for x in FIELDS]:
-            fr = sorted([r for r in rows if r.get('필드') == f], key=lambda r: r.get('구간', 0))
+            fr = [r for r in rows if r.get('필드') == f]
+            fr = sorted(fr, key=lambda r: (r.get('종류', ''), r.get('구간', 0), r.get('방향', ''),
+                                           r.get('임계', 0)))
             for r in fr:
-                A(f"| {f} | {r.get('구간', 0) + 1}/{r.get('구간수')} | "
-                  f"{_n(r.get('하한'))}~{_n(r.get('상한'))} | {_n(r.get('CAGR'))} | {_n(r.get('MDD'))} | "
-                  f"{_n(r.get('승률'))} | {_n(r.get('Sharpe'))} | {_n(scored(r))} | "
-                  f"{_n(r.get('매도'))} | {THIN.get(f, '')} |")
+                cond = (f"{r.get('구간', 0) + 1}/{r.get('구간수')}분위" if r.get('종류') == '띠'
+                        else f"{r.get('방향', '')}{r.get('임계')}")
+                A(f"| {f} | {cond} | {_n(r.get('CAGR'))} | {_n(r.get('MDD'))} | "
+                  f"{_n(r.get('승률'))} | {_n(r.get('Sharpe'))} | {_i(r.get('매도'))} | "
+                  f"{_mark(dominates(r, b0.get('CAGR'), b0.get('MDD')))} | {THIN.get(f, '')} |")
         A('')
 
     # 2~4단계 상위
@@ -683,15 +890,19 @@ def report(done: dict, val: dict, prog: dict) -> str:
             rows = [r for r in done.values() if r.get('stage') == st and r.get('market') == mk]
             if not rows:
                 continue
-            rows = sorted(rows, key=lambda r: -(scored(r) if scored(r) is not None else -9))[:15]
+            b0 = (val.get('기준선') or {}).get(mk) or {}
+            rows = [r for r in rows if (r.get('매도') or 0) >= MIN_SELL and r.get('CAGR') is not None]
+            rows = sorted(rows, key=lambda r: -r['CAGR'])[:15]
             A(f'### {mk} (상위 15 · 전체 {len([1 for r in done.values() if r.get("stage") == st and r.get("market") == mk]):,}건)')
             A('')
-            A('| 조합 | 점수 | CAGR(%) | MDD(%) | 승률(%) | Sharpe | 매도 | 장세초과 상승/횡보/하락(%p) |')
-            A('|---|---|---|---|---|---|---|---|')
+            A('| 조합 | CAGR(%) | MDD(%) | 승률(%) | Sharpe | 매도 | v1.9지배 | BM지배 | 장세초과 상승/횡보/하락(%p) |')
+            A('|---|---|---|---|---|---|---|---|---|')
             for r in rows:
                 g = r.get('장세') or {}
-                A(f"| {r.get('이름')} | {_n(scored(r))} | {_n(r.get('CAGR'))} | {_n(r.get('MDD'))} | "
-                  f"{_n(r.get('승률'))} | {_n(r.get('Sharpe'))} | {_n(r.get('매도'))} | "
+                A(f"| {r.get('이름')} | {_n(r.get('CAGR'))} | {_n(r.get('MDD'))} | "
+                  f"{_n(r.get('승률'))} | {_n(r.get('Sharpe'))} | {_i(r.get('매도'))} | "
+                  f"{_mark(dominates(r, b0.get('CAGR'), b0.get('MDD')))} | "
+                  f"{_mark(dominates(r, b0.get('BM_CAGR'), b0.get('MDD')))} | "
                   f"{_n(g.get('상승'))} / {_n(g.get('횡보'))} / {_n(g.get('하락'))} |")
             A('')
 
@@ -745,10 +956,16 @@ def _write_if_changed(path: str, text: str, drop) -> bool:
 
 
 # ── 실행 ────────────────────────────────────────────────────────────
-def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only: bool = False) -> dict:
+def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only: bool = False,
+        retry_errors: bool = False) -> dict:
     t0 = time.time()
     os.makedirs(OUT, exist_ok=True)
     done = load()
+    if retry_errors:          # 버그를 고친 뒤 '오류' 로 적힌 칸만 계획표에 돌려놓는다
+        bad = [u for u, r in done.items() if r.get('오류')]
+        for u in bad:
+            done.pop(u)
+        print(f'↻ 오류 {len(bad)}칸을 계획표에 돌려놓는다', flush=True)
     n0 = len(done)
     panels: dict = {}
     prog: dict = {}
@@ -756,6 +973,7 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
     S = _mod('sweep')
     run_id = time.strftime('%Y%m%dT%H%M%S')
     led: list[dict] = []
+    fresh: dict[str, list] = {}       # 이번 실행에 돌린 칸(시장|단계) — 공용 장부 요약용
 
     for mk in ([] if report_only else list(markets)):
         left_budget = budget - (time.time() - t0)
@@ -783,33 +1001,32 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
             if not units:
                 print(f'✓ {mk} 계획표를 다 끝냈다', flush=True)
                 break
-            st_now = units[0]['stage']
+            st_now = (_uid_meta(units[0]).get('stage') or 0)
             k = f'{mk}|{st_now}'
             prog.setdefault(k, dict(market=mk, stage=st_now, done=0, left=len(units)))
             prog[k]['left'] = len(units)
             print(f'▶ {mk} {st_now}단계 · 할 일 {len(units):,}칸 · 남은 예산 {left:.0f}s', flush=True)
-            for u in units:
+            base_spec_mk = base_spec(mk, preset)
+            for uid in units:
                 est = float(np.median(times)) if len(times) >= 3 else 3.0
                 if time.time() - t_mk + est > share or time.time() - t0 + est > budget:
                     break
                 t1 = time.time()
+                m = _uid_meta(uid)
+                spec = None
                 try:
-                    r = evaluate(mk, u['name'], u['spec'], P,
-                                 {kk: v for kk, v in u.items() if kk not in ('spec', 'name')})
-                    r['spec'] = u['spec']
+                    spec = spec_of(uid, base_spec_mk)      # 명세는 저장하지 않고 uid 로 다시 만든다
+                    r = evaluate(mk, m.get('이름') or uid, spec, P,
+                                 {kk: v for kk, v in m.items() if kk != '이름'})
                     r['run'] = run_id
                 except Exception as e:               # 한 칸이 죽어도 계획표는 계속 간다 — 이유를 장부에 남긴다
-                    r = dict(u, 오류=f'{type(e).__name__}: {e}'[:200], run=run_id)
-                    r.pop('spec', None)
+                    r = dict(m, 오류=f'{type(e).__name__}: {e}'[:200], run=run_id)
                 times.append(time.time() - t1)
-                done[u['uid']] = r
+                r['uid'] = uid
+                done[uid] = r
                 prog[k]['done'] += 1
                 prog[k]['left'] -= 1
-                led.append(dict(fam=S._fam(mk, preset, 'none(CSCV)+종목반분할', {}), run=run_id,
-                                tag=f'exhaustive:{u["stage"]}', market=mk, preset=preset,
-                                split='none(CSCV)+종목반분할', combo={'이름': u['name'], 'uid': u['uid']},
-                                spec_id=S._spec_id(u['spec']), CAGR=r.get('CAGR'), MDD=r.get('MDD'),
-                                Calmar=r.get('Calmar'), 최소레짐_Calmar=r.get('점수'), 매도=r.get('매도')))
+                fresh.setdefault(k, []).append(r)
                 if prog[k]['done'] % 25 == 0:
                     print(f"  … {prog[k]['done']}/{len(units)} · {time.time() - t_mk:.0f}s · "
                           f"한 칸 {np.median(times):.2f}s", flush=True)
@@ -818,6 +1035,21 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
         print(f"✓ {mk} {sum(v['done'] for v in prog.values() if v['market'] == mk)}칸 · "
               f"{time.time() - t_mk:.0f}s", flush=True)
 
+    # 공용 장부(results/sweep_trials.jsonl)에는 **한 줄에 한 칸**이 아니라 **실행·단계마다 한 줄**만 남긴다.
+    #   p2 는 칸이 44,000개다 — 칸마다 적으면 추적 중인 3MB 파일이 13MB 불어나는데,
+    #   정작 원천은 tried.jsonl 이라 쓸 데가 없다(CLAUDE.md 2026-11-16 경량화).
+    for k, rs in sorted(fresh.items()):
+        mk, st = k.split('|')
+        ok = [r for r in rs if r.get('CAGR') is not None and (r.get('매도') or 0) >= MIN_SELL]
+        top = max(ok, key=lambda r: r['CAGR']) if ok else {}
+        led.append(dict(fam=S._fam(mk, preset, 'none(CSCV)+종목반분할', {}), run=run_id,
+                        tag=f'exhaustive:{st}', market=mk, preset=preset,
+                        split='none(CSCV)+종목반분할',
+                        combo={'칸': len(rs), '오류': sum(1 for r in rs if r.get('오류')),
+                               '최량': top.get('이름'), 'uid': top.get('uid')},
+                        spec_id=None, CAGR=top.get('CAGR'), MDD=top.get('MDD'),
+                        Calmar=top.get('Calmar'), 최소레짐_Calmar=top.get('점수'),
+                        매도=top.get('매도')))
     if led:
         S.ledger_append(led)
     nc = compact(done)
@@ -825,7 +1057,12 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
     save_all(done)
     summary = dict(run=run_id, plan=PLAN_VER, 끝낸칸=len(done), 이번칸=len(done) - n0,
                    압축=nc, elapsed_s=round(time.time() - t0, 1), 진행=prog, 검증=val,
-                   남은칸={mk: len(plan(mk, panels[mk], done)) for mk in panels} if panels else {})
+                   남은칸={mk: {'이번단계': len(plan(mk, panels[mk], done)),
+                               '확정': sum(1 for u in [f'{PLAN_VER}|0|{mk}|base']
+                                         + _s1_uids(mk) + _s2_pair_uids(mk) if u not in done)}
+                        for mk in panels} if panels else {})
+    # '남은칸' 은 두 가지다 — 이번 단계의 남은 칸과, **확정 계획표**(0·1·2a = 시장마다 6,282칸)의 남은 칸.
+    # 2b·3·4 는 앞 단계 생존자에 달려 있어 미리 셀 수 없다(세는 척하면 거짓 보고가 된다).
     # 실행마다 달라지는 줄(run·경과·시각)은 비교에서 뺀다 — 그것만 다르면 파일을 건드리지 않는다
     _sum_skip = ('"run":', '"elapsed_s":', '"이번칸":', '"압축":')
     w1 = _write_if_changed(SUMMARY, json.dumps(summary, ensure_ascii=False, indent=1, default=float),
@@ -844,13 +1081,18 @@ def main():
     ap.add_argument('--market', default='both', choices=['both', 'KR', 'US'])
     ap.add_argument('--preset', default='v19')
     ap.add_argument('--report-only', action='store_true', help='돌리지 않고 보고서만 다시 쓴다')
-    ap.add_argument('--restart', action='store_true', help='계획표를 처음부터(trials.jsonl 을 비운다)')
+    ap.add_argument('--retry-errors', action='store_true',
+                    help="'오류' 로 적힌 칸만 다시 돌린다(버그를 고친 뒤)")
+    ap.add_argument('--restart', action='store_true', help='계획표를 처음부터(tried/cand.jsonl 을 .bak 으로 치운다)')
     a = ap.parse_args()
-    if a.restart and os.path.exists(TRIALS):
-        os.replace(TRIALS, TRIALS + f".{time.strftime('%Y%m%dT%H%M%S')}.bak")
-        print('계획표를 처음부터 — 옛 장부는 .bak 으로')
+    if a.restart:
+        st = time.strftime('%Y%m%dT%H%M%S')
+        for f in (TRIED, CAND):
+            if os.path.exists(f):
+                os.replace(f, f'{f}.{st}.bak')
+        print('계획표를 처음부터 — 옛 장부는 .bak 으로(p1 trials.jsonl 은 건드리지 않는다)')
     mks = MARKETS if a.market == 'both' else (a.market,)
-    run(a.budget, mks, a.preset, a.report_only)
+    run(a.budget, mks, a.preset, a.report_only, a.retry_errors)
 
 
 if __name__ == '__main__':

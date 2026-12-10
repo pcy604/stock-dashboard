@@ -85,65 +85,75 @@ def test_월간곡선_bp정수_공통달력():
     assert (M[:4, 1] == 0).all(), '시작이 늦은 시도는 그 전 달이 0(현금)이어야 한다'
 
 
-def test_압축은_월간곡선을_지우지_않는다():
+def test_저장은_월간곡선을_지우지_않는다(tmp_path, monkeypatch):
+    """PBO 는 월간 수익률 행렬이 있어야 돈다. 자리를 아끼려고 곡선을 지우면
+    남는 건 '고른 것들' 뿐이라 PBO 가 거짓으로 낮아진다(12-10 p1 사고).
+
+    p2 저장 = 얇은 줄(tried.jsonl, 전 칸 · uid + 숫자)과 두꺼운 줄(cand.jsonl, 후보 ·
+    월간곡선). 명세(spec)는 **아예 저장하지 않고** uid 로 되만든다.
+    """
+    monkeypatch.setattr(E, 'TRIED', str(tmp_path / 'tried.jsonl'))
+    monkeypatch.setattr(E, 'CAND', str(tmp_path / 'cand.jsonl'))
+    monkeypatch.setattr(E, 'OUT', str(tmp_path))
     done = {}
-    for i in range(E.KEEP_SPEC + 20):
-        done[str(i)] = dict(uid=str(i), stage=1, market='KR', 매도=100, 점수=i / 100,
-                            m_from='2019-02', m=[1, 2, 3], mu='bp', spec={'x': i})
+    base = 'p2|0|KR|base'
+    done[base] = dict(uid=base, stage=0, market='KR', 매도=457, CAGR=18.0, MDD=-29.7,
+                      m_from='2019-02', m=[1, 2, 3], mu='bp')
+    for i in range(60):                      # 절반은 자리표를 지배하는 후보
+        uid = f'p2|1b|KR|per:{i % E.NB}+x{i}:0'
+        done[uid] = dict(uid=uid, stage=1, market='KR', 매도=100, CAGR=20.0 + i,
+                         MDD=(-20.0 if i % 2 == 0 else -40.0), m_from='2019-02',
+                         m=[1, 2, 3], mu='bp', spec={'x': i})
     n = E.compact(done)
-    assert n == 20, f'상위 {E.KEEP_SPEC}개만 명세를 남겨야 한다(지운 것 {n})'
-    assert all(r.get('m') for r in done.values()), 'PBO 가 거짓으로 낮아진다 — 월간곡선은 남긴다'
-    assert sum(1 for r in done.values() if r.get('spec')) == E.KEEP_SPEC
+    assert n == 60, 'compact 는 메모리의 명세만 뗀다(파일에는 애초에 없다)'
+    assert all(r.get('m') for r in done.values()), '월간곡선은 남긴다'
+
+    E.save_all(done)
+    back = E.load()
+    assert len(back) == len(done), '얇은 줄은 **전 칸**이 남아야 한다'
+    assert not any(r.get('spec') for r in back.values()), '명세는 저장하지 않는다 — uid 로 되만든다'
+    curves = [u for u, r in back.items() if r.get('m')]
+    assert base in curves, '자리표는 언제나 곡선을 들고 있어야 한다(지배 판정의 기준선)'
+    dom = [u for u, r in done.items() if E.dominates(r, 18.0, -29.7)]
+    assert dom and set(dom) <= set(curves), '자리표를 지배한 칸의 곡선을 지우면 PBO 가 거짓이 된다'
+    # uid 만으로 분류가 되살아난다
+    assert back[dom[0]]['stage'] == 1 and back[dom[0]]['market'] == 'KR'
 
 
-def test_1단계_구간경계는_분위수다():
-    class P:
-        def get(self, _f):
-            return np.concatenate([np.linspace(1, 10, 2000), np.linspace(10, 1e6, 100)])   # 꼬리가 긴 분포
+def test_1단계_조건은_절대값이_아니라_분위다():
+    """절대값으로 자르면 조건이 아니라 **시기**를 고른다.
 
-    bb = E.bucket_bounds(P(), 'per', nb=5)
-    assert len(bb) == 5
-    assert all(bb[i][1] == bb[i + 1][0] for i in range(4)), '구간이 붙어 있어야 한다(빈틈=안 돌린 종목)'
-    assert bb[0][1] < 10 and bb[-1][1] > 1e4, '값 균등 분할이면 구간 하나에 다 몰린다'
-    # 구간마다 종목 수가 비슷해야 한다 = 분위수로 잘렸다는 뜻
-    v = P().get('per')
-    cnt = [((v >= lo) & (v <= hi)).sum() for lo, hi in bb]
-    assert max(cnt) / min(cnt) < 3, f'구간별 종목 수가 너무 다르다 {cnt}'
+    'PER 6.6~11.2' 는 2018년과 2026년에 다른 자리다(12-07: 고정값 PSR 23.65% → 분위 9.45%).
+    p1 이 전 기간 풀의 절대값으로 잘라 이 함정에 빠졌다 — p2 는 엔진의 pct_* 만 쓴다.
+    """
+    assert E.PCT_BINS[0][0] == 0.0 and E.PCT_BINS[-1][1] == 1.0, '분위 띠가 0~1 을 다 덮어야 한다'
+    assert all(E.PCT_BINS[i][1] == E.PCT_BINS[i + 1][0] for i in range(len(E.PCT_BINS) - 1)), '빈틈 = 안 돌린 종목'
+    assert len(E.PCT_CUTS) >= 9 and min(E.PCT_CUTS) <= 0.1 and max(E.PCT_CUTS) >= 0.9
+    base = dict(filters=[dict(field='marcap', op='>=', value=1e11)])
+    sp = E._pct_spec(base, [('per', 'pct_between', [0.0, 0.2])])
+    ops = {f['op'] for f in sp['filters'] if f['field'] != 'marcap'}
+    assert ops and ops <= {'pct<=', 'pct>=', 'pct_between'}, f'절대값 조건이 섞였다: {ops}'
+    assert [f for f in sp['filters'] if f['field'] == 'marcap'], '시총 하한(모수)은 절대 건드리지 않는다'
 
 
-def test_계획표는_유한하고_단계가_순서대로_열린다():
-    """1단계가 안 끝나면 2단계 칸이 나오지 않는다 — 안 끝난 1단계로 2단계 격자를 좁히면 틀린다."""
-    class P:
-        syms = pd.Index([f'{i:06d}' for i in range(50)])
+def test_지배는_한쪽만_좋은_칸을_통과시키지_않는다():
+    """p1 의 치명적 실수 — 단일 점수(최소 레짐 Calmar) 1등만 보고했더니 저변동만 뽑혀
+    '이기는 전략이 없다'는 거짓 결론이 나왔다. p2 는 CAGR·MDD 두 축을 같이 본다."""
+    b = dict(CAGR=18.0, MDD=-29.7)
+    assert E.dominates(dict(CAGR=20.0, MDD=-25.0, 매도=100), b['CAGR'], b['MDD']) is True
+    assert E.dominates(dict(CAGR=40.0, MDD=-60.0, 매도=100), b['CAGR'], b['MDD']) is False, \
+        '수익을 2배로 올리고 낙폭도 2배면 개선이 아니다'
+    assert E.dominates(dict(CAGR=20.0, MDD=-25.0, 매도=5), b['CAGR'], b['MDD']) is False, '매도가 적으면 성적이 아니다'
+    assert E.dominates(dict(CAGR=20.0, MDD=-25.0, 매도=100), None, None) is False
 
-        def get(self, _f):
-            return np.linspace(0, 100, 3000)
 
-    spec_cache = {}
-
-    def fake_base(market, preset='v19', start=None, end=None):
-        return dict(filters=[dict(field='marcap', op='>=', value=1e11)], start='2017-06-01', end='2026-12-05')
-
-    E.base_spec, old = fake_base, E.base_spec
-    try:
-        u0 = E.plan('KR', P(), {})
-        assert len(u0) == 1 and u0[0]['stage'] == 0, '빈 장부에서는 자리표(출발 v1.9)가 먼저다'
-        done0 = {u0[0]['uid']: dict(u0[0], 매도=400, 점수=0.18,
-                                    장세={'상승': -15.0, '횡보': 3.0, '하락': 43.0})}
-        u = E.plan('KR', P(), done0)
-        assert u and all(x['stage'] == 1 for x in u), '자리표 뒤에는 1단계만 열려야 한다'
-        assert len(u) == len(E.FIELDS) * E.NB
-        assert len({x['uid'] for x in u}) == len(u), 'uid 가 겹치면 이어 돌리기가 깨진다'
-        # 1단계를 전부 끝낸 척 → 2단계가 열린다
-        done = dict(done0, **{x['uid']: dict(x, 매도=100, 점수=0.4 + i / 1000, CAGR=10.0, spec=x['spec'])
-                              for i, x in enumerate(u)})
-        u2 = E.plan('KR', P(), done)
-        assert u2 and all(x['stage'] == 2 for x in u2)
-        assert len({x['uid'] for x in u2}) == len(u2)
-        assert len(u2) < 400, f'2단계 칸이 너무 많다({len(u2)}) — 한 번에 안 끝난다'
-    finally:
-        E.base_spec = old
-    assert spec_cache == {}
+def test_파레토_앞면():
+    rows = [dict(이름='a', CAGR=20.0, MDD=-20.0, 매도=100),
+            dict(이름='b', CAGR=30.0, MDD=-40.0, 매도=100),
+            dict(이름='c', CAGR=15.0, MDD=-25.0, 매도=100),   # a 에 지배당한다
+            dict(이름='d', CAGR=99.0, MDD=-10.0, 매도=3)]      # 매도 부족 → 제외
+    got = {r['이름'] for r in E.pareto(rows)}
+    assert got == {'a', 'b'}, got
 
 
 def test_단순_시계열_반분할을_쓰지_않는다():
@@ -195,14 +205,15 @@ def test_계획표는_장부_순서에_좌우되지_않는다():
     old, E.base_spec = E.base_spec, fake_base
     try:
         u0 = E.plan('KR', P(), {})
-        done = {u0[0]['uid']: dict(u0[0], 매도=400, 점수=0.18,
-                                   장세={'상승': -15.0, '횡보': 3.0, '하락': 43.0})}
+        assert all(isinstance(u, str) for u in u0), '계획표는 uid 문자열을 준다(명세는 저장하지 않는다)'
+        done = {u0[0]: dict(E._uid_meta(u0[0]), 매도=400, 점수=0.18, CAGR=18.0, MDD=-29.7,
+                            장세={'상승': -15.0, '횡보': 3.0, '하락': 43.0})}
         s1 = E.plan('KR', P(), done)
-        # 1단계를 끝낸 장부를 두 가지 순서로 만든다 — 점수까지 똑같게(동점 포함)
-        a = dict(done, **{x['uid']: dict(x, 매도=100, 점수=0.4, CAGR=10.0, spec=x['spec']) for x in s1})
-        b = dict(done, **{x['uid']: dict(x, 매도=100, 점수=0.4, CAGR=10.0, spec=x['spec'])
-                          for x in reversed(s1)})
-        assert [x['uid'] for x in E.plan('KR', P(), a)] == [x['uid'] for x in E.plan('KR', P(), b)]
+        # 1단계를 끝낸 장부를 두 가지 순서로 만든다 — 성적까지 똑같게(동점 포함)
+        cell = lambda u: dict(E._uid_meta(u), 매도=100, 점수=0.4, CAGR=10.0, MDD=-30.0)
+        a = dict(done, **{u: cell(u) for u in s1})
+        b = dict(done, **{u: cell(u) for u in reversed(s1)})
+        assert E.plan('KR', P(), a) == E.plan('KR', P(), b)
     finally:
         E.base_spec = old
 
@@ -215,3 +226,38 @@ def test_시각만_바뀌면_파일을_쓰지_않는다(tmp_path):
     assert E._write_if_changed(str(p), '마지막 갱신 2\n본문 A', drop) is False, '시각만 달라졌다 — 쓰지 않는다'
     assert p.read_text(encoding='utf-8').startswith('마지막 갱신 1'), '쓰지 않았으니 옛 내용 그대로'
     assert E._write_if_changed(str(p), '마지막 갱신 2\n본문 B', drop) is True, '본문이 달라졌으면 쓴다'
+
+
+def test_uid_하나로_명세를_되만든다():
+    """p2 는 명세를 저장하지 않는다 — uid 가 유일한 열쇠다. 어느 꼬리표든 되만들 수 있어야 하고,
+    조건은 **전부 분위**여야 한다.
+
+    12-10 실측: 1c(임계) 칸 396개가 전멸했다. `_uid_meta` 가 보고서 표시용으로 `구간=None` 을
+    덮어쓰는데 `spec_of` 가 그 열쇠를 명세에 썼다 — 보고용 열과 계산용 열을 한 이름으로 쓰면 이렇게 된다.
+    """
+    base = dict(filters=[dict(field='marcap', op='>=', value=1e11)],
+                start='2017-06-01', end='2026-12-05', logic='')
+    uids = ['p2|0|KR|base',
+            'p2|1b|KR|per:0',
+            'p2|1c|KR|per:pct<=0.1',
+            'p2|1c|KR|rs_chg:13:pct>=0.9',
+            'p2|2a|KR|per:0+psr:3',
+            'p2|2b|KR|per:0+psr:3+rs:4',
+            'p2|3|KR|per:0+psr:3~흑자전환+이익가속',
+            'p2|4a|KR|per:0+psr:3~흑자전환+이익가속~max_pos=15',
+            'p2|4b|KR|per:0+psr:3~흑자전환+이익가속~cooldown=4,max_pos=15']
+    for u in uids:
+        m = E._uid_meta(u)
+        assert m and m['stage'] is not None, u
+        s = E.spec_of(u, base)
+        assert s, u
+        pct = [f for f in s['filters'] if str(f.get('op')).startswith('pct')]
+        if m['tag'] != '0':
+            assert pct, f'{u}: 분위 조건이 하나도 없다'
+            for f in pct:
+                v = f['value']
+                xs = v if isinstance(v, (list, tuple)) else [v]
+                assert all(0.0 <= float(x) <= 1.0 for x in xs), f'{u}: 분위가 아니다 {f}'
+        assert not any(f.get('op') in ('<=', '>=') and f.get('field') != 'marcap'
+                       and not str(f.get('field', '')).startswith(('op_turn', 'acc', 'nh', 'ma_'))
+                       for f in s['filters']), f'{u}: 절대값 조건이 섞였다'

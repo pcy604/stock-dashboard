@@ -708,12 +708,16 @@ def _():
 
 
 # ─────────── 무인 전수 백테스트 (2026-12-10 · research/exhaustive_search.py) ───────────
-@check('전수 백테스트', '계획표가 깨지지 않았는가 — 구간 빠짐·전부 무매매·오류 폭주·장세 분류 실패')
+@check('전수 백테스트', '계획표가 깨지지 않았는가 — 구간 빠짐·전부 무매매·오류 폭주·절대값 혼입')
 def _():
-    """⚠️ **신선도는 검사하지 않는다.** 계획표는 유한해서(약 1,260칸) 다 끝나면 멀쩡히 멈춘다 —
+    """⚠️ **신선도는 검사하지 않는다.** 계획표는 유한해서 다 끝나면 멀쩡히 멈춘다 —
     멈춘 것을 고장으로 세면 '실패를 끄려고 기준을 낮추는' 압력이 생긴다. 대신 **내용**을 본다.
+
+    p2 장부는 얇은 줄(uid + 숫자)이다. 분류는 uid 에서 읽는다 — `{판}|{꼬리표}|{시장}|{몸통}`.
     """
-    p = os.path.join(BASE, 'results/exhaustive/trials.jsonl')
+    p = os.path.join(BASE, 'results/exhaustive/tried.jsonl')
+    if not os.path.exists(p):
+        p = os.path.join(BASE, 'results/exhaustive/trials.jsonl')   # p1 동결 장부
     if not os.path.exists(p):
         return True, '아직 첫 실행 전(research-exhaustive) — 파일 생기면 검사 시작'
     rows = []
@@ -729,24 +733,41 @@ def _():
         return False, '장부가 비었다 — 한 칸도 못 돌았다'
     err = [r for r in rows if r.get('오류')]
     traded = [r for r in rows if (r.get('매도') or 0) >= 30]
-    # ① 1단계는 필드마다 구간이 전부 있어야 한다 — 하나라도 빠지면 '안 돌린 구간'을 모른 채 결론을 낸다
+    cells = {}
+    for r in rows:
+        u = str(r.get('uid') or '')
+        q = u.split('|')
+        if len(q) >= 4:
+            cells.setdefault((q[1], q[2]), []).append('|'.join(q[3:]))
+    # ① 1단계 띠(1b)는 필드마다 5분위가 **전부** 있어야 한다 — 하나 빠지면 안 돌린 구간을 모른 채 결론을 낸다
     gaps = []
-    for mk in ('KR', 'US'):
+    for (tag, mk), bodies in sorted(cells.items()):
+        if tag != '1b':
+            continue
         by = {}
-        for r in rows:
-            if r.get('stage') == 1 and r.get('market') == mk and r.get('필드'):
-                by.setdefault(r['필드'], set()).add(r.get('구간'))
-        for f_, seen in by.items():
-            n = next((r.get('구간수') for r in rows
-                      if r.get('stage') == 1 and r.get('market') == mk and r.get('필드') == f_), None)
-            if n and len(seen) != n:
-                gaps.append(f'{mk}/{f_} {len(seen)}/{n}')
-    # ② 장세 세 개가 다 나왔는가(벤치마크 분류가 망가지면 한 장세가 0주가 된다)
-    wk = next((r.get('장세', {}).get('주수') for r in rows if (r.get('장세') or {}).get('주수')), None)
-    bad_reg = not wk or min(wk.values()) < 10
-    ok = (not gaps) and (len(err) / len(rows) < 0.1) and bool(traded) and not bad_reg
+        for b in bodies:
+            f_, _, v = b.rpartition(':')
+            by.setdefault(f_, set()).add(v)
+        for f_, seen in sorted(by.items()):
+            if len(seen) != 5:
+                gaps.append(f'{mk}/{f_} {len(seen)}/5')
+    # ② 조건은 전부 **분위**여야 한다 — 절대값으로 자르면 종목이 아니라 시기를 고른다(12-07 함정)
+    bad_abs = []
+    for (tag, mk), bodies in sorted(cells.items()):
+        if tag != '1c':
+            continue
+        for b in bodies:
+            v = b.rpartition(':')[2]
+            try:
+                c = float(v.replace('pct<=', '').replace('pct>=', ''))
+            except ValueError:
+                bad_abs.append(f'{mk}/{b}')
+                continue
+            if not v.startswith(('pct<=', 'pct>=')) or not 0.0 < c < 1.0:
+                bad_abs.append(f'{mk}/{b}')
+    ok = (not gaps) and (not bad_abs) and (len(err) / len(rows) < 0.1) and bool(traded)
     return ok, (f"{len(rows):,}칸 · 매도 30건+ {len(traded):,}칸 · 오류 {len(err)}칸 · "
-                f"구간 빠짐 {gaps[:3] or '없음'} · 장세 주수 {wk or '없음'}")
+                f"구간 빠짐 {gaps[:3] or '없음'} · 절대값 혼입 {bad_abs[:3] or '없음'}")
 
 
 if __name__ == '__main__':
