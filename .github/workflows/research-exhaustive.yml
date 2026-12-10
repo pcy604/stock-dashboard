@@ -1,0 +1,104 @@
+# 무인 전수 백테스트 1~4단계 — research/exhaustive_search.py (2026-12-10 차니 지시)
+#
+# 왜 CI 인가: 사람이 지켜보지 않아도 돌아야 한다. 6시간마다 깨어나 계획표를 한 칸씩 돌리고
+#   누적 결과(REPORT.md · summary.json · trials.jsonl)를 커밋한다.
+# 계획표는 **유한**하다(약 1,260칸). 다 끝나면 돌려도 새 칸이 없어 커밋도 없다 —
+#   무한히 도는 작업은 저장소를 불린다(CLAUDE.md 2026-11-16 경량화).
+#   계획표를 바꿔 처음부터 돌리려면 research/exhaustive_search.py 의 PLAN_VER 를 올린다.
+# 한 칸 ≈ 1.1초(KR)·2~3초(US) — 18분 예산이면 한 번에 300~600칸.
+name: research-exhaustive
+on:
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: '이번 실행에 쓸 초(기본 1080 = 18분)'
+        default: '1080'
+      market:
+        description: 'both / KR / US'
+        default: 'both'
+      restart:
+        description: '계획표를 처음부터(true/false)'
+        default: 'false'
+  schedule:
+    # 6시간마다. 분은 17 — 정각은 러너가 붐벼 지연된다.
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'research/exhaustive_search.py'
+      - '.github/workflows/research-exhaustive.yml'
+permissions:
+  contents: write
+concurrency:
+  group: research-exhaustive
+  cancel-in-progress: false
+jobs:
+  search:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      # 패널은 git 밖이다(54MB·105MB) — quant-panel 워크플로가 릴리스에 올린다.
+      #   ui_quant._panel 도 릴리스에서 내려받지만, 비공개 저장소에서는 토큰이 필요해 여기서 받는다.
+      - name: 퀀트 패널 내려받기
+        run: |
+          mkdir -p results
+          for m in KR US; do
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
+                   --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
+            if [ -z "$aid" ]; then echo "::error title=패널 없음::quant_panel_$m.parquet 이 quant-panel 릴리스에 없다"; exit 1; fi
+            gh api -H "Accept: application/octet-stream" \
+              repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
+          done
+          ls -la results/quant_panel_*.parquet
+      - name: 남은 칸 확인
+        id: left
+        run: |
+          python - <<'PY'
+          import json, os
+          p = 'results/exhaustive/summary.json'
+          d = json.load(open(p, encoding='utf-8')) if os.path.exists(p) else {}
+          left = d.get('남은칸') or {}
+          print(f"::notice title=계획표::끝낸 칸 {d.get('끝낸칸', 0)} · 남은 칸 {left}")
+          PY
+      - name: 전수 탐색(예산 내 한 칸씩)
+        run: |
+          ARGS="--budget ${{ github.event.inputs.budget || '1080' }} --market ${{ github.event.inputs.market || 'both' }}"
+          if [ "${{ github.event.inputs.restart }}" = "true" ]; then ARGS="$ARGS --restart"; fi
+          python research/exhaustive_search.py $ARGS
+      # --no-write: results/known_answers.json 을 더럽히지 않는다(아래 rebase --autostash 와 충돌)
+      - name: 정답 점검(전수 백테스트 항목)
+        continue-on-error: true
+        run: python tools/known_answers.py --no-write | grep -E '전수 백테스트|정답 점검:' || true
+      - name: 결과 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add results/exhaustive/REPORT.md results/exhaustive/summary.json results/exhaustive/trials.jsonl 2>/dev/null || true
+          git diff --cached --quiet && { echo "::notice title=변화 없음::새로 끝낸 칸이 없다(계획표 완료 또는 전부 실패)"; exit 0; }
+          git commit -m "auto: 무인 전수 백테스트 $(date -u +%F\ %H:%M)"
+          for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done
+      - name: 요약
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          p = 'results/exhaustive/summary.json'
+          if not os.path.exists(p):
+              print('::warning title=요약 없음::summary.json 이 없다'); raise SystemExit(0)
+          d = json.load(open(p, encoding='utf-8'))
+          v = (d.get('검증') or {}).get('단계') or {}
+          pb = {k: (x.get('PBO') or {}).get('pbo') for k, x in v.items()}
+          print(f"::notice title=이번 실행::{d.get('이번칸')}칸 · 누적 {d.get('끝낸칸')}칸 · {d.get('elapsed_s')}s · 남은 {d.get('남은칸')}")
+          print(f"::notice title=PBO::{pb}")
+          PY

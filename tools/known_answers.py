@@ -680,8 +680,6 @@ def main():
         sys.exit(1)
 
 
-if __name__ == '__main__':
-    main()
 
 
 # ───────────────────────── 종목 분석 스냅샷 (2026-11-13, 통폐합 P1) ─────────────────────────
@@ -690,7 +688,9 @@ def _():
     if not os.path.exists(os.path.join(BASE, 'results/snap/_index.json')):
         return True, '아직 첫 실행 전(snap 워크플로) — 파일 생기면 검사 시작'
     idx = _j('results/snap/_index.json')
-    led = _j('live/ledger.json')
+    led = _live().ledger()      # 2026-12-10 — 디스크 직접 읽기는 11-30 원장 비공개화 뒤 CI 에서 FileNotFoundError
+    if not led:                 #   (이 검사는 __main__ 블록 뒤에 있어 12-10 까지 등록되지도 않았다)
+        return False, _NO_PRIV
     held = [c for mk in ('KR', 'US') for c in (((led.get(mk) or {}).get('positions') or {}).keys())]
     missing, stale = [], []
     for c in held:
@@ -705,3 +705,49 @@ def _():
     ok = age <= 4 and not missing and not stale and len(idx.get('ok') or []) >= max(1, len(held))
     return ok, (f"실행 {idx.get('made')} · 성공 {len(idx.get('ok') or [])}/{idx.get('n_target')} · 보유 {len(held)}종 "
                 f"누락 {missing or '없음'} · 낡음/계약위반 {stale or '없음'} · 실패 {list((idx.get('fail') or {}).items())[:3]}")
+
+
+# ─────────── 무인 전수 백테스트 (2026-12-10 · research/exhaustive_search.py) ───────────
+@check('전수 백테스트', '계획표가 깨지지 않았는가 — 구간 빠짐·전부 무매매·오류 폭주·장세 분류 실패')
+def _():
+    """⚠️ **신선도는 검사하지 않는다.** 계획표는 유한해서(약 1,260칸) 다 끝나면 멀쩡히 멈춘다 —
+    멈춘 것을 고장으로 세면 '실패를 끄려고 기준을 낮추는' 압력이 생긴다. 대신 **내용**을 본다.
+    """
+    p = os.path.join(BASE, 'results/exhaustive/trials.jsonl')
+    if not os.path.exists(p):
+        return True, '아직 첫 실행 전(research-exhaustive) — 파일 생기면 검사 시작'
+    rows = []
+    with open(p, encoding='utf-8') as f:
+        for ln in f:
+            ln = ln.strip()
+            if ln:
+                try:
+                    rows.append(json.loads(ln))
+                except Exception:
+                    pass
+    if not rows:
+        return False, '장부가 비었다 — 한 칸도 못 돌았다'
+    err = [r for r in rows if r.get('오류')]
+    traded = [r for r in rows if (r.get('매도') or 0) >= 30]
+    # ① 1단계는 필드마다 구간이 전부 있어야 한다 — 하나라도 빠지면 '안 돌린 구간'을 모른 채 결론을 낸다
+    gaps = []
+    for mk in ('KR', 'US'):
+        by = {}
+        for r in rows:
+            if r.get('stage') == 1 and r.get('market') == mk and r.get('필드'):
+                by.setdefault(r['필드'], set()).add(r.get('구간'))
+        for f_, seen in by.items():
+            n = next((r.get('구간수') for r in rows
+                      if r.get('stage') == 1 and r.get('market') == mk and r.get('필드') == f_), None)
+            if n and len(seen) != n:
+                gaps.append(f'{mk}/{f_} {len(seen)}/{n}')
+    # ② 장세 세 개가 다 나왔는가(벤치마크 분류가 망가지면 한 장세가 0주가 된다)
+    wk = next((r.get('장세', {}).get('주수') for r in rows if (r.get('장세') or {}).get('주수')), None)
+    bad_reg = not wk or min(wk.values()) < 10
+    ok = (not gaps) and (len(err) / len(rows) < 0.1) and bool(traded) and not bad_reg
+    return ok, (f"{len(rows):,}칸 · 매도 30건+ {len(traded):,}칸 · 오류 {len(err)}칸 · "
+                f"구간 빠짐 {gaps[:3] or '없음'} · 장세 주수 {wk or '없음'}")
+
+
+if __name__ == '__main__':
+    main()
