@@ -78,18 +78,39 @@
    "syms": 0,
    "tol": 0.1,
    "ver": "v1"
+  },
+  {
+   "asof": "2026-12-12",
+   "remaining": 0,
+   "repair_max": 60,
+   "repaired": [
+    "BLNK",
+    "CYPH",
+    "SITM"
+   ],
+   "repaired_n": 3,
+   "rows": 9,
+   "since": "2018-01-01",
+   "skipped_not_in_universe": 0,
+   "syms": 3,
+   "tol": 0.1,
+   "ver": "v1"
   }
  ],
  "latest": {
-  "asof": "2026-12-06",
+  "asof": "2026-12-12",
   "remaining": 0,
   "repair_max": 60,
-  "repaired": [],
-  "repaired_n": 0,
-  "rows": 0,
+  "repaired": [
+   "BLNK",
+   "CYPH",
+   "SITM"
+  ],
+  "repaired_n": 3,
+  "rows": 9,
   "since": "2018-01-01",
   "skipped_not_in_universe": 0,
-  "syms": 0,
+  "syms": 3,
   "tol": 0.1,
   "ver": "v1"
  }
