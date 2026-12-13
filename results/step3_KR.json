@@ -1,0 +1,626 @@
+{
+ "market": "KR",
+ "cost": 0.005,
+ "base": {
+  "stage": "base",
+  "name": "v1.9 기준선",
+  "CAGR": 14.68,
+  "MDD": -30.94,
+  "Calmar": 0.474,
+  "Sharpe": 0.658,
+  "sells": 459,
+  "win": 24.6,
+  "BM_CAGR": 8.26
+ },
+ "ref_v19_buy_trail20": {
+  "stage": "3a",
+  "name": "v1.9 매수 + 고점-20%만",
+  "CAGR": 7.68,
+  "MDD": -45.54,
+  "Calmar": 0.169,
+  "Sharpe": 0.421,
+  "sells": 416,
+  "win": 24.0,
+  "BM_CAGR": 8.26
+ },
+ "n_runs": 482,
+ "a_beats": [
+  {
+   "stage": "3a",
+   "name": "시총≥p60 & PSR≤p10 & 흑자전환",
+   "CAGR": 15.74,
+   "MDD": -20.61,
+   "Calmar": 0.764,
+   "Sharpe": 1.062,
+   "sells": 119,
+   "win": 36.1,
+   "BM_CAGR": 8.26,
+   "n": 3,
+   "ids": [
+    7,
+    8,
+    10
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & PSR≤p10",
+   "CAGR": 17.61,
+   "MDD": -25.65,
+   "Calmar": 0.687,
+   "Sharpe": 0.973,
+   "sells": 179,
+   "win": 27.4,
+   "BM_CAGR": 8.26,
+   "n": 2,
+   "ids": [
+    0,
+    8
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "CAGR": 20.44,
+   "MDD": -29.75,
+   "Calmar": 0.687,
+   "Sharpe": 0.93,
+   "sells": 266,
+   "win": 28.2,
+   "BM_CAGR": 8.26,
+   "n": 2,
+   "ids": [
+    0,
+    9
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & RS≥85 & 순이익YoY≥p75",
+   "CAGR": 18.92,
+   "MDD": -28.46,
+   "Calmar": 0.665,
+   "Sharpe": 0.835,
+   "sells": 276,
+   "win": 29.0,
+   "BM_CAGR": 8.26,
+   "n": 3,
+   "ids": [
+    0,
+    2,
+    5
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "시총≥p60 & 흑자전환 & 5주선 위",
+   "CAGR": 18.02,
+   "MDD": -27.27,
+   "Calmar": 0.661,
+   "Sharpe": 0.823,
+   "sells": 342,
+   "win": 26.6,
+   "BM_CAGR": 8.26,
+   "n": 3,
+   "ids": [
+    7,
+    10,
+    11
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & 26주수익≥p85 & 5주선 위",
+   "CAGR": 18.8,
+   "MDD": -28.55,
+   "Calmar": 0.658,
+   "Sharpe": 0.907,
+   "sells": 247,
+   "win": 30.8,
+   "BM_CAGR": 8.26,
+   "n": 3,
+   "ids": [
+    0,
+    1,
+    11
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & 26주수익≥p85 & 매출YoY≥20(고성장)",
+   "CAGR": 18.76,
+   "MDD": -30.03,
+   "Calmar": 0.625,
+   "Sharpe": 0.89,
+   "sells": 257,
+   "win": 28.0,
+   "BM_CAGR": 8.26,
+   "n": 3,
+   "ids": [
+    0,
+    1,
+    9
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "순이익YoY≥p75 & 시총≥p60 & 매출YoY≥20(고성장)",
+   "CAGR": 18.48,
+   "MDD": -29.83,
+   "Calmar": 0.619,
+   "Sharpe": 0.834,
+   "sells": 270,
+   "win": 26.3,
+   "BM_CAGR": 8.26,
+   "n": 3,
+   "ids": [
+    5,
+    7,
+    9
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & 5주선 위",
+   "CAGR": 17.77,
+   "MDD": -30.16,
+   "Calmar": 0.589,
+   "Sharpe": 0.856,
+   "sells": 256,
+   "win": 28.9,
+   "BM_CAGR": 8.26,
+   "n": 2,
+   "ids": [
+    0,
+    11
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "RS≥85 & 순이익YoY≥p75 & 시총≥p60",
+   "CAGR": 16.86,
+   "MDD": -28.7,
+   "Calmar": 0.587,
+   "Sharpe": 0.791,
+   "sells": 293,
+   "win": 25.3,
+   "BM_CAGR": 8.26,
+   "n": 3,
+   "ids": [
+    2,
+    5,
+    7
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & 26주수익≥p85",
+   "CAGR": 15.68,
+   "MDD": -30.04,
+   "Calmar": 0.522,
+   "Sharpe": 0.807,
+   "sells": 256,
+   "win": 28.5,
+   "BM_CAGR": 8.26,
+   "n": 2,
+   "ids": [
+    0,
+    1
+   ]
+  },
+  {
+   "stage": "3a",
+   "name": "변동성≤p60 & RS≥85",
+   "CAGR": 15.45,
+   "MDD": -29.84,
+   "Calmar": 0.518,
+   "Sharpe": 0.688,
+   "sells": 398,
+   "win": 25.1,
+   "BM_CAGR": 8.26,
+   "n": 2,
+   "ids": [
+    0,
+    2
+   ]
+  }
+ ],
+ "plateau": [
+  {
+   "name": "시총≥p60 & PSR≤p10 & 흑자전환",
+   "neighbors": 2,
+   "beat": 1
+  },
+  {
+   "name": "변동성≤p60 & PSR≤p10",
+   "neighbors": 4,
+   "beat": 2
+  },
+  {
+   "name": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "neighbors": 4,
+   "beat": 1
+  }
+ ],
+ "best": [
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-20% + 10주선 이탈 | 비중 5주선 아래 ×0.3",
+   "CAGR": 24.25,
+   "MDD": -27.55,
+   "Calmar": 0.88,
+   "Sharpe": 1.072,
+   "sells": 573,
+   "win": 29.3,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-20%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-20% + 10주선 이탈",
+   "CAGR": 24.25,
+   "MDD": -27.55,
+   "Calmar": 0.88,
+   "Sharpe": 1.072,
+   "sells": 573,
+   "win": 29.3,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-20%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-20% + 10주선 이탈 | 비중 5주선 아래 ×0.7",
+   "CAGR": 24.25,
+   "MDD": -27.55,
+   "Calmar": 0.88,
+   "Sharpe": 1.072,
+   "sells": 573,
+   "win": 29.3,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-20%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-20% + 10주선 이탈 | 비중 5주선 아래 ×0.0",
+   "CAGR": 24.25,
+   "MDD": -27.55,
+   "Calmar": 0.88,
+   "Sharpe": 1.072,
+   "sells": 573,
+   "win": 29.3,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-20%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 풀기(15→25→35) + 10주선 이탈",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "풀기(15→25→35)",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + 10주선 이탈 | 비중 5주선 아래 ×0.3",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + 10주선 이탈 | 비중 5주선 아래 ×0.7",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + 10주선 이탈",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + 10주선 이탈 | 비중 5주선 아래 ×0.0",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 풀기(15→25→35) + 10주선 이탈 | 비중 5주선 아래 ×0.0",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "풀기(15→25→35)",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 풀기(15→25→35) + 10주선 이탈 | 비중 5주선 아래 ×0.7",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "풀기(15→25→35)",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3c",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 풀기(15→25→35) + 10주선 이탈 | 비중 5주선 아래 ×0.3",
+   "CAGR": 21.13,
+   "MDD": -25.05,
+   "Calmar": 0.843,
+   "Sharpe": 0.995,
+   "sells": 648,
+   "win": 27.9,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "풀기(15→25→35)",
+    "10주선 이탈"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + RS<50",
+   "CAGR": 19.81,
+   "MDD": -24.07,
+   "Calmar": 0.823,
+   "Sharpe": 0.974,
+   "sells": 451,
+   "win": 26.8,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "RS<50"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 풀기(15→25→35) + RS<50",
+   "CAGR": 19.81,
+   "MDD": -24.07,
+   "Calmar": 0.823,
+   "Sharpe": 0.974,
+   "sells": 451,
+   "win": 26.8,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "풀기(15→25→35)",
+    "RS<50"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + 고점-25%",
+   "CAGR": 19.25,
+   "MDD": -24.07,
+   "Calmar": 0.8,
+   "Sharpe": 0.95,
+   "sells": 449,
+   "win": 26.7,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "고점-25%"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 풀기(15→25→35) + 고점-20%",
+   "CAGR": 19.25,
+   "MDD": -24.07,
+   "Calmar": 0.8,
+   "Sharpe": 0.95,
+   "sells": 449,
+   "win": 26.7,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "풀기(15→25→35)",
+    "고점-20%"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b1",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 풀기(15→25→35)",
+   "CAGR": 19.25,
+   "MDD": -24.07,
+   "Calmar": 0.8,
+   "Sharpe": 0.95,
+   "sells": 449,
+   "win": 26.7,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "풀기(15→25→35)"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + 조이기(25→20→15)",
+   "CAGR": 19.25,
+   "MDD": -24.07,
+   "Calmar": 0.8,
+   "Sharpe": 0.95,
+   "sells": 449,
+   "win": 26.7,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "조이기(25→20→15)"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b1",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15%",
+   "CAGR": 19.25,
+   "MDD": -24.07,
+   "Calmar": 0.8,
+   "Sharpe": 0.95,
+   "sells": 449,
+   "win": 26.7,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%"
+   ],
+   "beats_base": true
+  },
+  {
+   "stage": "3b2",
+   "name": "변동성≤p60 & 매출YoY≥20(고성장) | 고점-15% + 풀기(15→25→35)",
+   "CAGR": 19.25,
+   "MDD": -24.07,
+   "Calmar": 0.8,
+   "Sharpe": 0.95,
+   "sells": 449,
+   "win": 26.7,
+   "BM_CAGR": 8.26,
+   "n": NaN,
+   "ids": NaN,
+   "buy": "변동성≤p60 & 매출YoY≥20(고성장)",
+   "exits": [
+    "고점-15%",
+    "풀기(15→25→35)"
+   ],
+   "beats_base": true
+  }
+ ],
+ "sec": 461
+}

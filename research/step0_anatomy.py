@@ -38,6 +38,9 @@ OUT = os.path.join(ROOT, "results")
 
 H = 26
 TOP = 0.05
+TARGET = os.environ.get("TARGET", "v1")       # v2 = 상위 5% & 보유 26주 동안 고점 −20% 스탑 미접촉(차니 승인 12-14)
+STOP = 0.20
+LAGS = tuple(int(x) for x in os.environ.get("LAGS", "0,3").split(","))
 COOL = 26
 CFG = {
     "KR": dict(cap=1e11, turn=5e9, big_cap=70e12),
@@ -95,6 +98,18 @@ def build(m, w, meta):
     rk = fwd.rank(axis=1, pct=True, ascending=False)
     big = (rk <= TOP).where(fwd.notna())
     crash = (fwd.rank(axis=1, pct=True, ascending=True) <= TOP).where(fwd.notna())   # 하위 5% = 폭락(복권형 판별)
+    if TARGET == "v2":
+        # 경로: 진입가(t+1 시가)에서 시작해 보유 중 최고 종가를 쫓고, 그 주 저가가 고점×0.8 이하면 스탑 접촉.
+        #   엔진(quant_engine) 과 같은 규칙 — 고점 = 보유 중 최고 '종가', 판정 = 주중 저가.
+        Lw = w["low"].where(w["low"] > 0)
+        Lw = Lw.fillna(C)
+        peak = entry.copy()
+        touch = pd.DataFrame(False, index=C.index, columns=C.columns)
+        for h in range(1, H + 1):
+            lo = Lw.shift(-h)
+            touch |= (lo <= peak * (1 - STOP)).fillna(False)
+            peak = np.fmax(peak, C.shift(-h))
+        big = (big.astype(bool) & ~touch).astype(float).where(fwd.notna())
 
     # 사건: 종목별 첫 대시세 주 + 26주 냉각
     B = big.fillna(0).values.astype(bool)
@@ -331,11 +346,11 @@ def main(m):
     log(m, "build")
     out = dict(market=m, gate=GATE, horizon=H, top=TOP, cool=COOL, cfg=CFG[m], lags={})
     n_trials = 0
-    for lag in (0, 3):
+    for lag in LAGS:
         df = long_frame(elig, fwd, big, crash, ep, F, D, lag)
         log(m, f"lag{lag} rows", len(df))
         C, Bn, IC, P, br, n_ep, n_trials = analyse(m, df, lag, n_trials)
-        tag = f"{m}_lag{lag}"
+        tag = f"{m}_lag{lag}" + ("_v2" if TARGET == "v2" else "")
         C.to_csv(os.path.join(OUT, f"step0_{tag}_conds.csv"), index=False)
         Bn.to_csv(os.path.join(OUT, f"step0_{tag}_bins.csv"), index=False)
         IC.to_csv(os.path.join(OUT, f"step0_{tag}_ic.csv"), index=False)
@@ -354,7 +369,8 @@ def main(m):
         log(m, f"lag{lag} need {int(C.need.sum())} suff {int(C.suff.sum())} pairs {int(P['pass'].sum()) if len(P) else 0}")
     out["n_trials"] = n_trials
     out["sec"] = round(time.time() - t0)
-    with open(os.path.join(OUT, f"step0_{m}.json"), "w", encoding="utf-8") as fh:
+    out["target"] = TARGET
+    with open(os.path.join(OUT, f"step0_{m}" + ("_v2" if TARGET == "v2" else "") + ".json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1, default=float)
     log(m, "done", out["sec"], "s")
 
