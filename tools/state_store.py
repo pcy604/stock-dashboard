@@ -29,7 +29,12 @@
 표 만들기 (Supabase → SQL Editor, 한 번)
   create table if not exists state_files (
     name text primary key, data jsonb not null, updated_at timestamptz not null default now());
-  alter table state_files enable row level security;   -- 정책을 만들지 않는다 → anon 키로는 안 보인다
+  alter table state_files enable row level security;   -- 정책을 만들지 않는다 → service_role 전용
+  revoke all on table state_files from anon, authenticated;   -- 2026-12-13 추가
+
+  RLS 만 켜면 공개 키의 SELECT 가 거부가 아니라 **200 + 빈 배열**로 온다 — '막혔다'가 아니라
+  '없다'로 보인다. GRANT 까지 회수해야 42501 로 시끄럽게 실패한다. 프로젝트 전체 잠금은
+  buza-bot/sql/rls_lockdown.sql · 근거 docs/research/2026-12-13_Supabase_RLS_잠금.md
 """
 import json
 import os
@@ -79,6 +84,41 @@ def _creds():
     except Exception:
         pass
     return None, None
+
+
+def key_role(key: str) -> str:
+    """키가 **어느 역할로** 붙는지 — 네트워크 없이, 키 생김새만으로 판별한다.
+
+    'service'(RLS 통과) · 'anon'(공개 키 — 이 프로젝트의 표에는 아무것도 못 한다) · 'unknown'.
+
+    왜 이게 필요한가 (2026-12-13)
+      이 프로젝트의 표는 **RLS on · 정책 없음** 이다. service_role 만 통과한다. 그런데 공개 키로
+      SELECT 를 하면 거부가 아니라 **200 + 빈 배열**이 온다. 그래서 `pull` 이
+      `⬇️ 원장 내려받기 0/7개` 를 찍고 **초록불로** 지나갔다 — 11-23 ~ 12-13, 3주 내내.
+      드러난 건 `push` 뿐이었다(42501: new row violates row-level security policy).
+      `tools/platform_watch.py` 의 R4 감시도 `/auth/v1/health` 를 쓰는 탓에 '키가 유효함'까지만
+      보고 '키의 역할'은 못 봤다. → 요청을 보내기 전에 키부터 본다.
+
+    한계: 서명을 검증하지 않는다. 키가 **스스로 주장하는** 역할을 읽을 뿐이다
+          (설정 실수를 잡는 용도지, 위조를 막는 용도가 아니다).
+    """
+    k = (key or '').strip()
+    if k.startswith('sb_secret_'):
+        return 'service'
+    if k.startswith('sb_publishable_'):
+        return 'anon'
+    if k.startswith('eyJ'):                         # 옛 JWT 키 — payload 의 role 클레임
+        import base64
+        try:
+            pay = k.split('.')[1]
+            pay += '=' * (-len(pay) % 4)
+            role = json.loads(base64.urlsafe_b64decode(pay.encode())).get('role', '')
+        except Exception:
+            return 'unknown'
+        if role == 'service_role':
+            return 'service'
+        return 'anon' if role else 'unknown'
+    return 'unknown'
 
 
 def ready() -> bool:
@@ -232,6 +272,17 @@ def main(argv) -> int:
     if not ready():
         print('::warning::Supabase 자격이 없다 — 원장 동기화를 건너뛴다(파일은 건드리지 않음)')
         return 2
+    role = key_role(_creds()[1])
+    if role == 'anon':
+        print('::error::SUPABASE_KEY 가 공개(anon·publishable) 키다 — 이 프로젝트의 표는 '
+              'RLS on·정책 없음 이라 service_role 로만 읽고 쓴다. 읽기는 거부가 아니라 '
+              '**빈 배열**로 와서 조용히 0건으로 보인다(3주를 그렇게 보냈다). '
+              'Supabase → Project Settings → API Keys 의 service_role(또는 sb_secret_) 키로 '
+              'GitHub Secrets 의 SUPABASE_KEY 를 바꿀 것.')
+        return 1
+    if role == 'unknown':
+        print('::warning::SUPABASE_KEY 의 역할을 알아볼 수 없다(sb_secret_·sb_publishable_·JWT 중 '
+              '어느 형식도 아니다) — service_role 키가 맞는지 직접 확인할 것')
     try:
         return fn()
     except Exception as e:

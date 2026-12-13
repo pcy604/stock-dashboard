@@ -425,11 +425,29 @@ def supabase():
     #   2026-11-27 — '/rest/v1/'(스키마 목록)는 Supabase 새 키 체계에서 anon·publishable 키를 401 로 막는다.
     #   그래서 앱은 멀쩡히 쓰는데(usage_events 24h 98건) 감시만 11-23부터 매일 '자격 거부'였다.
     #   /auth/v1/health 는 유효한 키면 어떤 종류든 200, 틀린 키는 401, 일시정지는 5xx — R4 목적 그대로.
+    #   2026-12-13 — 위 진단이 **반쯤 틀렸다.** '앱은 멀쩡히 쓴다'고 본 근거(usage_events)는
+    #     Streamlit Secrets 의 service_role 키로 들어간 것이고, **Actions 의 SUPABASE_KEY 는
+    #     그때부터 공개 키였다.** 11-23 의 '자격 거부'는 오경보가 아니라 진짜였는데, 프로브를
+    #     /auth/v1/health 로 바꾸면서 오히려 조용해졌다(아무 키나 200). 그동안 live-plan 의
+    #     원장 push 는 매주 42501 로 죽고 pull 은 '0/7개'로 초록불이었다.
+    #     → 살아 있나(R4)와 **우리 키가 쓸 수 있는 키인가**를 따로 본다.
+    role = "unknown"
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from state_store import key_role
+        role = key_role(key)
+    except Exception:
+        pass                                   # 감시가 import 때문에 죽지 않게 — 아래 프로브는 그대로 한다
     req = urllib.request.Request(base + "/auth/v1/health", headers={"User-Agent": UA, "apikey": key,
                                                               "Authorization": f"Bearer {key}"})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            return "ok", f"프로젝트 REST HTTP {r.status}"
+            if role == "anon":
+                return "authfail", (f"프로젝트는 살아 있다(HTTP {r.status})는데 SUPABASE_KEY 가 "
+                                    "**공개(anon·publishable) 키**다 — 표가 RLS on·정책 없음 이라 "
+                                    "쓰기는 42501, 읽기는 빈 배열로 돌아온다. service_role 키로 바꿀 것")
+            return "ok", (f"프로젝트 REST HTTP {r.status}"
+                          + ("" if role == "service" else " · 키 종류 미상(service_role 인지 확인할 것)"))
     except urllib.error.HTTPError as e:
         #   401/403 = 키 문제, 404 = 경로, 5xx·타임아웃 = 일시정지 의심
         if e.code in (200, 400, 404):

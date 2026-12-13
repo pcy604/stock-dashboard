@@ -76,3 +76,34 @@ def test_heartbeat_talks_to_supabase_the_same_way():
     assert H.endpoint('https://x.supabase.co/rest/v1') == 'https://x.supabase.co/rest/v1/state_files'
     assert 'Authorization' not in H.headers('sb_secret_dummy')
     assert H.headers('eyJhbGciOiJ').get('Authorization', '').startswith('Bearer ')
+
+
+def _jwt(role: str) -> str:
+    """옛 Supabase 키 모양(header.payload.sig) — 서명은 검사하지 않으므로 아무 값이나 둔다."""
+    import base64
+    import json as _j
+
+    def b(d):
+        return base64.urlsafe_b64encode(_j.dumps(d).encode()).decode().rstrip('=')
+    return b({'alg': 'HS256', 'typ': 'JWT'}) + '.' + b({'iss': 'supabase', 'role': role}) + '.sig'
+
+
+def test_a_public_key_is_caught_before_it_can_look_like_an_empty_ledger():
+    """⑥ 공개 키를 넣으면 **멈춘다**(2026-12-13).
+
+    이 프로젝트의 표는 RLS on·정책 없음 이라 service_role 로만 읽고 쓴다. 그런데 공개 키의
+    SELECT 는 거부가 아니라 **200 + 빈 배열**이다 — `pull` 이 '0/7개' 를 찍고 초록불로 지나갔고
+    그 상태로 3주(11-23~12-13)가 흘렀다. 드러난 건 push 의 42501 뿐이었다.
+    그래서 요청을 보내기 전에 키의 역할부터 본다.
+    """
+    import tools.state_store as S
+    assert S.key_role('sb_secret_abc') == 'service'
+    assert S.key_role(_jwt('service_role')) == 'service'
+    assert S.key_role('sb_publishable_abc') == 'anon'
+    assert S.key_role(_jwt('anon')) == 'anon'
+    assert S.key_role('') == 'unknown'
+    assert S.key_role('nonsense') == 'unknown'
+
+    os.environ['SUPABASE_URL'] = 'https://x.supabase.co'
+    os.environ['SUPABASE_KEY'] = 'sb_publishable_abc'
+    assert S.main(['status']) == 1, '공개 키인데 2(건너뜀)로 돌려주면 워크플로가 또 삼킨다'

@@ -1,5 +1,9 @@
 -- 🏛️ 경영실 (2026-11-12) — Supabase(BUZA_ALARM) SQL Editor 에서 한 번. 다시 실행해도 안전(if not exists / or replace).
 -- 모든 변경은 트리거가 gov_audit 에 전/후 그대로 남긴다(append-only). RLS on + 정책 없음 = service_role 전용.
+-- 2026-12-13 — RLS on 만으로는 **조용히** 막힌다(anon SELECT 가 거부가 아니라 200 + 빈 배열).
+--   GRANT 회수·기본 권한·함수 search_path 까지 포함한 프로젝트 전체 잠금은
+--   `buza-bot/sql/rls_lockdown.sql` 한 파일에 있다(같은 Supabase 프로젝트 BUZA_ALARM).
+--   근거: docs/research/2026-12-13_Supabase_RLS_잠금.md
 create table if not exists gov_items (
   id bigserial primary key,
   kind text not null check (kind in ('kpi','roadmap','decision','issue','meeting')),
@@ -52,7 +56,7 @@ create table if not exists usage_events (
 create index if not exists usage_events_at on usage_events(at desc);
 
 -- 기록은 AFTER 트리거 — upsert(INSERT … ON CONFLICT DO UPDATE)에서 BEFORE INSERT 는 충돌 전에 불려 가짜 '추가'가 남는다.
-create or replace function gov_touch_fn() returns trigger language plpgsql as $$
+create or replace function gov_touch_fn() returns trigger language plpgsql set search_path = public, pg_temp as $$
 begin NEW.updated_at := now(); return NEW; end $$;
 
 create or replace function gov_audit_fn() returns trigger language plpgsql security definer set search_path = public as $$
@@ -83,7 +87,7 @@ drop trigger if exists gov_kpi_touch on gov_kpi_weekly;
 create trigger gov_kpi_touch before update on gov_kpi_weekly for each row execute function gov_touch_fn();
 create trigger gov_kpi_audit after insert or update or delete on gov_kpi_weekly for each row execute function gov_audit_fn();
 
-create or replace function gov_audit_lock() returns trigger language plpgsql as $$
+create or replace function gov_audit_lock() returns trigger language plpgsql set search_path = public, pg_temp as $$
 begin raise exception 'gov_audit is append-only'; end $$;
 drop trigger if exists gov_audit_ro on gov_audit;
 create trigger gov_audit_ro before update or delete on gov_audit for each row execute function gov_audit_lock();
@@ -92,3 +96,9 @@ alter table gov_items enable row level security;
 alter table gov_kpi_weekly enable row level security;
 alter table gov_audit enable row level security;
 alter table usage_events enable row level security;
+
+-- 2026-12-13 — RLS 만으로는 조용히 막힌다. GRANT 도 회수한다(공개 키 SELECT 가 200+빈배열 → 42501).
+revoke all on table gov_items, gov_kpi_weekly, gov_audit, usage_events from anon, authenticated;
+--   트리거 함수는 /rest/v1/rpc 로 노출될 이유가 없다. 발화 시점엔 EXECUTE 를 다시 보지 않으므로 안전.
+--   `public` 을 빼면 안 된다 — 함수는 PUBLIC 에도 EXECUTE 가 있어(ACL `=X/postgres`) 안 닫힌다(실측).
+revoke all on function gov_audit_fn(), gov_touch_fn(), gov_audit_lock() from public, anon, authenticated;
