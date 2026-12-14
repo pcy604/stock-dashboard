@@ -1,0 +1,354 @@
+{
+ "market": "US",
+ "base": {
+  "CAGR": 6.49,
+  "MDD": -38.29,
+  "Calmar": 0.169
+ },
+ "finals": [
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+   "CAGR": 18.02,
+   "MDD": -21.33,
+   "Calmar": 0.845
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | MACD 약세 + 고점-30%",
+   "CAGR": 13.05,
+   "MDD": -16.12,
+   "Calmar": 0.809
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 고점-20% + MACD 약세",
+   "CAGR": 11.32,
+   "MDD": -14.21,
+   "Calmar": 0.797
+  }
+ ],
+ "cash": [
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+   "rule": "SPX 5주선 아래 ×0.7",
+   "CAGR": 2.18,
+   "MDD": -12.52,
+   "Calmar": 0.174,
+   "sells": 536,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+   "rule": "SPX 5주선 아래 ×0.3",
+   "CAGR": 2.18,
+   "MDD": -12.52,
+   "Calmar": 0.174,
+   "sells": 536,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+   "rule": "SPX 5주선 아래 ×0.0",
+   "CAGR": 2.18,
+   "MDD": -12.52,
+   "Calmar": 0.174,
+   "sells": 536,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+   "rule": "SPX 40주선 아래 ×0.7",
+   "CAGR": 9.23,
+   "MDD": -18.2,
+   "Calmar": 0.507,
+   "sells": 270,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+   "rule": "SPX 40주선 아래 ×0.3",
+   "CAGR": 8.57,
+   "MDD": -19.81,
+   "Calmar": 0.432,
+   "sells": 270,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+   "rule": "SPX 40주선 아래 ×0.0",
+   "CAGR": 8.0,
+   "MDD": -20.08,
+   "Calmar": 0.398,
+   "sells": 235,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | MACD 약세 + 고점-30%",
+   "rule": "SPX 5주선 아래 ×0.7",
+   "CAGR": 1.58,
+   "MDD": -12.5,
+   "Calmar": 0.127,
+   "sells": 589,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | MACD 약세 + 고점-30%",
+   "rule": "SPX 5주선 아래 ×0.3",
+   "CAGR": 1.58,
+   "MDD": -12.5,
+   "Calmar": 0.127,
+   "sells": 589,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | MACD 약세 + 고점-30%",
+   "rule": "SPX 5주선 아래 ×0.0",
+   "CAGR": 1.58,
+   "MDD": -12.5,
+   "Calmar": 0.127,
+   "sells": 589,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | MACD 약세 + 고점-30%",
+   "rule": "SPX 40주선 아래 ×0.7",
+   "CAGR": 8.99,
+   "MDD": -16.2,
+   "Calmar": 0.555,
+   "sells": 396,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | MACD 약세 + 고점-30%",
+   "rule": "SPX 40주선 아래 ×0.3",
+   "CAGR": 8.33,
+   "MDD": -16.6,
+   "Calmar": 0.502,
+   "sells": 396,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | MACD 약세 + 고점-30%",
+   "rule": "SPX 40주선 아래 ×0.0",
+   "CAGR": 7.53,
+   "MDD": -16.29,
+   "Calmar": 0.462,
+   "sells": 360,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 고점-20% + MACD 약세",
+   "rule": "SPX 5주선 아래 ×0.7",
+   "CAGR": 1.38,
+   "MDD": -12.87,
+   "Calmar": 0.108,
+   "sells": 593,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 고점-20% + MACD 약세",
+   "rule": "SPX 5주선 아래 ×0.3",
+   "CAGR": 1.38,
+   "MDD": -12.87,
+   "Calmar": 0.108,
+   "sells": 593,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 고점-20% + MACD 약세",
+   "rule": "SPX 5주선 아래 ×0.0",
+   "CAGR": 1.38,
+   "MDD": -12.87,
+   "Calmar": 0.108,
+   "sells": 593,
+   "beats": "False"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 고점-20% + MACD 약세",
+   "rule": "SPX 40주선 아래 ×0.7",
+   "CAGR": 9.37,
+   "MDD": -16.14,
+   "Calmar": 0.581,
+   "sells": 407,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 고점-20% + MACD 약세",
+   "rule": "SPX 40주선 아래 ×0.3",
+   "CAGR": 8.83,
+   "MDD": -16.3,
+   "Calmar": 0.542,
+   "sells": 407,
+   "beats": "True"
+  },
+  {
+   "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 고점-20% + MACD 약세",
+   "rule": "SPX 40주선 아래 ×0.0",
+   "CAGR": 7.78,
+   "MDD": -16.43,
+   "Calmar": 0.473,
+   "sells": 373,
+   "beats": "True"
+  }
+ ],
+ "grid": {
+  "name": "시총≤p20 & 영업익YoY≥p90 & 변동성≤p60 | 최소보유13주+고점-20%",
+  "axes": [
+   "op_yoy",
+   "vol:26"
+  ],
+  "values": [
+   [
+    0.8,
+    0.85,
+    0.9,
+    0.95,
+    1.0
+   ],
+   [
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7
+   ]
+  ],
+  "n": 75,
+  "beat_share": 0.787,
+  "calmar_median": 0.446,
+  "calmar_p10": 0.003,
+  "center": [
+   {
+    "v0": 0.9,
+    "v1": 0.6,
+    "trail": 15,
+    "ma": null,
+    "CAGR": 13.46,
+    "MDD": -19.73,
+    "Calmar": 0.682,
+    "sells": 201,
+    "beats": true
+   },
+   {
+    "v0": 0.9,
+    "v1": 0.6,
+    "trail": 20,
+    "ma": null,
+    "CAGR": 18.02,
+    "MDD": -21.33,
+    "Calmar": 0.845,
+    "sells": 136,
+    "beats": true
+   },
+   {
+    "v0": 0.9,
+    "v1": 0.6,
+    "trail": 25,
+    "ma": null,
+    "CAGR": 15.37,
+    "MDD": -28.16,
+    "Calmar": 0.546,
+    "sells": 104,
+    "beats": true
+   }
+  ],
+  "by_axis": {
+   "v0": [
+    {
+     "v0": 0.8,
+     "beat": 1.0,
+     "cagr": 12.38,
+     "mdd": -23.37,
+     "calmar": 0.466
+    },
+    {
+     "v0": 0.85,
+     "beat": 0.933,
+     "cagr": 11.24,
+     "mdd": -25.64,
+     "calmar": 0.438
+    },
+    {
+     "v0": 0.9,
+     "beat": 1.0,
+     "cagr": 14.8,
+     "mdd": -20.66,
+     "calmar": 0.665
+    },
+    {
+     "v0": 0.95,
+     "beat": 1.0,
+     "cagr": 11.07,
+     "mdd": -23.46,
+     "calmar": 0.446
+    },
+    {
+     "v0": 1.0,
+     "beat": 0.0,
+     "cagr": 0.0,
+     "mdd": -6.23,
+     "calmar": 0.0
+    }
+   ],
+   "v1": [
+    {
+     "v1": 0.5,
+     "beat": 0.8,
+     "cagr": 11.3,
+     "mdd": -20.43,
+     "calmar": 0.466
+    },
+    {
+     "v1": 0.55,
+     "beat": 0.8,
+     "cagr": 10.69,
+     "mdd": -24.39,
+     "calmar": 0.387
+    },
+    {
+     "v1": 0.6,
+     "beat": 0.8,
+     "cagr": 11.82,
+     "mdd": -21.25,
+     "calmar": 0.473
+    },
+    {
+     "v1": 0.65,
+     "beat": 0.8,
+     "cagr": 12.43,
+     "mdd": -21.51,
+     "calmar": 0.488
+    },
+    {
+     "v1": 0.7,
+     "beat": 0.733,
+     "cagr": 11.51,
+     "mdd": -23.99,
+     "calmar": 0.411
+    }
+   ],
+   "trail": [
+    {
+     "trail": 15,
+     "beat": 0.8,
+     "cagr": 11.39,
+     "mdd": -19.73,
+     "calmar": 0.519
+    },
+    {
+     "trail": 20,
+     "beat": 0.76,
+     "cagr": 11.57,
+     "mdd": -21.33,
+     "calmar": 0.446
+    },
+    {
+     "trail": 25,
+     "beat": 0.8,
+     "cagr": 11.3,
+     "mdd": -29.37,
+     "calmar": 0.371
+    }
+   ]
+  }
+ },
+ "sec": 54
+}

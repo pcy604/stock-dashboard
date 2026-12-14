@@ -1,7 +1,15 @@
 """
 텔레그램 알림 모듈
 """
+import re
+
 import requests
+
+
+def _mask(e) -> str:
+    """예외 문구 속 봇 토큰 가리기 — requests 오류는 URL(/bot<토큰>/...)을 그대로 담아
+    live/bot_last.txt 로 공개 저장소에 커밋됐다(2026-11-26 유출)."""
+    return re.sub(r'bot\d+:[A-Za-z0-9_-]+', 'bot***', str(e))
 
 
 def send_message(token: str, chat_id: str, text: str) -> bool:
@@ -14,7 +22,7 @@ def send_message(token: str, chat_id: str, text: str) -> bool:
         }, timeout=10)
         return r.status_code == 200
     except Exception as e:
-        print(f"  [텔레그램 오류] {e}")
+        print(f"  [텔레그램 오류] {_mask(e)}")
         return False
 
 
@@ -26,7 +34,7 @@ def send_photo(token: str, chat_id: str, photo_path: str, caption: str = '') -> 
                               files={'photo': f}, timeout=30)
         return r.status_code == 200
     except Exception as e:
-        print(f"  [텔레그램 사진 오류] {e}")
+        print(f"  [텔레그램 사진 오류] {_mask(e)}")
         return False
 
 

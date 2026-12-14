@@ -1,0 +1,106 @@
+{
+ "n": 81,
+ "beat_now": 0.284,
+ "beat_v19": 0.84,
+ "median": {
+  "CAGR": 27.08,
+  "MDD": -25.96,
+  "Calmar": 1.03
+ },
+ "p10_calmar": 0.8,
+ "by": {
+  "init": [
+   {
+    "init": 0.2,
+    "CAGR": 26.47,
+    "MDD": -24.48,
+    "Calmar": 1.074,
+    "beats_now": 0.0
+   },
+   {
+    "init": 0.25,
+    "CAGR": 27.08,
+    "MDD": -25.84,
+    "Calmar": 1.044,
+    "beats_now": 0.0
+   },
+   {
+    "init": 0.33,
+    "CAGR": 27.1,
+    "MDD": -27.68,
+    "Calmar": 0.902,
+    "beats_now": 0.0
+   }
+  ],
+  "cap": [
+   {
+    "cap": 0.15,
+    "CAGR": 25.54,
+    "MDD": -22.2,
+    "Calmar": 1.031,
+    "beats_now": 1.0
+   },
+   {
+    "cap": 0.2,
+    "CAGR": 29.57,
+    "MDD": -25.84,
+    "Calmar": 1.063,
+    "beats_now": 0.0
+   },
+   {
+    "cap": 0.25,
+    "CAGR": 30.45,
+    "MDD": -29.12,
+    "Calmar": 0.943,
+    "beats_now": 0.0
+   }
+  ],
+  "steps": [
+   {
+    "steps": "10·20·30",
+    "CAGR": 25.64,
+    "MDD": -25.84,
+    "Calmar": 1.03,
+    "beats_now": 0.0
+   },
+   {
+    "steps": "3·6·9",
+    "CAGR": 27.08,
+    "MDD": -27.06,
+    "Calmar": 0.974,
+    "beats_now": 0.0
+   },
+   {
+    "steps": "5·10·15",
+    "CAGR": 27.8,
+    "MDD": -25.96,
+    "Calmar": 1.079,
+    "beats_now": 0.0
+   }
+  ],
+  "max_new": [
+   {
+    "max_new": 1,
+    "CAGR": 19.42,
+    "MDD": -24.28,
+    "Calmar": 0.823,
+    "beats_now": 0.0
+   },
+   {
+    "max_new": 2,
+    "CAGR": 31.37,
+    "MDD": -25.8,
+    "Calmar": 1.196,
+    "beats_now": 1.0
+   },
+   {
+    "max_new": 3,
+    "CAGR": 29.31,
+    "MDD": -28.52,
+    "Calmar": 1.03,
+    "beats_now": 0.0
+   }
+  ]
+ },
+ "sec": 145
+}
