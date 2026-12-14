@@ -12,6 +12,8 @@ live/plan_latest.md
 live/bot_last.txt
 live/switch.json
 live/rs_snap.jsonl
+live/ledger_livermore.json
+live/trades_livermore.jsonl
 .state_base/
 
 data/.telegram_token

@@ -114,14 +114,24 @@ def last_closes(syms):
 
 
 # ── 판단 (순수 함수 · 테스트 대상) ─────────────────────────────────────
-def reconcile(ledger_pos, toss_hold):
-    """원장 종목만 비교한다. 원장에 없는 토스 국내 종목(시스템 밖 기존 보유)은 '레거시'로 보고만."""
-    t = {h["sym"]: h["qty"] for h in toss_hold if (h.get("market") or "").upper() == "KR"}
+def other_lab():
+    """2026-12-14 — 같은 토스 계좌를 쓰는 리버모어 랩(live/ledger_livermore.json)의 몫: (종목→수량, 현금).
+    원장이 없으면 ({}, 0) → 이 봇은 예전과 똑같이 돈다."""
+    L = _load(LIVE / "ledger_livermore.json", None) or {}
+    return ({s: int(p.get("shares", 0)) for s, p in (L.get("positions") or {}).items()}, float(L.get("cash_krw") or 0))
+
+
+def reconcile(ledger_pos, toss_hold, other=None):
+    """원장 종목만 비교한다. 원장에 없는 토스 국내 종목(시스템 밖 기존 보유)은 '레거시'로 보고만.
+    other = 다른 랩(리버모어) 수량 — 토스 수량에서 빼고 비교한다(같은 종목을 두 랩이 들 수 있다)."""
+    other = other or {}
+    t = {h["sym"]: float(h["qty"]) - other.get(h["sym"], 0) for h in toss_hold if (h.get("market") or "").upper() == "KR"}
+    t = {k: v for k, v in t.items() if v > 0 or k in ledger_pos}
     diff = [dict(sym=s, ledger=p["shares"], toss=t.get(s, 0)) for s, p in ledger_pos.items() if int(t.get(s, 0)) != int(p["shares"])]
     return diff, sorted(s for s in t if s not in ledger_pos)
 
 
-def transfer_sells(toss_hold, ledger_pos, xfer, day):
+def transfer_sells(toss_hold, ledger_pos, xfer, day, other=None):
     """v1.10(2026-11-30 차니) — 미래에셋에서 이관해 온 종목(live/transfer_in.json 'sell' 목록)을 토스에 들어온 수량 그대로 판다.
     목록에 **이름이 적힌 종목만**, 원장에 없는 것만(원장 종목은 원래 규칙대로). 이관이 매달 나눠 들어와도
     cid 에 날짜를 넣어 그날 들어온 분을 판다. 매도 대금은 원장 현금 + 입금(deposits)으로 잡혀 다음 매수 재원이 된다."""
@@ -131,7 +141,7 @@ def transfer_sells(toss_hold, ledger_pos, xfer, day):
         sym = str(h.get("sym"))
         if (h.get("market") or "").upper() != "KR" or sym not in allow or sym in ledger_pos:
             continue
-        q = int(float(h.get("qty") or 0))
+        q = int(float(h.get("qty") or 0)) - int((other or {}).get(sym, 0))      # 리버모어 랩 몫은 팔지 않는다
         if q >= 1:
             out.append(dict(sym=sym, name=h.get("name") or allow[sym], side="SELL", quantity=q, px=float(h.get("last_price") or 0),
                             xfer=True, why="이관 종목 정리: 신규 기준 재심사 불합격(흑자전환·이익가속 아님) — CHANGES v1.10",
@@ -357,6 +367,7 @@ def run(send=False, phase="reg"):
     legacy, hold = [], []
     xfer = _load(XFER, {})
     xsyms = set((xfer.get("sell") or {}).keys())
+    o_qty, o_cash = other_lab()
     if cid and sec:
         from executor.broker_toss import TossTrader, TossError
         try:
@@ -367,8 +378,10 @@ def run(send=False, phase="reg"):
             if live and L["pending"] and settle_pending(L, T, acct, day, msg):
                 _save(L)                                         # 체결 반영은 대조 결과와 무관하게 남긴다
                 hold = T.holdings(acct)
-            diff, legacy = reconcile(L[M]["positions"], hold)
+            diff, legacy = reconcile(L[M]["positions"], hold, o_qty)
             cash = T.cash(acct).get("KRW")
+            if cash is not None and o_cash:                      # 리버모어 랩 현금은 이 랩이 쓰지 않는다
+                cash = max(0.0, float(cash) - o_cash)
             _toss_snapshot(L, T, acct, hold, cash, day)
             other = [s for s in legacy if s not in xsyms]
             if other:
@@ -392,7 +405,7 @@ def run(send=False, phase="reg"):
     buys = [b["sym"] for b in ((plan.get("sleeves") or {}).get(M) or {}).get("buys", [])]
     closes = last_closes(sorted(set(L[M]["positions"]) | set(buys)))
     orders, notes, eq = decide(L, plan, closes, bmap)
-    orders += [o for o in transfer_sells(hold, L[M]["positions"], xfer, day)
+    orders += [o for o in transfer_sells(hold, L[M]["positions"], xfer, day, o_qty)
                if o["cid"] not in set(L["done_ids"]) and o["cid"] not in L["pending"]]
     if phase == "pre":
         for o in orders:
@@ -558,3 +571,9 @@ if __name__ == "__main__":
         print(f"장 밖 {datetime.now(KST):%Y-%m-%d %H:%M} KST — 건너뜀(노트북은 살아 있음)")
         sys.exit(0)
     run(a.send, phase=ph or "reg")
+    # 2026-12-14 — 리버모어 랩(같은 계좌, 자기 원장)을 이어서. 실패해도 v1.9 결과엔 영향 없음.
+    try:
+        import bot_livermore as _LV
+        _LV.run(a.send, phase=ph or "reg")
+    except Exception as _e:
+        print(f"⚠️ 리버모어 랩 실행 실패(v1.9 에는 영향 없음): {type(_e).__name__}: {_e}")

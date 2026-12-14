@@ -50,6 +50,8 @@ PRIVATE = [
     'live/bot_last.txt',       # 주문 봇 실행 로그
     'live/switch.json',
     'live/rs_snap.jsonl',
+    'live/ledger_livermore.json',   # 2026-12-14 리버모어 랩 원장(현금·입금·평균단가) — 계획표 plan_livermore.* 는 금액이 없어 공개
+    'live/trades_livermore.jsonl',
 ]
 # 원격 키 앞에 붙인다 — buza-bot 과 같은 Supabase 프로젝트를 써도 이름이 겹치지 않게
 PREFIX = 'stock-dashboard/'

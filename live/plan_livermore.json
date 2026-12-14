@@ -1,0 +1,83 @@
+{
+ "made": "2026-12-14",
+ "asof": "2026-12-11",
+ "rule": {
+  "slots": 10,
+  "max_new": 2,
+  "first_w": 0.05,
+  "add_w": 0.05,
+  "add_steps": [
+   0.05,
+   0.1,
+   0.15
+  ],
+  "cap": 0.2,
+  "stop": 0.15,
+  "ma_exit_weeks": 10,
+  "vol_weeks": 26,
+  "vol_pct": 0.6,
+  "rev_yoy": 20.0,
+  "min_mc": 100000000000.0,
+  "ix_weeks": 5,
+  "cool_days": 14
+ },
+ "index": {
+  "KR": {
+   "index": "KOSPI",
+   "close": 5064.32,
+   "ma5w": 5076.41,
+   "ok": false,
+   "asof": "2026-12-11"
+  },
+  "KQ": {
+   "index": "KOSDAQ",
+   "close": 707.88,
+   "ma5w": 694.72,
+   "ok": true,
+   "asof": "2026-12-11"
+  }
+ },
+ "exits": [],
+ "adds": [],
+ "buys": [
+  {
+   "sym": "136540",
+   "name": "윈스테크넷",
+   "board": "KQ",
+   "rs": 93.9,
+   "vol_pct": 44,
+   "rev_yoy": 22.3,
+   "ref_px": 17100.0,
+   "w": 0.05,
+   "why": "변동성 하위 44% · 매출 YoY +22% · RS 93.9"
+  },
+  {
+   "sym": "033560",
+   "name": "블루콤",
+   "board": "KQ",
+   "rs": 93.7,
+   "vol_pct": 45,
+   "rev_yoy": 50.7,
+   "ref_px": 5870.0,
+   "w": 0.05,
+   "why": "변동성 하위 45% · 매출 YoY +51% · RS 93.7"
+  }
+ ],
+ "skipped": [
+  {
+   "sym": "089590",
+   "name": "제주항공",
+   "rs": 96.6,
+   "why": "KOSPI 5주선 아래 — 신규 중지"
+  },
+  {
+   "sym": "192820",
+   "name": "코스맥스",
+   "rs": 94.2,
+   "why": "KOSPI 5주선 아래 — 신규 중지"
+  }
+ ],
+ "n_cand": 170,
+ "held": [],
+ "note": "수량·금액 없음 — 봇이 체결 직전 랩 자산 × 비중으로 계산"
+}
