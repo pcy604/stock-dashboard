@@ -14,9 +14,10 @@ cd ~/stock-dashboard && git pull -q --rebase origin main
 echo "== 4/5 파이썬 (봇에 필요한 것만)"
 python3 -m venv ~/venv && ~/venv/bin/pip install -q --upgrade pip && ~/venv/bin/pip install -q requests pandas numpy pyarrow yfinance
 chmod +x tools/server/*.sh
-echo "== 5/5 예약 실행 (평일 08:40 시가 단일가 · 09:10 체결 확인 — 노트북과 같은 시각)"
-( crontab -l 2>/dev/null | grep -v run_bot.sh || true
+echo "== 5/5 예약 실행 (평일 08:40·09:10 주문 · 토 19:45 계획표)"
+( crontab -l 2>/dev/null | grep -vE "run_bot.sh|run_plan.sh" || true
   echo "40 8 * * 1-5 $HOME/stock-dashboard/tools/server/run_bot.sh >> $HOME/bot_cron.log 2>&1"
-  echo "10 9 * * 1-5 $HOME/stock-dashboard/tools/server/run_bot.sh >> $HOME/bot_cron.log 2>&1" ) | crontab -
+  echo "10 9 * * 1-5 $HOME/stock-dashboard/tools/server/run_bot.sh >> $HOME/bot_cron.log 2>&1"
+  echo "45 19 * * 6 $HOME/stock-dashboard/tools/server/run_plan.sh >> $HOME/bot_cron.log 2>&1" ) | crontab -
 echo; echo "✅ 설치 끝. 이 서버의 공인 IP: $(curl -s ifconfig.me)  ← 토스 허용 IP 에 등록"
 echo "다음: bash ~/stock-dashboard/tools/server/secrets.sh"

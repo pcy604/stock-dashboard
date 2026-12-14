@@ -6,8 +6,8 @@ TID=$(ask "토스 client_id (노트북 data\\.toss_client_id)")
 TSEC=$(ask "토스 client_secret (노트북 data\\.toss_client_secret)")
 TG=$(ask "텔레그램 봇 토큰 (노트북 data\\.telegram_token)")
 read -r -p "텔레그램 chat id (숫자): " CHAT
-SBU=$(ask "Supabase url (노트북 .streamlit\\secrets.toml [store] url)")
-SBK=$(ask "Supabase key (같은 곳 [store] key)")
+SBU=$(ask "Supabase url (없으면 그냥 Enter)")
+SBK=$(ask "Supabase key (없으면 그냥 Enter)")
 umask 077
 cat > ~/.botenv <<EOT
 export TOSS_CLIENT_ID='$TID'

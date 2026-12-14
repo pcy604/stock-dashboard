@@ -27,6 +27,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 LIVE = os.path.join(ROOT, "live")
 OUT_J, OUT_M = os.path.join(LIVE, "plan_livermore.json"), os.path.join(LIVE, "plan_livermore.md")
+if os.environ.get("LV_LOCAL"):          # 서버: 원장을 아는 계획표는 로컬(비커밋)에 — 봇이 이것을 먼저 읽는다
+    OUT_J, OUT_M = os.path.join(LIVE, "plan_livermore_local.json"), os.path.join(LIVE, "plan_livermore_local.md")
 LEDGER = os.path.join(LIVE, "ledger_livermore.json")
 PANEL_URL = "https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/quant_panel_KR.parquet"
 RULE = dict(slots=10, max_new=2, first_w=0.05, add_w=0.05, add_steps=[0.05, 0.10, 0.15], cap=0.20, stop=0.15,

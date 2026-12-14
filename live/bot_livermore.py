@@ -173,6 +173,9 @@ def run(send=False, phase="reg"):
         return ""
     live = is_live()
     plan = B._load(PLAN, {})
+    loc = B._load(LIVE / "plan_livermore_local.json", {})          # 서버가 원장을 보고 만든 계획표(있고 더 최근이면 우선)
+    if loc.get("made") and loc.get("made") >= (plan.get("made") or ""):
+        plan = loc
     L.setdefault("done_ids", []); L.setdefault("pending", {})
     day = str(datetime.now(KST).date())
     msg = [("🔴 실전" if live else "🧪 모의") + f" 🔥리버모어 랩 {day} · " + ("시가 단일가 창" if phase == "pre" else "정규장")]
