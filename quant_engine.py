@@ -578,6 +578,15 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     #   w_s[t] = (1등 비중, 상위3 합, 보유 종목 수) — 전부 자본 대비.
     w_s = []
 
+    # 2026-12-14 차니 — 실전 원금으로 '1주 단위' 검증. lot_capital(원) 을 주면 자본 1.0 = 그 금액으로 보고
+    #   매수·불타기·재매수·덜기를 정수 주식으로 내림한다(1주도 못 사면 건너뜀). 없으면 예전과 같다(소수 주식).
+    _lot_k = float(S.get('lot_capital') or 0)
+
+    def _lot(amt, px):
+        if _lot_k <= 0 or not (px > 0):
+            return amt
+        return math.floor(amt * _lot_k / px) * px / _lot_k
+
     def val(t):
         return cash + sum(p['u'] * (C[t, j] if np.isfinite(C[t, j]) else p['last']) for j, p in pos.items())
 
@@ -606,12 +615,12 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 cash += amt * (1 - cost); cool[j] = t + int(S['exit'].get('cooldown', 0))
                 log(t, j, '매도', px, amt / max(E, 1e-12), why, px / p['avg'] - 1)
             elif kind == 'trim' and j in pos:
-                p = pos[j]; cur = p['u'] * px; cut = max(0.0, cur - w * E)
+                p = pos[j]; cur = p['u'] * px; cut = _lot(max(0.0, cur - w * E), px)
                 if cut > 0:
                     p['u'] -= cut / px; cash += cut * (1 - cost)
                     log(t, j, '덜기', px, cut / E, why, px / p['avg'] - 1)
             elif kind in ('buy', 'add'):
-                amt = min(w * E, cash / (1 + cost))
+                amt = _lot(min(w * E, cash / (1 + cost)), px)
                 if amt <= E * 1e-4:
                     continue
                 cash -= amt * (1 + cost)
@@ -644,7 +653,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 if H[t, j] >= trig:
                     px = max(O[t, j], trig) if np.isfinite(O[t, j]) else trig
                     Ev = val(t - 1)
-                    amt = min(min(r_['w'], max_w) * Ev, cash / (1 + cost))
+                    amt = _lot(min(min(r_['w'], max_w) * Ev, cash / (1 + cost)), px)
                     reent.pop(j)
                     if amt <= Ev * 1e-4:
                         continue
