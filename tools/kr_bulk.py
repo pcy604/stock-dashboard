@@ -80,6 +80,8 @@ def coverage(k):
     p["sym"] = p.sym.astype(str).str.zfill(6)
     k = k.copy()
     k["date"] = pd.to_datetime(k.date)
+    p["date"] = pd.to_datetime(p.date).astype("datetime64[ns]")
+    k["date"] = k.date.astype("datetime64[ns]")
     p = p.sort_values("date")
     k = k.sort_values("date")
     # 패널 날짜 라벨 = 다음 월요일(값은 그 전 금요일) → 금요일 단면을 뒤로(backward) 3일 안에서 붙인다
@@ -126,7 +128,11 @@ def main():
     if os.environ.get("KRX_ID") and os.environ.get("KRX_PW"):
         k, fail = krx_weekly(pd.Timestamp(a.a))
         res.update({"krx_weeks": int(k.date.nunique()) if len(k) else 0, "krx_rows": int(len(k)), "krx_fail": fail})
-        res["cover"] = coverage(k)
+        try:
+            res["cover"] = coverage(k)
+        except Exception as e:
+            print(f"::warning::커버리지 비교 실패: {e}", flush=True)
+            res["cover"] = {"error": str(e)[:300]}
     else:
         res["krx"] = "KRX_ID·KRX_PW 없음 — 건너뜀"
     with open(os.path.join(ROOT, "results", "kr_bulk_cover.json"), "w", encoding="utf-8") as f:

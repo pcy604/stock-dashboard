@@ -203,6 +203,8 @@ def coverage(std):
     s["f_gpm"] = s.gross.notna() & s.revenue.notna()
     s["f_eq"] = s.equity.notna()
     p = p.dropna(subset=["cik"]).sort_values("date")
+    p["date"] = pd.to_datetime(p.date).astype("datetime64[ns]")          # 패널은 us, 여기는 ns — merge_asof 가 거부한다
+    s["known"] = pd.to_datetime(s.known).astype("datetime64[ns]")
     m = pd.merge_asof(p, s[["cik", "known", "f_rev_yoy", "f_op_yoy", "f_op_any", "f_gpm", "f_eq"]],
                       left_on="date", right_on="known", by="cik", direction="backward",
                       tolerance=pd.Timedelta(days=200))
@@ -247,7 +249,11 @@ def main():
     long.to_parquet(os.path.join(OUT, "fsds_long.parquet"), index=False, compression="zstd")
     std = standard(long)
     std.to_parquet(os.path.join(OUT, "fsds_q.parquet"), index=False, compression="zstd")
-    cov = coverage(std)
+    try:
+        cov = coverage(std)
+    except Exception as e:                       # 비교가 깨져도 수집물은 올라가야 한다
+        print(f"::warning::커버리지 비교 실패: {e}", flush=True)
+        cov = {"error": str(e)[:300]}
     cov.update({"quarters": [a.a, b], "missing": miss, "long_rows": int(len(long)), "std_rows": int(len(std)),
                 "ciks": int(std.cik.nunique()), "sec": round(time.time() - t0)})
     with open(os.path.join(ROOT, "results", "sec_fsds_cover.json"), "w", encoding="utf-8") as f:
