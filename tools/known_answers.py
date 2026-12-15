@@ -662,8 +662,31 @@ def _kr_session():
     return min(obs, cal), '관측 종가'
 
 
+# 2026-12-15 — 계획된 운용 중지(live/pause.json) 중에는 '안 돌았다'가 고장이 아니다.
+#   12-15~31 노트북을 쓸 수 없는 기간에 매일 빨간불을 내면, 사람이 빨간불을 무시하게 된다 —
+#   그건 거짓 초록불과 같은 고장이다. 판정 규칙은 live_heartbeat.paused() **한 곳**에만 둔다.
+def _paused() -> str:
+    """계획된 중지면 그 이유, 아니면 ''."""
+    if BASE not in sys.path:
+        sys.path.insert(0, BASE)
+    try:
+        from datetime import timedelta, timezone
+        from tools import live_heartbeat as H      # tests/test_state_store.py 와 같은 이름으로 — 'live_heartbeat'
+        old = H.PAUSE                              #   로 따로 import 하면 파이썬이 별개 모듈로 들고 간다
+        H.PAUSE = os.path.join(BASE, 'live', 'pause.json')     # BASE 를 따라가게(테스트가 tmp_path 를 쓴다)
+        try:
+            return H.paused(str(datetime.now(timezone(timedelta(hours=9))).date()))
+        finally:
+            H.PAUSE = old                          # 전역을 빌려 썼으면 돌려놓는다
+    except Exception:
+        return ''                                  # 못 읽으면 중지가 아닌 것으로 본다(감시를 끄지 않는다)
+
+
 @check('실전 봇', '주문 봇이 마지막 거래일에 실제로 돌았는가 (live/bot_last.txt)')
 def _():
+    why = _paused()
+    if why:
+        return True, f'⏸ 계획된 운용 중지 — {why} (live/pause.json)'
     line = (_live().text('bot_last.txt') or '').split('\n', 1)[0].strip()
     if not line:
         return False, 'bot_last.txt 없음 · ' + _NO_PRIV
@@ -680,6 +703,9 @@ def _():
 
 @check('실전 봇', '봇이 마지막 거래일에 토스에 닿았는가 (원장 toss.at)')
 def _():
+    why = _paused()
+    if why:
+        return True, f'⏸ 계획된 운용 중지 — {why} (live/pause.json)'
     led = _live().ledger()
     if not led:
         return False, _NO_PRIV

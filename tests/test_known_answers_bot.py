@@ -35,9 +35,10 @@ def _one(part):
 
 @pytest.fixture
 def at(monkeypatch):
-    """기준 거래일을 고정한다 — 실행 시각에 따라 테스트가 흔들리지 않게."""
-    def _set(session='2026-12-15', live=None):
+    """기준 거래일을 고정한다 — 실행 시각에 따라 테스트가 흔들리지 않게. 기본은 '중지 아님'."""
+    def _set(session='2026-12-15', live=None, paused=''):
         monkeypatch.setattr(K, '_kr_session', lambda: (session, '관측 종가'))
+        monkeypatch.setattr(K, '_paused', lambda: paused)
         if live is not None:
             monkeypatch.setattr(K, '_live', lambda: live)
     return _set
@@ -111,6 +112,47 @@ def test_원장을_못_읽으면_통과시키지_않는다(at):
     at(session='2026-12-15', live=_Live(ledger={}))
     ok, detail = _one('토스에 닿았는가')
     assert not ok and '비공개 원장' in detail
+
+
+# ───────────────────────── 계획된 운용 중지 ─────────────────────────
+# 2026-12-15 — 12-15~31 노트북을 쓸 수 없다(live/pause.json). 그 기간에 매일 빨간불을 내면
+#   사람이 빨간불을 무시하게 된다 — 거짓 초록불과 같은 고장이다.
+
+def test_계획된_중지_중에는_빨간불을_내지_않는다(at):
+    at(session='2026-12-15', paused='운영자 사정으로 노트북 실행 불가',
+       live=_Live('장 밖 2026-12-14 17:14 KST — 건너뜀\n',
+                  ledger={'toss': {'at': '2026-12-08 09:10 KST'}}))
+    for q in ('실제로 돌았는가', '토스에 닿았는가'):
+        ok, detail = _one(q)
+        assert ok, q
+        assert '계획된 운용 중지' in detail and 'pause.json' in detail, q
+
+
+def test_중지가_끝나면_다시_빨간불(at):
+    """until 이 지나면 _paused() 가 '' 를 준다 — 감시가 저절로 돌아와야 한다."""
+    at(session='2026-12-15', paused='',
+       live=_Live(ledger={'toss': {'at': '2026-12-08 09:10 KST'}}))
+    ok, _ = _one('토스에 닿았는가')
+    assert not ok
+
+
+def test_pause_파일이_없으면_중지가_아니다(monkeypatch, tmp_path):
+    """못 읽는 것을 중지로 치면 감시가 조용히 꺼진다. 기본값은 '감시 켜짐'이다."""
+    monkeypatch.setattr(K, 'BASE', str(tmp_path))
+    assert K._paused() == ''
+
+
+def test_pause_판정은_live_heartbeat_와_같은_곳(monkeypatch, tmp_path):
+    """규칙을 베껴 쓰지 않는다 — until 이하면 중지, 넘으면 아니다."""
+    import json
+    (tmp_path / 'live').mkdir(parents=True, exist_ok=True)
+    (tmp_path / 'live/pause.json').write_text(json.dumps(
+        {'until': '2026-12-31', 'why': '운영자 사정'}), encoding='utf-8')
+    monkeypatch.setattr(K, 'BASE', str(tmp_path))
+    monkeypatch.setattr(K, 'datetime', _fixed_now(2026, 12, 20, 10, 0))
+    assert K._paused() == '운영자 사정'
+    monkeypatch.setattr(K, 'datetime', _fixed_now(2027, 1, 2, 10, 0))
+    assert K._paused() == ''
 
 
 # ───────────────────────── 기준 거래일 ─────────────────────────
