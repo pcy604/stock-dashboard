@@ -10,7 +10,7 @@ SSH 접속·명령어 입력 없음 — 인스턴스를 만들 때 설정 한 �
 | TOSS_CLIENT_ID · TOSS_CLIENT_SECRET | 노트북 `C:\Users\lg\Desktop\stock_screener\data\.toss_client_id` · `.toss_client_secret` (메모장으로 열기 — 인터넷 없어도 열림). 또는 토스증권 PC 웹 Open API 설정에서 재발급(재발급하면 노트북 키는 못 쓴다 — 서버로 옮길 거라 상관없음) |
 | SUPABASE_KEY | https://supabase.com/dashboard/project/hkmfcdfhkxxqwssanrkk/settings/api-keys → Secret keys → Reveal (`sb_secret_…`). 노트북 `.streamlit\secrets.toml` 의 `[store] key` 와 같은 값 |
 | TELEGRAM_TOKEN | 텔레그램 @BotFather → `/mybots` → @buza_alarm_bot → API Token |
-| TELEGRAM_CHAT_ID | 텔레그램 @userinfobot 에게 아무 말 → 돌아오는 `Id` 숫자 (노트북 `data\.telegram_chat` 과 같은 값) |
+| TELEGRAM_CHAT_ID | Claude 에게 물어보기(buza-bot 가입자 표에 있음) 또는 노트북 `data\.telegram_chat`. ⚠️ '@userinfobot' 류 외부 봇은 가짜가 많아 쓰지 않는다 |
 | SUPABASE_URL | 이미 채워 둠 |
 
 ## 1. 가입 (10분, 폰 가능)
