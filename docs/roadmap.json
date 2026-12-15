@@ -5,95 +5,417 @@
   "final_goal": "토스 API로 배분 → 발굴 → 매수·매도·리밸런싱이 매주 자동. 사람은 분기 점검·킬스위치만",
   "sell": "판다: 분석 도구 · 출처 붙은 시황 · 검증 기록 / 안 판다: 매매 신호 · 자동매매",
   "kpis": [
-    {"name": "랩 초과수익", "target": "> 0%p", "basis": "원장 TWR − KODEX 200 · 연간", "current": "-", "note": "원장 업로드 후 측정"},
-    {"name": "계좌 MDD", "target": "−20% 이내", "basis": "원장 TWR 고점 대비", "current": "-", "note": "원장 업로드 후 측정"},
-    {"name": "주간 활성 사용자", "target": "30 → 100명", "basis": "P1 30 · P2 100", "current": "-", "note": "측정 복구 = WBS 14"},
-    {"name": "무사고 연속 주", "target": "12주", "basis": "결행·오버라이드 0", "current": "0주", "note": "12-07 정지 사고 이후 재시작"}
+    {
+      "name": "랩 초과수익",
+      "target": "> 0%p",
+      "basis": "원장 TWR − KODEX 200 · 연간",
+      "current": "-",
+      "note": "원장 업로드 후 측정"
+    },
+    {
+      "name": "계좌 MDD",
+      "target": "−20% 이내",
+      "basis": "원장 TWR 고점 대비",
+      "current": "-",
+      "note": "원장 업로드 후 측정"
+    },
+    {
+      "name": "주간 활성 사용자",
+      "target": "30 → 100명",
+      "basis": "P1 30 · P2 100",
+      "current": "-",
+      "note": "측정 복구 = WBS 14"
+    },
+    {
+      "name": "무사고 연속 주",
+      "target": "12주",
+      "basis": "결행·오버라이드 0",
+      "current": "0주",
+      "note": "12-07 정지 사고 이후 재시작"
+    }
   ],
   "phases": [
-    {"id": "P0", "name": "안정화", "start": "2026-12-15", "end": "2026-12-31",
-     "goal": "두 랩 실전 개시 · 원장 기준점 확보 · 주문 봇 서버 이전",
-     "gate": "거래일 결행 0 · 원장 = 토스 실잔고 · 12-31 평가액 저장"},
-    {"id": "P1", "name": "시즌1 런칭", "start": "2027-01-01", "end": "2027-03-31",
-     "goal": "실전 원장 주간 공개 · 시황·쇼츠 상시 발행 · 첫 사용자 30명",
-     "gate": "WAU 30 · 주간 게시 7 · 무사고 12주"},
-    {"id": "P2", "name": "제품화", "start": "2027-04-01", "end": "2027-06-30",
-     "goal": "지수·ETF 분석 · 퀀트 공개·전략 랭킹 · 영어판 · 다중 사용자",
-     "gate": "WAU 100 · 재방문율 측정"},
-    {"id": "P3", "name": "수익화 검증", "start": "2027-07-01", "end": "2027-09-30",
-     "goal": "법률 검토 → 유료 실험 1개",
-     "gate": "유료 10명 또는 월 매출 > 0"},
-    {"id": "P4", "name": "확장·결산", "start": "2027-10-01", "end": "2027-12-31",
-     "goal": "영어권 사용자 · 시즌1 결산 공개 · 2028 계획",
-     "gate": "연간 결산 공개"}
+    {
+      "id": "P0",
+      "name": "안정화",
+      "start": "2026-12-15",
+      "end": "2026-12-31",
+      "goal": "주문 봇 서버 이전 · 원장 기준점 확보 · 두 랩 실전 개시 준비",
+      "gate": "서버에서 시가 체결 1회 · 원장 = 토스 실잔고 · 12-31 평가액 저장"
+    },
+    {
+      "id": "P1",
+      "name": "시즌1 런칭",
+      "start": "2027-01-01",
+      "end": "2027-03-31",
+      "goal": "실전 원장 주간 공개 · 시황·쇼츠 상시 발행 · 첫 사용자 30명",
+      "gate": "WAU 30 · 주간 게시 7 · 무사고 12주"
+    },
+    {
+      "id": "P2",
+      "name": "제품화",
+      "start": "2027-04-01",
+      "end": "2027-06-30",
+      "goal": "지수·ETF 분석 · 퀀트 공개·전략 랭킹 · 영어판 · 다중 사용자",
+      "gate": "WAU 100 · 재방문율 측정"
+    },
+    {
+      "id": "P3",
+      "name": "수익화 검증",
+      "start": "2027-07-01",
+      "end": "2027-09-30",
+      "goal": "법률 검토 → 유료 실험 1개",
+      "gate": "유료 10명 또는 월 매출 > 0"
+    },
+    {
+      "id": "P4",
+      "name": "확장·결산",
+      "start": "2027-10-01",
+      "end": "2027-12-31",
+      "goal": "영어권 사용자 · 시즌1 결산 공개 · 2028 계획",
+      "gate": "연간 결산 공개"
+    }
   ],
   "wbs": [
-    {"id": 0, "phase": "P0", "task": "노트북 작업 스케줄러 시각 점검", "dept": "운용", "owner": "차니", "due": "2026-12-15", "status": "대기",
-     "done": "평일 08:40·09:10(한국 시각) 실행", "how": "시작 메뉴 '작업 스케줄러' → 라이브러리에서 run_live_bot 작업 → 트리거 탭 시각 확인"},
-    {"id": 1, "phase": "P0", "task": "원장 Supabase 업로드 (seed 1회)", "dept": "운용", "owner": "차니", "due": "2026-12-20", "status": "대기",
-     "done": "Supabase state_files 에 stock-dashboard 원장 행 생성", "how": "노트북 cmd: cd /d C:\\Users\\lg\\Desktop\\stock_screener → git pull → python tools\\state_store.py seed"},
-    {"id": 2, "phase": "P0", "task": "GitHub 비밀값 SUPABASE_URL · SUPABASE_KEY", "dept": "리스크", "owner": "차니", "due": "2026-12-20", "status": "대기",
-     "done": "live-heartbeat 초록", "how": "Settings → Secrets → New repository secret (KEY = service_role)",
-     "link": "https://github.com/pcy604/stock-dashboard/settings/secrets/actions"},
-    {"id": 3, "phase": "P0", "task": "GitHub SEC_CONTACT · Streamlit [sec] contact", "dept": "R&D", "owner": "차니", "due": "2026-12-20", "status": "대기",
-     "done": "미국 재무·공시 403 소멸", "how": "GitHub 비밀값 + Streamlit 앱 Settings → Secrets 에 [sec] contact = \"이메일\"",
-     "link": "https://share.streamlit.io"},
-    {"id": 4, "phase": "P0", "task": "두 랩 실전 개시 감시", "dept": "운용", "owner": "Claude", "due": "2026-12-31", "status": "진행",
-     "done": "결행 0 · 원장↔토스 일치"},
-    {"id": 5, "phase": "P0", "task": "주문 봇 Oracle 무료 서버 이전", "dept": "리스크", "owner": "함께", "due": "2026-12-31", "status": "대기",
-     "done": "노트북 꺼져도 시가 체결", "how": "차니: Oracle 가입(홈 리전 Seoul) → Claude: 설정 스크립트 → 토스 허용 IP 등록",
-     "link": "https://signup.cloud.oracle.com"},
-    {"id": 6, "phase": "P0", "task": "H3 봇 실행 전 계획표 pull", "dept": "리스크", "owner": "차니", "due": "2026-12-24", "status": "대기",
-     "done": "토 CI 계획표가 봇에 도달", "how": "채팅에 'H3 승인' 한 줄 → Claude 반영"},
-    {"id": 7, "phase": "P0", "task": "12-31 평가액 기준점 저장", "dept": "운용", "owner": "Claude", "due": "2026-12-31", "status": "차단",
-     "done": "public_perf YTD 기준점 존재", "blocker": "WBS 1"},
-    {"id": 8, "phase": "P0", "task": "미국 재무 재생성 (research-consensus)", "dept": "R&D", "owner": "차니", "due": "2026-12-31", "status": "대기",
-     "done": "미국 PBR·ROE·부채비율 적재", "how": "Run workflow → main → Run (약 48분)",
-     "link": "https://github.com/pcy604/stock-dashboard/actions/workflows/research-consensus.yml"},
-    {"id": 9, "phase": "P0", "task": "결정 대기 D1~D6 닫기", "dept": "경영·전략", "owner": "차니", "due": "2026-12-31", "status": "대기",
-     "done": "전부 승인·기각", "how": "채팅에 'D1 승인, D2 기각 …' 한 줄"},
-    {"id": 10, "phase": "P1", "task": "장 마감 → 쇼츠 자동 연결", "dept": "R&D", "owner": "Claude", "due": "2027-01-15", "status": "대기",
-     "done": "사람 손 0 으로 매일 쇼츠 생성"},
-    {"id": 11, "phase": "P1", "task": "유튜브 자동 업로드 OAuth", "dept": "영업·마케팅", "owner": "차니", "due": "2027-01-10", "status": "대기",
-     "done": "쇼츠 자동 업로드 1건", "how": "buza-bot docs/youtube_setup.md 5단계 · 동의 화면 '프로덕션' 게시",
-     "link": "https://github.com/pcy604/buza-bot/blob/main/docs/youtube_setup.md"},
-    {"id": 12, "phase": "P1", "task": "쇼츠 '재료' 오귀속 결함", "dept": "R&D", "owner": "Claude", "due": "2027-01-10", "status": "대기",
-     "done": "검사 통과 30일 연속"},
-    {"id": 13, "phase": "P1", "task": "시즌1 실전 원장 주간 공개 시작", "dept": "영업·마케팅", "owner": "함께", "due": "2027-01-09", "status": "대기",
-     "done": "매주 1편 · 지수 대비 · 면책"},
-    {"id": 14, "phase": "P1", "task": "WAU 측정 복구 → 경영실 KPI", "dept": "경영·전략", "owner": "Claude", "due": "2027-01-15", "status": "대기",
-     "done": "경영실에 WAU 주간값 자동 표시"},
-    {"id": 15, "phase": "P1", "task": "첫 사용자 30명 확보", "dept": "영업·마케팅", "owner": "차니", "due": "2027-03-31", "status": "대기",
-     "done": "WAU 30", "how": "지인 · 투자 커뮤니티 1곳 · 블로그 유입"},
-    {"id": 16, "phase": "P1", "task": "내 포트폴리오 UI · 주석·공간 통일", "dept": "R&D", "owner": "Claude", "due": "2027-02-28", "status": "대기",
-     "done": "화면 표준 점검 통과"},
-    {"id": 17, "phase": "P1", "task": "buza-bot 명령 기능 동결", "dept": "경영·전략", "owner": "Claude", "due": "2027-01-31", "status": "차단",
-     "done": "중복 기능 0", "blocker": "D4"},
-    {"id": 18, "phase": "P2", "task": "지수·ETF 분석 · 주도주 v3.1 · 퀀트 랭킹", "dept": "R&D", "owner": "Claude", "due": "2027-06-30", "status": "대기",
-     "done": "공개 탭 반영"},
-    {"id": 19, "phase": "P2", "task": "영어판 · 다중 사용자 로그인", "dept": "영업·마케팅", "owner": "Claude", "due": "2027-06-30", "status": "대기",
-     "done": "영어 사용자 10명"},
-    {"id": 20, "phase": "P3", "task": "법률 검토 (유사투자자문 · 면책 · 광고)", "dept": "리스크", "owner": "차니", "due": "2027-07-31", "status": "대기",
-     "done": "서면 결론 1장"},
-    {"id": 21, "phase": "P3", "task": "유료 실험 1개 설계·실행", "dept": "경영·전략", "owner": "함께", "due": "2027-09-30", "status": "대기",
-     "done": "유료 10명 또는 월 매출 > 0"},
-    {"id": 22, "phase": "P4", "task": "시즌1 결산 공개 · 2028 계획", "dept": "이사회", "owner": "함께", "due": "2027-12-31", "status": "대기",
-     "done": "결산 글 + 새 로드맵"}
+    {
+      "id": 0,
+      "phase": "P0",
+      "task": "노트북 작업 스케줄러 시각 점검",
+      "dept": "운용",
+      "owner": "차니",
+      "due": "2026-12-15",
+      "status": "완료",
+      "done": "평일 08:40·09:10(한국 시각) 실행",
+      "how": "시작 메뉴 '작업 스케줄러' → 라이브러리에서 run_live_bot 작업 → 트리거 탭 시각 확인"
+    },
+    {
+      "id": 23,
+      "phase": "P0",
+      "task": "12-15 아침 봇 미실행 원인 확인",
+      "dept": "운용",
+      "owner": "차니",
+      "due": "2026-12-16",
+      "status": "완료",
+      "done": "원인 확인 · 12-16 08:40 실행 기록",
+      "how": "작업 스케줄러에서 run_live_bot 작업 '마지막 실행 시간'·'마지막 실행 결과' 확인 · 08:40 에 노트북이 켜져 있고 절전이 아닌지",
+      "memo": "원인: 노트북 둘 곳의 와이파이 차단 — 12월 말까지 노트북 실행 불가. live/pause.json 으로 계획된 중지 처리(heartbeat 오경보 끔)"
+    },
+    {
+      "id": 1,
+      "phase": "P0",
+      "task": "노트북 Supabase 키 등록 → 원장 업로드(seed)",
+      "dept": "운용",
+      "owner": "차니",
+      "due": "2026-12-20",
+      "status": "완료",
+      "done": "Supabase state_files 에 stock-dashboard 원장 행 생성",
+      "how": "노트북 .streamlit\\secrets.toml 에 [store] url·key 추가(Streamlit Cloud Secrets 의 [store] 복사) → state_store.py seed",
+      "link": "https://share.streamlit.io",
+      "memo": "12-15 19:42 seed 완료 — Supabase 원장 7개 확인"
+    },
+    {
+      "id": 2,
+      "phase": "P0",
+      "task": "GitHub SUPABASE 비밀값 확인 — 12-16 09:35 heartbeat 결과로 판정",
+      "dept": "리스크",
+      "owner": "Claude",
+      "due": "2026-12-20",
+      "status": "진행",
+      "done": "live-heartbeat 초록",
+      "blocker": ""
+    },
+    {
+      "id": 3,
+      "phase": "P0",
+      "task": "SEC_CONTACT (이미 등록 — fin-daily 정상)",
+      "dept": "R&D",
+      "owner": "차니",
+      "due": "2026-12-20",
+      "status": "완료",
+      "done": "미국 재무·공시 403 소멸"
+    },
+    {
+      "id": 4,
+      "phase": "P0",
+      "task": "두 랩 실전 개시 (서버 이전 후 2027-01-04 첫 거래일)",
+      "dept": "운용",
+      "owner": "Claude",
+      "due": "2027-01-04",
+      "status": "보류",
+      "done": "결행 0 · 원장↔토스 일치"
+    },
+    {
+      "id": 5,
+      "phase": "P0",
+      "task": "★ 주문 봇 Oracle 무료 서버 이전 (최우선 — 노트북 대체)",
+      "dept": "리스크",
+      "owner": "함께",
+      "due": "2026-12-28",
+      "status": "대기",
+      "done": "노트북 꺼져도 시가 체결",
+      "how": "Claude: 원클릭 설치 스크립트 준비(12-19까지) → 차니: 주말에 Oracle 가입(폰 가능)·스크립트 붙여넣기·토스 허용 IP 등록, 약 40분",
+      "link": "https://signup.cloud.oracle.com"
+    },
+    {
+      "id": 6,
+      "phase": "P0",
+      "task": "H3 봇 실행 전 계획표 pull",
+      "dept": "리스크",
+      "owner": "차니",
+      "due": "2026-12-24",
+      "status": "보류",
+      "done": "토 CI 계획표가 봇에 도달",
+      "how": "경영실 ✏️ → 결정 대기가 아니라 WBS 6 메모에 '승인' 또는 채팅 한 줄 → Claude 반영",
+      "memo": "서버 이전 때 같이 해결(서버는 실행 직전 Supabase 에서 계획표를 받는다)"
+    },
+    {
+      "id": 7,
+      "phase": "P0",
+      "task": "12-31 평가액 기준점 저장",
+      "dept": "운용",
+      "owner": "Claude",
+      "due": "2026-12-31",
+      "status": "대기",
+      "done": "public_perf YTD 기준점 존재"
+    },
+    {
+      "id": 8,
+      "phase": "P0",
+      "task": "미국 재무 재생성 (research-consensus)",
+      "dept": "R&D",
+      "owner": "차니",
+      "due": "2026-12-31",
+      "status": "대기",
+      "done": "미국 PBR·ROE·부채비율 적재",
+      "how": "Run workflow → main → Run (약 48분)",
+      "link": "https://github.com/pcy604/stock-dashboard/actions/workflows/research-consensus.yml"
+    },
+    {
+      "id": 9,
+      "phase": "P0",
+      "task": "결정 대기 D1~D6 닫기",
+      "dept": "경영·전략",
+      "owner": "차니",
+      "due": "2026-12-31",
+      "status": "대기",
+      "done": "전부 승인·기각",
+      "how": "경영실 ✏️ 상태 업데이트 → 결정 대기 탭에서 상태 선택 → 저장"
+    },
+    {
+      "id": 10,
+      "phase": "P1",
+      "task": "장 마감 → 쇼츠 자동 연결",
+      "dept": "R&D",
+      "owner": "Claude",
+      "due": "2027-01-15",
+      "status": "대기",
+      "done": "사람 손 0 으로 매일 쇼츠 생성"
+    },
+    {
+      "id": 11,
+      "phase": "P1",
+      "task": "유튜브 자동 업로드 OAuth",
+      "dept": "영업·마케팅",
+      "owner": "차니",
+      "due": "2027-01-10",
+      "status": "대기",
+      "done": "쇼츠 자동 업로드 1건",
+      "how": "buza-bot docs/youtube_setup.md 5단계 · 동의 화면 '프로덕션' 게시",
+      "link": "https://github.com/pcy604/buza-bot/blob/main/docs/youtube_setup.md"
+    },
+    {
+      "id": 12,
+      "phase": "P1",
+      "task": "쇼츠 '재료' 오귀속 결함",
+      "dept": "R&D",
+      "owner": "Claude",
+      "due": "2027-01-10",
+      "status": "대기",
+      "done": "검사 통과 30일 연속"
+    },
+    {
+      "id": 13,
+      "phase": "P1",
+      "task": "시즌1 실전 원장 주간 공개 시작",
+      "dept": "영업·마케팅",
+      "owner": "함께",
+      "due": "2027-01-09",
+      "status": "대기",
+      "done": "매주 1편 · 지수 대비 · 면책"
+    },
+    {
+      "id": 14,
+      "phase": "P1",
+      "task": "WAU 측정 복구 → 경영실 KPI",
+      "dept": "경영·전략",
+      "owner": "Claude",
+      "due": "2027-01-15",
+      "status": "대기",
+      "done": "경영실에 WAU 주간값 자동 표시"
+    },
+    {
+      "id": 15,
+      "phase": "P1",
+      "task": "첫 사용자 30명 확보",
+      "dept": "영업·마케팅",
+      "owner": "차니",
+      "due": "2027-03-31",
+      "status": "대기",
+      "done": "WAU 30",
+      "how": "지인 · 투자 커뮤니티 1곳 · 블로그 유입"
+    },
+    {
+      "id": 16,
+      "phase": "P1",
+      "task": "내 포트폴리오 UI · 주석·공간 통일",
+      "dept": "R&D",
+      "owner": "Claude",
+      "due": "2027-02-28",
+      "status": "대기",
+      "done": "화면 표준 점검 통과"
+    },
+    {
+      "id": 17,
+      "phase": "P1",
+      "task": "buza-bot 명령 기능 동결",
+      "dept": "경영·전략",
+      "owner": "Claude",
+      "due": "2027-01-31",
+      "status": "차단",
+      "done": "중복 기능 0",
+      "blocker": "D4"
+    },
+    {
+      "id": 18,
+      "phase": "P2",
+      "task": "지수·ETF 분석 · 주도주 v3.1 · 퀀트 랭킹",
+      "dept": "R&D",
+      "owner": "Claude",
+      "due": "2027-06-30",
+      "status": "대기",
+      "done": "공개 탭 반영"
+    },
+    {
+      "id": 19,
+      "phase": "P2",
+      "task": "영어판 · 다중 사용자 로그인",
+      "dept": "영업·마케팅",
+      "owner": "Claude",
+      "due": "2027-06-30",
+      "status": "대기",
+      "done": "영어 사용자 10명"
+    },
+    {
+      "id": 20,
+      "phase": "P3",
+      "task": "법률 검토 (유사투자자문 · 면책 · 광고)",
+      "dept": "리스크",
+      "owner": "차니",
+      "due": "2027-07-31",
+      "status": "대기",
+      "done": "서면 결론 1장"
+    },
+    {
+      "id": 21,
+      "phase": "P3",
+      "task": "유료 실험 1개 설계·실행",
+      "dept": "경영·전략",
+      "owner": "함께",
+      "due": "2027-09-30",
+      "status": "대기",
+      "done": "유료 10명 또는 월 매출 > 0"
+    },
+    {
+      "id": 22,
+      "phase": "P4",
+      "task": "시즌1 결산 공개 · 2028 계획",
+      "dept": "이사회",
+      "owner": "함께",
+      "due": "2027-12-31",
+      "status": "대기",
+      "done": "결산 글 + 새 로드맵"
+    },
+    {
+      "id": 24,
+      "phase": "P0",
+      "task": "Oracle 서버 설치 스크립트·단계별 안내",
+      "dept": "리스크",
+      "owner": "Claude",
+      "due": "2026-12-19",
+      "status": "대기",
+      "done": "붙여넣기 1회로 봇·스케줄·원장 동기화 설치"
+    }
   ],
   "decisions": [
-    {"id": "D1", "title": "P1 끝까지 새 백테스트 탐색 중단", "rec": "승인", "due": "2026-12-31", "status": "대기"},
-    {"id": "D2", "title": "PSR 후보(Q1) · S6 교환(Q2) 채택", "rec": "기각 — 실전과 변수를 섞지 않음", "due": "2026-12-31", "status": "대기"},
-    {"id": "D3", "title": "v13y 재생성 방식", "rec": "Claude 가 선택지 정리 후 재상정", "due": "2026-12-31", "status": "대기"},
-    {"id": "D4", "title": "buza-bot 명령 기능 동결", "rec": "승인", "due": "2026-12-31", "status": "대기"},
-    {"id": "D5", "title": "영어판 발행 채널", "rec": "스레드 영어 계정 1개", "due": "2026-12-31", "status": "대기"},
-    {"id": "D6", "title": "실전 시작일 (PREREG 01-01 vs 12-14 결정 12-15)", "rec": "확정 후 PREREG 고정", "due": "2026-12-31", "status": "대기"}
+    {
+      "id": "D1",
+      "title": "P1 끝까지 새 백테스트 탐색 중단",
+      "rec": "승인",
+      "due": "2026-12-31",
+      "status": "대기"
+    },
+    {
+      "id": "D2",
+      "title": "PSR 후보(Q1) · S6 교환(Q2) 채택",
+      "rec": "기각 — 실전과 변수를 섞지 않음",
+      "due": "2026-12-31",
+      "status": "대기"
+    },
+    {
+      "id": "D3",
+      "title": "v13y 재생성 방식",
+      "rec": "Claude 가 선택지 정리 후 재상정",
+      "due": "2026-12-31",
+      "status": "대기"
+    },
+    {
+      "id": "D4",
+      "title": "buza-bot 명령 기능 동결",
+      "rec": "승인",
+      "due": "2026-12-31",
+      "status": "대기"
+    },
+    {
+      "id": "D5",
+      "title": "영어판 발행 채널",
+      "rec": "스레드 영어 계정 1개",
+      "due": "2026-12-31",
+      "status": "대기"
+    },
+    {
+      "id": "D6",
+      "title": "실전 시작일 (PREREG 01-01 vs 12-14 결정 12-15)",
+      "rec": "2027-01-04(첫 거래일)로 확정 권고 — 노트북 불가로 12-15 시작 무산, PREREG 01-01 과도 일치",
+      "due": "2026-12-31",
+      "status": "대기"
+    }
   ],
   "risks": [
-    {"title": "주문 실행 장애 (노트북·IP·git 충돌)", "level": "상", "response": "WBS 5·6 · 평일 09:35 heartbeat"},
-    {"title": "원장 기준점 유실 → 시즌1 성과 공개 불가", "level": "상", "response": "WBS 1·7 (12-31 전)"},
-    {"title": "차니 가용 시간 부족", "level": "중", "response": "차니 작업 15분 단위 · 나머지는 Claude 가 끝까지"},
-    {"title": "규제 (유사투자자문)", "level": "중", "response": "권유 문구 금지 · WBS 20"},
-    {"title": "연구 함정 (과적합·끝없는 탐색)", "level": "중", "response": "D1"}
+    {
+      "title": "주문 실행 장애 (노트북·IP·git 충돌)",
+      "level": "상",
+      "response": "WBS 5·6 · 평일 09:35 heartbeat"
+    },
+    {
+      "title": "원장 기준점 유실 → 시즌1 성과 공개 불가",
+      "level": "상",
+      "response": "WBS 1·7 (12-31 전)"
+    },
+    {
+      "title": "차니 가용 시간 부족",
+      "level": "중",
+      "response": "차니 작업 15분 단위 · 나머지는 Claude 가 끝까지"
+    },
+    {
+      "title": "규제 (유사투자자문)",
+      "level": "중",
+      "response": "권유 문구 금지 · WBS 20"
+    },
+    {
+      "title": "연구 함정 (과적합·끝없는 탐색)",
+      "level": "중",
+      "response": "D1"
+    }
   ],
   "rhythm": [
     "매일 — 자동 감시(06:20 자가 수리 · 09:35 실행 확인), 이상만 텔레그램",

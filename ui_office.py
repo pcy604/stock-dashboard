@@ -23,10 +23,14 @@ import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-VERSION = '2026-12-15a'
+VERSION = '2026-12-15b'
 
 ST_COLOR = {'완료': ('#047857', '#D1FAE5'), '진행': ('#1D4ED8', '#DBEAFE'),
-            '대기': ('#4B5563', '#F3F4F6'), '차단': ('#B91C1C', '#FEE2E2')}
+            '대기': ('#4B5563', '#F3F4F6'), '차단': ('#B91C1C', '#FEE2E2'), '보류': ('#6B7280', '#F9FAFB'),
+            '승인': ('#047857', '#D1FAE5'), '기각': ('#6B7280', '#E5E7EB')}
+WBS_ST = ['대기', '진행', '완료', '차단', '보류']
+DEC_ST = ['대기', '승인', '기각', '보류']
+SRC = 'rm2027'          # gov_items.meta.src — 11-12 입력형 경영실의 옛 행과 섞이지 않게
 OWN_COLOR = {'차니': ('#9A3412', '#FFEDD5'), 'Claude': ('#5B21B6', '#EDE9FE'), '함께': ('#0F766E', '#CCFBF1')}
 
 CSS = """
@@ -103,6 +107,8 @@ CSS = """
   .pm summary span { font-size:11.5px; font-weight:500; color:var(--ink-3,#6B7280); }
   .pm-two { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .pm-box { background:var(--surface,#fff); border:1px solid var(--line,#E5E7EB); border-radius:12px; overflow:hidden; }
+  .pm-rh .rr { display:grid; grid-template-columns:52px 1fr; gap:10px; padding:7px 12px; border-top:1px solid var(--line,#F3F4F6); font-size:12.5px; }
+  .pm-rh .rr:first-child { border-top:0; } .pm-rh .rr b { color:var(--ink-3,#6B7280); font-weight:700; }
   .pm-foot { font-size:12px; color:var(--ink-3,#6B7280); line-height:1.7; margin-top:14px; }
   @media (max-width:980px) { .pm-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .pm-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .pm-cur, .pm-two { grid-template-columns:1fr; } .pm-gt .row { grid-template-columns:90px 1fr; } .pm-gt .gate { display:none; } .pm-gt .ms.mq { display:none; } }
@@ -264,6 +270,8 @@ def upcoming(rm, today, days=14):
         meta = [f"완료 기준: {_e(x.get('done'))}"]
         if x.get('blocker'):
             meta.append(f"<b style='color:#B91C1C'>선행: {_e(x['blocker'])}</b>")
+        if x.get('memo'):
+            meta.append(f"<b>메모: {_e(x['memo'])}</b>")
         if x.get('how'):
             meta.append(f"방법: {_e(x['how'])}")
         if x.get('link'):
@@ -285,7 +293,8 @@ def wbs(rm, sm, today):
         w.sort(key=lambda x: _d(x.get('due')) or today)
         dn = sum(x.get('status') == '완료' for x in w)
         rows = ''.join(
-            f"<tr><td class='n'>{i}</td><td><b>{_e(x.get('task'))}</b><div style='font-size:11.5px;color:#6B7280'>{_e(x.get('done'))}</div></td>"
+            f"<tr><td class='n'>{i}</td><td><b>{_e(x.get('task'))}</b><div style='font-size:11.5px;color:#6B7280'>{_e(x.get('done'))}"
+            f"{(' · <b>메모</b> ' + _e(x['memo'])) if x.get('memo') else ''}</div></td>"
             f"<td>{_e(x.get('dept'))}</td><td>{_tag(x.get('owner'), OWN_COLOR)}</td>"
             f"<td class='d'>{_e(x.get('due'))[5:]} <span style='color:#6B7280;font-size:11px'>{_dday(x.get('due'), today)[1]}</span></td>"
             f"<td>{_tag(x.get('status'), ST_COLOR)}</td></tr>" for i, x in enumerate(w, 1))
@@ -297,15 +306,25 @@ def wbs(rm, sm, today):
 
 
 def dec_risk(rm):
-    dr = ''.join(f"<tr><td class='n'>{_e(d['id'])}</td><td><b>{_e(d['title'])}</b><div style='font-size:11.5px;color:#6B7280'>권고: {_e(d['rec'])}</div></td>"
+    dr = ''.join(f"<tr><td class='n'>{_e(d['id'])}</td><td><b>{_e(d['title'])}</b><div style='font-size:11.5px;color:#6B7280'>권고: {_e(d['rec'])}"
+                 f"{(' · <b>메모</b> ' + _e(d['memo'])) if d.get('memo') else ''}</div></td>"
                  f"<td>{_tag(d.get('status'), ST_COLOR)}</td></tr>" for d in rm.get('decisions') or [])
     lv = {'상': ('#B91C1C', '#FEE2E2'), '중': ('#C2410C', '#FFEDD5'), '하': ('#4B5563', '#F3F4F6')}
     rr = ''.join(f"<tr><td class='n'>{i}</td><td><b>{_e(r['title'])}</b><div style='font-size:11.5px;color:#6B7280'>대응: {_e(r['response'])}</div></td>"
                  f"<td>{_tag(r.get('level'), lv)}</td></tr>" for i, r in enumerate(rm.get('risks') or [], 1))
     dd = (rm.get('decisions') or [{}])[0].get('due', '')
-    return (f"<div class='pm-two'><div>{sec('6', '결정 대기', f'차니 · {dd[5:]} 까지 · 채팅에 한 줄로 답')}"
+    return (f"<div class='pm-two'><div>{sec('6', '결정 대기', f'차니 · {dd[5:]} 까지 · 아래 ✏️ 결정 대기 탭에서 승인·기각')}"
             f"<div class='pm-box'><table><tr><th>No.</th><th>결정 · Claude 권고</th><th>상태</th></tr>{dr}</table></div></div>"
             f"<div>{sec('7', '리스크', '상위 5')}<div class='pm-box'><table><tr><th>No.</th><th>리스크 · 대응</th><th>수준</th></tr>{rr}</table></div></div></div>")
+
+
+def foot(rm):
+    rh = ''.join(f"<div class='rr'><b>{_e(r.split(' — ')[0])}</b><span>{_e(r.split(' — ', 1)[-1])}</span></div>" for r in rm.get('rhythm') or [])
+    return (f"<div class='pm-two' style='margin-top:4px'><div>{sec('8', '운영 리듬')}<div class='pm-box pm-rh'>{rh}</div></div>"
+            f"<div>{sec('9', '보류 — 착수 안 함')}<div class='pm-box pm-rh'><div class='rr'><b>조건</b><span>P3 게이트 통과 후 재평가</span></div>"
+            + ''.join(f"<div class='rr'><b>{'대상' if i == 0 else ''}</b><span>{_e(t.strip())}</span></div>"
+                      for i, t in enumerate(str(rm.get('parked', '')).split(' — ')[0].split('·')))
+            + "</div></div></div><div class='pm-foot'>계획 원천 docs/roadmap.json(Claude 가 세션 끝에 갱신) · 상태·기한·메모는 아래 ✏️ 에서 직접 고친다(이력 보존)</div>")
 
 
 def board_html(rm: dict, today: _dt.date, ops_line: str = '') -> str:
@@ -318,12 +337,99 @@ def board_html(rm: dict, today: _dt.date, ops_line: str = '') -> str:
             + sec('4', '다가오는 2주', '기한순 · 차단 포함 · 차니 항목은 방법·링크') + upcoming(rm, today)
             + sec('5', '상세 일정 (WBS)', '단계별 — 현재 단계만 펼침') + wbs(rm, sm, today)
             + dec_risk(rm)
-            + f"<div class='pm-foot'><b>운영 리듬</b> {' · '.join(_e(r) for r in rm.get('rhythm') or [])}<br>"
-              f"<b>보류</b> {_e(rm.get('parked'))}<br>원천 docs/roadmap.json — 이 화면에서 고치지 않는다. 세션이 끝날 때 Claude 가 갱신한다.</div>"
+            + foot(rm)
             + "</div>")
 
 
-def render(st, ops_counts=None):
+# ── 사이트에서 고친 상태 (2026-12-15 차니 "사이트에서 직접 상태 업데이트") ─────────────────
+#   roadmap.json = 계획(Claude 가 세션 끝에 고침) · Supabase gov_items(meta.src=rm2027) = 차니가 화면에서 고친 상태·기한·메모.
+#   화면은 json 위에 덮어 그린다(덮어쓴 값이 이긴다). 모든 수정은 gov_audit 트리거가 전/후로 남긴다(앱이 못 지움).
+def overrides() -> tuple[dict, str]:
+    try:
+        import gov
+        if not gov.ready():
+            return {}, 'Secrets [store] 없음 — 사이트 수정 꺼짐'
+        rows = gov._req('GET', 'gov_items', {'select': 'id,status,due,body,meta,updated_at,updated_by',
+                                             'meta->>src': f'eq.{SRC}', 'deleted': 'eq.false'}).json()
+        return {str((r.get('meta') or {}).get('ref')): r for r in rows}, ''
+    except Exception as e:
+        return {}, f'수정값 읽기 실패: {str(e)[:100]}'
+
+
+def apply_overrides(rm: dict, ov: dict) -> dict:
+    rm = json.loads(json.dumps(rm))
+    for kind, key in (('wbs', 'W'), ('decisions', 'D')):
+        for x in rm.get(kind) or []:
+            r = ov.get(f"{key}{x['id']}" if key == 'W' else str(x['id']))
+            if not r:
+                continue
+            if r.get('status'):
+                x['status'] = r['status']
+            if kind == 'wbs' and r.get('due'):
+                x['due'] = str(r['due'])[:10]
+            if r.get('body'):
+                x['memo'] = r['body']
+    return rm
+
+
+def editor(st, rm: dict, ov: dict, actor: str):
+    """상태·기한·메모를 표에서 바로 고친다. 바뀐 행만 저장."""
+    import pandas as pd
+    import gov
+    t1, t2, t3 = st.tabs(['작업(WBS)', '결정 대기', '변경 이력'])
+    with t1:
+        df = pd.DataFrame([{'ref': f"W{x['id']}", '단계': x['phase'], '작업': x['task'], '담당': x['owner'],
+                            '기한': _d(x['due']), '상태': x['status'], '메모': x.get('memo', '')} for x in rm.get('wbs') or []])
+        ed = st.data_editor(df, key='pm_ed_w', hide_index=True, use_container_width=True, disabled=['ref', '단계', '작업', '담당'],
+                            column_config={'ref': st.column_config.TextColumn('No.', width='small'),
+                                           '기한': st.column_config.DateColumn('기한', format='YYYY-MM-DD'),
+                                           '상태': st.column_config.SelectboxColumn('상태', options=WBS_ST, required=True),
+                                           '메모': st.column_config.TextColumn('메모', width='large')})
+        if st.button('저장', key='pm_sv_w', type='primary'):
+            n = _save(gov, df, ed, ov, actor, with_due=True)
+            st.toast(f'{n}건 저장' if n else '바뀐 것 없음')
+            if n:
+                st.rerun()
+    with t2:
+        df = pd.DataFrame([{'ref': x['id'], '결정': x['title'], 'Claude 권고': x['rec'], '상태': x['status'],
+                            '메모': x.get('memo', '')} for x in rm.get('decisions') or []])
+        ed = st.data_editor(df, key='pm_ed_d', hide_index=True, use_container_width=True, disabled=['ref', '결정', 'Claude 권고'],
+                            column_config={'ref': st.column_config.TextColumn('No.', width='small'),
+                                           '상태': st.column_config.SelectboxColumn('상태', options=DEC_ST, required=True),
+                                           '메모': st.column_config.TextColumn('메모', width='large')})
+        if st.button('저장', key='pm_sv_d', type='primary'):
+            n = _save(gov, df, ed, ov, actor, with_due=False)
+            st.toast(f'{n}건 저장' if n else '바뀐 것 없음')
+            if n:
+                st.rerun()
+    with t3:
+        try:
+            ids = {str(r['id']): k for k, r in ov.items()}
+            rows = [a for a in gov.audit(200, 'gov_items') if str(a.get('row_key')) in ids][:15]
+            st.markdown('\n'.join(f"- {str(a.get('at'))[:16].replace('T', ' ')} · **{ids[str(a['row_key'])]}** · "
+                                   f"{gov.diff(a.get('before'), a.get('after'))} · {a.get('actor', '')}" for a in rows) or '_아직 없음_')
+        except Exception as e:
+            st.caption(f'`이력 읽기 실패: {str(e)[:100]}`')
+
+
+def _save(gov, before, after, ov, actor, with_due) -> int:
+    n = 0
+    for (_, b), (_, a) in zip(before.iterrows(), after.iterrows()):
+        due_b, due_a = (b.get('기한'), a.get('기한')) if with_due else (None, None)
+        if b['상태'] == a['상태'] and (b['메모'] or '') == (a['메모'] or '') and str(due_b) == str(due_a):
+            continue
+        cur = ov.get(str(a['ref']))
+        row = {'id': cur['id'] if cur else None, 'kind': 'roadmap' if with_due else 'decision',
+               'title': str(a.get('작업') or a.get('결정')), 'status': a['상태'], 'body': a['메모'] or '',
+               'meta': {'src': SRC, 'ref': str(a['ref'])}}
+        if with_due and a.get('기한') is not None and str(a['기한']) != 'NaT':
+            row['due'] = _d(str(a['기한']))
+        gov.save_item(row, actor)
+        n += 1
+    return n
+
+
+def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)'):
     rm = load()
     if not rm:
         st.caption('`docs/roadmap.json 없음 또는 형식 오류`')
@@ -336,16 +442,33 @@ def render(st, ops_counts=None):
             bits.append(f"🔴 반복 실패 {', '.join(heal['escalate'])}")
     except Exception:
         pass
-    st.html(board_html(rm, today_kst(), '운영 상태 ' + ' · '.join(bits)))
+    ov, why = overrides()
+    rm = apply_overrides(rm, ov)
+    last = max((r.get('updated_at') or '' for r in ov.values()), default='')
+    edit = f" · 사이트 수정 {len(ov)}건(마지막 {last[:16].replace('T', ' ')} UTC)" if ov else ''
+    st.html(board_html(rm, today_kst(), '운영 상태 ' + ' · '.join(bits) + edit))
+    with st.expander('✏️ 상태 업데이트 — 완료·진행·기한·메모, 결정 승인·기각', expanded=False):
+        if why:
+            st.caption(f'`{why}`')
+        else:
+            editor(st, rm, ov, actor)
 
-    cl = [x for x in _read('docs/changelog.md').splitlines() if x.startswith('- 20')]
-    with st.expander('🕘 최근 변경 (10)', expanded=False):
-        st.markdown('\n'.join(cl[-10:][::-1]) or '_없음_')
-    with st.expander('📄 현황 전문 (docs/현황.md — 기술 상태·결함·연구)', expanded=False):
-        st.markdown(_read('docs/현황.md'))
-    with st.expander('📘 설명서 비공개 절 (개선 내역 · 검증·한계)', expanded=False):
-        try:
-            import ui_home as _UH
-            _UH.manual_internal()
-        except Exception as e:
-            st.caption(f'`설명서 비공개 절 실패: {str(e)[:120]}`')
+    # 운영 기록 — 4개 접기를 탭 하나로(12-15 차니: 하단이 어수선)
+    with st.expander('📂 운영 기록 — 최근 변경 · 오늘 운영 · 현황 전문 · 설명서(비공개)', expanded=False):
+        a, b, c, d = st.tabs(['🕘 최근 변경', '📟 오늘 운영', '📄 현황 전문', '📘 설명서(비공개)'])
+        with a:
+            cl = [x for x in _read('docs/changelog.md').splitlines() if x.startswith('- 20')]
+            st.markdown('\n'.join(cl[-10:][::-1]) or '_없음_')
+        with b:
+            if ops_today:
+                ops_today()
+            else:
+                st.caption('_없음_')
+        with c:
+            st.markdown(_read('docs/현황.md'))
+        with d:
+            try:
+                import ui_home as _UH
+                _UH.manual_internal()
+            except Exception as e:
+                st.caption(f'`설명서 비공개 절 실패: {str(e)[:120]}`')
