@@ -629,22 +629,68 @@ def _():
 # ───────────────────────── 실전 봇 운영 (2026-11-12) ─────────────────────────
 # 11-10~11 봇이 돌았는데 커밋이 막혀 이틀 동안 아무도 몰랐고, 11-12 원장↔토스 수량이 어긋났다.
 # 데이터 품질이 아니라 '운영' 문제라 화면의 '데이터 점검' 숫자에는 넣지 않는다(dashboard._ops_counts 가 영역으로 거른다).
-def _bdays_since(d):
+# (2026-12-15 _bdays_since 폐기 — 영업일 세기는 CI 의 UTC 날짜(TODAY)와 KST 가 하루 어긋나
+#  06:30 실행에서 늘 하루를 손해 봤다. 아래 _kr_session() 이 KST 로 직접 센다.)
+
+# ── 기준 거래일 (2026-12-15) ────────────────────────────────────────────────
+# 왜 달력으로 세지 않는가: 주말만 빼는 계산(ui_home.last_session 과 같은 규칙)은 **휴장일을 모른다**.
+#   설·추석·공휴일마다 봇 점검이 거짓 빨간불을 내고, 그러면 사람이 빨간불을 무시하기 시작한다.
+#   그래서 달력이 아니라 **우리가 실제로 관측한 한국 종가 날짜**를 기준으로 쓴다.
+#   휴장일엔 새 세션이 안 생기므로 기준이 저절로 안 움직인다 — 보정이 필요 없다.
+# 왜 그걸 무조건 믿지는 않는가: market_report 가 고장나 멈추면 기준도 같이 멈춰, 봇이 죽어도
+#   점검이 조용히 통과한다. 7일 넘게 벌어지면(설 연휴 최장 ~6일) 리포트 쪽이 고장난 것이므로
+#   달력으로 되돌리고 그 사실을 적는다. 기준을 느슨하게 만들지 않는다.
+def _kr_session():
+    """(마지막 거래일 'YYYY-MM-DD', 출처). 지금(KST) 기준 **이미 끝난** 한국 거래일."""
+    from datetime import timedelta, timezone
+    now = datetime.now(timezone(timedelta(hours=9)))
+    d = now.date()
+    if not (now.weekday() < 5 and (now.hour, now.minute) >= (15, 30)):
+        d -= timedelta(days=1)
+    while d.weekday() >= 5:                      # 토·일엔 장이 없다
+        d -= timedelta(days=1)
+    cal = str(d)
     try:
-        return int(np.busday_count(pd.Timestamp(str(d)[:10]).date(), TODAY))
+        f = (_j('results/market_report.json').get('latest_kr') or {}).get('facts') or {}
+        obs = str(((f.get('stocks') or {}).get('KR') or {}).get('asof') or '')[:10]
     except Exception:
-        return 9999
+        obs = ''
+    if not obs:
+        return cal, '달력 — 시황 리포트를 못 읽어 휴장일 미보정'
+    if (date.fromisoformat(cal) - date.fromisoformat(obs)).days > 7:
+        return cal, f'달력 — 시황 리포트가 {obs} 에 멈춰 기준으로 못 씀'
+    return min(obs, cal), '관측 종가'
 
 
-@check('실전 봇', '주문 봇이 최근 2영업일 안에 돌았는가 (live/bot_last.txt 날짜)')
+@check('실전 봇', '주문 봇이 마지막 거래일에 실제로 돌았는가 (live/bot_last.txt)')
 def _():
-    line = (_live().text('bot_last.txt') or '').split('\n', 1)[0]
+    line = (_live().text('bot_last.txt') or '').split('\n', 1)[0].strip()
     if not line:
         return False, 'bot_last.txt 없음 · ' + _NO_PRIV
+    ses, src = _kr_session()
     import re as _re
-    d = (_re.findall(r'\d{4}-\d{2}-\d{2}', line) or [None])[0]
-    n = _bdays_since(d) if d else 9999
-    return n <= 2, f"마지막 실행 {d} ({n}영업일 전) — 노트북 켜짐·인터넷·토스 허용 IP"
+    d = (_re.findall(r'\d{4}-\d{2}-\d{2}', line) or [''])[0]
+    # 2026-12-15 — 날짜만 보면 안 된다. 장 밖 실행도 '장 밖 2026-12-14 17:14 KST — 건너뜀' 으로
+    #   날짜를 남기기 때문에, 봇이 12-08 이후 닷새째 토스에 못 닿는 동안 이 점검은 계속 초록불이었다.
+    #   장중 실행만 '주문 봇' 머리말을 쓴다(live/bot.py run() 의 msg[0]).
+    if '주문 봇' not in line:
+        return False, f"마지막 줄이 장중 실행이 아니다({line[:60]}) · 기준 거래일 {ses}({src}) — 노트북 절전·작업 스케줄러 08:40·09:10"
+    return d >= ses, f"마지막 장중 실행 {d} · 기준 거래일 {ses}({src}) — 노트북 절전·작업 스케줄러 08:40·09:10"
+
+
+@check('실전 봇', '봇이 마지막 거래일에 토스에 닿았는가 (원장 toss.at)')
+def _():
+    led = _live().ledger()
+    if not led:
+        return False, _NO_PRIV
+    at = str((led.get('toss') or {}).get('at') or '')[:10]
+    if not at:
+        return True, '토스 스냅샷 없음(토스 키 미설정·첫 실행 전) — 판정 생략'
+    ses, src = _kr_session()
+    # 2026-12-15 — bot_last.txt 보다 **강한 증거**다. _toss_snapshot() 은 토스에 붙기만 하면 찍고,
+    #   원장↔토스 대조에서 멈추는 실행(save=False)조차 디스크에 남긴다(live/bot.py:504-509 주석).
+    #   그러니 이 날짜가 멈춘 건 '거래가 없었다'가 아니라 **'연결이 없었다'** 는 뜻이다.
+    return at >= ses, f"마지막 토스 접속 {at} · 기준 거래일 {ses}({src}) — 허용 IP·토스 키·노트북 네트워크"
 
 
 @check('실전 봇', '원장 보유 수량과 토스 스냅샷 수량이 같은가 (이중 체결·미체결 감지)')
