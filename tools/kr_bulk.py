@@ -311,7 +311,15 @@ def dart_bulk():
                 open(f, "wb").write(r.content)
                 got.append(n)
             else:
-                fail.append([n, r.status_code, r.content[:60].decode("utf-8", "replace")])
+                txt = re.sub(r"<[^>]+>", " ", r.content.decode("utf-8", "replace"))
+                txt = re.sub(r"\s+", " ", re.sub(r"(?s)<script.*?</script>", " ", txt))
+                fail.append([n, r.status_code, r.headers.get("Content-Type"), txt[:50]])
+                if len(fail) == 1:
+                    body = r.content.decode("utf-8", "replace")
+                    m = re.search(r"(?s)<body.*", body)
+                    hints = [ln.strip()[:200] for ln in body.splitlines()
+                             if re.search(r"(?i)alert|location|login|로그인|권한|잘못|오류|error|msg", ln)][:40]
+                    fail.append(["hints", hints])
         except Exception as e:
             fail.append([n, str(e)[:80]])
         time.sleep(1.0)
