@@ -1,0 +1,37 @@
+{
+ "bulk_page": {
+  "status": 200,
+  "bytes": 31089,
+  "links": [
+   "/disclosureinfo/fnltt/dwld/downloadGuide.do"
+  ],
+  "zip_names": []
+ },
+ "api_by_year": {
+  "2011": {
+   "status": "013",
+   "msg": "조회된 데이타가 없습니다.",
+   "rows": 0
+  },
+  "2013": {
+   "status": "013",
+   "msg": "조회된 데이타가 없습니다.",
+   "rows": 0
+  },
+  "2014": {
+   "status": "013",
+   "msg": "조회된 데이타가 없습니다.",
+   "rows": 0
+  },
+  "2015": {
+   "status": "000",
+   "msg": "정상",
+   "rows": 184
+  },
+  "2016": {
+   "status": "000",
+   "msg": "정상",
+   "rows": 188
+  }
+ }
+}
