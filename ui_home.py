@@ -496,24 +496,26 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
         #   한국정보인증은 52주 신고가까지 세 박스 모두에 있었다. 하나로 합치고,
         #   빈 자리에 **하락 주도**를 넣는다(미국판엔 있는데 한국판엔 없었다).
         #   '돈이 몰렸다'는 사실은 사라지지 않는다 — 거래대금 꼬리표로 같은 줄에 붙인다.
+        #   2026-12-15 차니 — 머리줄의 '· 돈이 몰린 곳은 꼬리표' 설명은 뺐다(꼬리표가 스스로
+        #   '거래대금 37위' 라고 말한다). 이름도 '하락 주도' → **'하락 상위'** 로, 상승 쪽과 같은 꼴.
         _tag = {}
         for x in (m.get('featured') or []) + (m.get('turnover_top') or []) + ((extra or {}).get('featured') or []):
             if x.get('sym') and x.get('tag') and x['sym'] not in _tag:
                 _tag[x['sym']] = x['tag']
         up_rows = [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('top') or [])[:6]]
-        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(f'{_cap[:-1]} · 돈이 몰린 곳은 꼬리표)'),
+        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(_cap),
                            up_rows, 'tag')
         dn_rows = [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('bottom') or [])[:6]]
-        dn_box = _rank_box(_go('하락 주도', 'cap', mk) + ' ' + _SUB.format(_cap), dn_rows, 'tag')
+        dn_box = _rank_box(_go('하락 상위', 'cap', mk) + ' ' + _SUB.format(_cap), dn_rows, 'tag')
         row2 = _theme_box(m) + nh_box + up_box + dn_box
     else:
         # 2026-12-07 — 미국판도 한국판과 **같은 네 칸**이다. 테마를 직접 만들면서 맞췄다
         #   (data/us_themes.json). 급등주·상승 상위 합치기도 한국판과 같은 이유로 적용.
         _tag = {x['sym']: x['tag'] for x in (m.get('featured') or []) + (m.get('turnover_top') or [])
                 if x.get('sym') and x.get('tag')}
-        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(f'{_cap[:-1]} · 돈이 몰린 곳은 꼬리표)'),
+        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(_cap),
                            [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('top') or [])[:6]], 'tag')
-        dn_box = _rank_box(_go('하락 주도', 'cap', mk) + ' ' + _SUB.format(_cap),
+        dn_box = _rank_box(_go('하락 상위', 'cap', mk) + ' ' + _SUB.format(_cap),
                            [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('bottom') or [])[:6]], 'tag')
         row2 = _theme_box(m) + nh_box + up_box + dn_box
     # 시총 상위 10 — 한 줄 칩(2026-11-15: 타일 2줄이 화면을 너무 차지)
