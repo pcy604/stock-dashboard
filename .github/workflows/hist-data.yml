@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(inputs.part != '' && format('["{0}"]', inputs.part) || '["kr_price","us_gap","us_actions","sec_insider"]') }}
+        part: ${{ fromJSON(inputs.part != '' && format('["{0}"]', inputs.part) || '["us_gap","us_actions","sec_insider"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     concurrency:

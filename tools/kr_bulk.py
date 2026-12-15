@@ -86,7 +86,7 @@ def weekly_collect(name, fp, start, fetch, budget=5 * 3600, end=None):
 
 def _fund(d):
     from pykrx import stock
-    df = stock.get_market_fundamental(d.strftime("%Y%m%d"), market="ALL", prev=True)
+    df = stock.get_market_fundamental(d.strftime("%Y%m%d"), market="ALL")      # pykrx 1.2.x: prev 인자 없음
     if df is None or not len(df):
         return None
     df = df.rename(columns=COLS)[[c for c in COLS.values() if c in df.rename(columns=COLS).columns]]
