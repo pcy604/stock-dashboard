@@ -273,12 +273,37 @@ PARTS = {"fund": ("krx_fund.parquet", "2000-01-07", _fund),
          "short": ("krx_short.parquet", "2016-06-30", _short)}
 
 
+def dart_api_probe():
+    """DART OpenAPI 로 2015 이전 재무가 나오는지(삼성전자 단일회사 전체 재무제표 · 연도별)."""
+    key = os.environ.get("DART_KEY")
+    if not key:
+        return {"error": "DART_KEY 없음"}
+    out = {}
+    for y in (2011, 2013, 2014, 2015, 2016):
+        try:
+            r = requests.get("https://opendart.fss.or.kr/api/fnlttSinglAcntAll.json", timeout=20,
+                             params={"crtfc_key": key, "corp_code": "00126380", "bsns_year": str(y),
+                                     "reprt_code": "11011", "fs_div": "CFS"})
+            j = r.json()
+            out[y] = {"status": j.get("status"), "msg": j.get("message"), "rows": len(j.get("list") or [])}
+        except Exception as e:
+            out[y] = {"error": str(e)[:120]}
+        time.sleep(0.5)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("part", nargs="?", default="fund", choices=list(PARTS) + ["px"])
+    ap.add_argument("part", nargs="?", default="fund", choices=list(PARTS) + ["px", "dart"])
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     res = {}
+    if a.part == "dart":
+        res = {"bulk_page": dart_probe(), "api_by_year": dart_api_probe()}
+        with open(os.path.join(ROOT, "results", "kr_bulk_dart.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1, default=str)
+        print(json.dumps(res, ensure_ascii=False, default=str)[:3000])
+        return
     if a.part == "px":
         if not (os.environ.get("KRX_ID") and os.environ.get("KRX_PW")):
             res["krx"] = "KRX_ID·KRX_PW 없음 — 건너뜀"

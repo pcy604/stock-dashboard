@@ -33,6 +33,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       KRX_ID: ${{ secrets.KRX_ID }}    # 한국거래소 로그인(2025~ 필수) — data.krx.co.kr 무료 회원
       KRX_PW: ${{ secrets.KRX_PW }}
+      DART_KEY: ${{ secrets.DART_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
