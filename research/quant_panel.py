@@ -249,20 +249,62 @@ def us():
     return _f32(d)
 
 
+def _kr_names():
+    nm = {}
+    for f, a, b in (("results/quant_panel_KR.parquet", "sym", "name"), ("data/kr_universe.parquet", "sym", "name")):
+        p = os.path.join(ROOT, f)
+        if os.path.exists(p):
+            try:
+                x = pd.read_parquet(p, columns=[a, b]).dropna().drop_duplicates(a, keep="last")
+                nm.update(dict(zip(x[a].astype(str).str.zfill(6), x[b].astype(str))))
+            except Exception:
+                pass
+    return nm
+
+
+def _kr_px(start_y):
+    """자체 KRX 일별 원본(tools/kr_bulk.py px → Release kr-bulk). 시작 연도~최근을 다 덮을 때만 쓴다."""
+    fs = sorted(glob.glob(os.path.join(ROOT, "data", "kr_bulk", "px", "px-*.parquet")))
+    fs = [f for f in fs if int(os.path.basename(f)[3:7]) >= start_y]
+    if not fs:
+        return None, "자체 원본 없음"
+    d = pd.concat([pd.read_parquet(f) for f in fs], ignore_index=True)
+    lo, hi = d.Date.min(), d.Date.max()
+    if lo > pd.Timestamp(f"{start_y}-01-10") or hi < pd.Timestamp.today() - pd.Timedelta(days=10):
+        return None, f"자체 원본이 덜 찼다({lo.date()}~{hi.date()})"
+    nm = _kr_names()
+    d["Name"] = d.Code.astype(str).str.zfill(6).map(nm).fillna(d.Code)
+    return d, f"자체 KRX 원본 {lo.date()}~{hi.date()}"
+
+
 def kr():
-    dd = os.path.join(ROOT, "data", "research", "marcap")
-    os.makedirs(dd, exist_ok=True)
-    yr = pd.Timestamp.today().year
-    for y in range(2014, yr + 1):
-        f = os.path.join(dd, f"marcap-{y}.parquet")
-        if not os.path.exists(f):
-            subprocess.run(["curl", "-sSfL", "-o", f,
-                            f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet"], check=False)
-    parts = []
-    for f in sorted(glob.glob(os.path.join(dd, "marcap-*.parquet"))):
-        x = pd.read_parquet(f, columns=["Code", "Name", "Date", "Open", "High", "Low", "Close", "Volume", "Marcap", "Stocks", "ChangesRatio", "MarketId"])
-        parts.append(x[x.MarketId.isin(["STK", "KSQ"])])
-    d = pd.concat(parts)
+    # 2026-12-15 — FinanceData/marcap 저장소가 사라졌다(전 연도 404 · API 응답 없음). 1순위를 자체 KRX 원본으로 바꾸고
+    #   marcap 은 남아 있을 때만 쓰는 2순위로 둔다. 시작 연도는 KR_START(기본 2014 — 화면·실전 패널의 구간을 바꾸지 않는다).
+    start_y = int(os.environ.get("KR_START", "2014"))
+    d, why = _kr_px(start_y)
+    print(f"[KR] 가격 원천: {why}", flush=True)
+    if d is None:
+        dd = os.path.join(ROOT, "data", "research", "marcap")
+        os.makedirs(dd, exist_ok=True)
+        yr = pd.Timestamp.today().year
+        for y in range(start_y, yr + 1):
+            f = os.path.join(dd, f"marcap-{y}.parquet")
+            if not os.path.exists(f):
+                subprocess.run(["curl", "-sSfL", "-o", f,
+                                f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet"], check=False)
+        parts = []
+        for f in sorted(glob.glob(os.path.join(dd, "marcap-*.parquet"))):
+            x = pd.read_parquet(f, columns=["Code", "Name", "Date", "Open", "High", "Low", "Close", "Volume", "Marcap", "Stocks", "ChangesRatio", "MarketId"])
+            parts.append(x[x.MarketId.isin(["STK", "KSQ"])])
+        if not parts:
+            if os.environ.get("GITHUB_ACTIONS"):
+                print(f"::error title=패널 KR 가격::자체 원본({why})도 marcap 도 없다", flush=True)
+            raise SystemExit("[KR] 가격 원천 없음")
+        d = pd.concat(parts, ignore_index=True)
+        print("[KR] 가격 원천: FinanceData/marcap(2순위)", flush=True)
+    else:
+        d = d[d.MarketId.isin(["STK", "KSQ"])][["Code", "Name", "Date", "Open", "High", "Low", "Close", "Volume",
+                                                  "Marcap", "Stocks", "ChangesRatio", "MarketId"]]
     d["Date"] = pd.to_datetime(d.Date); d["Code"] = d.Code.astype(str).str.zfill(6)
     d = d[d.Close > 0].drop_duplicates(["Code", "Date"], keep="last").sort_values(["Code", "Date"])
     # 수정주가(2026-11-08 kr_adjust): 10-31 보정은 '같은 날 주식수 변화'만 잡아 무상증자(주식수 반영 지연)를 놓쳤다

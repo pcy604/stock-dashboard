@@ -1,0 +1,169 @@
+{
+ "dart_probe": {
+  "status": 200,
+  "bytes": 31089,
+  "links": [
+   "/disclosureinfo/fnltt/dwld/downloadGuide.do"
+  ],
+  "func": "fnltt/dwld/list.do\", \r\n\t\tdataType: \"html\",\r\n\t\tdata : {}, \r\n\t}, succ = function(data) {\r\n\t\t$(\"#listContents\").empty();\r\n\t\t$(\"#listContents\").html(data)\r\n\r\n\t\tvar org_bsn_yr = \"\";\r\n\t\tvar pre_bsn_yr = \"\";\r\n\t\t$('[name^=\"tr_bsnyr_\"]').each(function(i, obj) {\r\n\t\t\tvar name = $(obj).attr(\"name\");\r\n\t\t\tvar bsn_yr = name.substring(name.length - 4);\r\n\t\t\tif (i == 0) {\r\n\t\t\t\torg_bsn_yr = bsn_yr;\r\n\t\t\t}\r\n\t\t\tif (org_bsn_yr == bsn_yr) {\r\n\t\t\t\tif (pre_bsn_yr != bsn_yr) {\r\n\t\t\t\t\t$(\".date_choice_ext\").append(\"<li class='on' style='cursor:pointer;'><a id='' title=\" + bsn_yr + \" onclick='changeYearCnt(this, \" + bsn_yr + \"); return false; ' herf='#year' shape=''>\" + bsn_yr + \"</a></li>\");\r\n\t\t\t\t\tpre_bsn_yr = bsn_yr;\r\n\t\t\t\t}\r\n\t\t\t\t$(obj).css(\"display\", \"\");\r\n\t\t\t} else {\r\n\t\t\t\tif (pre_bsn_yr != bsn_yr) {\r\n\t\t\t\t\tpre_bsn_yr = bsn_yr;\r\n\t\t\t\t\t$(\".date_choice_ext\").append(\"<li style='cursor:pointer;'><a title=\" + bsn_yr + \" onclick='changeYearCnt(this, \" + bsn_yr + \"); return false; ' herf='#year' shape=''>\" + bsn_yr + \"</a></li>\");\r\n\t\t\t\t}\r\n\t\t\t}\r\n\t\t});\r\n\t}, err = function(xhr, textStatus, error) {\r\n\t\talert(error);\r\n\t});\r\n}\r\n\r\n/**\r\n * 날짜탭버튼 변경\r\n */\r\nfunction changeYearCnt(obj, v){\r\n\t$(\".date_choice_ext li\").removeAttr(\"class\");\r\n\r\n\t$('[name^=\"tr_bsnyr_\"]').each(function(i, obj) {\r\n\t\tvar name = $(obj).attr(\"name\");\r\n\t\tvar bsn_yr = name.substring(name.length - 4);\r\n\t\tif (v == bsn_yr) {\r\n\t\t\t$(obj).css(\"display\", \"\");\r\n\t\t}else {\r\n\t\t\t$(obj).css(\"display\", \"none\");\r\n\t\t}\r\n\t});\r\n\r\n\t$(obj).parent().attr(\"class\", \"on\");\r\n}\r\n\r\nfunction download_ext002(bsn_yr, docu_cd, role_cd, url) {\r\n\t\r\n\t\t\r\n\t\t\twindow.location.href = \"/cmm/downloadFnlttZip.do?fl_nm=\" + url;\r\n\t\t\r\n\t\t\r\n\t\r\n}\r\n\r\n/*\r\n * 이용시 주의사항\r\n */\r\nfunction openAttention() {\r\n\tvar win = window.open('/guide/pop_use.jsp','','scrollbars=yes,width=750,height=450');\r\n\tif (win == null) {\r\n\t\talert(\"팝업차단을 해제하시기 바랍니다.\");\r\n\t} else {\r\n\t\twin.focus();\r\n\t}\r\n}\r\n\r\n/*\r\n * 활용가이드 다운로드\r\n */\r\nfunction downloadGuide() {\r\n\tvar win = window.open('/dsext002/downloadGuide.do');\r\n\tif (win == null) {\r\n\t\talert(\"팝업차단을 해제하시기 바랍니다.\");\r\n\t} else {\r\n\t\twin.focus();\r\n\t}\r\n}\r\n\r\n</script>\r\n\r\n\r\n\t\t\t<!-- 메인컨텐츠 영역 끝 -->\t\r\n\t\t\t\r\n\t\t</div>\r\n\t\t</div>\r\n\t</div>\r\n\t\r\n\t<!-- 풋터영역 시작-->\r\n\t\r\n\r\n\t<div id=\"footer_banner_wrap\">\r\n\t\t<div id=\"footer_banner\">\r\n\t\t\t<div class=\"left_cont\">\r\n\t\t\t\t<ul>\r\n\t\t\t\t\t<li><a href=\"https://dart.fss.or.kr\" target=\"_blank\" ><img src=\"/images/footer_banner_09.png\" alt=\"전자공시시스템 바로가기\"></a></li>\r\n\t\t\t\t\t<li><a href=\"http://www.fsc.go.kr\" target=\"_blank\" ><img src=\"/images/footer_banner_02.png\" alt=\"금융위원회 바로가기\"></a></li>\r\n\t\t\t\t\t<li><a href=\"http://www.ftc.go.kr\" target=\"_blank\" ><img src=\"/images/footer_banner_03.png\" alt=\"공정거래위원회 바로가기\"></a></li>\r\n\t\t\t\t\t<li><a href=\"https://www.fss.or.kr/fss/job/lrgInfoMain/intro.do?menuNo=200485\" target=\"_blank\" ><img src=\"/images/footer_banner_04.png\" alt=\"금융감독법규 바로가기\"></a></li>\r\n\t\t\t\t</ul>\r\n\t\t\t</div>\r\n\t\t\t<div class=\"right_cont\">\r\n\t\t\t\t<ul>\r\n\t\t\t\t\t<li><a href=\"https://www.fss.or.kr/fss/main/sub1Unfair.do?menuNo=200080\" target=\"_blank\" ><img src=\"/images/footer_banner_05.png\" alt=\"인터넷증권 범죄신고 바로가기\"></a></li>\r\n\t\t\t\t\t<li><a href=\"https://1398.acrc.go.kr/hpg/req/hpgPssStep1.do\" target=\"_blank\" ><img src=\"/images/footer_banner_06.png\" alt=\"복지보조금 부정신고 바로가기\"></a></li>\r\n\t\t\t\t\t<li><a href=\"https://www.fss.or.kr/fss/main/contents.do?menuNo=200289\" target=\"_blank\" ><img src=\"/images/footer_banner_07.png\" alt=\"금융감독원공익신고 바로가기\"></a></li>\r\n\t\t\t\t\t<li><a href=\"https://www.fss.or.kr/fss/main/contents.do?menuNo=200705\" target=\"_blank\" ><img src=\"/images/footer_banner_08.png\" alt=\"개인정보처리방침 바로가기\"></a></li>\r\n\t\t\t\t</ul>\r\n\t\t\t</div>\r\n\t\t</div>\r\n\t</div>\r\n\t<div id=\"footer_wrap\">\r\n\t\t<div id=\"footer\">\r\n\t\t\t<div class=\"logo\"><a href=\"https://www.fss.or.kr\" target=\"_blank\" ><img src=\"/images/footer_logo.png\" alt=\"금융감독원 바로가기\"></a></div>\r\n\t\t\t<div class=\"line\"></div>\r\n\t\t\t<div class=\"copy\">서울특별시 영등포구 여의대로 38 (우:07321)  대표전화 : <a href=\"tel:0231455114\">02)3145-5114</a><br>\r\n\t\t\t\tCopyright (c) financial supervisory service. all rights reserved. \r\n\t\t\t</div>\r\n\t\t\t<div class=\"line\"></div>\r",
+  "zip_names": []
+ },
+ "part": "fund",
+ "weeks_have": 1379,
+ "weeks_all": 1406,
+ "first": "2000-01-07",
+ "rows": 2795129,
+ "fail_this_run": [
+  "2020-10-02",
+  "2017-10-06",
+  "2016-09-16",
+  "2015-02-20",
+  "2013-09-20",
+  "2011-02-04",
+  "2008-11-28",
+  "2008-11-21",
+  "2008-11-14",
+  "2008-11-07",
+  "2008-10-31",
+  "2008-10-24",
+  "2008-10-17",
+  "2008-10-10",
+  "2008-10-03",
+  "2008-09-26",
+  "2008-09-19",
+  "2008-09-12",
+  "2008-09-05",
+  "2008-08-29",
+  "2008-08-22",
+  "2008-08-15",
+  "2008-08-08",
+  "2008-02-08",
+  "2004-01-23",
+  "2003-09-12",
+  "2000-12-29"
+ ],
+ "fail_n": 27,
+ "cover": {
+  "by_year": {
+   "2013": {
+    "PER(현재)": 0.0,
+    "PER(KRX)": 75.1,
+    "흑/적 판단(KRX EPS 부호)": 75.1,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 93.8,
+    "매출 계열(현재 PSR)": 0.0
+   },
+   "2014": {
+    "PER(현재)": 0.0,
+    "PER(KRX)": 71.7,
+    "흑/적 판단(KRX EPS 부호)": 71.7,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 94.2,
+    "매출 계열(현재 PSR)": 0.0
+   },
+   "2015": {
+    "PER(현재)": 0.0,
+    "PER(KRX)": 68.2,
+    "흑/적 판단(KRX EPS 부호)": 68.2,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 92.9,
+    "매출 계열(현재 PSR)": 0.0
+   },
+   "2016": {
+    "PER(현재)": 0.0,
+    "PER(KRX)": 68.2,
+    "흑/적 판단(KRX EPS 부호)": 68.2,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 93.2,
+    "매출 계열(현재 PSR)": 0.0
+   },
+   "2017": {
+    "PER(현재)": 39.8,
+    "PER(KRX)": 68.4,
+    "흑/적 판단(KRX EPS 부호)": 68.4,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 93.1,
+    "매출 계열(현재 PSR)": 54.4
+   },
+   "2018": {
+    "PER(현재)": 54.3,
+    "PER(KRX)": 67.8,
+    "흑/적 판단(KRX EPS 부호)": 67.8,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 95.4,
+    "매출 계열(현재 PSR)": 76.8
+   },
+   "2019": {
+    "PER(현재)": 52.1,
+    "PER(KRX)": 65.3,
+    "흑/적 판단(KRX EPS 부호)": 65.3,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 95.5,
+    "매출 계열(현재 PSR)": 76.8
+   },
+   "2020": {
+    "PER(현재)": 51.5,
+    "PER(KRX)": 62.0,
+    "흑/적 판단(KRX EPS 부호)": 62.0,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 93.0,
+    "매출 계열(현재 PSR)": 79.4
+   },
+   "2021": {
+    "PER(현재)": 51.4,
+    "PER(KRX)": 60.1,
+    "흑/적 판단(KRX EPS 부호)": 60.1,
+    "PBR(현재)": 0.0,
+    "PBR(KRX)": 94.1,
+    "매출 계열(현재 PSR)": 77.3
+   },
+   "2022": {
+    "PER(현재)": 57.5,
+    "PER(KRX)": 63.9,
+    "흑/적 판단(KRX EPS 부호)": 63.9,
+    "PBR(현재)": 12.6,
+    "PBR(KRX)": 94.2,
+    "매출 계열(현재 PSR)": 80.8
+   },
+   "2023": {
+    "PER(현재)": 53.9,
+    "PER(KRX)": 64.1,
+    "흑/적 판단(KRX EPS 부호)": 64.1,
+    "PBR(현재)": 12.5,
+    "PBR(KRX)": 94.2,
+    "매출 계열(현재 PSR)": 80.2
+   },
+   "2024": {
+    "PER(현재)": 54.0,
+    "PER(KRX)": 60.3,
+    "흑/적 판단(KRX EPS 부호)": 60.3,
+    "PBR(현재)": 12.8,
+    "PBR(KRX)": 94.4,
+    "매출 계열(현재 PSR)": 84.2
+   },
+   "2025": {
+    "PER(현재)": 54.9,
+    "PER(KRX)": 59.8,
+    "흑/적 판단(KRX EPS 부호)": 59.8,
+    "PBR(현재)": 47.4,
+    "PBR(KRX)": 94.7,
+    "매출 계열(현재 PSR)": 87.3
+   },
+   "2026": {
+    "PER(현재)": 56.3,
+    "PER(KRX)": 58.9,
+    "흑/적 판단(KRX EPS 부호)": 58.9,
+    "PBR(현재)": 89.4,
+    "PBR(KRX)": 94.7,
+    "매출 계열(현재 PSR)": 89.2
+   }
+  },
+  "rows_panel": 1448433,
+  "정합_PER": {
+   "겹친 칸": 579316,
+   "상대차 중앙값": 0.302,
+   "20% 이내 비율": 0.376
+  },
+  "적자 EPS<0 비율": 0.0
+ }
+}

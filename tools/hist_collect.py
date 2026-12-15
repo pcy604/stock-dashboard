@@ -49,19 +49,57 @@ def _get(url, tries=4, **kw):
 
 
 # ───────────────────────── 한국 가격 1995~ ─────────────────────────
+MARCAP_BASE = None
+
+
+def _marcap_base():
+    """FinanceData/marcap 파일 위치를 GitHub API 로 찾는다(2026-12-15: master/data/marcap-YYYY.parquet 가 전부 404).
+    기본 브랜치·data 폴더 파일 이름을 직접 보고 {y} 자리 주소를 돌려준다."""
+    try:
+        repo = requests.get("https://api.github.com/repos/FinanceData/marcap", timeout=30).json()
+        br = repo.get("default_branch", "master")
+        print(f"  marcap 저장소: 기본 브랜치 {br} · 보관 {repo.get('archived')} · 최근 push {repo.get('pushed_at')}", flush=True)
+        ls = requests.get(f"https://api.github.com/repos/FinanceData/marcap/contents/data?ref={br}", timeout=30).json()
+        names = [x["name"] for x in ls] if isinstance(ls, list) else []
+        print(f"  data/ {len(names)}개: {names[:6]} … {names[-4:]}", flush=True)
+        for n in names:
+            if "2014" in n:
+                return f"https://raw.githubusercontent.com/FinanceData/marcap/{br}/data/" + n.replace("2014", "{y}"), names
+    except Exception as e:
+        print(f"  marcap 위치 찾기 실패: {e}", flush=True)
+    return None, []
+
+
 def kr_price():
     dd = os.path.join(OUT, "marcap")
     os.makedirs(dd, exist_ok=True)
     yr = pd.Timestamp.today().year
+    base, names = _marcap_base()
+    print(f"  주소 틀: {base}", flush=True)
     got, miss = [], []
     for y in range(1995, yr + 1):
         f = os.path.join(dd, f"marcap-{y}.parquet")
         if not os.path.exists(f):
-            r = _get(f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet")
-            if r is None or r.status_code != 200:
+            # 패널(quant_panel)과 같은 방식(curl)으로 — 같은 주소가 12-12 패널 빌드에선 됐는데 requests 로는 전부 404 였다
+            import subprocess
+            url = (base or "https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet").format(y=y)
+            raw = f + (".csv.gz" if url.endswith(".csv.gz") else "")
+            rc = subprocess.run(["curl", "-sSfL", "-o", raw, url], capture_output=True, text=True)
+            if rc.returncode == 0 and raw != f and os.path.exists(raw):      # csv.gz 면 parquet 로 바꿔 둔다
+                pd.read_csv(raw, dtype={"Code": str}).to_parquet(f, index=False)
+                os.remove(raw)
+            if rc.returncode != 0 or not os.path.exists(f) or os.path.getsize(f) < 1000:
+                if os.path.exists(f):
+                    os.remove(f)
+                if y in (1995, 2014, yr):                # 진단: 다른 이름이 있는지
+                    for alt in (f"marcap-{y}.csv.gz", f"marcap-{y}.csv"):
+                        c2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
+                                             f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/{alt}"],
+                                            capture_output=True, text=True).stdout
+                        print(f"  진단 {alt}: {c2}", flush=True)
+                    print(f"  curl {y}: {rc.stderr.strip()[:120]}", flush=True)
                 miss.append(y)
                 continue
-            open(f, "wb").write(r.content)
         got.append(y)
     print(f"[KR 가격] 받은 해 {got[0] if got else '-'}~{got[-1] if got else '-'} ({len(got)}) · 없음 {miss}", flush=True)
     cols = ["Code", "Name", "Date", "Open", "High", "Low", "Close", "Volume", "Amount", "Marcap", "Stocks", "ChangesRatio", "MarketId"]

@@ -39,11 +39,11 @@
     "{\"docsConfig\":{\"theme\":\"luma\",\"$schema\":\"https://mintlify.com/docs.json\",\"name\":\"X\",\"colors\":{\"primary\":\"#0D0D0D\",\"light\":\"#B2B2B2\",\"dark\":\"#0D0D0D\"},\"logo\":{\"light\":\"https://mintcdn.com/x-preview/CX6FNhUUR8mtNZ97/logo/light.svg?fit=max\\u0026auto=format\\u0026n=CX6FNhUUR8mtNZ97\\u0026q=85\\u0026s=b2e6f",
     "{\"page\":{\"pagePath\":\"overview\",\"slug\":\"/overview\",\"pageMetadata\":{\"title\":\"X Developer Platform\",\"sidebarTitle\":\"Overview\",\"mode\":\"wide\",\"icon\":\"house\",\"description\":\"Build, analyze, and innovate with X's real-time global data. Access posts, users, trends, and more through modern APIs with flexible "
    ],
-   "last_change": "2026-12-08",
+   "last_change": "2026-12-15",
    "last_diff": [],
    "n_lines": 115,
    "platform": "X (Twitter) API",
-   "sha": "7f231790f8c9818a"
+   "sha": "b16b073251815d35"
   },
   "https://docs.github.com/en/actions/reference/limits": {
    "first_seen": "2026-11-22",
@@ -117,11 +117,11 @@
     "Pulling images from Docker Hub is always subject to the rate limit.",
     "Pricing"
    ],
-   "last_change": "2026-11-27",
+   "last_change": "2026-12-15",
    "last_diff": [],
-   "n_lines": 508,
+   "n_lines": 516,
    "platform": "GitHub (Actions·Release·raw)",
-   "sha": "0f266abad16d9838"
+   "sha": "c63bbcc652b93f7c"
   },
   "https://docs.github.com/en/billing/concepts/product-billing/github-actions": {
    "first_seen": "2026-11-22",
@@ -186,10 +186,11 @@
     "You can also receive email notifications when your included GitHub Actions usage reaches 90% and 100% during a billing period. For more information, see",
     "Pricing"
    ],
-   "last_change": "2026-11-22",
-   "n_lines": 361,
+   "last_change": "2026-12-15",
+   "last_diff": [],
+   "n_lines": 369,
    "platform": "GitHub (Actions·Release·raw)",
-   "sha": "d2956380e8787629"
+   "sha": "5b10a70376229f54"
   },
   "https://docs.streamlit.io/deploy/streamlit-community-cloud": {
    "first_seen": "2026-11-22",
@@ -346,12 +347,26 @@
     "Exclusions and limitations of liability",
     ". Nothing in the Terms affects any legal rights that you are entitled to as a consumer under Irish and EU law which cannot be contractually altered or waived. Accordingly, some of the exclusions and limitations in Sections 8 and 9 of the Terms will not apply to you if you are a consumer living in a ",
     "Use of human review and automated tools to block the display of certain suggested terms to ‘autocomplete’ a user’s typed-in query or prompt where the suggested terms would contain prohibited words or phrases in violation of Yahoo’s Community Guidelines and the",
-    "Using a combination of automated scanning and human review to detect, identify and address content containing child sexual abuse material (CSAM) sent via Mail Services, including suspending and terminating an individual’s email account."
+    "Using a combination of automated scanning and human review to detect, identify and address content containing child sexual abuse material (CSAM) sent via Mail Services, including suspending and terminating an individual’s email account.",
+    "pay to use these Services without personalized advertising in exchange for a monthly fee (a “Yahoo without personalized ads subscription”).",
+    "If you choose to consent to personalized advertising, we won’t require you to purchase a “Yahoo without personalized ads subscription”. Instead, we will be paid by advertisers to show you personalized advertisements. You can learn more about how digital advertising on our Services works",
+    ". Your “Yahoo without personalized ads subscription” starts immediately when you subscribe. Your “Yahoo without personalized ads subscription” is automatically renewed and charged at the start of each monthly billing period, and you will be charged no earlier than 24 hours before the beginning of ea",
+    ". You have the right to cancel your “Yahoo without personalized ads subscription” at any time. Unless you are exercising your statutory cooling-off period as an EEA or UK user, the cancellation will apply from the next billing cycle and access to your subscription will continue until the end of the ",
+    "Price changes",
+    ". Yahoo will provide you with advance notice of at least 14 days of any changes to the subscription price. If you do not wish to pay the increased price, you may cancel your subscription as described above. All price information is available on your “Subscriptions” tab in your Yahoo account."
    ],
-   "last_change": "2026-11-22",
-   "n_lines": 686,
+   "last_change": "2026-12-15",
+   "last_diff": [
+    "+pay to use these Services without personalized advertising in exchange for a monthly fee (a “Yahoo without personalized ads subscription”).",
+    "+If you choose to consent to personalized advertising, we won’t require you to purchase a “Yahoo without personalized ads subscription”. Instead, we will be paid by advertisers to show you personalized advertisements. You can learn more about how digital advertising on our Services works",
+    "+. Your “Yahoo without personalized ads subscription” starts immediately when you subscribe. Your “Yahoo without personalized ads subscription” is automatically renewed and charged at the start of each monthly billing period, and you will be charged no earlier than 24 hours before the beginning of ea",
+    "+. You have the right to cancel your “Yahoo without personalized ads subscription” at any time. Unless you are exercising your statutory cooling-off period as an EEA or UK user, the cancellation will apply from the next billing cycle and access to your subscription will continue until the end of the ",
+    "+Price changes",
+    "+. Yahoo will provide you with advance notice of at least 14 days of any changes to the subscription price. If you do not wish to pay the increased price, you may cancel your subscription as described above. All price information is available on your “Subscriptions” tab in your Yahoo account."
+   ],
+   "n_lines": 705,
    "platform": "Yahoo Finance (yfinance)",
-   "sha": "f4b45b6231d586cf"
+   "sha": "ae615f5d3539f9fe"
   },
   "https://opendart.fss.or.kr/intro/main.do": {
    "first_seen": "2026-11-22",
@@ -363,14 +378,14 @@
   },
   "https://streamlit.io/cloud": {
    "first_seen": "2026-11-22",
-   "key_lines": [
-    "🎈❄️ Community Cloud users are eligible to get 12 months of Snowflake's CoCo at no cost! Limited spots, apply by Nov 30 → Apply now"
+   "key_lines": [],
+   "last_change": "2026-12-15",
+   "last_diff": [
+    "-🎈❄️ Community Cloud users are eligible to get 12 months of Snowflake's CoCo at no cost! Limited spots, apply by Nov 30 → Apply now"
    ],
-   "last_change": "2026-12-08",
-   "last_diff": [],
    "n_lines": 136,
    "platform": "Streamlit Community Cloud",
-   "sha": "bcdc50b70dcefeb5"
+   "sha": "3fc5ca4ab846b81d"
   },
   "https://supabase.com/pricing": {
    "first_seen": "2026-11-22",
@@ -437,13 +452,16 @@
     "in the dashboard, which shows how each project is tracking against your plan's limits. Your upcoming invoice on the",
     "billing page",
     "Yes. If your organization has an AWS spend commitment (such as a PPA or EDP), you can buy Pro or Team through AWS Marketplace so eligible Supabase spend counts toward that commitment. Billing details and plan management then run through AWS, and Spend Cap is unavailable for AWS-managed organizations",
-    "Pricing"
+    "Pricing",
+    "self.__next_f.push([1,\"50:[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"text-foreground-light\\\",\\\"children\\\":[[\\\"$\\\",\\\"details\\\",\\\"0\\\",{\\\"className\\\":\\\"group border-b py-2\\\",\\\"children\\\":[[\\\"$\\\",\\\"summary\\\",null,{\\\"className\\\":\\\"flex cursor-pointer list-none items-center justify-between gap-2 py-4 text-left "
    ],
-   "last_change": "2026-12-08",
-   "last_diff": [],
+   "last_change": "2026-12-15",
+   "last_diff": [
+    "+self.__next_f.push([1,\"50:[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"text-foreground-light\\\",\\\"children\\\":[[\\\"$\\\",\\\"details\\\",\\\"0\\\",{\\\"className\\\":\\\"group border-b py-2\\\",\\\"children\\\":[[\\\"$\\\",\\\"summary\\\",null,{\\\"className\\\":\\\"flex cursor-pointer list-none items-center justify-between gap-2 py-4 text-left "
+   ],
    "n_lines": 1129,
    "platform": "Supabase",
-   "sha": "848d05dd74fd415e"
+   "sha": "eb556b2ff763e61d"
   },
   "https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data": {
    "first_seen": "2026-11-22",

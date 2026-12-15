@@ -1,31 +1,39 @@
-# 🇰🇷 한국 재무 과거 보충 (2026-12-15) — tools/kr_bulk.py
-# KRX 전 종목 PER·PBR·EPS·BPS 주간 단면(2013-12~) + OpenDART 일괄다운로드 탐침.
-# parquet 은 Release 'kr-bulk'(증분 — 받은 주는 다시 받지 않는다), 커버리지 표만 커밋.
+# 🇰🇷 한국 과거 데이터 (2026-12-15) — tools/kr_bulk.py
+#   fund  KRX 전 종목 PER·PBR·EPS·BPS·DPS 주간 단면 2000~
+#   flows 외국인·기관 주간 순매수 2000~
+#   short 공매도 잔고 2016-06~
+#   px    일별 전 종목 시세·시총·상장주식수 1995~ (FinanceData/marcap 저장소가 사라져 자체 원본)
+# 전부 증분 · 중간 저장 · 시간 한도 → 6시간마다 이어 받는다(다 차면 새 날짜만). parquet 은 Release 'kr-bulk'.
 name: kr-bulk
 on:
   workflow_dispatch:
+    inputs:
+      part:
+        description: '한 부분만(비우면 전부)'
+        required: false
+        default: ''
   schedule:
-    - cron: '23 9 * * 6'        # 매주 토 18:23 KST
-  push:
-    branches: [main]
-    paths:
-      - 'tools/kr_bulk.py'
-      - '.github/workflows/kr-bulk.yml'
+    - cron: '13 */6 * * *'
 permissions:
   contents: write
-concurrency:
-  group: kr-bulk
-  cancel-in-progress: true
 jobs:
   kr:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.part != '' && format('["{0}"]', inputs.part) || '["fund","flows","short","px","dart_multi"]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 340
+    concurrency:
+      group: kr-bulk-${{ matrix.part }}
+      cancel-in-progress: false
     env:
       PYTHONIOENCODING: utf-8
       PYTHONUNBUFFERED: '1'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       KRX_ID: ${{ secrets.KRX_ID }}    # 한국거래소 로그인(2025~ 필수) — data.krx.co.kr 무료 회원
       KRX_PW: ${{ secrets.KRX_PW }}
+      DART_KEY: ${{ secrets.DART_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,25 +41,43 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
       - run: pip install -r requirements.txt
-      - name: 이전 결과·비교용 패널 받기
+      - name: 이전 결과 받기(증분)
         run: |
-          mkdir -p data/kr_bulk
-          gh release download kr-bulk -p krx_fund.parquet -D data/kr_bulk --clobber || echo "처음 실행"
-          gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || echo "패널 없음"
-      - name: 수집·커버리지
-        run: python tools/kr_bulk.py
+          mkdir -p data/kr_bulk/px
+          case "${{ matrix.part }}" in
+            fund)  gh release download kr-bulk -p krx_fund.parquet -D data/kr_bulk --clobber || true
+                   gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || true ;;
+            flows) gh release download kr-bulk -p krx_flows.parquet -D data/kr_bulk --clobber || true ;;
+            short) gh release download kr-bulk -p krx_short.parquet -D data/kr_bulk --clobber || true ;;
+            dart_multi) mkdir -p data/kr_bulk/dart; gh release download kr-bulk -p multi_acnt.parquet -D data/kr_bulk/dart --clobber || true ;;
+            dart_bulk) mkdir -p data/kr_bulk/dart; gh release download kr-bulk -p 'dart_*.zip' -D data/kr_bulk/dart --clobber || true
+                   for f in data/kr_bulk/dart/dart_*.zip; do [ -f "$f" ] && mv "$f" "data/kr_bulk/dart/${f##*/dart_}"; done; true ;;
+            px)    gh release download kr-bulk -p 'px-*.parquet' -p px_empty.json -D data/kr_bulk/px --clobber || true
+                   [ -f data/kr_bulk/px/px_empty.json ] && mv data/kr_bulk/px/px_empty.json data/kr_bulk/px/empty.json || true ;;
+          esac
+      - name: 수집
+        run: timeout 19800 python tools/kr_bulk.py ${{ matrix.part }} || [ $? -eq 124 ]
       - name: Release 에 올리기
         if: always()
         run: |
-          [ -f data/kr_bulk/krx_fund.parquet ] || exit 0
-          gh release view kr-bulk >/dev/null 2>&1 || gh release create kr-bulk --title "한국 재무 과거 보충" --notes "tools/kr_bulk.py 산출. krx_fund = KRX 전 종목 PER·PBR·EPS·BPS 주간 단면(2013-12~)." --latest=false
-          gh release upload kr-bulk data/kr_bulk/krx_fund.parquet --clobber
-      - name: 커버리지 커밋
+          gh release view kr-bulk >/dev/null 2>&1 || gh release create kr-bulk --title "한국 과거 데이터" --notes "tools/kr_bulk.py 산출 — krx_fund(PER·PBR·EPS·BPS·DPS 주간 2000~) · krx_flows(외국인·기관 순매수 주간) · krx_short(공매도 잔고 2016-06~) · px-YYYY(일별 전 종목 시세·시총 1995~)." --latest=false || true
+          case "${{ matrix.part }}" in
+            px) [ -f data/kr_bulk/px/empty.json ] && cp data/kr_bulk/px/empty.json data/kr_bulk/px/px_empty.json
+                ls data/kr_bulk/px/px-*.parquet >/dev/null 2>&1 && gh release upload kr-bulk data/kr_bulk/px/px-*.parquet data/kr_bulk/px/px_empty.json --clobber ;;
+            dart_multi) for f in data/kr_bulk/dart/multi_acnt.parquet data/kr_bulk/dart/corp_codes.csv; do [ -f "$f" ] && gh release upload kr-bulk "$f" --clobber; done ;;
+            dart_bulk) cd data/kr_bulk/dart && for f in *.zip; do [ -f "$f" ] && cp "$f" "../dart_$f"; done; cd - >/dev/null
+                ls data/kr_bulk/dart_*.zip >/dev/null 2>&1 && gh release upload kr-bulk data/kr_bulk/dart_*.zip --clobber ;;
+            *)  f=data/kr_bulk/krx_${{ matrix.part }}.parquet; [ -f "$f" ] && gh release upload kr-bulk "$f" --clobber ;;
+          esac
+          true
+      - name: 요약 커밋
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add results/kr_bulk_cover.json || exit 0
+          f=results/kr_bulk_${{ matrix.part }}.json; [ "${{ matrix.part }}" = fund ] && f=results/kr_bulk_cover.json
+          [ -f "$f" ] || exit 0
+          git add "$f"
           git diff --cached --quiet && exit 0
-          git commit -m "auto: 한국 재무 보충 커버리지 $(date -u +%F)"
-          for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done
+          git commit -m "auto: 한국 과거 데이터 ${{ matrix.part }} $(date -u +%F)"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep $((RANDOM % 10 + 5)); done

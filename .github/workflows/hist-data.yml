@@ -4,13 +4,13 @@
 name: hist-data
 on:
   workflow_dispatch:
+    inputs:
+      part:
+        description: '한 부분만(비우면 전부)'
+        required: false
+        default: ''
   schedule:
     - cron: '7 19 * * 0'        # 매주 월 04:07 KST — 증분(새 주·새 분기만)
-  push:
-    branches: [main]
-    paths:
-      - 'tools/hist_collect.py'
-      - '.github/workflows/hist-data.yml'
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [kr_price, us_gap, us_actions, sec_insider]
+        part: ${{ fromJSON(inputs.part != '' && format('["{0}"]', inputs.part) || '["us_gap","us_actions","sec_insider"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     concurrency:
