@@ -172,7 +172,9 @@ def dart_probe():
         links = sorted(set(re.findall(r"""(?:href|onclick)=["']([^"']*(?:[Dd]own|\.zip)[^"']*)["']""", r.text)))
         snips = [ln.strip()[:240] for ln in r.text.splitlines()
                  if re.search(r"(?i)down|\.do\b|zip|fileNm|flNm|atch|submit|<form|<option", ln)][:120]
-        return {"status": r.status_code, "bytes": len(r.content), "links": links[:40], "snips": snips,
+        i = r.text.find("function download_ext002")
+        func = r.text[i - 1500:i + 2500] if i >= 0 else ""
+        return {"status": r.status_code, "bytes": len(r.content), "links": links[:40], "func": func,
                 "zip_names": sorted(set(re.findall(r"\d{4}_\d[A-Z]{1,2}_[A-Z]{2,4}_\d{8}\.zip", r.text)))[:60]}
     except Exception as e:
         return {"status": None, "error": str(e)[:200]}
