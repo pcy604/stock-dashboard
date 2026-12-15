@@ -290,20 +290,21 @@ def dart_bulk():
     s.headers.update({"User-Agent": "Mozilla/5.0", "Referer": base + "/disclosureinfo/fnltt/dwld/main.do"})
     s.get(base + "/disclosureinfo/fnltt/dwld/main.do", timeout=30)
     names, raw = set(), ""
-    for data in ({}, {"pageIndex": "1"}):
-        r = s.post(base + "/disclosureinfo/fnltt/dwld/list.do", data=data, timeout=60)
-        raw = r.text
-        names |= set(re.findall(r"download_ext002\([^)]*?['\"]([^'\"]+\.zip)['\"]\s*\)", raw))
-        names |= set(re.findall(r"fl_nm=([^'\"&\s]+\.zip)", raw))
-        names |= set(re.findall(r"['\"]([0-9]{4}_[^'\"]+\.zip)['\"]", raw))
-        if names:
-            break
+    r = s.post(base + "/disclosureinfo/fnltt/dwld/list.do", data={}, timeout=60)
+    raw = r.text
+    # onclick="download_ext002('2015','…','…','<경로 그대로>')" — 4번째 인자를 손대지 않고 fl_nm 으로 넘긴다
+    args = re.findall(r"download_ext002\(\s*['\"]([^'\"]*)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*,\s*['\"]([^'\"]*)['\"]\s*,\s*['\"]([^'\"]*)['\"]", raw)
+    names = {a[3] for a in args}
+    if not names:
+        names = set(re.findall(r"download_ext002\([^)]*?['\"]([^'\"]+\.zip)['\"]\s*\)", raw))
+    sample = re.findall(r"download_ext002\([^)]*\)", raw)[:3]
+    print(f"  인자 예: {sample}", flush=True)
     print(f"[DART 일괄] 목록 {len(names)}개 · 응답 {len(raw):,}B", flush=True)
     if not names:
         return {"error": "목록에서 파일 이름을 못 찾음", "head": raw[:1500]}
     got, fail = [], []
     for n in sorted(names):
-        f = os.path.join(DARTD, os.path.basename(n))
+        f = os.path.join(DARTD, os.path.basename(n.replace("\\", "/")))
         if os.path.exists(f) and os.path.getsize(f) > 1000:
             got.append(n)
             continue
@@ -326,7 +327,7 @@ def dart_bulk():
             fail.append([n, str(e)[:80]])
         time.sleep(1.0)
     sz = sum(os.path.getsize(os.path.join(DARTD, x)) for x in os.listdir(DARTD) if x.endswith(".zip"))
-    return {"files_listed": len(names), "files_have": len(got), "fail": fail[:20], "bytes": sz,
+    return {"files_listed": len(names), "files_have": len(got), "fail": fail[:20], "bytes": sz, "arg_sample": sample,
             "names": sorted(names)[:200]}
 
 
