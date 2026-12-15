@@ -49,6 +49,8 @@ jobs:
                    gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || true ;;
             flows) gh release download kr-bulk -p krx_flows.parquet -D data/kr_bulk --clobber || true ;;
             short) gh release download kr-bulk -p krx_short.parquet -D data/kr_bulk --clobber || true ;;
+            dart_bulk) mkdir -p data/kr_bulk/dart; gh release download kr-bulk -p 'dart_*.zip' -D data/kr_bulk/dart --clobber || true
+                   for f in data/kr_bulk/dart/dart_*.zip; do [ -f "$f" ] && mv "$f" "data/kr_bulk/dart/${f##*/dart_}"; done; true ;;
             px)    gh release download kr-bulk -p 'px-*.parquet' -p px_empty.json -D data/kr_bulk/px --clobber || true
                    [ -f data/kr_bulk/px/px_empty.json ] && mv data/kr_bulk/px/px_empty.json data/kr_bulk/px/empty.json || true ;;
           esac
@@ -61,6 +63,8 @@ jobs:
           case "${{ matrix.part }}" in
             px) [ -f data/kr_bulk/px/empty.json ] && cp data/kr_bulk/px/empty.json data/kr_bulk/px/px_empty.json
                 ls data/kr_bulk/px/px-*.parquet >/dev/null 2>&1 && gh release upload kr-bulk data/kr_bulk/px/px-*.parquet data/kr_bulk/px/px_empty.json --clobber ;;
+            dart_bulk) cd data/kr_bulk/dart && for f in *.zip; do [ -f "$f" ] && cp "$f" "../dart_$f"; done; cd - >/dev/null
+                ls data/kr_bulk/dart_*.zip >/dev/null 2>&1 && gh release upload kr-bulk data/kr_bulk/dart_*.zip --clobber ;;
             *)  f=data/kr_bulk/krx_${{ matrix.part }}.parquet; [ -f "$f" ] && gh release upload kr-bulk "$f" --clobber ;;
           esac
           true

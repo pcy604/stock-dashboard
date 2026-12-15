@@ -275,6 +275,51 @@ PARTS = {"fund": ("krx_fund.parquet", "2000-01-07", _fund),
          "short": ("krx_short.parquet", "2016-06-30", _short)}
 
 
+DARTD = os.path.join(OUT, "dart")
+
+
+def dart_bulk():
+    """OpenDART 재무정보 일괄다운로드 원본 ZIP 전부(2015~, 상폐 회사 포함 — 그때 제출된 보고서 단위).
+    목록 = POST /disclosureinfo/fnltt/dwld/list.do · 파일 = GET /cmm/downloadFnlttZip.do?fl_nm=…
+    원본만 모은다(파싱·표준화는 통합 단계). 받은 파일은 다시 받지 않는다."""
+    os.makedirs(DARTD, exist_ok=True)
+    base = "https://opendart.fss.or.kr"
+    s = requests.Session()
+    s.headers.update({"User-Agent": "Mozilla/5.0", "Referer": base + "/disclosureinfo/fnltt/dwld/main.do"})
+    s.get(base + "/disclosureinfo/fnltt/dwld/main.do", timeout=30)
+    names, raw = set(), ""
+    for data in ({}, {"pageIndex": "1"}):
+        r = s.post(base + "/disclosureinfo/fnltt/dwld/list.do", data=data, timeout=60)
+        raw = r.text
+        names |= set(re.findall(r"download_ext002\([^)]*?['\"]([^'\"]+\.zip)['\"]\s*\)", raw))
+        names |= set(re.findall(r"fl_nm=([^'\"&\s]+\.zip)", raw))
+        names |= set(re.findall(r"['\"]([0-9]{4}_[^'\"]+\.zip)['\"]", raw))
+        if names:
+            break
+    print(f"[DART 일괄] 목록 {len(names)}개 · 응답 {len(raw):,}B", flush=True)
+    if not names:
+        return {"error": "목록에서 파일 이름을 못 찾음", "head": raw[:1500]}
+    got, fail = [], []
+    for n in sorted(names):
+        f = os.path.join(DARTD, os.path.basename(n))
+        if os.path.exists(f) and os.path.getsize(f) > 1000:
+            got.append(n)
+            continue
+        try:
+            r = s.get(base + "/cmm/downloadFnlttZip.do", params={"fl_nm": n}, timeout=300)
+            if r.status_code == 200 and r.content[:2] == b"PK":
+                open(f, "wb").write(r.content)
+                got.append(n)
+            else:
+                fail.append([n, r.status_code, r.content[:60].decode("utf-8", "replace")])
+        except Exception as e:
+            fail.append([n, str(e)[:80]])
+        time.sleep(1.0)
+    sz = sum(os.path.getsize(os.path.join(DARTD, x)) for x in os.listdir(DARTD) if x.endswith(".zip"))
+    return {"files_listed": len(names), "files_have": len(got), "fail": fail[:20], "bytes": sz,
+            "names": sorted(names)[:200]}
+
+
 def dart_api_probe():
     """DART OpenAPI 로 2015 이전 재무가 나오는지(삼성전자 단일회사 전체 재무제표 · 연도별)."""
     key = os.environ.get("DART_KEY")
@@ -296,13 +341,19 @@ def dart_api_probe():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("part", nargs="?", default="fund", choices=list(PARTS) + ["px", "dart"])
+    ap.add_argument("part", nargs="?", default="fund", choices=list(PARTS) + ["px", "dart", "dart_bulk"])
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     res = {}
     if a.part == "dart":
         res = {"bulk_page": dart_probe(), "api_by_year": dart_api_probe()}
         with open(os.path.join(ROOT, "results", "kr_bulk_dart.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1, default=str)
+        print(json.dumps(res, ensure_ascii=False, default=str)[:3000])
+        return
+    if a.part == "dart_bulk":
+        res = dart_bulk()
+        with open(os.path.join(ROOT, "results", "kr_bulk_dart_bulk.json"), "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1, default=str)
         print(json.dumps(res, ensure_ascii=False, default=str)[:3000])
         return
