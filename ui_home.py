@@ -80,9 +80,28 @@ CSS = """
   .hm-card .nm { font-size:12px; color:var(--ink-3); font-weight:600; display:flex; justify-content:space-between; }
   .hm-card .nm i { font-style:normal; font-size:10.5px; padding:1px 6px; border-radius:999px; }
   .hm-card .nm i.up { background:var(--pos-bg); color:var(--pos); } .hm-card .nm i.dn { background:var(--neg-bg); color:var(--neg); }
-  .hm-card .px { font-size:19px; font-weight:780; letter-spacing:-.02em; margin:2px 0 0; font-variant-numeric:tabular-nums; }
+  /* 2026-12-15 차니 — 쇼츠 2페이지에서 '34' 와 '%' 가 두 줄로 갈라졌다. 큰 숫자는 한 덩이다. */
+  .hm-card .px { font-size:19px; font-weight:780; letter-spacing:-.02em; margin:2px 0 0;
+                 font-variant-numeric:tabular-nums; white-space:nowrap; }
   .hm-card .d1 { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
   .hm-card .sub { font-size:11px; color:var(--ink-3); margin-top:3px; font-variant-numeric:tabular-nums; }
+  /* 범례 — 막대 색이 무슨 뜻인지 글로 설명하지 않는다 (2026-12-15 차니 "범주를 넣어서 간단명료하게"). */
+  /* 2026-12-15 — `nowrap` 하나로 두니 수급 범례('… · 기타법인 제외')가 카드 밖으로 나갔다.
+     묶음 단위로만 안 끊기게 한다(색칠 네모와 그 설명이 갈리지 않게). */
+  .hm-lg { display:flex; align-items:center; gap:4px; margin-top:4px; flex-wrap:wrap;
+           row-gap:2px; font-size:10.5px; color:var(--ink-3); }
+  .hm-lg b { font-weight:400; white-space:nowrap; }
+  .hm-lg i { display:inline-block; width:9px; height:9px; border-radius:2px; font-style:normal; margin-left:9px; }
+  .hm-lg i:first-child { margin-left:0; }
+  .hm-lg i.up { background:var(--pos); } .hm-lg i.dn { background:var(--neg); }
+  .hm-lg i.ds { width:15px; height:0; border-radius:0; border-top:1.5px dashed var(--ink-3); }
+  /* 수급 — 투자자 1명 = 1줄(라벨 · 막대 띠 · 기간 합계). 2026-12-15 차니 (3p).
+     합계 칸은 폭을 고정한다 — 값에 따라 띠가 늘었다 줄었다 하면 세 줄을 눈으로 못 견준다. */
+  .hm-flow { display:flex; align-items:center; gap:8px; margin:3px 0; }
+  .hm-flow .w { flex:0 0 46px; font-size:11.5px; color:var(--ink-2); }
+  .hm-flow .s { flex:1 1 auto; min-width:0; }
+  .hm-flow .t { flex:0 0 74px; text-align:right; font-size:12px; font-weight:650;
+                font-variant-numeric:tabular-nums; white-space:nowrap; }
   .p { color:var(--pos); } .n { color:var(--neg); } .z { color:var(--ink-2); }
   .hm-two { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
   .hm-box { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:12px 14px; }
@@ -375,7 +394,10 @@ def _sec_rows(ss: list[dict]) -> str:
     out = []
     for s in ss:
         head = (f"<span>{_e(s['name'])} <em>{s.get('n', '')}종 · {_lead2(s)}</em>"
-                f"{'<i class=cv>▶</i>' if s.get('members') else ''}</span>{_pct(s['ret'], nd=1)}")
+                # 2026-12-15 차니 — `▶` 가 혼자 다음 줄로 내려갔다(쇼츠 3페이지 'LG씨엔에스' 뒤).
+                #   `.hm-row` 의 `overflow-wrap:anywhere` 가 이름과 화살표 사이를 끊을 수 있다.
+                #   둘 사이를 **끊기지 않는 공백**으로 묶으면 화살표가 마지막 이름을 따라다닌다.
+                f"{'&nbsp;<i class=cv>▶</i>' if s.get('members') else ''}</span>{_pct(s['ret'], nd=1)}")
         mem = s.get('members') or []
         if mem:
             body = ''.join(f"<span>{_a(m['name'], m.get('sym'))}{_pct(m.get('ret'), nd=1)}</span>" for m in mem[:20])
@@ -391,7 +413,7 @@ def _breadth_box(m: dict, kr: bool, extra: dict | None = None) -> str:
     up, dn, fl = b.get('up') or 0, b.get('down') or 0, b.get('flat') or 0
     tot = up + dn + fl
     if not tot:
-        return "<div class='hm-box'><h5>시장 폭</h5><div class='hm-kv'>등락 종목 수 없음</div></div>"
+        return "<div class='hm-box'><h5>오른 종목 비율</h5><div class='hm-kv'>등락 종목 수 없음</div></div>"
     bar = (f'<div class="hm-bar"><span style="width:{up / tot * 100:.1f}%;background:var(--pos)"></span>'
            f'<span style="width:{fl / tot * 100:.1f}%;background:#CBD5E1"></span>'
            f'<span style="width:{dn / tot * 100:.1f}%;background:var(--neg)"></span></div>')
@@ -409,7 +431,12 @@ def _breadth_box(m: dict, kr: bool, extra: dict | None = None) -> str:
         kv.append(f"<em>참고 · 코스피+코스닥 <b>전</b> 종목{f' {_en:,}종' if _en else ''}(네이버 · 위 {tot:,}종을 포함한 더 넓은 집합): "
                   f"상승 {eb['up']:,} · 하락 {eb.get('down', 0):,} · "
                   f"상한가 {eb.get('limit_up', '-')} · 하한가 {eb.get('limit_down', '-')}</em>")
-    lab = (f"시장 폭 — {'시총 1,000억+' if kr else '시총 $3억+'} {tot:,}종"
+    # ⭐ 2026-12-15 차니 "'시장 폭' 이라는 이름이 최선인가?" — 업계 용어(market breadth)라
+    #   뜻이 바로 안 읽힌다. **카드가 크게 말하는 숫자가 곧 제목**이 되게 바꿨다(상승 비율).
+    #   리포트 본문의 '시장 폭' 은 애널리스트 문체라 그대로 둔다 — 카드 제목만 일상어.
+    #   ⚠️ 쇼츠가 이 <h5> 글자로 카드를 찾는다(buza-bot social/shot.py CARDS['breadth']).
+    #      여기를 고치면 거기도 같이 고친다. 2026-11-23 에 안 고쳐서 두 장이 통째로 빠졌다.
+    lab = (f"오른 종목 비율 — {'시총 1,000억+' if kr else '시총 $3억+'} {tot:,}종"
            + (' <span style="font-weight:500;color:var(--ink-3);font-size:11.5px">'
               '(Yahoo 일봉 · 우선주 포함)</span>' if kr else ''))
     return f"<div class='hm-box'><h5>{lab}</h5>{bar}<div class='hm-kv'>{'<br>'.join(kv)}</div></div>"
@@ -496,24 +523,26 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
         #   한국정보인증은 52주 신고가까지 세 박스 모두에 있었다. 하나로 합치고,
         #   빈 자리에 **하락 주도**를 넣는다(미국판엔 있는데 한국판엔 없었다).
         #   '돈이 몰렸다'는 사실은 사라지지 않는다 — 거래대금 꼬리표로 같은 줄에 붙인다.
+        #   2026-12-15 차니 — 머리줄의 '· 돈이 몰린 곳은 꼬리표' 설명은 뺐다(꼬리표가 스스로
+        #   '거래대금 37위' 라고 말한다). 이름도 '하락 주도' → **'하락 상위'** 로, 상승 쪽과 같은 꼴.
         _tag = {}
         for x in (m.get('featured') or []) + (m.get('turnover_top') or []) + ((extra or {}).get('featured') or []):
             if x.get('sym') and x.get('tag') and x['sym'] not in _tag:
                 _tag[x['sym']] = x['tag']
         up_rows = [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('top') or [])[:6]]
-        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(f'{_cap[:-1]} · 돈이 몰린 곳은 꼬리표)'),
+        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(_cap),
                            up_rows, 'tag')
         dn_rows = [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('bottom') or [])[:6]]
-        dn_box = _rank_box(_go('하락 주도', 'cap', mk) + ' ' + _SUB.format(_cap), dn_rows, 'tag')
+        dn_box = _rank_box(_go('하락 상위', 'cap', mk) + ' ' + _SUB.format(_cap), dn_rows, 'tag')
         row2 = _theme_box(m) + nh_box + up_box + dn_box
     else:
         # 2026-12-07 — 미국판도 한국판과 **같은 네 칸**이다. 테마를 직접 만들면서 맞췄다
         #   (data/us_themes.json). 급등주·상승 상위 합치기도 한국판과 같은 이유로 적용.
         _tag = {x['sym']: x['tag'] for x in (m.get('featured') or []) + (m.get('turnover_top') or [])
                 if x.get('sym') and x.get('tag')}
-        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(f'{_cap[:-1]} · 돈이 몰린 곳은 꼬리표)'),
+        up_box = _rank_box(_go('상승 상위', 'cap', mk) + ' ' + _SUB.format(_cap),
                            [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('top') or [])[:6]], 'tag')
-        dn_box = _rank_box(_go('하락 주도', 'cap', mk) + ' ' + _SUB.format(_cap),
+        dn_box = _rank_box(_go('하락 상위', 'cap', mk) + ' ' + _SUB.format(_cap),
                            [dict(x, tag=_tag.get(x.get('sym'))) for x in (m.get('bottom') or [])[:6]], 'tag')
         row2 = _theme_box(m) + nh_box + up_box + dn_box
     # 시총 상위 10 — 한 줄 칩(2026-11-15: 타일 2줄이 화면을 너무 차지)
@@ -619,6 +648,90 @@ def _credit_chart(dep: list, w: int = 300, h: int = 72) -> str:
             f"최고 {hi / 1e4:,.1f}조 · 최저 {lo / 1e4:,.1f}조</div>")
 
 
+# ⭐ 2026-12-15 차니 (3p) — "외국인, 기관, 개인 각각 차트로 표현해서 (최근 5거래일 혹은
+#   20거래일쯤으로) 해당 기간 동안의 추이와 기간 합계로 표현하는 건 어떻게 생각해?"
+#   글자 줄('외국인 -2.5조 · 기관 +0.1조 · 개인 +1.6조')은 **오늘 하루**만 말한다. 수급은
+#   하루가 아니라 흐름이다 — 외국인이 20일 내내 팔았는지, 오늘만 팔았는지가 전혀 다른 말이다.
+_FLOW_WHO = ('외국인', '기관', '개인')
+FLOW_DAYS = 20
+
+
+def _flow_series(iv: dict, days: int = FLOW_DAYS) -> list:
+    """코스피+코스닥 **합산** 일별 순매수(억원). 오래된 날부터, 최근 `days` 거래일.
+
+    왜 합산인가 — 시장별로 그리면 3명 × 2시장 = 6줄이라 카드가 두 배가 되고, 쇼츠 한 장에
+    넣으면 아무것도 안 읽힌다. 시장별 숫자는 아래 접기(`코스피 · 코스닥 따로`)에 남긴다.
+    """
+    agg: dict = {}
+    for rows in (iv or {}).values():
+        for r in rows or []:
+            d = str((r or {}).get('date') or '')[:10]
+            if len(d) != 10:
+                continue
+            a = agg.setdefault(d, {})
+            for w in _FLOW_WHO:
+                v = r.get(w)
+                if v is not None:
+                    a[w] = a.get(w, 0.0) + float(v)
+    return [(d, agg[d]) for d in sorted(agg)][-days:]
+
+
+def _flow_strip(series: list, who: str, scale: float, w: int = 300, h: int = 26) -> str:
+    """하루치 순매수 막대 띠 — 0선 위 초록(순매수) · 아래 빨강(순매도).
+
+    ⚠️ 세 띠는 **같은 자**(`scale`)로 그린다. 각자 최대값에 맞춰 늘리면 '기관이 외국인만큼
+    샀다' 로 보인다 — 실제로는 한 자릿수 차이인 날이 흔하다. 눈금이 다른 그림을
+    나란히 놓으면 그림이 거짓말을 한다.
+    """
+    n = len(series)
+    if not n or scale <= 0:
+        return ''
+    mid = h / 2
+    bw = max(1.5, (w / n) * 0.66)
+    bars = []
+    for i, (_, a) in enumerate(series):
+        v = a.get(who)
+        if v is None:
+            continue
+        x = (i + 0.5) * (w / n) - bw / 2
+        ln = min(mid - 1, abs(v) / scale * (mid - 1))
+        y = mid - ln if v >= 0 else mid
+        col = 'var(--pos)' if v >= 0 else 'var(--neg)'
+        # 마지막 막대(가장 최근)는 진하게 — '오늘이 어디인가' 가 한눈에 보여야 한다
+        bars.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{max(ln, 0.8):.1f}' "
+                    f"fill='{col}' opacity='{1.0 if i == n - 1 else 0.62}'/>")
+    return (f"<svg viewBox='0 0 {w} {h}' width='100%' height='{h}' preserveAspectRatio='none' "
+            f"style='display:block'>"
+            f"<line x1='0' y1='{mid}' x2='{w}' y2='{mid}' stroke='var(--ink-3)' "
+            f"stroke-width='.6' stroke-dasharray='3 3' opacity='.55'/>{''.join(bars)}</svg>")
+
+
+def _flow_chart(iv: dict, days: int = FLOW_DAYS) -> str:
+    """외국인·기관·개인 세 줄 — 라벨 · 막대 띠 · 기간 합계. 자료가 모자라면 빈 문자열."""
+    ser = _flow_series(iv, days)
+    if len(ser) < 5:
+        return ''
+    scale = max((abs(a.get(w) or 0) for _, a in ser for w in _FLOW_WHO), default=0.0)
+    if scale <= 0:
+        return ''
+    rows = []
+    for who in _FLOW_WHO:
+        tot = sum((a.get(who) or 0) for _, a in ser)
+        strip = _flow_strip(ser, who, scale)
+        if not strip:
+            continue
+        rows.append(f"<div class='hm-flow'><span class='w'>{who}</span>"
+                    f"<span class='s'>{strip}</span>"
+                    f"<span class='t'>{_sgn(tot, _jo(tot))}</span></div>")
+    if not rows:
+        return ''
+    # 원천(네이버)이 주는 것은 세 주체뿐이다 — 날마다 합이 0 이 안 되는 까닭(기타법인).
+    return (''.join(rows) + "<div class='hm-lg'><i class='up'></i><b>순매수</b>"
+            "<i class='dn'></i><b>순매도</b><i class='ds'></i><b>0선</b>"
+            f"<b>· {_e(ser[0][0][5:])}→{_e(ser[-1][0][5:])} {len(ser)}거래일</b>"
+            "<b>· 오른쪽 = 기간 합계</b><b>· 기타법인 제외</b></div>")
+
+
 def flow_box(fl: dict) -> str:
     """수급 박스 — 오늘(잠정) 외국인·기관 + 5·20일 누적(kr_flow) + 신용잔고. 날짜를 같이 적고 3일 넘게 묵으면 경고.
     입력 = dict(today={'KOSPI':{개인,외국인,기관},...}, today_date=, summary=kr_flow.summary, asof=오늘)."""
@@ -626,6 +739,13 @@ def flow_box(fl: dict) -> str:
     sm = fl.get('summary') or {}
     td = fl.get('today') or {}
     lines = []
+    # ⭐ 2026-12-15 차니 (3p) — 맨 위는 **세 투자자의 20거래일 추이 + 기간 합계**다.
+    #   아래 시장별 숫자 줄은 접기로 내렸다 — 글자 줄은 '오늘' 만 말하는데, 수급에서 알고 싶은
+    #   것은 '며칠째인가' 다. 쇼츠가 이 카드를 그대로 찍으므로 높이도 이 쪽이 작다.
+    chart = _flow_chart(fl.get('investor') or {})
+    if chart:
+        lines.append(chart)
+    mkt_rows = []
     for mk, lab in (('KOSPI', '코스피'), ('KOSDAQ', '코스닥')):
         t, s = td.get(mk) or {}, sm.get(mk) or {}
         # 2026-12-06 — 오늘 잠정치가 없는 날에도 kr_flow.investor 의 마지막 거래일에
@@ -650,7 +770,13 @@ def flow_box(fl: dict) -> str:
                         f" · 20일 {_sgn(s.get('d20'), _jo(s.get('d20')))}</em>")
         _top = ' · '.join(b for b in bits if not b.startswith('<em'))
         _sub = next((b for b in bits if b.startswith('<em')), '')
-        lines.append(f"<div class='hm-row' style='display:block'><b>{lab}</b> {_top}<br>{_sub}</div>")
+        mkt_rows.append(f"<div class='hm-row' style='display:block'><b>{lab}</b> {_top}<br>{_sub}</div>")
+    if mkt_rows:
+        if chart:
+            lines.append("<details class='hm-det'><summary>코스피 · 코스닥 따로 보기"
+                         "<i class='cv'>▶</i></summary>" + ''.join(mkt_rows) + "</details>")
+        else:                      # 추이 자료가 없는 판 — 옛 글자 줄이 그대로 본문이 된다
+            lines += mkt_rows
     cr = sm.get('credit') or {}
     if cr.get('v') is not None:
         head = (f"<b>신용잔고</b> {cr['v'] / 1e4:,.1f}조 "
@@ -671,7 +797,7 @@ def flow_box(fl: dict) -> str:
         pass
     tag = '오늘 잠정' if td else '최근 거래일'
     return (f"<div class='hm-box'><h5>수급 — 투자자별 매매 <span style='font-weight:500;color:var(--ink-3);font-size:11.5px'>"
-            f"({tag} · {_e(when)})</span></h5>{''.join(lines) or '<div class=hm-kv>수급 자료 없음</div>'}{stale}</div>")
+            f"({'코스피+코스닥 · ' if chart else f'{tag} · '}{_e(when)})</span></h5>{''.join(lines) or '<div class=hm-kv>수급 자료 없음</div>'}{stale}</div>")
 
 
 def steps(rows: list[tuple]):
@@ -818,12 +944,14 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
              else [_md(d) for d, _ in pts])
     return (f"<div class='hm-card'><div class='nm' style='justify-content:flex-start;gap:0'>{_e(label)}<span style='font-weight:500'>{_e(basis)}</span></div>"
             f"<div style='display:flex;gap:14px;align-items:baseline;margin-top:2px'><span class='px {'p' if last >= 50 else 'n'}'>{last:.0f}%</span>"
-            f"<span class='sub'>최근 {len(pts)}{unit} 평균 {avg:.0f}% · 오른 종목이 더 많은 {day} {upd}번"
-            # 2026-12-10 — 폰(≤560px)에서는 `.sp` 가 display:none 이라 가운뎃점이 사라진다.
-            #   그런데 '점선 50%' 를 `.u` 로 안 감싸서 앞 글자에 그대로 붙었다('…더 많은 날 14번점선 50%').
-            #   쇼츠 2페이지 실물로 확인. `.u` 는 폰에서 제 줄로 내려가는 토막이다.
-            f"<i class='sp'> · </i><span class='u'>점선 50%</span></span></div>"
+            # ⭐ 2026-12-15 차니 "설명도 더 간결하게 — 범주를 넣어서 간단명료하게".
+            #   전에는 색이 무슨 뜻인지 **글로** 설명했다('오른 종목이 더 많은 날 14번 · 점선 50%').
+            #   글은 길고, 폰에서 줄이 깨졌고(12-10 에 `.u`/`.sp` 로 땜질했다), 그래도 색과 글이
+            #   따로 놀았다. 색의 뜻은 **범례가 말한다** — 글은 숫자만 남긴다.
+            f"<span class='sub'>최근 {len(pts)}{unit} · 평균 {avg:.0f}% · 과반 {upd}{day}</span></div>"
             f"<div class='hm-trend'><div class='mid'></div>{bars}</div>"
+            f"<div class='hm-lg'><i class='up'></i><b>50% 이상</b><i class='dn'></i><b>미만</b>"
+            f"<i class='ds'></i><b>기준선 50%</b></div>"
             # 가로축 (2026-12-06 차니: "가로축 개선해야 돼 … 간결하고 가시성 좋게").
             #   전에는 '시작 → 끝' 한 줄이라 가운데 막대가 언제인지 읽을 수 없었다.
             #   시작·중간·끝 세 눈금이면 축으로 읽히고, 글자 수는 오히려 준다.

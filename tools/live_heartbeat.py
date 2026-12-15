@@ -81,10 +81,27 @@ def check(now=None, url=None, key=None):
     return probs
 
 
+PAUSE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'live', 'pause.json')
+
+
+def paused(today: str) -> str:
+    """계획된 운용 중지(live/pause.json until 이하)면 이유를, 아니면 ''. 12-15 — 노트북 쓸 수 없는 기간에 매일 오경보 방지."""
+    try:
+        import json
+        d = json.load(open(PAUSE, encoding='utf-8'))
+        return d.get('why', '계획된 중지') if today <= str(d.get('until', '')) else ''
+    except Exception:
+        return ''
+
+
 def main():
     now = datetime.now(KST)
     if now.weekday() >= 5:
         print('주말 — 건너뜀')
+        return 0
+    why = paused(str(now.date()))
+    if why:
+        print(f'⏸ 계획된 운용 중지 — {why} (live/pause.json)')
         return 0
     probs = check(now)
     if not probs:

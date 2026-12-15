@@ -816,5 +816,28 @@ def _():
                 f"구간 빠짐 {gaps[:3] or '없음'} · 절대값 혼입 {bad_abs[:3] or '없음'}")
 
 
+# ───────────────────────── 한국 가격제한폭 (2026-12-15) ─────────────────────────
+@check('한국 시세', '상승·하락 상위의 하루 등락률이 가격제한폭(±30%) 안인가')
+def _():
+    """한국거래소는 하루 ±30% 를 넘겨 체결될 수 없다. 넘었으면 시세가 틀린 것이다.
+
+    2026-12-15 사고 — 바이오비쥬(489460)가 종합 탭과 쇼츠에 **엿새째 '상승 상위 1위'** 로
+    나갔다(+41.2% / +42.7% / +45.6%). 네이버 실측은 -0.75% / +0.92% / +2.09% 였다.
+    원인은 `market_internals` 가 읽는 야후 시세가 12-03~12-14 내내 13,170 에 멈춰 있다가
+    12-15 에 19,180 으로 뛴 것(19,180/13,170-1 = +45.6%, 화면 숫자와 정확히 일치).
+    ⚠️ 이 검사가 실패하면 **기준을 늘리지 말고 시세를 의심하라.** 넘을 수 없는 값이다.
+    순위는 시장의 양 끝을 고르므로, 망가진 시세 한 종목이 반드시 1위 자리로 올라온다.
+    """
+    rec = _j('results/market_report.json').get('latest_kr') or {}
+    ik = ((rec.get('facts') or {}).get('internals_kr')) or {}
+    rows = [(x.get('name'), x.get('ret')) for k in ('top', 'bottom')
+            for x in (ik.get(k) or []) if x.get('ret') is not None]
+    if not rows:
+        return True, '상승·하락 상위가 아직 없다'
+    bad = [f"{n} {r:+.1f}%" for n, r in rows if abs(r) > 30.5]
+    return not bad, (f"{len(rows)}종 검사 · 최대 {max(abs(r) for _, r in rows):.1f}%"
+                     if not bad else f"제한폭 초과 {len(bad)}종 — {' · '.join(bad[:3])}")
+
+
 if __name__ == '__main__':
     main()

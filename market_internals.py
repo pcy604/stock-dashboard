@@ -183,11 +183,21 @@ def _trend(close, n=30):
 
 
 _LIM = {1: 60, 5: 100, 21: 200}     # 기간 수익률 상한(%) — 넘으면 분할·시세 오류 의심으로 순위에서 뺀다
+# ⭐ 2026-12-15 — 한국은 **시장이 정한 상한이 ±30%** 다. 60%는 그 두 배라 불가능한 값이 통과했다.
+#   실제 사고: 바이오비쥬(489460)가 12-10~12-15 쇼츠·종합 탭에 매일 '상승 상위 1위'로 나갔다
+#   (+41.2% / +42.7% / +45.6%). 네이버 실측은 -0.75% / +0.92% / +2.09% 였다.
+#   원인은 이 모듈이 읽는 **야후 시세가 12-03~12-14 내내 13,170 으로 멈춰 있다가** 12-15 에
+#   19,180 으로 뛴 것. 19,180/13,170-1 = +45.6% — 화면 숫자와 정확히 같다.
+#   ⚠️ 미국에는 가격제한폭이 없다(12-14 SFIX +55.4% 는 진짜다). 그래서 **시장별로** 나눈다.
+_LIM_KR = {1: 31, 5: 100, 21: 200}
+# 멈춘 시세를 잡는 두 번째 그물 — 상한만으로는 30% 안쪽으로 뛰는 경우를 못 잡는다.
+#   직전 거래일들이 **한 값으로 붙어 있다가** 오늘 크게 뛰면, 거래가 없던 게 아니라 수집이 멈춘 것이다.
+_FROZEN_N, _FROZEN_JUMP = 5, 15.0
 PERIODS = (('d1', 1), ('w1', 5), ('m1', 21))
 
 
 def _view(c, h, v, meta, k, big, amt_fmt, mc_div, sec_of, min_sec=3, hm_of=None, themes_of=None, lo=None,
-          min_theme=5):
+          min_theme=5, lim=None):
     """k거래일 수익률로 본 시장 내부 — 일간(k=1)·주간(5)·월간(21) 같은 모양. 2026-11-14.
     meta {sym: (이름, 시총)} · big = 대형주 sym 집합(상승·하락 상위는 대형주에서만) · amt_fmt(거래대금) → 글자."""
     import pandas as pd
@@ -195,7 +205,7 @@ def _view(c, h, v, meta, k, big, amt_fmt, mc_div, sec_of, min_sec=3, hm_of=None,
         return {}
     r = ((c.iloc[-1] / c.iloc[-1 - k] - 1) * 100).dropna()
     r = r[[s for s in r.index if s in meta]]
-    r = r[r.abs() <= _LIM[k]]
+    r = r[r.abs() <= (lim or _LIM)[k]]
     if len(r) < 50:
         return {}
     nm = lambda s: meta[s][0]
@@ -292,23 +302,31 @@ def _clean(c):
     return c
 
 
-def _common(c):
+def _common(c, lim=None):
     """2026-11-15 — 일·주·월 **같은 종목 집합**. 옛: 기간마다 '기준일 종가가 있는 종목'이 달라 2,619 / 2,638 / 2,639 처럼 어긋났다.
-    조건: 오늘·1일 전·5일 전·21일 전 종가가 모두 있고, 기간 수익률이 상한(_LIM) 안 — 상장 1개월 미만·시세 오류 종목은 셋 다에서 빠진다."""
+    조건: 오늘·1일 전·5일 전·21일 전 종가가 모두 있고, 기간 수익률이 상한(lim, 기본 _LIM) 안 —
+    상장 1개월 미만·시세 오류 종목은 셋 다에서 빠진다. 한국은 시장 상한에 맞춘 `_LIM_KR` 을 받는다."""
+    lim = lim or _LIM
     if len(c) < 23:
         return list(c.columns)
     ok = c.iloc[[-1, -2, -6, -22]].notna().all()
     for k in (1, 5, 21):
         rr = (c.iloc[-1] / c.iloc[-1 - k] - 1) * 100
-        ok &= rr.abs() <= _LIM[k]
+        ok &= rr.abs() <= lim[k]
+    # 멈춘 시세 — 직전 N거래일 종가가 한 값으로 붙어 있는데 오늘만 크게 뛰면 수집 결손이다.
+    #   바이오비쥬(2026-12-15)가 정확히 이 꼴이었다. 값의 **크기**가 아니라 **모양**으로 잡는다.
+    if len(c) >= _FROZEN_N + 1:
+        frozen = c.iloc[-(_FROZEN_N + 1):-1].nunique(dropna=True) == 1
+        jump = ((c.iloc[-1] / c.iloc[-2] - 1) * 100).abs() >= _FROZEN_JUMP
+        ok &= ~(frozen & jump).reindex(ok.index).fillna(False)
     return [s for s in c.columns if ok.get(s, False)]
 
 
 def _pack(c, h, v, meta, big, amt_fmt, mc_div, sec_of, n_hist, hm_of=None, themes_of=None, lo=None,
-          min_theme=5):
-    c = c[_common(c)]
+          min_theme=5, lim=None):
+    c = c[_common(c, lim)]
     views = {p: _view(c, h.loc[:c.index[-1]], v.loc[:c.index[-1]], meta, k, big, amt_fmt, mc_div, sec_of,
-                      hm_of=hm_of, themes_of=themes_of, min_theme=min_theme,
+                      hm_of=hm_of, themes_of=themes_of, min_theme=min_theme, lim=lim,
                       lo=None if lo is None else lo.loc[:c.index[-1]]) for p, k in PERIODS}
     out = dict(views.get('d1') or {})
     if not out:
@@ -533,7 +551,7 @@ def kr_internals(n_hist=30):
         except Exception:
             pass
         _det = (_j('data/sector_detail.json') or {}).get('kr') or {}
-        out = _pack(c, h, v, meta, big, fmt, 1e12, ind, n_hist,
+        out = _pack(c, h, v, meta, big, fmt, 1e12, ind, n_hist, lim=_LIM_KR,
                     hm_of=lambda s: _hm0.get(s) or ind(s), themes_of=lambda s: (_det.get(s) or {}).get('themes'), lo=lo)
         if out:
             out['basis'] = '시총 1,000억+'

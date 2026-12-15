@@ -13,6 +13,8 @@ rem   '병합 안 된 파일'이 남아 11-10~11 봇 결과가 커밋·푸시되
 git rebase --abort >nul 2>&1
 git checkout HEAD -- data/krx_listing_last.csv data/krx_listing_last.csv.asof >nul 2>&1
 git pull --rebase --autostash origin main || echo ⛔ git pull 실패 — 노트북 저장소 확인 필요(git status)
+rem 2026-12-15: 주문 봇을 Oracle 서버로 옮기면 live\SERVER_ACTIVE.txt 가 커밋된다 — 그때부터 노트북은 돌지 않는다(두 곳 동시 실행 = 원장 충돌).
+if exist live\SERVER_ACTIVE.txt ( echo 서버 운용 중 — 노트북 봇 건너뜀 & exit /b 0 )
 "%PYTHON%" live\bot.py --send > live\bot_last.txt 2>&1
 type live\bot_last.txt >> data\live_bot.log
 rem bot_last.txt = 상시 점검(Claude)이 노트북이 돌았는지 확인하는 흔적
