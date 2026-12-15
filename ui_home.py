@@ -403,7 +403,7 @@ def _breadth_box(m: dict, kr: bool, extra: dict | None = None) -> str:
     up, dn, fl = b.get('up') or 0, b.get('down') or 0, b.get('flat') or 0
     tot = up + dn + fl
     if not tot:
-        return "<div class='hm-box'><h5>시장 폭</h5><div class='hm-kv'>등락 종목 수 없음</div></div>"
+        return "<div class='hm-box'><h5>오른 종목 비율</h5><div class='hm-kv'>등락 종목 수 없음</div></div>"
     bar = (f'<div class="hm-bar"><span style="width:{up / tot * 100:.1f}%;background:var(--pos)"></span>'
            f'<span style="width:{fl / tot * 100:.1f}%;background:#CBD5E1"></span>'
            f'<span style="width:{dn / tot * 100:.1f}%;background:var(--neg)"></span></div>')
@@ -421,7 +421,12 @@ def _breadth_box(m: dict, kr: bool, extra: dict | None = None) -> str:
         kv.append(f"<em>참고 · 코스피+코스닥 <b>전</b> 종목{f' {_en:,}종' if _en else ''}(네이버 · 위 {tot:,}종을 포함한 더 넓은 집합): "
                   f"상승 {eb['up']:,} · 하락 {eb.get('down', 0):,} · "
                   f"상한가 {eb.get('limit_up', '-')} · 하한가 {eb.get('limit_down', '-')}</em>")
-    lab = (f"시장 폭 — {'시총 1,000억+' if kr else '시총 $3억+'} {tot:,}종"
+    # ⭐ 2026-12-15 차니 "'시장 폭' 이라는 이름이 최선인가?" — 업계 용어(market breadth)라
+    #   뜻이 바로 안 읽힌다. **카드가 크게 말하는 숫자가 곧 제목**이 되게 바꿨다(상승 비율).
+    #   리포트 본문의 '시장 폭' 은 애널리스트 문체라 그대로 둔다 — 카드 제목만 일상어.
+    #   ⚠️ 쇼츠가 이 <h5> 글자로 카드를 찾는다(buza-bot social/shot.py CARDS['breadth']).
+    #      여기를 고치면 거기도 같이 고친다. 2026-11-23 에 안 고쳐서 두 장이 통째로 빠졌다.
+    lab = (f"오른 종목 비율 — {'시총 1,000억+' if kr else '시총 $3억+'} {tot:,}종"
            + (' <span style="font-weight:500;color:var(--ink-3);font-size:11.5px">'
               '(Yahoo 일봉 · 우선주 포함)</span>' if kr else ''))
     return f"<div class='hm-box'><h5>{lab}</h5>{bar}<div class='hm-kv'>{'<br>'.join(kv)}</div></div>"
