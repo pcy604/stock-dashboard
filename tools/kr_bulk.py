@@ -86,8 +86,13 @@ def weekly_collect(name, fp, start, fetch, budget=5 * 3600, end=None):
 
 def _fund(d):
     from pykrx import stock
-    df = stock.get_market_fundamental(d.strftime("%Y%m%d"), market="ALL")      # pykrx 1.2.x: prev 인자 없음
-    if df is None or not len(df):
+    df = None
+    for back in range(3):                                # 금요일 휴장이면 목·수요일 단면(pykrx 1.2.x 에 prev 인자 없음)
+        df = stock.get_market_fundamental((d - pd.Timedelta(days=back)).strftime("%Y%m%d"), market="ALL")
+        if df is not None and len(df) and float(df.select_dtypes("number").abs().sum().sum()) > 0:
+            break
+        df = None
+    if df is None:
         return None
     df = df.rename(columns=COLS)[[c for c in COLS.values() if c in df.rename(columns=COLS).columns]]
     df.index.name = "sym"
@@ -119,7 +124,11 @@ def _short(d):
     from pykrx import stock
     out = []
     for m in ("KOSPI", "KOSDAQ"):
-        x = stock.get_shorting_balance_by_ticker(d.strftime("%Y%m%d"), m)
+        x = None
+        for back in range(3):                            # 금요일 휴장이면 그 전 영업일
+            x = stock.get_shorting_balance_by_ticker((d - pd.Timedelta(days=back)).strftime("%Y%m%d"), m)
+            if x is not None and len(x):
+                break
         if x is None or not len(x):
             continue
         x = x.rename(columns={"공매도잔고": "short_bal", "비중": "short_pct"})[["short_bal", "short_pct"]]
