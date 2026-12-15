@@ -170,7 +170,9 @@ def dart_probe():
     try:
         r = requests.get(u, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
         links = sorted(set(re.findall(r"""(?:href|onclick)=["']([^"']*(?:[Dd]own|\.zip)[^"']*)["']""", r.text)))
-        return {"status": r.status_code, "bytes": len(r.content), "links": links[:40],
+        snips = [ln.strip()[:240] for ln in r.text.splitlines()
+                 if re.search(r"(?i)down|\.do\b|zip|fileNm|flNm|atch|submit|<form|<option", ln)][:120]
+        return {"status": r.status_code, "bytes": len(r.content), "links": links[:40], "snips": snips,
                 "zip_names": sorted(set(re.findall(r"\d{4}_\d[A-Z]{1,2}_[A-Z]{2,4}_\d{8}\.zip", r.text)))[:60]}
     except Exception as e:
         return {"status": None, "error": str(e)[:200]}
