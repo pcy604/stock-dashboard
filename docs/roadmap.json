@@ -151,10 +151,10 @@
       "dept": "리스크",
       "owner": "함께",
       "due": "2026-12-28",
-      "status": "대기",
+      "status": "진행",
       "done": "노트북 꺼져도 시가 체결",
-      "how": "Claude: 원클릭 설치 스크립트 준비(12-19까지) → 차니: 주말에 Oracle 가입(폰 가능)·스크립트 붙여넣기·토스 허용 IP 등록, 약 40분",
-      "link": "https://signup.cloud.oracle.com"
+      "how": "server/README.md 순서대로: ① Oracle 가입(Seoul) ② Pay As You Go 전환 ③ Ubuntu 24.04 Micro + cloud-init 붙여넣기 ④ 텔레그램 IP → 토스 허용 IP",
+      "link": "https://github.com/pcy604/stock-dashboard/blob/main/server/README.md"
     },
     {
       "id": 6,
@@ -342,8 +342,9 @@
       "dept": "리스크",
       "owner": "Claude",
       "due": "2026-12-19",
-      "status": "대기",
-      "done": "붙여넣기 1회로 봇·스케줄·원장 동기화 설치"
+      "status": "완료",
+      "done": "붙여넣기 1회로 봇·스케줄·원장 동기화 설치",
+      "memo": "12-15 server/ — cloud-init 붙여넣기 1회 · SSH 없음 · 텔레그램으로 IP·연결 상태 알림"
     }
   ],
   "decisions": [

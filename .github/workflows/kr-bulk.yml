@@ -1,0 +1,57 @@
+# 🇰🇷 한국 재무 과거 보충 (2026-12-15) — tools/kr_bulk.py
+# KRX 전 종목 PER·PBR·EPS·BPS 주간 단면(2013-12~) + OpenDART 일괄다운로드 탐침.
+# parquet 은 Release 'kr-bulk'(증분 — 받은 주는 다시 받지 않는다), 커버리지 표만 커밋.
+name: kr-bulk
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 9 * * 6'        # 매주 토 18:23 KST
+  push:
+    branches: [main]
+    paths:
+      - 'tools/kr_bulk.py'
+      - '.github/workflows/kr-bulk.yml'
+permissions:
+  contents: write
+concurrency:
+  group: kr-bulk
+  cancel-in-progress: true
+jobs:
+  kr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      KRX_ID: ${{ secrets.KRX_ID }}    # 한국거래소 로그인(2025~ 필수) — data.krx.co.kr 무료 회원
+      KRX_PW: ${{ secrets.KRX_PW }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: 이전 결과·비교용 패널 받기
+        run: |
+          mkdir -p data/kr_bulk
+          gh release download kr-bulk -p krx_fund.parquet -D data/kr_bulk --clobber || echo "처음 실행"
+          gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || echo "패널 없음"
+      - name: 수집·커버리지
+        run: python tools/kr_bulk.py
+      - name: Release 에 올리기
+        if: always()
+        run: |
+          [ -f data/kr_bulk/krx_fund.parquet ] || exit 0
+          gh release view kr-bulk >/dev/null 2>&1 || gh release create kr-bulk --title "한국 재무 과거 보충" --notes "tools/kr_bulk.py 산출. krx_fund = KRX 전 종목 PER·PBR·EPS·BPS 주간 단면(2013-12~)." --latest=false
+          gh release upload kr-bulk data/kr_bulk/krx_fund.parquet --clobber
+      - name: 커버리지 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add results/kr_bulk_cover.json || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "auto: 한국 재무 보충 커버리지 $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done

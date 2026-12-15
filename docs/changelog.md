@@ -153,3 +153,4 @@
 - 2026-12-15: ⏸ 실전 봇 계획된 중지(~12-31) — 운영자 사정으로 노트북 실행 불가 · live/pause.json + live_heartbeat 가 기간 중 오경보 대신 '계획된 중지' 출력 · 보유 유지(매도 규칙 미집행 위험 감수)·신규 매수 없음 · Oracle 서버 이전을 P0 최우선(12-28)으로, 실전 개시는 2027-01-04 권고(D6)
 - 2026-12-15 — 종합 탭 쇼츠 지적 반영: 상승 비율 카드 `34`/`%` 줄바꿈(`white-space:nowrap`) · 설명문 → 범례(`.hm-lg`) · 업종 줄 `▶` 를 앞 이름에 nbsp 로 묶음 · 주간 신고가/신저가를 **양수 꺾은선 2개**로(신저가를 음수축에 그리던 것) · 출처 줄 축약 + 정의는 접기.
 - 2026-12-15 — '시장 폭' 카드를 **'오른 종목 비율'** 로 개명(차니: 업계 용어라 쇼츠 2p 에서 뜻이 안 읽힌다). 쇼츠가 이 `<h5>` 글자로 카드를 찾으므로 buza-bot `social/shot.py` CARDS 도 같이 고쳤다. 리포트 본문의 '시장 폭' 은 애널리스트 문체라 유지.
+- 2026-12-15: 🖥️ 주문 봇 Oracle 무료 서버 키트(server/) — cloud-init 붙여넣기 1회로 설치(install.sh: 스왑·sparse clone 4.8MB·venv 최소 의존성·cron 평일 08:40/09:10) · run_bot.sh(git 최신화 → Supabase pull 실패 시 중단 → bot.py → push, 저장소 쓰기 없음) · check.py(공인 IP·Supabase·토스 연결을 텔레그램으로, 토스 연결 전까지 30분마다) · 공개본 커밋은 live-heartbeat publish 잡으로 이동 · 노트북 bat 은 live/SERVER_ACTIVE.txt 가 있으면 건너뜀(이중 실행 방지) · Always Free 유휴 회수 대비 PAYG 전환 권장

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   check:
@@ -32,3 +32,32 @@ jobs:
           TELEGRAM_TOKEN:   ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python tools/live_heartbeat.py
+
+  # 2026-12-15 — 주문 봇이 Oracle 서버로 가면 서버는 저장소에 쓰지 않는다(GitHub 쓰기 권한을 두지 않음).
+  #   금액 없는 공개본(public_perf · plan_public)은 여기서 Supabase 원장으로 다시 만들어 커밋한다.
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: always()
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pandas numpy yfinance
+      - name: 원장 받기 → 공개본 → 커밋
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          python tools/state_store.py pull; rc=$?
+          if [ "$rc" != "0" ]; then echo "::warning::원장 받기 실패($rc) — 공개본 건너뜀"; exit 0; fi
+          python tools/publish_live.py || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add live/plan_public.json live/public_perf.json
+          git diff --cached --quiet && exit 0
+          git commit -m "auto: 실전 원장 공개본 $(date -u +%F)"
+          for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done
