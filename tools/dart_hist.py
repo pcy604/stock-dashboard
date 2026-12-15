@@ -153,7 +153,8 @@ def validate(n=300):
     m = m[m.account_nm.isin(["매출액", "영업이익", "당기순이익(손실)"]) & m.bsns_year.isin(["2015", "2016"])]
     m["v"] = pd.to_numeric(m.thstrm_amount.astype(str).str.replace(",", ""), errors="coerce")
     truth = m.pivot_table(index=["rcept_no", "reprt_code", "stock_code"], columns=["fs_div", "account_nm"], values="v", aggfunc="first")
-    rcs = truth.reset_index()[["rcept_no", "reprt_code", "stock_code"]].drop_duplicates("rcept_no").sample(n, random_state=7)
+    rcs = m[["rcept_no", "reprt_code", "stock_code"]].drop_duplicates("rcept_no")
+    rcs = rcs[rcs.set_index(["rcept_no", "reprt_code", "stock_code"]).index.isin(truth.index)].sample(n, random_state=7)
     s = requests.Session()
     rows, bad = [], []
     for r in rcs.itertuples(index=False):
@@ -167,6 +168,7 @@ def validate(n=300):
         except Exception as e:
             p = {"error": str(e)[:80]}
         t = truth.loc[(r.rcept_no, r.reprt_code, r.stock_code)]
+        t = t.iloc[0] if isinstance(t, pd.DataFrame) else t
         row = {"rcept_no": r.rcept_no, "reprt": r.reprt_code, "fetch": "ok"}
         for basis in ("CFS", "OFS"):
             q = p.get(basis) or {}
