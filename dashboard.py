@@ -9565,8 +9565,9 @@ def _hilo_chart(kr: bool = True):
         return
     # 2026-12-07 차니 — 조작 안내('막대를 누르면…')와 기준일은 뺀다(당일인 걸 다 안다).
     #   남길 것은 **색의 뜻**뿐이다.
+    # 2026-12-15 차니 — 범례 문구를 상승 비율 카드와 **같은 꼴**로 줄인다('경신 종목 수' 는 축이 말한다).
     _UH._html(_UH.CSS + "<div class='hm'><div class='hm-sec' style='margin-top:6px'><b>주간 52주 신고가 · 신저가</b>"
-                      "<span><span style='color:#16A34A'>■</span> 신고가 경신 종목 수 · "
+                      "<span><span style='color:#16A34A'>■</span> 신고가 · "
                       "<span style='color:#DC2626'>■</span> 신저가</span></div></div>")
     mk, lab = ('KR', '한국 · 시총 1,000억+') if kr else ('US', '미국 · 시총 $3억+')
     for _one in (1,):
@@ -9576,16 +9577,24 @@ def _hilo_chart(kr: bool = True):
         weeks = pd.date_range(end=pd.Timestamp(max(d)), periods=26, freq='W-FRI')
         wl = [str(w.date()) for w in weeks]
         hi = [d.get(w, [0, 0])[0] for w in wl]
-        lo = [-d.get(w, [0, 0])[1] for w in wl]
+        lo = [d.get(w, [0, 0])[1] for w in wl]
+        # ⭐ 2026-12-15 차니 제안 — **둘 다 양수 꺾은선**으로. 옛 판은 신저가를 음수축에 그렸다.
+        #   신저가 종목 수는 양수다. 음수로 그리면 '신저가가 마이너스' 라는 틀린 인상을 주고,
+        #   0 을 가운데 둔 탓에 '신고가 23 · 신저가 2' 같은 비대칭이 한눈에 안 들어왔다.
+        #   축이 0에서 시작하면 두 수를 같은 자로 재게 된다.
         fig = go.Figure()
-        fig.add_trace(go.Bar(x=weeks, y=hi, name='신고가', marker_color='#16A34A',
-                             hovertemplate='%{x|%Y-%m-%d} 주 · 신고가 %{y}종<extra></extra>'))
+        fig.add_trace(go.Scatter(x=weeks, y=hi, name='신고가', mode='lines+markers',
+                                 line=dict(color='#16A34A', width=2), marker=dict(size=5),
+                                 hovertemplate='%{x|%Y-%m-%d} 주 · 신고가 %{y}종<extra></extra>'))
         if has_nl:
-            fig.add_trace(go.Bar(x=weeks, y=lo, name='신저가', marker_color='#DC2626', customdata=[-v for v in lo],
-                                 hovertemplate='%{x|%Y-%m-%d} 주 · 신저가 %{customdata}종<extra></extra>'))
-        fig.update_layout(barmode='relative', height=190, margin=dict(l=6, r=6, t=26, b=6), bargap=0.2, showlegend=False,
+            fig.add_trace(go.Scatter(x=weeks, y=lo, name='신저가', mode='lines+markers',
+                                     line=dict(color='#DC2626', width=2), marker=dict(size=5),
+                                     hovertemplate='%{x|%Y-%m-%d} 주 · 신저가 %{y}종<extra></extra>'))
+        fig.update_layout(height=190, margin=dict(l=6, r=6, t=26, b=6), showlegend=False,
+                          hovermode='x unified',
                           title=dict(text=lab, font=dict(size=12), x=0.01, y=0.97),
-                          yaxis=dict(gridcolor='#F3F4F6', zeroline=True, zerolinecolor='#9CA3AF'), xaxis=dict(tickformat='%m/%d'))
+                          yaxis=dict(gridcolor='#F3F4F6', rangemode='tozero', zeroline=True,
+                                     zerolinecolor='#E5E7EB'), xaxis=dict(tickformat='%m/%d'))
         ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun', selection_mode='points',
                              key=f"home_hilo_{mk}", config={'displayModeBar': False})
         if True:
@@ -9597,8 +9606,13 @@ def _hilo_chart(kr: bool = True):
                     st.rerun()
             except Exception:
                 pass
-    st.caption("출처: perf_run.py 주봉(그 주 고가 > 직전 52주 고가 = 신고가 · 그 주 저가 < 직전 52주 저가 = 신저가, 상장 26주 미만 신저가 제외) → "
-               f"results/perf_latest.json · 마지막 갱신: {asof}" + ('' if has_nl else " · 신저가는 다음 자동 갱신(매일 오전)부터 표시"))
+    # 2026-12-15 차니 — 출처 줄이 쇼츠 2페이지에서 두 줄을 먹고 잘렸다. 정의는 접어 두고
+    #   출처·갱신만 남긴다(표 규칙 ④ 는 지킨다 — 없애지 않고 줄인다).
+    st.caption(f"출처: perf_run.py(주봉) → results/perf_latest.json · 마지막 갱신: {asof}"
+               + ('' if has_nl else " · 신저가는 다음 자동 갱신(매일 오전)부터 표시"))
+    with st.expander('신고가 · 신저가를 어떻게 세나'):
+        st.caption('그 주 고가 > 직전 52주 고가 = 신고가 · 그 주 저가 < 직전 52주 저가 = 신저가. '
+                   '상장 26주 미만 종목은 신저가에서 뺀다(기준이 될 52주가 없다).')
 
 
 def _home_top(V):

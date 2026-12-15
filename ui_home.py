@@ -80,9 +80,18 @@ CSS = """
   .hm-card .nm { font-size:12px; color:var(--ink-3); font-weight:600; display:flex; justify-content:space-between; }
   .hm-card .nm i { font-style:normal; font-size:10.5px; padding:1px 6px; border-radius:999px; }
   .hm-card .nm i.up { background:var(--pos-bg); color:var(--pos); } .hm-card .nm i.dn { background:var(--neg-bg); color:var(--neg); }
-  .hm-card .px { font-size:19px; font-weight:780; letter-spacing:-.02em; margin:2px 0 0; font-variant-numeric:tabular-nums; }
+  /* 2026-12-15 차니 — 쇼츠 2페이지에서 '34' 와 '%' 가 두 줄로 갈라졌다. 큰 숫자는 한 덩이다. */
+  .hm-card .px { font-size:19px; font-weight:780; letter-spacing:-.02em; margin:2px 0 0;
+                 font-variant-numeric:tabular-nums; white-space:nowrap; }
   .hm-card .d1 { font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
   .hm-card .sub { font-size:11px; color:var(--ink-3); margin-top:3px; font-variant-numeric:tabular-nums; }
+  /* 범례 — 막대 색이 무슨 뜻인지 글로 설명하지 않는다 (2026-12-15 차니 "범주를 넣어서 간단명료하게"). */
+  .hm-lg { display:flex; align-items:center; gap:4px; margin-top:4px;
+           font-size:10.5px; color:var(--ink-3); white-space:nowrap; }
+  .hm-lg i { display:inline-block; width:9px; height:9px; border-radius:2px; font-style:normal; margin-left:9px; }
+  .hm-lg i:first-child { margin-left:0; }
+  .hm-lg i.up { background:var(--pos); } .hm-lg i.dn { background:var(--neg); }
+  .hm-lg i.ds { width:15px; height:0; border-radius:0; border-top:1.5px dashed var(--ink-3); }
   .p { color:var(--pos); } .n { color:var(--neg); } .z { color:var(--ink-2); }
   .hm-two { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); }
   .hm-box { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:12px 14px; }
@@ -375,7 +384,10 @@ def _sec_rows(ss: list[dict]) -> str:
     out = []
     for s in ss:
         head = (f"<span>{_e(s['name'])} <em>{s.get('n', '')}종 · {_lead2(s)}</em>"
-                f"{'<i class=cv>▶</i>' if s.get('members') else ''}</span>{_pct(s['ret'], nd=1)}")
+                # 2026-12-15 차니 — `▶` 가 혼자 다음 줄로 내려갔다(쇼츠 3페이지 'LG씨엔에스' 뒤).
+                #   `.hm-row` 의 `overflow-wrap:anywhere` 가 이름과 화살표 사이를 끊을 수 있다.
+                #   둘 사이를 **끊기지 않는 공백**으로 묶으면 화살표가 마지막 이름을 따라다닌다.
+                f"{'&nbsp;<i class=cv>▶</i>' if s.get('members') else ''}</span>{_pct(s['ret'], nd=1)}")
         mem = s.get('members') or []
         if mem:
             body = ''.join(f"<span>{_a(m['name'], m.get('sym'))}{_pct(m.get('ret'), nd=1)}</span>" for m in mem[:20])
@@ -820,12 +832,13 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
              else [_md(d) for d, _ in pts])
     return (f"<div class='hm-card'><div class='nm' style='justify-content:flex-start;gap:0'>{_e(label)}<span style='font-weight:500'>{_e(basis)}</span></div>"
             f"<div style='display:flex;gap:14px;align-items:baseline;margin-top:2px'><span class='px {'p' if last >= 50 else 'n'}'>{last:.0f}%</span>"
-            f"<span class='sub'>최근 {len(pts)}{unit} 평균 {avg:.0f}% · 오른 종목이 더 많은 {day} {upd}번"
-            # 2026-12-10 — 폰(≤560px)에서는 `.sp` 가 display:none 이라 가운뎃점이 사라진다.
-            #   그런데 '점선 50%' 를 `.u` 로 안 감싸서 앞 글자에 그대로 붙었다('…더 많은 날 14번점선 50%').
-            #   쇼츠 2페이지 실물로 확인. `.u` 는 폰에서 제 줄로 내려가는 토막이다.
-            f"<i class='sp'> · </i><span class='u'>점선 50%</span></span></div>"
+            # ⭐ 2026-12-15 차니 "설명도 더 간결하게 — 범주를 넣어서 간단명료하게".
+            #   전에는 색이 무슨 뜻인지 **글로** 설명했다('오른 종목이 더 많은 날 14번 · 점선 50%').
+            #   글은 길고, 폰에서 줄이 깨졌고(12-10 에 `.u`/`.sp` 로 땜질했다), 그래도 색과 글이
+            #   따로 놀았다. 색의 뜻은 **범례가 말한다** — 글은 숫자만 남긴다.
+            f"<span class='sub'>최근 {len(pts)}{unit} · 평균 {avg:.0f}% · 과반 {upd}{day}</span></div>"
             f"<div class='hm-trend'><div class='mid'></div>{bars}</div>"
+            f"<div class='hm-lg'><i class='up'></i>50% 이상<i class='dn'></i>미만<i class='ds'></i>기준선 50%</div>"
             # 가로축 (2026-12-06 차니: "가로축 개선해야 돼 … 간결하고 가시성 좋게").
             #   전에는 '시작 → 끝' 한 줄이라 가운데 막대가 언제인지 읽을 수 없었다.
             #   시작·중간·끝 세 눈금이면 축으로 읽히고, 글자 수는 오히려 준다.
