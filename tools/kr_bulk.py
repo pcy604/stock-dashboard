@@ -15,6 +15,8 @@ B. OpenDART 재무정보 일괄다운로드(2015~) — 해외 러너에서 닿�
   (2026-12-15 확장: 2013-12 → 2000, 수급·공매도 추가, 30주마다 중간 저장 + 시간 한도로 이어 받기)
 """
 import argparse
+import io
+import zipfile
 import json
 import os
 import re
@@ -331,6 +333,81 @@ def dart_bulk():
             "names": sorted(names)[:200]}
 
 
+REPRT = {"11013": 1, "11012": 2, "11014": 3, "11011": 4}      # 1분기·반기·3분기·사업보고서
+
+
+def dart_multi(budget=5 * 3600):
+    """DART OpenAPI 다중회사 주요계정(fnlttMultiAcnt) — 100사씩, 2015~ 전 보고서.
+    대상 = corpCode.xml 에서 종목코드가 있는 회사(상폐 회사도 남아 있으면 포함 — 몇 개인지 기록).
+    rcept_no 앞 8자리 = 접수일 → 공시 시점(known). 이미 받은 (연도, 보고서, 묶음)은 건너뛴다."""
+    key = os.environ.get("DART_KEY")
+    if not key:
+        return {"error": "DART_KEY 없음"}
+    os.makedirs(DARTD, exist_ok=True)
+    r = requests.get("https://opendart.fss.or.kr/api/corpCode.xml", params={"crtfc_key": key}, timeout=120)
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring(z.read(z.namelist()[0]))
+    cc = pd.DataFrame([{k: (e.findtext(k) or "").strip() for k in ("corp_code", "corp_name", "stock_code", "modify_date")}
+                       for e in root.iter("list")])
+    cc = cc[cc.stock_code.str.len() == 6].sort_values("corp_code").reset_index(drop=True)
+    cc.to_csv(os.path.join(DARTD, "corp_codes.csv"), index=False)
+    fp = os.path.join(DARTD, "multi_acnt.parquet")
+    old = pd.read_parquet(fp) if os.path.exists(fp) else pd.DataFrame()
+    done = set(old["_job"].unique()) if len(old) else set()
+    chunks = [cc.corp_code.iloc[i:i + 100].tolist() for i in range(0, len(cc), 100)]
+    y1 = pd.Timestamp.today().year
+    jobs = [(y, rc, i) for y in range(y1, 2014, -1) for rc in REPRT for i in range(len(chunks))]
+    todo = [j for j in jobs if f"{j[0]}-{j[1]}-{j[2]}" not in done]
+    print(f"[DART 다중] 대상 {len(cc):,}사 · 묶음 {len(chunks)} · 작업 {len(jobs)} · 남음 {len(todo)}", flush=True)
+    rows, t0, err = [], time.time(), {}
+    for n, (y, rc, i) in enumerate(todo):
+        try:
+            j = requests.get("https://opendart.fss.or.kr/api/fnlttMultiAcnt.json", timeout=60,
+                             params={"crtfc_key": key, "corp_code": ",".join(chunks[i]), "bsns_year": str(y), "reprt_code": rc}).json()
+        except Exception as e:
+            err[str(e)[:40]] = err.get(str(e)[:40], 0) + 1
+            time.sleep(3)
+            continue
+        st = j.get("status")
+        if st == "020":                                  # 한도 초과 — 오늘은 여기까지
+            print("::notice::DART 일일 한도 — 다음 실행이 이어 받는다", flush=True)
+            break
+        if st not in ("000", "013"):
+            err[st] = err.get(st, 0) + 1
+            continue
+        lst = j.get("list") or []
+        x = pd.DataFrame(lst) if lst else pd.DataFrame([{}])
+        x["_job"] = f"{y}-{rc}-{i}"
+        rows.append(x)
+        if n % 100 == 99:
+            print(f"  {y} {rc} · {n + 1}/{len(todo)} · {time.time() - t0:.0f}s", flush=True)
+        if len(rows) >= 200:
+            old = pd.concat([old] + rows, ignore_index=True); rows = []
+            old.astype(str).to_parquet(fp, index=False, compression="zstd")
+        time.sleep(0.25)
+        if time.time() - t0 > budget:
+            break
+    if rows:
+        old = pd.concat([old] + rows, ignore_index=True)
+    if len(old):
+        old.astype(str).to_parquet(fp, index=False, compression="zstd")
+    d = old[old.get("stock_code", pd.Series(dtype=str)).astype(str).str.len() == 6] if len(old) and "stock_code" in old else pd.DataFrame()
+    by = {}
+    if len(d):
+        for (y, rc), g in d.groupby(["bsns_year", "reprt_code"]):
+            by[f"{y}-{REPRT.get(rc, rc)}Q"] = int(g.stock_code.nunique())
+    cur = set()
+    try:
+        from pykrx import stock
+        cur = set(stock.get_market_ticker_list(market="ALL"))
+    except Exception:
+        pass
+    return {"corps_with_code": int(len(cc)), "not_in_current_listing": int((~cc.stock_code.isin(cur)).sum()) if cur else None,
+            "jobs_done": int(old["_job"].nunique()) if len(old) else 0, "jobs_all": len(jobs), "errors": err,
+            "rows": int(len(old)), "companies_by_report": by}
+
+
 def dart_api_probe():
     """DART OpenAPI 로 2015 이전 재무가 나오는지(삼성전자 단일회사 전체 재무제표 · 연도별)."""
     key = os.environ.get("DART_KEY")
@@ -352,13 +429,19 @@ def dart_api_probe():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("part", nargs="?", default="fund", choices=list(PARTS) + ["px", "dart", "dart_bulk"])
+    ap.add_argument("part", nargs="?", default="fund", choices=list(PARTS) + ["px", "dart", "dart_bulk", "dart_multi"])
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     res = {}
     if a.part == "dart":
         res = {"bulk_page": dart_probe(), "api_by_year": dart_api_probe()}
         with open(os.path.join(ROOT, "results", "kr_bulk_dart.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1, default=str)
+        print(json.dumps(res, ensure_ascii=False, default=str)[:3000])
+        return
+    if a.part == "dart_multi":
+        res = dart_multi()
+        with open(os.path.join(ROOT, "results", "kr_bulk_dart_multi.json"), "w", encoding="utf-8") as f:
             json.dump(res, f, ensure_ascii=False, indent=1, default=str)
         print(json.dumps(res, ensure_ascii=False, default=str)[:3000])
         return
