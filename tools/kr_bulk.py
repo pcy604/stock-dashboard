@@ -10,7 +10,9 @@ B. OpenDART 재무정보 일괄다운로드(2015~) — 해외 러너에서 닿�
 산출
   data/kr_bulk/krx_fund.parquet  (date, sym, bps, per, pbr, eps, div, dps) — Release 'kr-bulk'
   results/kr_bulk_cover.json     연도별 커버리지: 현 패널 vs KRX · DART 탐침 결과
-실행: KRX_ID=… KRX_PW=… python tools/kr_bulk.py [--from 2013-12-27]
+실행: KRX_ID=… KRX_PW=… python tools/kr_bulk.py [fund|flows|short]
+  fund  = PER·PBR·EPS·BPS·DPS 2000~ · flows = 외국인·기관 주간 순매수 2000~ · short = 공매도 잔고 2016-06~
+  (2026-12-15 확장: 2013-12 → 2000, 수급·공매도 추가, 30주마다 중간 저장 + 시간 한도로 이어 받기)
 """
 import argparse
 import json
@@ -31,45 +33,101 @@ def fridays(a, b):
     return [d for d in pd.date_range(a, b, freq="W-FRI")]
 
 
-def krx_weekly(start):
-    from pykrx import stock
-    old = pd.read_parquet(FP) if os.path.exists(FP) else pd.DataFrame(columns=["date", "sym"])
+def weekly_collect(name, fp, start, fetch, budget=5 * 3600, end=None):
+    """금요일 단면을 증분으로 쌓는다. 30주마다 중간 저장 + 시간 한도 — 끊겨도 다음 실행이 이어 받는다.
+    fetch(Timestamp) → DataFrame(sym, …) 또는 None."""
+    old = pd.read_parquet(fp) if os.path.exists(fp) else pd.DataFrame(columns=["date", "sym"])
     have = set(pd.to_datetime(old.date).dt.normalize()) if len(old) else set()
-    end = pd.Timestamp.today().normalize() - pd.Timedelta(days=1)
+    end = end or (pd.Timestamp.today().normalize() - pd.Timedelta(days=1))
     todo = [d for d in fridays(start, end) if d not in have]
-    print(f"[KRX] 기존 {len(have)}주 · 받을 {len(todo)}주", flush=True)
-    parts, fail = [], []
-    t0 = time.time()
+    todo = todo[::-1]                                    # 최근부터 — 끊겨도 쓸모 있는 쪽이 먼저 찬다
+    print(f"[{name}] 기존 {len(have)}주 · 받을 {len(todo)}주", flush=True)
+    parts, fail, t0 = [], [], time.time()
+
+    def flush():
+        nonlocal old, parts
+        if not parts:
+            return
+        new = pd.concat([old] + parts, ignore_index=True)
+        new["date"] = pd.to_datetime(new.date)
+        for c in new.columns:
+            if c not in ("date", "sym", "name"):
+                new[c] = pd.to_numeric(new[c], errors="coerce").astype("float64")
+        new = new.drop_duplicates(["date", "sym"], keep="last").sort_values(["date", "sym"])
+        new.to_parquet(fp, index=False, compression="zstd")
+        old, parts = new, []
+
     for i, d in enumerate(todo):
         df = None
         for k in range(3):
             try:
-                df = stock.get_market_fundamental(d.strftime("%Y%m%d"), market="ALL", prev=True)
+                df = fetch(d)
                 break
             except Exception as e:
                 print(f"  {d.date()} 재시도 {k + 1}: {str(e)[:80]}", flush=True)
                 time.sleep(5 * (k + 1))
         if df is None or not len(df):
             fail.append(str(d.date()))
-            continue
-        df = df.rename(columns=COLS)[[c for c in COLS.values() if c in df.rename(columns=COLS).columns]]
-        df.index.name = "sym"
-        df = df.reset_index()
-        df["sym"] = df.sym.astype(str).str.zfill(6)
-        df["date"] = d
-        parts.append(df)
-        if i % 25 == 0:
-            print(f"  {d.date()} {len(df):,}종 · {i + 1}/{len(todo)} · {time.time() - t0:.0f}s", flush=True)
+        else:
+            df["date"] = d
+            parts.append(df)
+        if i % 30 == 29:
+            flush()
+            print(f"  {d.date()} · {i + 1}/{len(todo)} · {time.time() - t0:.0f}s", flush=True)
         time.sleep(0.7)
-    new = pd.concat([old] + parts, ignore_index=True) if parts else old
-    if len(new):
-        new["date"] = pd.to_datetime(new.date)
-        for c in COLS.values():
-            if c in new.columns:
-                new[c] = pd.to_numeric(new[c], errors="coerce").astype("float32")
-        new = new.drop_duplicates(["date", "sym"], keep="last").sort_values(["date", "sym"])
-        new.to_parquet(FP, index=False, compression="zstd")
-    return new, fail
+        if time.time() - t0 > budget:
+            print(f"::notice::[{name}] 시간 한도 — {i + 1}/{len(todo)}주에서 멈춤, 다음 실행이 이어 받는다", flush=True)
+            break
+    flush()
+    return old, fail, len(todo)
+
+
+def _fund(d):
+    from pykrx import stock
+    df = stock.get_market_fundamental(d.strftime("%Y%m%d"), market="ALL", prev=True)
+    if df is None or not len(df):
+        return None
+    df = df.rename(columns=COLS)[[c for c in COLS.values() if c in df.rename(columns=COLS).columns]]
+    df.index.name = "sym"
+    df = df.reset_index()
+    df["sym"] = df.sym.astype(str).str.zfill(6)
+    return df
+
+
+def _flows(d):
+    """그 주(월~금) 외국인·기관합계 순매수 거래대금(원). 개인 ≈ −(외국인+기관+기타)라 따로 받지 않는다."""
+    from pykrx import stock
+    a, b = (d - pd.Timedelta(days=4)).strftime("%Y%m%d"), d.strftime("%Y%m%d")
+    out = None
+    for inv, col in (("외국인", "frgn"), ("기관합계", "inst")):
+        x = stock.get_market_net_purchases_of_equities_by_ticker(a, b, "ALL", inv)
+        if x is None or not len(x):
+            continue
+        x = x[["순매수거래대금"]].rename(columns={"순매수거래대금": col})
+        x.index.name = "sym"
+        x = x.reset_index()
+        out = x if out is None else out.merge(x, on="sym", how="outer")
+    if out is not None:
+        out["sym"] = out.sym.astype(str).str.zfill(6)
+    return out
+
+
+def _short(d):
+    """공매도 잔고(주)·비중(%) — 2016-06 잔고 공시제도 이후."""
+    from pykrx import stock
+    out = []
+    for m in ("KOSPI", "KOSDAQ"):
+        x = stock.get_shorting_balance_by_ticker(d.strftime("%Y%m%d"), m)
+        if x is None or not len(x):
+            continue
+        x = x.rename(columns={"공매도잔고": "short_bal", "비중": "short_pct"})[["short_bal", "short_pct"]]
+        x.index.name = "sym"
+        out.append(x.reset_index())
+    if not out:
+        return None
+    x = pd.concat(out)
+    x["sym"] = x.sym.astype(str).str.zfill(6)
+    return x
 
 
 def coverage(k):
@@ -118,29 +176,145 @@ def dart_probe():
         return {"status": None, "error": str(e)[:200]}
 
 
+
+# ───── 한국 일별 전 종목 시세·시총 (2026-12-15 — FinanceData/marcap 저장소가 사라져 자체 원본을 만든다) ─────
+PXD = os.path.join(OUT, "px")
+
+
+def _px_day(d):
+    """그날 전 종목: 시장별 OHLCV(시장 구분을 얻으려고 두 번) + 전체 시총·상장주식수."""
+    from pykrx import stock
+    ds = d.strftime("%Y%m%d")
+    parts = []
+    for m, mid in (("KOSPI", "STK"), ("KOSDAQ", "KSQ")):
+        x = stock.get_market_ohlcv_by_ticker(ds, market=m)
+        if x is None or not len(x):
+            continue
+        x = x.rename(columns={"시가": "Open", "고가": "High", "저가": "Low", "종가": "Close", "거래량": "Volume",
+                              "거래대금": "Amount", "등락률": "ChangesRatio"})
+        x["MarketId"] = mid
+        x.index.name = "Code"
+        parts.append(x.reset_index())
+    if not parts:
+        return None
+    x = pd.concat(parts)
+    if float(x.Volume.fillna(0).sum()) == 0 and float(x.Close.fillna(0).sum()) == 0:
+        return None                                       # 휴장일(빈 단면)
+    c = stock.get_market_cap_by_ticker(ds, market="ALL")
+    if c is not None and len(c):
+        c = c.rename(columns={"시가총액": "Marcap", "상장주식수": "Stocks"})[["Marcap", "Stocks"]]
+        c.index.name = "Code"
+        x = x.merge(c.reset_index(), on="Code", how="left")
+    x["Code"] = x.Code.astype(str).str.zfill(6)
+    x["Date"] = d
+    return x
+
+
+def px_collect(start="1995-05-02", budget=5 * 3600):
+    """영업일마다 하루 단면 → 연도별 parquet. 휴장일은 empty.json 에 적어 다시 묻지 않는다. 최근부터 채운다."""
+    os.makedirs(PXD, exist_ok=True)
+    ej = os.path.join(PXD, "empty.json")
+    empty = set(json.load(open(ej))) if os.path.exists(ej) else set()
+    have = set()
+    for f in sorted(os.listdir(PXD)):
+        if f.startswith("px-") and f.endswith(".parquet"):
+            have |= set(pd.read_parquet(f"{PXD}/{f}", columns=["Date"]).Date.dt.strftime("%Y-%m-%d").unique())
+    end = pd.Timestamp.today().normalize() - pd.Timedelta(days=1)
+    todo = [d for d in pd.bdate_range(start, end)[::-1] if d.strftime("%Y-%m-%d") not in have | empty]
+    print(f"[px] 기존 {len(have)}일 · 휴장 {len(empty)} · 받을 {len(todo)}일", flush=True)
+    buf, fail, t0 = {}, [], time.time()
+
+    def flush():
+        for y, ps in list(buf.items()):
+            fp = f"{PXD}/px-{y}.parquet"
+            old = [pd.read_parquet(fp)] if os.path.exists(fp) else []
+            d = pd.concat(old + ps, ignore_index=True).drop_duplicates(["Code", "Date"], keep="last")
+            d.sort_values(["Date", "Code"]).to_parquet(fp, index=False, compression="zstd")
+        buf.clear()
+        json.dump(sorted(empty), open(ej, "w"))
+
+    for i, d in enumerate(todo):
+        x, err = None, None
+        for k in range(3):
+            try:
+                x = _px_day(d)
+                err = None
+                break
+            except Exception as e:
+                err = str(e)[:80]
+                time.sleep(5 * (k + 1))
+        if err:
+            fail.append(str(d.date()))
+        elif x is None:
+            empty.add(d.strftime("%Y-%m-%d"))
+        else:
+            buf.setdefault(d.year, []).append(x)
+        if i % 40 == 39:
+            flush()
+            print(f"  {d.date()} · {i + 1}/{len(todo)} · {time.time() - t0:.0f}s", flush=True)
+        time.sleep(0.3)
+        if time.time() - t0 > budget:
+            print(f"::notice::[px] 시간 한도 — {i + 1}/{len(todo)}일에서 멈춤, 다음 실행이 이어 받는다", flush=True)
+            break
+    flush()
+    days = 0
+    by = {}
+    for f in sorted(os.listdir(PXD)):
+        if f.startswith("px-"):
+            z = pd.read_parquet(f"{PXD}/{f}", columns=["Date", "Code"])
+            by[f[3:7]] = [int(z.Date.nunique()), int(z.Code.nunique())]
+            days += z.Date.nunique()
+    return {"days_have": int(days), "days_todo_left": int(len(todo) - (i + 1 if todo else 0)) if todo else 0,
+            "fail_n": len(fail), "fail": fail[:30], "by_year[일,종목]": by}
+
+
+PARTS = {"fund": ("krx_fund.parquet", "2000-01-07", _fund),
+         "flows": ("krx_flows.parquet", "2000-01-07", _flows),
+         "short": ("krx_short.parquet", "2016-06-30", _short)}
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--from", dest="a", default="2013-12-27")
+    ap.add_argument("part", nargs="?", default="fund", choices=list(PARTS) + ["px"])
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
-    res = {"dart_probe": dart_probe()}
-    print("[DART 탐침]", json.dumps(res["dart_probe"], ensure_ascii=False)[:800], flush=True)
-    if os.environ.get("KRX_ID") and os.environ.get("KRX_PW"):
-        k, fail = krx_weekly(pd.Timestamp(a.a))
-        res.update({"krx_weeks": int(k.date.nunique()) if len(k) else 0, "krx_rows": int(len(k)), "krx_fail": fail})
-        try:
-            res["cover"] = coverage(k)
-        except Exception as e:
-            print(f"::warning::커버리지 비교 실패: {e}", flush=True)
-            res["cover"] = {"error": str(e)[:300]}
-    else:
+    res = {}
+    if a.part == "px":
+        if not (os.environ.get("KRX_ID") and os.environ.get("KRX_PW")):
+            res["krx"] = "KRX_ID·KRX_PW 없음 — 건너뜀"
+        else:
+            res = px_collect()
+        with open(os.path.join(ROOT, "results", "kr_bulk_px.json"), "w", encoding="utf-8") as f:
+            json.dump(res, f, ensure_ascii=False, indent=1, default=str)
+        print(json.dumps(res, ensure_ascii=False, default=str)[:2000])
+        return
+    fn, start, fetch = PARTS[a.part]
+    if a.part == "fund":
+        res["dart_probe"] = dart_probe()
+        print("[DART 탐침]", json.dumps(res["dart_probe"], ensure_ascii=False)[:800], flush=True)
+    if not (os.environ.get("KRX_ID") and os.environ.get("KRX_PW")):
         res["krx"] = "KRX_ID·KRX_PW 없음 — 건너뜀"
-    with open(os.path.join(ROOT, "results", "kr_bulk_cover.json"), "w", encoding="utf-8") as f:
+    else:
+        k, fail, n_todo = weekly_collect(a.part, os.path.join(OUT, fn), pd.Timestamp(start), fetch)
+        k = k.copy()
+        if len(k):
+            k["date"] = pd.to_datetime(k.date)
+        weeks_all = len(fridays(pd.Timestamp(start), pd.Timestamp.today() - pd.Timedelta(days=1)))
+        res.update({"part": a.part, "weeks_have": int(k.date.nunique()) if len(k) else 0, "weeks_all": weeks_all,
+                    "first": str(k.date.min().date()) if len(k) else None, "rows": int(len(k)),
+                    "fail_this_run": fail[:50], "fail_n": len(fail)})
+        if a.part == "fund":
+            try:
+                res["cover"] = coverage(k)
+            except Exception as e:
+                print(f"::warning::커버리지 비교 실패: {e}", flush=True)
+                res["cover"] = {"error": str(e)[:300]}
+        else:
+            res["per_week_syms_median"] = int(k.groupby("date").sym.nunique().median()) if len(k) else 0
+    name = "kr_bulk_cover.json" if a.part == "fund" else f"kr_bulk_{a.part}.json"
+    with open(os.path.join(ROOT, "results", name), "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=1, default=str)
     print(json.dumps({k: v for k, v in res.items() if k != "dart_probe"}, ensure_ascii=False, default=str)[:3000])
-    if res.get("krx_fail") and len(res["krx_fail"]) > 20:
-        print(f"::error::KRX {len(res['krx_fail'])}주 실패")
-        raise SystemExit(1)
 
 
 if __name__ == "__main__":
