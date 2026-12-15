@@ -131,10 +131,15 @@ def first_filed(long):
 
 
 def _pick(df, tags):
-    """우선순위 태그 중 첫 번째로 있는 값 → (cik, ddate) 당 한 행 + src."""
+    """(cik, ddate) 당 한 값 — **가장 먼저 공시된 값**을 고르고, 같은 날 공시된 것끼리만 태그 우선순위로 가른다.
+
+    2026-12-15 사고: 우선순위부터 보면 2018(ASC 606 도입) 분기에서 회사가 이듬해 보고서 비교란에 새 태그
+    (RevenueFromContractWith…)로 다시 적은 값을 골라, 2018년에 이미 'Revenues' 로 공시된 숫자를 1년 늦게 안 것으로
+    만들었다(2017~18 분기 공시 지연 p75 ≈ 400일). 시점 정합이 태그 일관성보다 먼저다.
+    filed 는 YYYYMMDD 문자열이라 문자열 정렬 = 날짜 정렬."""
     df = df[df.tag.isin(tags)].copy()
     df["_r"] = df.tag.map({t: i for i, t in enumerate(tags)})
-    df = df.sort_values(["cik", "ddate", "_r"]).drop_duplicates(["cik", "ddate"], keep="first")
+    df = df.sort_values(["cik", "ddate", "filed", "_r"]).drop_duplicates(["cik", "ddate"], keep="first")
     return df.drop(columns="_r")
 
 
@@ -176,9 +181,17 @@ def standard(long):
     m = out.liab.isna() & out.assets.notna() & out.equity.notna()
     out.loc[m, "liab"] = out.assets - out.equity
     out.loc[m, "liab_src"] = "파생:자산-자본"
-    # 이 분기 숫자를 시장이 안 날 = 쓰는 값들 중 가장 늦은 공시일(보수적)
-    fc = [c for c in out.columns if c.endswith("_filed") and not c.startswith(("costexp", "cogs"))]
-    out["known"] = out[fc].max(axis=1)
+    out.loc[m, "liab_filed"] = out[["assets_filed", "equity_filed"]].max(axis=1)
+    # 이 분기 숫자를 시장이 안 날 = 분기 보고서가 나온 날. 매출이 있으면 매출 공시일, 없으면 칸들 중 가장 이른 공시일.
+    #   그보다 45일 넘게 늦게 '처음' 나온 칸(이듬해 비교란에서야 나온 값)은 그 분기 시점엔 몰랐던 것 → 비운다.
+    #   (전 칸의 최댓값을 쓰면 한 칸 때문에 분기 전체가 1년 늦게 알려진 것이 된다 — 2026-12-15 사고)
+    keys = ["revenue", "gross", "opinc", "netinc", "equity", "liab", "assets"]
+    fc = {k: f"{k}_filed" for k in keys}
+    out["known"] = out["revenue_filed"].fillna(out[list(fc.values())].min(axis=1))
+    for k, c in fc.items():
+        late = out[c].notna() & (out[c] > out["known"] + pd.Timedelta(days=45))
+        out.loc[late, [k, f"{k}_src"]] = None
+        out.loc[late, c] = pd.NaT
     out = out.drop(columns=[c for c in out.columns if c.startswith(("costexp", "cogs"))])
     return out.sort_values(["cik", "ddate"])
 
