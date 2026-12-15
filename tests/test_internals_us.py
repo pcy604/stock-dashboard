@@ -168,3 +168,37 @@ def test_overnight_caption_follows_the_real_session_calendar():
         (5, 12, False, '토 낮'),
     ):
         assert bool(U._overnight_note(et(d, h))) is want, why
+
+
+def test_a_frozen_quote_cannot_become_the_days_top_gainer():
+    """⭐ 2026-12-15 — 바이오비쥬(489460)가 엿새째 '상승 상위 1위'로 나갔다(+45.6%).
+
+    실제 등락은 +2.09% 였다. `market_internals` 가 읽는 야후 시세가 12-03~12-14 내내
+    13,170 에 멈춰 있다가 12-15 에 19,180 으로 뛴 탓이다(19,180/13,170-1 = +45.6%).
+    옛 상한 `_LIM[1]=60` 은 한국 가격제한폭(±30%)의 두 배여서 그대로 통과시켰다.
+
+    ⚠️ 순위는 시장의 **양 끝**을 고른다. 그래서 망가진 시세 한 종목이 반드시 1위 자리로
+    올라온다 — '한 종목뿐'이라서 작은 문제인 게 아니라, 가장 잘 보이는 자리를 차지한다.
+    """
+    import numpy as np
+    import pandas as pd
+    import market_internals as MI
+
+    idx = pd.date_range('2026-11-10', periods=30, freq='B')
+    n = len(idx)
+    rng = np.random.default_rng(7)
+    data = {f'N{i:03d}': np.linspace(100, 110 + i, n) for i in range(60)}
+    data['BIO'] = [13000] * (n - 13) + [13170] * 12 + [19180]       # 야후 멈춤 재현
+    up = list(1000 + rng.integers(-30, 30, n - 1).astype(float))
+    data['UP30'] = up + [up[-1] * 1.299]                            # 진짜 상한가 +29.9%
+    data['US45'] = list(np.linspace(50, 60, n - 1)) + [87.0]        # 미국엔 제한폭이 없다
+    c = pd.DataFrame(data, index=idx)
+
+    kr = MI._common(c, MI._LIM_KR)
+    assert 'BIO' not in kr, '멈춘 시세가 한국 순위에 남았다'
+    assert 'UP30' in kr, '진짜 상한가(+29.9%)까지 떨어뜨리면 안 된다'
+    assert 'US45' not in kr, '한국에서 +45% 는 체결될 수 없다'
+
+    us = MI._common(c, MI._LIM)
+    assert 'US45' in us, '미국은 가격제한폭이 없다 — 12-14 SFIX +55.4% 는 진짜였다'
+    assert 'BIO' not in us, '멈췄다 뛰는 모양은 시장과 무관하게 수집 결손이다'
