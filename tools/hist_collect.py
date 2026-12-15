@@ -57,11 +57,23 @@ def kr_price():
     for y in range(1995, yr + 1):
         f = os.path.join(dd, f"marcap-{y}.parquet")
         if not os.path.exists(f):
-            r = _get(f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet")
-            if r is None or r.status_code != 200:
+            # 패널(quant_panel)과 같은 방식(curl)으로 — 같은 주소가 12-12 패널 빌드에선 됐는데 requests 로는 전부 404 였다
+            import subprocess
+            rc = subprocess.run(["curl", "-sSfL", "-o", f,
+                                 f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet"],
+                                capture_output=True, text=True)
+            if rc.returncode != 0 or not os.path.exists(f) or os.path.getsize(f) < 1000:
+                if os.path.exists(f):
+                    os.remove(f)
+                if y in (1995, 2014, yr):                # 진단: 다른 이름이 있는지
+                    for alt in (f"marcap-{y}.csv.gz", f"marcap-{y}.csv"):
+                        c2 = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
+                                             f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/{alt}"],
+                                            capture_output=True, text=True).stdout
+                        print(f"  진단 {alt}: {c2}", flush=True)
+                    print(f"  curl {y}: {rc.stderr.strip()[:120]}", flush=True)
                 miss.append(y)
                 continue
-            open(f, "wb").write(r.content)
         got.append(y)
     print(f"[KR 가격] 받은 해 {got[0] if got else '-'}~{got[-1] if got else '-'} ({len(got)}) · 없음 {miss}", flush=True)
     cols = ["Code", "Name", "Date", "Open", "High", "Low", "Close", "Volume", "Amount", "Marcap", "Stocks", "ChangesRatio", "MarketId"]
