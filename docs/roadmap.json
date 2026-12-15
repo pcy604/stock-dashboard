@@ -89,27 +89,39 @@
       "how": "시작 메뉴 '작업 스케줄러' → 라이브러리에서 run_live_bot 작업 → 트리거 탭 시각 확인"
     },
     {
+      "id": 23,
+      "phase": "P0",
+      "task": "12-15 아침 봇 미실행 원인 확인",
+      "dept": "운용",
+      "owner": "차니",
+      "due": "2026-12-16",
+      "status": "대기",
+      "done": "원인 확인 · 12-16 08:40 실행 기록",
+      "how": "작업 스케줄러에서 run_live_bot 작업 '마지막 실행 시간'·'마지막 실행 결과' 확인 · 08:40 에 노트북이 켜져 있고 절전이 아닌지"
+    },
+    {
       "id": 1,
       "phase": "P0",
       "task": "노트북 Supabase 키 등록 → 원장 업로드(seed)",
       "dept": "운용",
       "owner": "차니",
       "due": "2026-12-20",
-      "status": "대기",
+      "status": "완료",
       "done": "Supabase state_files 에 stock-dashboard 원장 행 생성",
       "how": "노트북 .streamlit\\secrets.toml 에 [store] url·key 추가(Streamlit Cloud Secrets 의 [store] 복사) → state_store.py seed",
-      "link": "https://share.streamlit.io"
+      "link": "https://share.streamlit.io",
+      "memo": "12-15 19:42 seed 완료 — Supabase 원장 7개 확인"
     },
     {
       "id": 2,
       "phase": "P0",
-      "task": "GitHub SUPABASE 비밀값 확인(12-11 heartbeat 성공 → 등록된 것으로 보임)",
+      "task": "GitHub SUPABASE 비밀값 확인 — 12-16 09:35 heartbeat 결과로 판정",
       "dept": "리스크",
       "owner": "Claude",
       "due": "2026-12-20",
-      "status": "차단",
+      "status": "진행",
       "done": "live-heartbeat 초록",
-      "blocker": "WBS 1"
+      "blocker": ""
     },
     {
       "id": 3,
@@ -152,7 +164,8 @@
       "due": "2026-12-24",
       "status": "대기",
       "done": "토 CI 계획표가 봇에 도달",
-      "how": "경영실 ✏️ → 결정 대기가 아니라 WBS 6 메모에 '승인' 또는 채팅 한 줄 → Claude 반영"
+      "how": "경영실 ✏️ → 결정 대기가 아니라 WBS 6 메모에 '승인' 또는 채팅 한 줄 → Claude 반영",
+      "memo": "12-15 확인: 노트북 계획표가 12-07 판 — 12-12 토 계획이 봇에 안 닿음"
     },
     {
       "id": 7,
@@ -161,9 +174,8 @@
       "dept": "운용",
       "owner": "Claude",
       "due": "2026-12-31",
-      "status": "차단",
-      "done": "public_perf YTD 기준점 존재",
-      "blocker": "WBS 1"
+      "status": "대기",
+      "done": "public_perf YTD 기준점 존재"
     },
     {
       "id": 8,
