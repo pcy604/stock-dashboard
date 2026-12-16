@@ -30,5 +30,6 @@ chmod +x server/run_bot.sh
   echo '10 9 * * 1-5 $HOME/stock-dashboard/server/run_bot.sh'
   echo '*/30 * * * * bash -c "set -a; . /etc/buza/bot.env; set +a; cd ~/stock-dashboard && ~/venv/bin/python server/check.py" >> ~/check.log 2>&1'
 ) | crontab -
+sudo systemctl restart cron || true      # 12-16 — 시간대 바꾼 뒤 cron 을 다시 띄워야 KST 로 돈다
 bash -c "set -a; . /etc/buza/bot.env; set +a; ~/venv/bin/python server/check.py --first" >> ~/check.log 2>&1 || true
 EOS
