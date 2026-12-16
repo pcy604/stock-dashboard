@@ -64,6 +64,12 @@ jobs:
           print("::notice title=미국 시계열::" + " · ".join(f"{v} {n:,}행 {a}~{b}" for v, n, a, b in rows))
           PY
       # FACTOR_VER 를 **주지 않는다** — 주면 quant_panel 이 그 하나만 쓰고 접합이 꺼진다.
+      # 2026-12-15 — 한국 가격 1순위 = 자체 KRX 일별 원본(kr-bulk px). FinanceData/marcap 저장소가 사라졌다.
+      - name: 한국 일별 원본 받기(kr-bulk)
+        run: |
+          mkdir -p data/kr_bulk/px
+          gh release download kr-bulk -p 'px-*.parquet' -D data/kr_bulk/px --clobber || echo "::warning::자체 원본 없음 — marcap 로 시도"
+          gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || true
       - name: 패널 만들기
         run: python research/quant_panel.py
       - name: 지수 밸류에이션(합산 PER·PBR 역사)

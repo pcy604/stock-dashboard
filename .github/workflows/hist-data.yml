@@ -1,0 +1,75 @@
+# 📚 과거 데이터 한 번에 끝내기 (2026-12-15) — tools/hist_collect.py
+# 한국 가격 1995~ · 미국 상폐 누락 크기 · 미국 배당·분할 · SEC 내부자 거래 2006~.
+# 부분마다 따로 돈다(한 부분이 실패해도 나머지는 올라간다). 산출 parquet 은 Release 'hist-data', 요약 json 만 커밋.
+name: hist-data
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: '한 부분만(비우면 전부)'
+        required: false
+        default: ''
+  schedule:
+    - cron: '7 19 * * 0'        # 매주 월 04:07 KST — 증분(새 주·새 분기만)
+permissions:
+  contents: write
+jobs:
+  part:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.part != '' && format('["{0}"]', inputs.part) || '["us_gap","us_actions","sec_insider"]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    concurrency:
+      group: hist-${{ matrix.part }}
+      cancel-in-progress: false
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install pandas pyarrow requests numpy
+      - name: 이전 산출 받기(증분)
+        run: |
+          mkdir -p data/hist
+          gh release download hist-data -p us_actions.parquet -D data/hist --clobber 2>/dev/null || true
+      - uses: actions/cache/restore@v4
+        if: matrix.part == 'sec_insider'
+        with:
+          path: data/hist/insider_zips
+          key: insider-zips-none
+          restore-keys: |
+            insider-zips-
+      - name: 수집
+        run: python tools/hist_collect.py ${{ matrix.part }}
+      - uses: actions/cache/save@v4
+        if: always() && matrix.part == 'sec_insider'
+        with:
+          path: data/hist/insider_zips
+          key: insider-zips-${{ github.run_id }}
+      - name: Release 에 올리기
+        if: always()
+        run: |
+          gh release view hist-data >/dev/null 2>&1 || gh release create hist-data --title "과거 데이터(1995~)" --notes "tools/hist_collect.py 산출 — kr_weekly_1995(한국 주봉·거래정지·상폐 포함) · kr_lifetimes · tiingo_tickers · us_actions(배당·분할) · sec_insider_ps(내부자 장내 매수·매도)." --latest=false || true
+          for f in data/hist/kr_weekly_1995.parquet data/hist/kr_lifetimes.csv data/hist/tiingo_tickers.parquet data/hist/us_actions.parquet data/hist/sec_insider_ps.parquet; do
+            [ -f "$f" ] && gh release upload hist-data "$f" --clobber
+          done
+          true
+      - name: 요약 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          f=results/hist_${{ matrix.part }}.json
+          [ -f "$f" ] || exit 0
+          git add "$f"
+          git diff --cached --quiet && exit 0
+          git commit -m "auto: 과거 데이터 ${{ matrix.part }} $(date -u +%F)"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep $((RANDOM % 10 + 5)); done

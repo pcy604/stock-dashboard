@@ -1,0 +1,12 @@
+{
+ "part": "flows",
+ "weeks_have": 1405,
+ "weeks_all": 1406,
+ "first": "2000-01-07",
+ "rows": 2663360,
+ "fail_this_run": [
+  "2017-10-06"
+ ],
+ "fail_n": 1,
+ "per_week_syms_median": 1774
+}
