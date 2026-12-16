@@ -261,3 +261,43 @@ def test_a_basis_that_is_not_friday_is_not_called_friday(snap):
     assert (b['price_basis'], b['price_basis_dow'], b['is_friday']) == ('2026-12-14', '월', False)
     assert b['last_friday'] == '2026-12-11'
     assert any('금요일이 아니다' in m for m in snap['warnings'])
+
+def test_a_change_rate_without_a_previous_close_is_dropped_not_copied(monkeypatch):
+    """리포트에 **전일 종가 없이 d1 만** 있으면 그 d1 은 버린다 — '무엇 대비' 를 모르는 숫자다.
+
+    2026-12-16 실측 — CI 가 성공했는데 스냅샷에 `prev_close: None` 과 `d1: -1.78` 이 같이
+    실렸다. 그날 돌아간 것이 미국 리포트라 `latest_kr` 이 **옛 코드로 만든 값**이었다.
+    """
+    tmp = tempfile.mkdtemp()
+    _fake_tree(tmp)
+    rep = json.load(open(os.path.join(tmp, 'results', 'market_report.json'), encoding='utf-8'))
+    rep['latest_kr']['facts']['indices'] = [
+        dict(name='코스피', sym='^KS11', date='2026-12-16', close=5039.69,
+             prev_close=None, prev_date=None, d1=-1.78)]
+    json.dump(rep, open(os.path.join(tmp, 'results', 'market_report.json'), 'w'), ensure_ascii=False)
+    monkeypatch.setattr(KS, 'BASE', tmp)
+    from datetime import datetime
+    s = KS.build(fetch_flow=False, now=datetime(2026, 12, 16, 17, 0, tzinfo=KS.KST))
+    assert s['indices']['코스피']['d1'] is None, '전일 없는 등락률을 그대로 실었다'
+    assert any('d1 만 있어' in w for w in s['warnings']), s['warnings']
+
+
+def test_the_snapshot_counts_the_index_itself_rather_than_copying_the_report(monkeypatch):
+    """지수는 **네이버 일봉에서 직접** 센다 — 리포트의 한국 칸은 묵을 수 있다.
+
+    리포트가 틀린 값을 들고 있어도(-1.78%) 스냅샷은 제 눈으로 센 +0.59% 를 적어야 한다.
+    정본이 캐시를 베끼면 정본이 아니다.
+    """
+    import pandas as pd
+    ki = _ki()
+    idx = pd.to_datetime(['2026-12-%02d' % d for d in (8, 9, 10, 11, 15, 16)])
+    ser = pd.Series([4900.0, 4950.0, 4980.0, 5000.0, 5010.04, 5039.69], index=idx)
+    monkeypatch.setattr(ki, 'series', lambda sym: ser)
+    monkeypatch.setattr(ki, 'trading_days', lambda path=None: [str(d.date()) for d in idx])
+    warn = []
+    rep = dict(indices=[dict(name='코스피', sym='^KS11', date='2026-12-16', close=5039.69,
+                             prev_close=None, prev_date=None, d1=-1.78)])
+    out = KS._indices(rep, warn, fetch=True)
+    assert out['코스피']['src'] == 'naver', out['코스피']
+    assert out['코스피']['d1'] == 0.59, out['코스피']
+    assert out['코스피']['prev_date'] == '2026-12-15', out['코스피']

@@ -25,7 +25,14 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from datetime import datetime, timedelta, timezone
+
+#  `tools/kr_index.py`(한국 지수 일봉 정본)를 이름만으로 import 할 수 있게.
+#  market_report 는 제 쪽에서 이 경로를 깔지만, 이 모듈은 혼자서도 돌아야 한다.
+_TOOLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tools')
+if _TOOLS not in sys.path:
+    sys.path.insert(0, _TOOLS)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(BASE, 'results', 'kr_snapshot.json')
@@ -68,19 +75,52 @@ def last_friday(on=None) -> str:
 
 # ─────────────────────────────── 조각별 ───────────────────────────────
 
-def _indices(mr_facts: dict, warn: list) -> dict:
-    """지수 — market_report.index_facts 가 넣어 준 close·prev_close·prev_date·d1 을 **그대로** 쓴다.
+def _indices(mr_facts: dict, warn: list, fetch: bool = True) -> dict:
+    """지수 — **네이버 일봉에서 직접** 센다(`tools/kr_index`). 리포트는 보조다.
 
-    여기서 다시 나누지 않는다. d1 이 없으면 없는 대로 둔다(= 전 거래일 봉에 구멍이 있던 날).
+    ⚠️ 2026-12-16 — 처음엔 `market_report.latest_kr` 이 넣어 준 값을 그대로 베꼈다.
+    그런데 그 칸은 **마지막으로 돌린 한국 리포트**의 것이다. 그날 돌아간 것이 미국
+    리포트(`daily`)면 한국 칸은 어제 것, 그것도 **옛 코드로 만든 값**이 그대로 실린다
+    — 실제로 CI 가 성공했는데 스냅샷에는 d1 -1.78% 가 또 들어갔다(prev_close 는 비어
+    있으면서). 정본이 캐시를 베끼면 정본이 아니다. 그래서 여기서 직접 센다.
+
+    못 가져오면(네트워크) 리포트 값으로 물러서되 그렇게 적는다.
     """
+    rep = {x.get('sym'): x for x in (mr_facts.get('indices') or [])}
     out = {}
-    for x in mr_facts.get('indices') or []:
-        if x.get('sym') not in ('^KS11', '^KQ11'):
-            continue
-        nm = x.get('name')
-        out[nm] = {k: x.get(k) for k in
-                   ('sym', 'date', 'close', 'prev_close', 'prev_date', 'd1', 'd5', 'd5_from',
-                    'from_52w_high', 'hi_pct', 'lo_pct')}
+    for sym, nm in (('^KS11', '코스피'), ('^KQ11', '코스닥')):
+        x = None
+        if fetch:
+            try:
+                import kr_index as _KI
+                ser = _KI.series(sym)
+                if ser is not None and len(ser) >= 6:
+                    pv, pvd = _KI.prev_close(ser, sym)
+                    gaps = _KI.check_gaps(ser, sym=sym)
+                    c = float(ser.iloc[-1])
+                    x = dict(sym=sym, date=str(ser.index[-1].date()), close=round(c, 2),
+                             prev_close=round(pv, 2) if pv else None, prev_date=pvd,
+                             d1=round((c / pv - 1) * 100, 2) if pv else None,
+                             d5=round((c / float(ser.iloc[-6]) - 1) * 100, 2),
+                             d5_from=str(ser.index[-6].date()),
+                             from_52w_high=round((c / float(ser.max()) - 1) * 100, 2),
+                             src='naver', gaps=gaps or None)
+            except Exception as e:
+                warn.append(f'{nm} 일봉을 직접 못 읽음({type(e).__name__}) — 리포트 값으로')
+        if x is None:
+            r = rep.get(sym)
+            if not r:
+                continue
+            x = {k: r.get(k) for k in
+                 ('sym', 'date', 'close', 'prev_close', 'prev_date', 'd1', 'd5', 'd5_from',
+                  'from_52w_high', 'hi_pct', 'lo_pct', 'gaps')}
+            x['src'] = 'market_report'
+            #  리포트가 전일을 못 찾았는데 등락률만 남아 있으면 **그 등락률은 버린다**
+            #  — '무엇 대비' 를 모르는 숫자다(12-16 실제로 이 꼴이 저장됐다).
+            if x.get('d1') is not None and not x.get('prev_close'):
+                warn.append(f'{nm} 리포트에 전일 종가 없이 d1 만 있어 버렸다 ({x["d1"]}%)')
+                x['d1'] = None
+        out[nm] = x
         if x.get('gaps'):
             warn.append(f"{nm} 일봉 결손 {len(x['gaps'])}곳: {', '.join(x['gaps'][-2:])}")
         if x.get('d1') is None:
@@ -239,7 +279,7 @@ def build(fetch_flow: bool = True, now=None) -> dict:
     ik = (f.get('stocks') or {}).get('KR') or f.get('internals_kr') or {}
     warn: list = []
 
-    ix = _indices(f, warn)
+    ix = _indices(f, warn, fetch=fetch_flow)
     asof = next((v.get('date') for v in ix.values() if v.get('date')), None) or ik.get('asof') \
         or str(now.date())
     sealed = bool(asof < str(now.date()) or (now.hour, now.minute) >= CLOSE_HM)
