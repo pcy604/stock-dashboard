@@ -110,3 +110,30 @@ def test_the_market_split_is_still_reachable():
               today={}, investor=IV, asof='2026-11-25')
     h = U.flow_box(fl)
     assert 'hm-flow' in h and '코스피 · 코스닥 따로 보기' in h and '코스닥' in h
+
+def test_the_sealed_snapshot_wins_over_an_intraday_reading():
+    """단일 정본이 있으면 **그 값이 이긴다** (2026-12-16 #2 — 세 화면이 세 숫자를 말했다).
+
+    `fl['today']` 는 12:58 에 읽은 장중 잠정치(-8,617억), 스냅샷은 마감 확정치(-9,365억)다.
+    카드는 확정치를 말해야 한다. 그리고 이 선택은 **인자로 들어온 스냅샷**이 정하지,
+    레포에 파일이 있느냐가 정하지 않는다.
+    """
+    fl = dict(summary={'KOSPI': {'date': '2026-11-25', 'd1': -8617.0, 'd5': -500.0, 'd20': -900.0}},
+              today={'KOSPI': {'개인': 7173.0, '외국인': -8617.0, '기관': 1444.0}},
+              investor=IV, asof='2026-11-25')
+    snap = dict(sealed=True, flow={'KOSPI': dict(date='2026-11-25', 개인=-2021.0,
+                                                 외국인=-9365.0, 기관=2145.0, 기타=9241.0,
+                                                 prov=False)})
+    h = U.flow_box(fl, snap)
+    assert '-9,365억' in h, h[:400]
+    assert '-8,617억' not in h.split('5일')[0], '장중 잠정치가 남아 있다'
+
+
+def test_a_provisional_snapshot_does_not_overwrite_anything():
+    """마감 전에 만든 스냅샷(prov)은 **덮지 않는다** — 잠정치로 잠정치를 가릴 이유가 없다."""
+    fl = dict(summary={'KOSPI': {'date': '2026-11-25', 'd1': -8617.0, 'd5': -500.0, 'd20': -900.0}},
+              today={'KOSPI': {'개인': 7173.0, '외국인': -8617.0, '기관': 1444.0}},
+              investor=IV, asof='2026-11-25')
+    snap = dict(sealed=False, flow={'KOSPI': dict(date='2026-11-25', 외국인=-9365.0, prov=True)})
+    h = U.flow_box(fl, snap)
+    assert '-8,617억' in h, h[:400]

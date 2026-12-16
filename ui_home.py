@@ -536,7 +536,8 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
     mk = 'KR' if kr else 'US'
     sec = sorted([s for s in (m.get('sectors') or []) if s.get('ret') is not None], key=lambda s: -s['ret'])
     if kr:
-        mid = flow_box(flow or {}) if period == 'd1' else flow_period_box((flow or {}).get('summary') or {}, period)
+        mid = (flow_box(flow or {}, _snapshot()) if period == 'd1'
+               else flow_period_box((flow or {}).get('summary') or {}, period))
     else:
         mid = _rank_box('돈이 몰린 종목 ' + _SUB.format('(거래대금 상위)'),
                         [dict(x, tag=x.get('tag') or (f"${x['amt_b']:,.1f}B" if x.get('amt_b') is not None else None))
@@ -703,11 +704,24 @@ def _credit_chart(dep: list, w: int = 300, h: int = 72) -> str:
 #   열 번째 업종보다 비싸다. 전체 업종은 바로 아래 히트맵에 다 있다.
 SEC_N = 4
 
+def _snapshot() -> dict:
+    """단일 정본(results/kr_snapshot.json)을 읽는다 — **화면에서 디스크를 읽는 유일한 자리**.
+
+    아래 계산 함수들은 이 값을 인자로 받는다. 저마다 읽으면 한 카드 안에서도 시각이
+    갈리고, 테스트는 레포에 파일이 있느냐에 따라 결과가 바뀐다(2026-12-16 실제로 겪음).
+    """
+    try:
+        import kr_snapshot as _KS
+        return _KS.load() or {}
+    except Exception:
+        return {}
+
+
 _FLOW_WHO = ('외국인', '기관', '개인')
 FLOW_DAYS = 20
 
 
-def _sealed_flow(iv: dict) -> dict:
+def _sealed_flow(iv: dict, snap: dict | None = None) -> dict:
     """수급 시계열의 **마지막 날을 마감 확정치로 덮는다** (2026-12-16 #2).
 
     `results/kr_flow.json` 의 마지막 행은 그 수집 워크플로가 **몇 시에 돌았느냐**에 달려
@@ -717,13 +731,11 @@ def _sealed_flow(iv: dict) -> dict:
 
     고치는 자리는 **읽는 쪽이 아니라 하나의 정본**이다(kr_snapshot). 여기서는 그 정본이
     있으면 같은 날짜의 행만 갈아 끼운다. 정본이 없으면 있는 대로 쓴다(옛 동작).
+
+    ⚠️ 스냅샷은 **인자로 받는다** — 여기서 디스크를 읽으면 인자가 있으나 마나가 되고,
+    화면에 뭐가 나올지 파일의 유무에 달린다(테스트가 실제로 그렇게 깨졌다).
     """
-    try:
-        import kr_snapshot as _KS
-    except Exception:
-        return iv or {}
-    snap = _KS.load()
-    fl = snap.get('flow') or {}
+    fl = (snap or {}).get('flow') or {}
     if not fl or not snap.get('sealed'):
         return iv or {}
     out = {}
@@ -819,7 +831,7 @@ def _flow_chart(iv: dict, days: int = FLOW_DAYS) -> str:
             f"<b>· 오른쪽 = {_e(ser[-1][0][5:])} 하루</b><b>· 개인·외국인·기관 (기타는 접기에)</b></div>")
 
 
-def flow_box(fl: dict) -> str:
+def flow_box(fl: dict, snap: dict | None = None) -> str:
     """수급 박스 — 오늘(잠정) 외국인·기관 + 5·20일 누적(kr_flow) + 신용잔고. 날짜를 같이 적고 3일 넘게 묵으면 경고.
     입력 = dict(today={'KOSPI':{개인,외국인,기관},...}, today_date=, summary=kr_flow.summary, asof=오늘)."""
     import datetime as _dt
@@ -829,17 +841,13 @@ def flow_box(fl: dict) -> str:
     # ⭐ 2026-12-15 차니 (3p) — 맨 위는 **세 투자자의 20거래일 추이 + 기간 합계**다.
     #   아래 시장별 숫자 줄은 접기로 내렸다 — 글자 줄은 '오늘' 만 말하는데, 수급에서 알고 싶은
     #   것은 '며칠째인가' 다. 쇼츠가 이 카드를 그대로 찍으므로 높이도 이 쪽이 작다.
-    chart = _flow_chart(_sealed_flow(fl.get('investor') or {}))
+    chart = _flow_chart(_sealed_flow(fl.get('investor') or {}, snap))
     if chart:
         lines.append(chart)
     mkt_rows = []
     #  2026-12-16 #2 — 시장별 숫자도 **마감 확정 정본**을 먼저 본다. 위 차트(_sealed_flow)와
     #  아래 시장별 줄이 다른 시각의 값을 말하면 한 카드 안에서 숫자가 어긋난다.
-    try:
-        import kr_snapshot as _KS
-        _snap_fl = (_KS.load().get('flow') or {})
-    except Exception:
-        _snap_fl = {}
+    _snap_fl = (snap or {}).get('flow') or {}
     for mk, lab in (('KOSPI', '코스피'), ('KOSDAQ', '코스닥')):
         t, s = td.get(mk) or {}, sm.get(mk) or {}
         _sf = _snap_fl.get(mk) or {}

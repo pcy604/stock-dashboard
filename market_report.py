@@ -1568,7 +1568,11 @@ def main(kind, telegram=False):
     #  ⭐ 2026-12-16 — 리포트를 저장한 **바로 뒤에** 단일 스냅샷을 굳힌다(results/kr_snapshot.json).
     #  대시보드·쇼츠·시황은 저마다 원천을 다시 읽지 않고 이 한 벌을 읽는다 — 12-16 처럼
     #  같은 사실이 화면마다 다른 숫자로 나가지 않게. 자세한 사정은 kr_snapshot.py 머리말.
-    if kind == "kr":
+    #  ⚠️ 2026-12-16 — 처음엔 `kind == "kr"` 에만 걸었다가 첫 CI 가 실패했다. 워크플로가
+    #  그 시각에 돌린 것은 `daily`(미국)였고, 스냅샷이 아예 안 만들어져 `git add` 가 죽었다.
+    #  스냅샷은 저장된 `latest_kr` 을 다시 읽어 만들 뿐이라 어느 종류로 돌든 같은 값이 나온다
+    #  — 그러니 **매번** 굳힌다. 화면은 리포트 종류를 모르고 스냅샷만 본다.
+    if True:
         try:
             import kr_snapshot as _SNAP
             snap = _SNAP.save()

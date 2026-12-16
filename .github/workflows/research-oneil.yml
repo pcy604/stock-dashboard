@@ -36,7 +36,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add results/oneil_gate_bt.json data/research/oneil_idx_daily.parquet
+          # 없는 파일 하나에 `git add` 가 exit 128 로 죽고 아무것도 담기지 않는다(2026-12-16).
+          for f in results/oneil_gate_bt.json data/research/oneil_idx_daily.parquet; do
+            [ -f "$f" ] && git add "$f"
+          done
           git diff --cached --quiet && exit 0
           git commit -m "research: 오닐 게이트 백테스트 결과 [skip ci]"
           for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done

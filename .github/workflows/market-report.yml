@@ -64,7 +64,10 @@ jobs:
         run: |
           git config user.name  "github-actions"
           git config user.email "actions@github.com"
-          git add results/market_report.json results/kr_snapshot.json results/kr_breadth_log.json 2>/dev/null || git add results/market_report.json results/kr_snapshot.json
+          # 있는 것만 담는다 — 없는 경로를 적으면 `git add` 가 exit 128 로 죽는다(2026-12-16).
+          for f in results/market_report.json results/kr_snapshot.json results/kr_breadth_log.json; do
+            [ -f "$f" ] && git add "$f"
+          done
           git status --short | head   # krx_listing 이 data/krx_listing_last.csv 를 갱신해 작업 트리가 더러워진다 → --autostash
           git diff --staged --quiet && { echo "변경 없음"; exit 0; }
           git commit -m "auto: 시황 리포트 $(date -u +%Y-%m-%dT%H:%MZ)"

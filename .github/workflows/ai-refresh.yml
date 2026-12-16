@@ -33,7 +33,9 @@ jobs:
         run: |
           git config user.name  "github-actions"
           git config user.email "actions@github.com"
-          git add results/new_high_ai.json results/market_report.json results/kr_snapshot.json
+          for f in results/new_high_ai.json results/market_report.json results/kr_snapshot.json; do
+            [ -f "$f" ] && git add "$f"
+          done
           git diff --staged --quiet && { echo "변경 없음"; exit 0; }
           git commit -m "auto: AI 생성물 갱신 $(date -u +%Y-%m-%d)"
           for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && exit 0; sleep 5; done
