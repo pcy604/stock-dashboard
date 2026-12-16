@@ -189,7 +189,7 @@ def validate(n=300):
         x = d[c].dropna()
         out[c] = {"정답 있는 건": int(len(x)), "맞음%": round(float(x.astype(bool).mean() * 100), 1) if len(x) else None}
     # 연결/개별 상관없이 '매출이 하나라도 맞았나'(실제 쓰임새 — 회사마다 같은 기준으로만 이으면 된다)
-    any_ok = d[[c for c in ("CFS_rev_ok", "OFS_rev_ok") if c in d]].apply(lambda r: any(v is True for v in r), axis=1)
+    any_ok = d[[c for c in ("CFS_rev_ok", "OFS_rev_ok") if c in d]].apply(lambda r: any(bool(v) for v in r if v is not None and v == v), axis=1)
     has_t = d[[c for c in ("CFS_rev_ok", "OFS_rev_ok") if c in d]].notna().any(axis=1)
     out["매출 어느 기준이든 맞음%"] = round(float(any_ok[has_t].mean() * 100), 1) if has_t.any() else None
     out["틀린 예"] = bad
@@ -302,10 +302,22 @@ def full(budget=5 * 3600):
     print(out, flush=True)
 
 
+def dump():
+    """원문 몇 건을 그대로 남긴다(파서 형식 확인용) — 2016·2010·2004 보고서 각 1건."""
+    idx = pd.read_parquet(os.path.join(OUT, "index.parquet"))
+    s = requests.Session()
+    out = []
+    for y, nm in (("2016", "분기보고서"), ("2010", "사업보고서"), ("2004", "반기보고서")):
+        r = idx[(idx.rcept_dt.astype(str).str[:4] == y) & idx.report_nm.str.contains(nm, na=False)].iloc[0]
+        zb = doc(r.rcept_no, s)
+        out.append(r.rcept_no)
+    print(out)
+
+
 if __name__ == "__main__":
     os.makedirs(DOCS, exist_ok=True)
     cmd = sys.argv[1]
     if cmd == "validate":
         validate(int(sys.argv[2]) if len(sys.argv) > 2 else 300)
     else:
-        {"index": index, "full": full}[cmd]()
+        {"index": index, "full": full, "dump": dump}[cmd]()
