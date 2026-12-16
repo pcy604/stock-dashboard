@@ -783,7 +783,7 @@ def _trust(D: dict, min_sell: int, tsrc):
                    '그 단계 결과로는 전략을 고르면 안 된다. 같이 적은 `IS→OOS 기울기`가 음수면, '
                    '학습 구간에서 잘 고를수록 다른 구간에서 더 나빴다는 뜻이다.')
 
-        st.markdown('#### 📐 DSR — 시도 횟수를 감안해도 샤프가 0 보다 큰가')
+        st.markdown('#### 📐 DSR — 시도 횟수를 보정한 샤프')
         drow = [{'시장·단계': k, '시도 N': stages[k].get('시도'),
                  '실제 샤프': (stages[k].get('DSR') or {}).get('sr'),
                  '운만으로 기대되는 최대 샤프': (stages[k].get('DSR') or {}).get('sr0'),
@@ -904,7 +904,11 @@ def render(tsrc, market: str | None = None):
     have_m = [m for m in ('KR', 'US') if len(T) and (T['market'] == m).any()]
     have_s = sorted({int(s) for s in T['stage'].dropna().unique() if s > 0}) if len(T) else []
     c = st.columns([1.3, 1.6, 2.1])      # 칩이 잘리지 않는 폭(실측) — 최소 매도 건수는 칩 5개라 넓다
-    msel = c[0].segmented_control('시장', ['전체'] + [MK[m] for m in have_m], default='전체', key='exh_mkt') or '전체'
+    # 기본값은 사이트 상단 시장 선택(_GMKT)을 따른다 — 탭을 옮길 때 보던 시장이 바뀌지 않게.
+    #   (CLAUDE.md '시장 선택은 _GMKT 하나'. 이 탭은 그 줄이 보이지 않는 자리라 칩을 두되 씨앗은 _GMKT 다.)
+    _opt = ['전체'] + [MK[m] for m in have_m]
+    _dflt = MK.get(market, '전체') if market in MK else '전체'
+    msel = c[0].segmented_control('시장', _opt, default=_dflt if _dflt in _opt else '전체', key='exh_mkt') or '전체'
     ssel = c[1].pills('단계', [STAGE_TXT[s] for s in have_s], selection_mode='multi', default=None, key='exh_stage') or []
     # 택1 = segmented_control (사이트 공통 컨트롤 표준 — selectbox 는 항목 10개+ 일 때만)
     mins = c[2].segmented_control('최소 매도 건수(건)', [MIN_SELL, 50, 100, 200, 500], default=MIN_SELL,

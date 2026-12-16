@@ -1405,24 +1405,26 @@ except Exception:
     _IS_LAB = os.environ.get('LAB_OPEN') == '1'
 # 2026-11-12 차니 — 🏛️ 경영실(KPI·로드맵·결정·이슈·회의록·변경 이력) 도 소유자만. 연구실과 같은 판정.
 # 2026-11-27 차니 — VOC 는 경영실 하위로(소유자). 방문자에게는 경영실이 안 보이므로 접수 창구로 VOC 탭을 그대로 둔다.
-_MAIN_TABS = ["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오"] + (["🔬 연구실", "🏛️ 경영실"] if _IS_LAB else ["💬 VOC"])
+# 2026-12-16 차니 — 🔭 전수 탐색 결과를 **방문자에게도 연다**. 소유자 전용(🔬 연구실)에서 꺼내 메인 탭으로 올린다.
+#   근거: 이 화면이 보여 주는 것은 '성과 자랑'이 아니라 **성과와 한계**(중앙 CAGR 이 지수에 진다 · PBO·DSR)다.
+#   정직성이 제품의 차별화라는 11-22 결정과 같은 방향이고, 개별 종목 매수·매도 권유 문구는 그대로 쓰지 않는다.
+_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오", "🔭 전수 탐색"]
+              + (["🔬 연구실", "🏛️ 경영실"] if _IS_LAB else ["💬 VOC"]))
 if st.session_state.get('main_tab') == '🔎 종목 발굴':          # 2026-11-16 아이콘 변경 — 세션에 남은 옛 이름
     st.session_state['main_tab'] = '🧭 종목 발굴'
 _mt = st.tabs(key='main_tab', on_change='rerun', tabs=_MAIN_TABS)
-tab_home, tab4, tab_screen, tab7, tab_pf = _mt[:5]
-tab_lab = _mt[5] if _IS_LAB else None
-tab_gov = _mt[6] if _IS_LAB else None
-tab_voc = None if _IS_LAB else _mt[5]
+tab_home, tab4, tab_screen, tab7, tab_pf, tab_exh = _mt[:6]
+tab_lab = _mt[6] if _IS_LAB else None
+tab_gov = _mt[7] if _IS_LAB else None
+tab_voc = None if _IS_LAB else _mt[6]
 if _IS_LAB:
     with tab_lab:
         st.caption("🔬 **연구실 — 소유자만 보입니다.** 검증 중이거나 기각된 연구 · 퀀트 백테스트. 결론이 난 것만 다른 탭으로 옮깁니다.")
         # 2026-11-08 차니 정리: 🗂 발굴 도구 → 🧭 종목 발굴 아래 '재료 목록'(소유자만) · 🔭 대박주 역분석 → 퀀트 백테스트 안
         #   '🔬 개별 종목 심층 분석'(옛 '종목 하나 전략')으로 · 📈 사이클 비교 → 🔍 종목 분석 탭(검색한 종목 그대로).
-        # 2026-12-16 — 🔭 전수 탐색 결과: research/exhaustive_search.py 가 쌓은 장부를 **읽기만** 하는 화면(ui_exhaustive).
-        #   백테스트를 돌리지 않는다. 퀀트 백테스트(직접 조합)와 섞으면 '내가 돌린 것'과 '무인으로 쌓인 것'이 구분되지 않는다.
-        t_lab, t_exh, t_old = st.tabs(["🧪 퀀트 백테스트", "🔭 전수 탐색 결과", "📚 지난 연구"])
+        t_lab, t_old = st.tabs(["🧪 퀀트 백테스트", "📚 지난 연구"])
 else:
-    t_lab = t_exh = t_old = None
+    t_lab = t_old = None
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
 
@@ -3090,9 +3092,11 @@ with (t_lab or st.empty()), guard('전략 실험실'):
             _uil.render(_GMKT, _tsrc)
 
 
-# ── 🔭 전수 탐색 결과 (2026-12-16) — results/exhaustive/ 장부 조회 전용. 엔진·결과를 건드리지 않는다 ──
-with (t_exh or st.empty()), guard('전수 탐색 결과'):
-    _lab_enter(t_exh)
+# ── 🔭 전수 탐색 (2026-12-16) — results/exhaustive/ 장부 조회 전용. 엔진·결과를 건드리지 않는다 ──
+# 메인 탭(방문자 포함). 퀀트 백테스트(🔬 연구실 — 내가 직접 조합해 돌리는 것)와는 다른 화면이다:
+#   이쪽은 무인 탐색기가 쌓아 둔 장부를 **읽기만** 한다.
+with tab_exh, guard('전수 탐색'):
+    _lazy(tab_exh)
     import ui_exhaustive as _uix
     _uix = _fresh_module(_uix)
     _uix.render(_tsrc, _GMKT)
@@ -10040,7 +10044,7 @@ def _voc_render():
         import importlib as _il, voc_store as _VS
         _il.reload(_VS); _UV = _il.reload(_UV)
     import access as _accv
-    _UV.render(st, list(_MAIN_TABS[:5]), _IS_LAB, _accv.uid())
+    _UV.render(st, list(_MAIN_TABS[:6]), _IS_LAB, _accv.uid())
 
 
 if tab_voc is not None:
