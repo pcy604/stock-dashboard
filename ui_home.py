@@ -394,10 +394,17 @@ def _lead2(s: dict) -> str:
 
 
 def _sec_rows(ss: list[dict]) -> str:
-    """업종 줄 — 누르면 구성 종목(시총 순)이 펼쳐진다(<details>, 서버 왕복 없음). 구성 종목이 없는 옛 자료는 펼침 없이."""
+    """**집계 묶음 줄** — 업종·테마가 같이 쓴다. 누르면 구성 종목이 펼쳐진다(<details>, 서버 왕복 없음).
+
+    2026-12-16 차니 "테마등락만 포맷이 좀 다르지 않니?" — 같았다고 생각한 건 카드 구조뿐이고
+    **줄 서식은 달랐다**: 업종은 한 줄에 `이름 · 보조 · ▶ … 오른쪽 끝에 등락률`,
+    테마는 두 줄에 `이름 등락률` / `대표주 세 개`. 같은 질문이면 같은 모양이어야 한다.
+    보조 문구만 다르므로(업종 `12종` · 테마 `10/12종 상승`) `sub` 로 갈아 끼운다.
+    """
     out = []
     for s in ss:
-        head = (f"<span>{_e(s['name'])} <em>{s.get('n', '')}종 · {_lead2(s)}</em>"
+        sub = s.get('sub') or (f"{s['n']}종" if s.get('n') else '')
+        head = (f"<span>{_e(s['name'])} <em>{sub} · {_lead2(s)}</em>"
                 # 2026-12-15 차니 — `▶` 가 혼자 다음 줄로 내려갔다(쇼츠 3페이지 'LG씨엔에스' 뒤).
                 #   `.hm-row` 의 `overflow-wrap:anywhere` 가 이름과 화살표 사이를 끊을 수 있다.
                 #   둘 사이를 **끊기지 않는 공백**으로 묶으면 화살표가 마지막 이름을 따라다닌다.
@@ -405,7 +412,10 @@ def _sec_rows(ss: list[dict]) -> str:
         mem = s.get('members') or []
         if mem:
             body = ''.join(f"<span>{_a(m['name'], m.get('sym'))}{_pct(m.get('ret'), nd=1)}</span>" for m in mem[:20])
-            more = f"<span style='color:var(--ink-3)'>외 {s['n'] - 20}종</span>" if (s.get('n') or 0) > 20 else ''
+            #   2026-12-16 — 20 을 빼던 것을 **실제로 보여 준 개수**로. 테마는 구성 종목을
+            #   다 들고 오지 않고 대표주 3개만 준다 — 그때 '외 N종' 이 틀린 수가 됐다.
+            rest = (s.get('n') or 0) - len(mem[:20])
+            more = f"<span style='color:var(--ink-3)'>외 {rest}종</span>" if rest > 0 else ''
             out.append(f"<details class='hm-det'><summary>{head}</summary><div class='hm-mem'>{body}{more}</div></details>")
         else:
             out.append(f"<div class='hm-row'>{head}</div>")
@@ -481,34 +491,32 @@ def flow_period_box(sm: dict, period: str) -> str:
 
 
 def _theme_box(m: dict) -> str:
-    """테마 등락 — 강세 3 · 약세 3 을 **같은 서식으로** (2026-12-16 차니 A안).
+    """테마 등락 — 강세 3 · 약세 3. **줄 서식은 업종과 같다**(`_sec_rows`).
 
-    전까지는 강세만 큰 블록이고 약세는 꼬리에 작은 한 줄(`약세: A -2.0%, B -2.0%`)이었다.
-    그러면 제목이 '강세 테마' 인데 그 밑에 마이너스가 달리고, 약세 쪽은 구성 종목도 못 본다.
-    우리 규칙은 **고점 대비 손절**이라 '내 테마가 빠지고 있나' 를 봐야 한다 — 그 정보를
-    각주로 밀면 화면이 제품과 어긋난다. 업종 카드와 같은 꼴로 맞춘다.
+    2026-12-16 차니 A안: 전까지 강세만 큰 블록이고 약세는 꼬리에 작은 한 줄이라,
+    제목이 '강세 테마' 인데 그 밑에 마이너스가 달리고 약세 쪽은 구성 종목도 못 봤다.
+    우리 규칙은 **고점 대비 손절**이라 '내 테마가 빠지고 있나' 를 봐야 한다.
+    같은 날 두 번째 지적: "테마등락만 포맷이 좀 다르지 않니?" — 맞다. 카드 구조만
+    맞추고 줄 서식은 그대로였다. 이제 업종과 **같은 함수**로 그린다.
     """
-    tt, tb = m.get('themes_top') or [], m.get('themes_bottom') or []
-
-    def lead(t):
-        # 2026-11-23 — '현대백화점'과 '+0.3%' 사이에서 줄이 바뀌어 보기 싫었다.
-        #   종목명+등락률을 한 덩어리(nowrap)로 묶어 **덩어리 단위로** 넘어가게 한다.
-        xs = list(t.get('lead') or [])
-        # 2026-12-16 — 산출물의 `lead` 는 테마 부호와 상관없이 **많이 오른 순**이다.
-        #   약세 테마가 꼬리 한 줄이던 때는 안 보였는데, 대등하게 올리니 바로 드러났다:
-        #   '딥페이크 -4.8%' 의 대표주가 '아이씨티케이 +7.2%'. 빠지는 테마의 대표는
-        #   많이 빠진 종목이다 — 부호에 맞춰 뒤집는다(화면에서만. 산출물은 그대로).
-        if (t.get('ret') or 0) < 0:
-            xs.sort(key=lambda x: (x.get('ret') is None, x.get('ret')))
-        return ' · '.join(f"<span style='white-space:nowrap'>{_a(x['name'], x.get('sym'))} {_pct(x.get('ret'), nd=1)}</span>"
-                          for x in xs[:3])
-
     def rows(ts):
-        return ''.join(f"<div class='hm-row' style='display:block'><b>{_e(t['name'])}</b> {_pct(t.get('ret'), nd=1)} "
-                       f"<em>{t.get('up', '-')}/{t.get('n', '-')}종 상승</em><br>"
-                       f"<span style='font-size:11.5px'>{lead(t)}</span></div>"
-                       for t in ts) or "<div class='hm-kv'>-</div>"
+        out = []
+        for t in ts:
+            xs = list(t.get('lead') or [])
+            # 2026-12-16 — 산출물의 `lead` 는 테마 부호와 상관없이 **많이 오른 순**이다.
+            #   약세가 꼬리 한 줄이던 때는 안 보였는데 대등하게 올리니 드러났다:
+            #   '딥페이크 -4.8%' 의 대표가 '아이씨티케이 +7.2%'. 빠지는 테마의 대표는
+            #   많이 빠진 종목이다 — 화면에서 부호에 맞춰 뒤집는다(산출물은 그대로).
+            if (t.get('ret') or 0) < 0:
+                xs.sort(key=lambda x: (x.get('ret') is None, x.get('ret')))
+            up, n = t.get('up'), t.get('n')
+            out.append(dict(name=t.get('name'), ret=t.get('ret'), n=n,
+                            # 업종의 `12종` 자리에 테마는 **묶음 안의 상승 비율**을 쓴다
+                            sub=(f'{up}/{n}종 상승' if (up is not None and n) else (f'{n}종' if n else '')),
+                            members=xs[:3]))
+        return _sec_rows(out)
 
+    tt, tb = m.get('themes_top') or [], m.get('themes_bottom') or []
     th = f"<div class='hm-sep t'>강세</div>{rows(tt[:3])}"
     if tb:
         th += f"<div class='hm-sep'>약세</div>{rows(tb[:3])}"
