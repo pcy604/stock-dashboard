@@ -225,7 +225,7 @@ def _px_day(d):
     return x
 
 
-def px_collect(start="1995-05-02", budget=5 * 3600):
+def px_collect(start="1999-01-28", budget=5 * 3600):   # KRX 전 종목 일별 단면은 1999-01-28 부터(그 전 전부 실패 — 12-16 확인)
     """영업일마다 하루 단면 → 연도별 parquet. 휴장일은 empty.json 에 적어 다시 묻지 않는다. 최근부터 채운다."""
     os.makedirs(PXD, exist_ok=True)
     ej = os.path.join(PXD, "empty.json")

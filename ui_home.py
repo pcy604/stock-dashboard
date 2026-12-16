@@ -114,13 +114,17 @@ CSS = """
      띄어쓰기에서만 끊되, 띄어쓰기 없는 긴 이름은 넘치지 않게 anywhere 로 받아 준다. */
   .hm-row { display:flex; justify-content:space-between; font-size:12.5px; padding:3px 0; border-bottom:1px dashed var(--line-2);
             font-variant-numeric:tabular-nums; word-break:keep-all; overflow-wrap:anywhere; }
+  .hm-sep { font-size:11px; font-weight:700; color:var(--ink-3); margin:7px 0 2px;
+            border-top:1px solid var(--line-2); padding-top:6px; }
+  .hm-sep.t { border-top:0; margin-top:0; padding-top:0; }
   .hm-row:last-child { border-bottom:0; } .hm-row em { font-style:normal; color:var(--ink-3); font-size:11.5px; }
   .hm-mega { display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)); }
   .hm-mega > span { font-size:12px; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:var(--surface);
             font-variant-numeric:tabular-nums; display:flex; justify-content:space-between; gap:6px; white-space:nowrap; overflow:hidden; }
   .hm-four { display:grid; gap:10px; grid-template-columns:repeat(4,minmax(0,1fr)); }
-  @media (max-width:1100px) { .hm-four { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media (max-width:560px) { .hm-four { grid-template-columns:1fr; } .hm-mega { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .hm-three { display:grid; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  @media (max-width:1100px) { .hm-four, .hm-three { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  @media (max-width:560px) { .hm-four, .hm-three { grid-template-columns:1fr; } .hm-mega { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   .hm-steps { border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; }
   .hm-step { display:grid; grid-template-columns:22px 118px 1fr; gap:10px; align-items:start; padding:10px 14px;
             border-bottom:1px solid var(--line-2); font-size:13px; }
@@ -477,25 +481,44 @@ def flow_period_box(sm: dict, period: str) -> str:
 
 
 def _theme_box(m: dict) -> str:
+    """테마 등락 — 강세 3 · 약세 3 을 **같은 서식으로** (2026-12-16 차니 A안).
+
+    전까지는 강세만 큰 블록이고 약세는 꼬리에 작은 한 줄(`약세: A -2.0%, B -2.0%`)이었다.
+    그러면 제목이 '강세 테마' 인데 그 밑에 마이너스가 달리고, 약세 쪽은 구성 종목도 못 본다.
+    우리 규칙은 **고점 대비 손절**이라 '내 테마가 빠지고 있나' 를 봐야 한다 — 그 정보를
+    각주로 밀면 화면이 제품과 어긋난다. 업종 카드와 같은 꼴로 맞춘다.
+    """
     tt, tb = m.get('themes_top') or [], m.get('themes_bottom') or []
 
     def lead(t):
         # 2026-11-23 — '현대백화점'과 '+0.3%' 사이에서 줄이 바뀌어 보기 싫었다.
         #   종목명+등락률을 한 덩어리(nowrap)로 묶어 **덩어리 단위로** 넘어가게 한다.
+        xs = list(t.get('lead') or [])
+        # 2026-12-16 — 산출물의 `lead` 는 테마 부호와 상관없이 **많이 오른 순**이다.
+        #   약세 테마가 꼬리 한 줄이던 때는 안 보였는데, 대등하게 올리니 바로 드러났다:
+        #   '딥페이크 -4.8%' 의 대표주가 '아이씨티케이 +7.2%'. 빠지는 테마의 대표는
+        #   많이 빠진 종목이다 — 부호에 맞춰 뒤집는다(화면에서만. 산출물은 그대로).
+        if (t.get('ret') or 0) < 0:
+            xs.sort(key=lambda x: (x.get('ret') is None, x.get('ret')))
         return ' · '.join(f"<span style='white-space:nowrap'>{_a(x['name'], x.get('sym'))} {_pct(x.get('ret'), nd=1)}</span>"
-                          for x in (t.get('lead') or [])[:3])
-    th = ''.join(f"<div class='hm-row' style='display:block'><b>{_e(t['name'])}</b> {_pct(t.get('ret'), nd=1)} "
-                 f"<em>{t.get('up', '-')}/{t.get('n', '-')}종 상승</em><br><span style='font-size:11.5px'>{lead(t)}</span></div>"
-                 for t in tt[:3]) or "<div class='hm-kv'>-</div>"
+                          for x in xs[:3])
+
+    def rows(ts):
+        return ''.join(f"<div class='hm-row' style='display:block'><b>{_e(t['name'])}</b> {_pct(t.get('ret'), nd=1)} "
+                       f"<em>{t.get('up', '-')}/{t.get('n', '-')}종 상승</em><br>"
+                       f"<span style='font-size:11.5px'>{lead(t)}</span></div>"
+                       for t in ts) or "<div class='hm-kv'>-</div>"
+
+    th = f"<div class='hm-sep t'>강세</div>{rows(tt[:3])}"
     if tb:
-        th += "<div class='hm-kv' style='margin-top:6px'>약세: " + ', '.join(f"{_e(t['name'])} {_pct(t.get('ret'), nd=1)}" for t in tb[:3]) + "</div>"
-    return f"<div class='hm-box'><h5>강세 테마 {_SUB.format('(시장 테마 · 종목 단순평균)')}</h5>{th}</div>"
+        th += f"<div class='hm-sep'>약세</div>{rows(tb[:3])}"
+    return f"<div class='hm-box'><h5>테마 등락 {_SUB.format('(시장 테마 · 종목 단순평균)')}</h5>{th}</div>"
 
 
 def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period: str = 'd1', extra: dict | None = None):
     """시장 내부(한국·미국 × 일간·주간·월간 같은 모양). 2026-11-15 재배치.
-    한국: 시장 폭 · 수급 · 강세 업종 · 약세 업종 / 강세 테마 · 52주 신고가 · 특징주(일간)·급등주 · 대형주 상승 상위
-    미국: 시장 폭 · 돈이 몰린 종목 · 강세 업종 · 약세 업종 / 급등주 · 52주 신고가 · 대형주 상승 상위 · 대형주 하락 상위
+    한국: 오른 종목 비율 · 수급 · 업종 등락 / 테마 등락 · 52주 신고가 · 특징주(일간)·급등주 · 대형주 상승 상위
+    미국: 오른 종목 비율 · 돈이 몰린 종목 · 업종 등락 / 급등주 · 52주 신고가 · 대형주 상승 상위 · 대형주 하락 상위
     마지막 줄: 시총 상위 10(한 줄). 상자 제목 ↗ = 새 창 종목 발굴 목록. extra = 한국 일간 네이버 전 종목 숫자(보조)."""
     mk = 'KR' if kr else 'US'
     sec = sorted([s for s in (m.get('sectors') or []) if s.get('ret') is not None], key=lambda s: -s['ret'])
@@ -509,8 +532,17 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
             # 2026-12-06 차니: "강세업종, 약세 업종이랑 강세 테마가 뭐가 다른건지 잘 모르겠음".
             #   업종 = 공식 산업분류(KSIC) · 시총가중 / 테마 = 시장이 부르는 이름 · 단순평균.
             #   둘 다 '강세' 라고만 써 두니 같은 걸 두 번 보여 주는 것처럼 읽혔다.
-            f"<div class='hm-box'><h5>강세 업종 {_SUB.format('(산업분류 · 시총가중)')}</h5>{_sec_rows(sec[:5])}</div>"
-            f"<div class='hm-box'><h5>약세 업종 {_SUB.format('(산업분류 · 시총가중)')}</h5>{_sec_rows(sorted(sec[-5:], key=lambda s: s['ret']))}</div>")
+            # ⭐ 2026-12-16 차니 — 강세·약세를 **한 상자**로. 두 상자였던 것은 같은 질문
+            #   ("오늘 업종은 어디가 셌나")을 부호로만 갈라 둔 것이고, 양쪽을 나란히 봐야
+            #   '오늘은 어느 쪽으로 기울었나'가 한눈에 읽힌다. 행 수(5+5)는 그대로 — 정보는
+            #   하나도 안 줄었다. 쇼츠 컷③도 세 칸 → 두 칸이 되어 약세 업종이 화면에서
+            #   빠지던 문제가 같이 풀린다(실측: 수급 0.498 + 합본 0.707 + 간격 = 1.223 < 자리 1.306).
+            #   ⚠️ 쇼츠가 이 <h5> 글자로 카드를 찾는다(buza-bot social/shot.py CARDS['sector']).
+            f"<div class='hm-box'><h5>업종 등락 {_SUB.format('(산업분류 · 시총가중)')}</h5>"
+            f"<div class='hm-sep t'>강세</div>"
+            f"{_sec_rows(sec[:5])}"
+            f"<div class='hm-sep'>약세</div>"
+            f"{_sec_rows(sorted(sec[-5:], key=lambda s: s['ret']))}</div>")
     nh = m.get('new_high_52w') or {}
     nh_t = _go(f"52주 신고가 {nh.get('n', '-')}종", 'h52', mk) + (
         f" <span style='font-weight:500;color:var(--ink-3)'>/ {nh['universe']:,}종</span>" if isinstance(nh.get('universe'), int) else '')
@@ -568,7 +600,7 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
     if period != 'd1' and m.get('since'):
         src += f" · 기간 {m['since']} 종가 → {m.get('asof')} 종가"
     _html(CSS + f"""<div class="hm">
-      <div class="hm-four">{row1}</div>
+      <div class="hm-three">{row1}</div>
       <div class="hm-four" style="margin-top:10px">{row2}</div>
       <div class="hm-mcs"><b>시총 상위 10</b>{''.join(chips) or '<span>-</span>'}</div>
       <div class="hm-src">출처: {src} · 마지막 갱신: {_e(asof)} · 상자 제목 ↗ = 새 창에서 종목 발굴 목록 전체 · 종목 이름 = 새 창 종목 분석</div></div>""")

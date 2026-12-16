@@ -1,0 +1,65 @@
+# 📜 한국 2014년 이전 매출 — DART 원문 파싱 (2026-12-16) — tools/dart_hist.py
+# validate(2015~16 원문 vs API 정답 대조) → index(1999~2016 정기보고서 목록) → full(원문 파싱, 일일 한도까지 매일 이어 받기)
+# full 은 validate 정확도 90% 미만이면 스스로 멈춘다. 산출 parquet 은 Release 'kr-bulk'.
+name: dart-hist
+on:
+  workflow_dispatch:
+    inputs:
+      part:
+        description: 'validate | index | full'
+        required: true
+        default: 'validate'
+      n:
+        description: 'validate 표본 수'
+        required: false
+        default: '300'
+  schedule:
+    - cron: '37 16 * * *'       # 매일 01:37 KST — DART 일일 한도가 새로 찬 뒤
+permissions:
+  contents: write
+concurrency:
+  group: dart-hist
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DART_KEY: ${{ secrets.DART_KEY }}
+      PART: ${{ inputs.part || 'full' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install pandas pyarrow requests
+      - name: 이전 산출 받기
+        run: |
+          mkdir -p data/kr_bulk/dart data/dart_hist
+          gh release download kr-bulk -p multi_acnt.parquet -D data/kr_bulk/dart --clobber || true
+          gh release download kr-bulk -p dart_hist_index.parquet -O data/dart_hist/index.parquet --clobber || true
+          gh release download kr-bulk -p dart_hist_parsed.parquet -O data/dart_hist/parsed.parquet --clobber || true
+      - name: 실행
+        run: |
+          if [ "$PART" = full ] && [ ! -f data/dart_hist/index.parquet ]; then python tools/dart_hist.py index; fi
+          if [ "$PART" = validate ]; then python tools/dart_hist.py validate ${{ inputs.n || '300' }}; else timeout 19800 python tools/dart_hist.py $PART || [ $? -eq 124 ]; fi
+      - name: Release 에 올리기
+        if: always()
+        run: |
+          [ -f data/dart_hist/index.parquet ] && cp data/dart_hist/index.parquet dart_hist_index.parquet && gh release upload kr-bulk dart_hist_index.parquet --clobber
+          if [ "$PART" = dump ]; then cd data/dart_hist/docs && zip -q ../../../dart_dump.zip *.zip && cd - && gh release upload kr-bulk dart_dump.zip --clobber; fi
+          [ -f data/dart_hist/parsed.parquet ] && cp data/dart_hist/parsed.parquet dart_hist_parsed.parquet && gh release upload kr-bulk dart_hist_parsed.parquet --clobber
+          true
+      - name: 요약 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add results/dart_hist_*.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "auto: DART 원문 $PART $(date -u +%F)"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 7; done
