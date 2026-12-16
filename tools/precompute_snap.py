@@ -21,8 +21,18 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 SNAP_DIR = os.path.join(ROOT, 'results', 'snap')
 
+import live_data                                                        # noqa: E402  (sys.path 뒤여야 한다)
+
 
 def targets(extra: list[str]) -> list[str]:
+    """보유 ∪ 후보 ∪ 감시 ∪ 인자. **보유를 맨 앞에 둔다** — SNAP_MAX 로 잘려도 손절 판단은 남는다.
+
+    2026-12-16 — 여기서 `live/ledger.json` · `live/plan_latest.json` 을 디스크에서 직접 `open()` 했다.
+      그 파일들은 11-30 보안 커밋(3c636d9)으로 공개 저장소에서 빠졌고 CI 체크아웃에는 없다
+      → 12-04 이후 **대상 0종**, 스냅샷이 열이틀간 한 번도 갱신되지 않았다(워크플로는 초록불).
+      `live_data` 가 지정된 단일 창구다(디스크 → Supabase → 공개본). known_answers 는 12-10 에 옮겼는데
+      이 파일이 그 이관에서 빠져 있었다.
+    """
     out: list[str] = []
 
     def add(c):
@@ -30,20 +40,19 @@ def targets(extra: list[str]) -> list[str]:
         if c and c not in out:
             out.append(c)
 
-    try:
-        led = json.load(open(os.path.join(ROOT, 'live', 'ledger.json'), encoding='utf-8'))
-        for mk in ('KR', 'US'):
-            for c in ((led.get(mk) or {}).get('positions') or {}):
-                add(c)
-    except Exception as e:
-        print(f'[targets] ledger 못 읽음: {e}')
-    try:
-        pl = json.load(open(os.path.join(ROOT, 'live', 'plan_latest.json'), encoding='utf-8'))
-        for sl in (pl.get('sleeves') or {}).values():
-            for c in (sl.get('candidates_top') or []):
-                add(c.get('code') or c.get('sym'))
-    except Exception as e:
-        print(f'[targets] plan 못 읽음: {e}')
+    led = live_data.ledger()
+    for mk in ('KR', 'US'):
+        for c in ((led.get(mk) or {}).get('positions') or {}):
+            add(c)
+    if not led:
+        # 조용히 넘어가면 또 열이틀을 잃는다. CI 에서 원장은 Supabase 로만 온다(snap.yml 자격).
+        print('::warning::원장을 못 읽었다 — 보유 종목이 대상에서 빠진다(SUPABASE_URL/KEY 확인)')
+    pl = live_data.plan()                           # 비공개본이 없으면 공개본(후보는 그대로 들어 있다)
+    for sl in (pl.get('sleeves') or {}).values():
+        for c in (sl.get('candidates_top') or []):
+            add(c.get('code') or c.get('sym'))
+    if not pl:
+        print('::warning::계획표를 못 읽었다 — 이번 주 후보가 대상에서 빠진다')
     wp = os.path.join(ROOT, 'data', 'snap_watch.txt')
     if os.path.exists(wp):
         for line in open(wp, encoding='utf-8'):
@@ -99,8 +108,13 @@ def main():
            'n_target': len(codes), 'secs': round(time.time() - t0)}
     json.dump(idx, open(os.path.join(SNAP_DIR, '_index.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(f'완료 {len(ok)}/{len(codes)} · {idx["secs"]}s')
-    if codes and len(ok) < max(1, len(codes) // 2):
-        print('::error::스냅샷 절반 넘게 실패 — 0건 저장을 성공으로 찍지 않는다')
+    # 2026-12-16 — 여기 `codes and` 가 있었다. 대상이 0종이면 가드를 **건너뛰고 exit 0**,
+    #   바로 아랫줄 메시지가 '0건 저장을 성공으로 찍지 않는다' 인데 정확히 0건일 때만 안 걸렸다.
+    if not codes:
+        print('::error::대상 0종 — 원장·계획표를 못 읽었다(0건 저장을 성공으로 찍지 않는다)')
+        sys.exit(1)
+    if len(ok) < max(1, len(codes) // 2):
+        print(f'::error::스냅샷 {len(ok)}/{len(codes)} — 절반 넘게 실패')
         sys.exit(1)
 
 
