@@ -286,11 +286,30 @@ def build(fetch_flow: bool = True, now=None) -> dict:
     if not sealed:
         warn.append(f'마감 전({now:%H:%M} KST)에 만든 스냅샷 — 잠정치다')
 
+    #  ⚠️ 2026-12-16 — 지수는 여기서 직접 세지만 **시장 폭·52주 신고가는 저장된 한국
+    #  리포트**에서 온다. 그 리포트가 어제 것이면 한 스냅샷 안에서 **지수는 오늘, 폭은
+    #  어제**가 된다 — 사용자가 짚은 사고가 바로 이 꼴이었다. 조용히 섞지 말고 적는다.
+    ik_asof = str(ik.get('asof') or '')[:10]
+    if ik_asof and ik_asof != asof:
+        warn.append(f'시장 폭·52주 신고가는 {ik_asof} 자료다 — 지수({asof})보다 묵었다. '
+                    f'한국 시황 리포트(market_report.py kr)가 아직 안 돌았다')
+    elif not ik_asof:
+        warn.append('시장 폭·52주 신고가 재료가 비어 있다')
+    #  옛 리포트에는 종가/장중 구분(n_intraday)이 없다 — 그 수를 '종가 신고가' 로 읽으면
+    #  12-16 처럼 급락주가 섞인 수가 그대로 나간다. 모르면 모른다고 적는다.
+    nh_old = bool((ik.get('new_high_52w') or {}).get('n') is not None
+                  and (ik.get('new_high_52w') or {}).get('n_intraday') is None)
+    if nh_old:
+        warn.append('52주 신고가가 옛 형식이다(종가/장중 구분 없음) — 한국 리포트를 다시 돌릴 것')
+
     snap = dict(version=VERSION, asof=asof, sealed=sealed,
                 built_at=now.strftime('%Y-%m-%d %H:%M KST'),
+                internals_asof=ik_asof or None, internals_stale=bool(ik_asof and ik_asof != asof),
                 indices=ix, flow=_flow(asof, warn, fetch=fetch_flow),
                 breadth=_breadth(ik, warn), hilo=_hilo(ik, _j('results/perf_latest.json'), warn),
                 basis=_basis(warn))
+    if nh_old:
+        snap['hilo']['daily']['label'] = '오늘 52주 신고가(종가/장중 구분 없는 옛 형식)'
     snap['warnings'] = warn
     return snap
 

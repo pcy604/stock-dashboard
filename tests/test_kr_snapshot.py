@@ -301,3 +301,40 @@ def test_the_snapshot_counts_the_index_itself_rather_than_copying_the_report(mon
     assert out['코스피']['src'] == 'naver', out['코스피']
     assert out['코스피']['d1'] == 0.59, out['코스피']
     assert out['코스피']['prev_date'] == '2026-12-15', out['코스피']
+
+
+def test_a_stale_breadth_is_announced_not_mixed_in_silently(monkeypatch):
+    """지수는 오늘인데 **시장 폭은 어제**면 그렇게 적는다 — 한 스냅샷에 두 날짜가 섞인다.
+
+    2026-12-16 — 지수를 네이버에서 직접 세게 고친 뒤, 시장 폭·52주 신고가는 여전히
+    저장된 한국 리포트에서 온다. 그 리포트가 안 돌았으면 조용히 어제 값이 실린다.
+    """
+    from datetime import datetime
+    tmp = tempfile.mkdtemp()
+    _fake_tree(tmp)
+    rep = json.load(open(os.path.join(tmp, 'results', 'market_report.json'), encoding='utf-8'))
+    rep['latest_kr']['facts']['internals_kr']['asof'] = '2026-12-15'       # 어제 것
+    json.dump(rep, open(os.path.join(tmp, 'results', 'market_report.json'), 'w'), ensure_ascii=False)
+    monkeypatch.setattr(KS, 'BASE', tmp)
+    s = KS.build(fetch_flow=False, now=datetime(2026, 12, 16, 17, 0, tzinfo=KS.KST))
+    assert s['internals_stale'] is True and s['internals_asof'] == '2026-12-15'
+    assert any('묵었다' in w for w in s['warnings']), s['warnings']
+
+
+def test_an_old_shaped_new_high_block_is_not_passed_off_as_closing_highs(monkeypatch):
+    """종가/장중 구분이 없는 옛 형식이면 **'종가 신고가' 라고 부르지 않는다**.
+
+    그 수(9종)에는 장중에 찍고 밀린 안랩(-10.9%)이 들어 있다 — 12-16 사고 그대로다.
+    """
+    from datetime import datetime
+    tmp = tempfile.mkdtemp()
+    _fake_tree(tmp)
+    rep = json.load(open(os.path.join(tmp, 'results', 'market_report.json'), encoding='utf-8'))
+    rep['latest_kr']['facts']['internals_kr']['new_high_52w'] = dict(n=9, universe=1291, top=[])
+    json.dump(rep, open(os.path.join(tmp, 'results', 'market_report.json'), 'w'), ensure_ascii=False)
+    monkeypatch.setattr(KS, 'BASE', tmp)
+    s = KS.build(fetch_flow=False, now=datetime(2026, 12, 16, 17, 0, tzinfo=KS.KST))
+    assert '종가' not in s['hilo']['daily']['label'] or '구분 없는' in s['hilo']['daily']['label'], \
+        s['hilo']['daily']['label']
+    assert any('옛 형식' in w for w in s['warnings']), s['warnings']
+
