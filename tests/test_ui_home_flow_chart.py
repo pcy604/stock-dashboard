@@ -68,8 +68,31 @@ def test_each_strip_states_todays_number_not_the_period_sum():
 
 
 def test_the_chart_says_which_investors_are_missing():
-    """원천(네이버)이 주는 것은 세 주체뿐이라 날마다 합이 0 이 안 된다. 그걸 숨기지 않는다."""
-    assert '기타법인 제외' in U._flow_chart(IV, 20)
+    """원천(네이버)이 주는 것은 세 주체뿐이라 날마다 합이 0 이 안 된다. 그걸 숨기지 않는다.
+
+    2026-12-16 — 전에는 범례가 '기타법인 제외' 라고만 적고 끝이었다. 이제 남는 몫을
+    **'기타(잔차)' 로 실제 보여 준다**(접기 안).
+    """
+    h = U._flow_chart(IV, 20)
+    assert '기타' in h, f'남는 몫이 어디 있는지 범례가 말하지 않는다 — {h[-200:]}'
+    assert all(w in h for w in ('개인', '외국인', '기관'))
+
+
+def test_the_residual_is_shown_and_is_not_called_other_corporations():
+    """잔차는 보여 주되 **이름을 단정하지 않는다** (2026-12-16 #2).
+
+    12-16 실측: 코스피 개인 -2,021 + 외국인 -9,365 + 기관 +2,145 = -9,241 → 잔차 +9,241억.
+    같은 날 코스닥 잔차는 +78억이다. 코스닥 쪽 크기는 기타법인다운데 코스피 쪽은 아니다 —
+    네이버의 '기관' 이 기관계인지 확인할 길이 이 API 에는 없다. 그래서 '기타법인' 이
+    아니라 '기타(잔차)' 라고 쓴다.
+    """
+    fl = dict(summary={'KOSPI': {'date': '2026-11-25', 'd1': -100.0, 'd5': -500.0, 'd20': -900.0}},
+              today={'KOSPI': {'개인': -2021.0, '외국인': -9365.0, '기관': 2145.0, '기타': 9241.0}},
+              investor=IV, asof='2026-11-25')
+    h = U.flow_box(fl)
+    assert '기타(잔차)' in h, '잔차를 보여 주지 않는다'
+    assert '기타법인' not in h, '잔차를 기타법인이라고 단정했다'
+    assert '+9,241억' in h, h[:400]
 
 
 def test_no_chart_without_enough_days_and_the_old_rows_come_back():

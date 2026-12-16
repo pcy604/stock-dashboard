@@ -66,7 +66,11 @@ def summary(f):
                      f"(고점에서 {lead0['hi_pct'] - lead0['d1']:.1f}%p 반납).")
     if bc:
         up = bc["today"] >= 50
-        pct = bc["today"] if up else 100 - bc["today"]
+        #  ⭐ 2026-12-16 #5 — 전에는 `100 - 상승%` 였다. 그러면 **보합이 통째로 하락에
+        #  들어간다**: 상승 445 · 하락 800 · 보합 46 · 전체 1,291 인 날에 하락이 66% 로
+        #  불어났다(실제 62%). 이제 센 값을 그대로 쓴다. 옛 산출물에 down 이 없으면
+        #  옛 방식으로 떨어지되, 그건 보합을 섞은 값이라는 뜻이다.
+        pct = bc["today"] if up else (bc.get("down") if bc.get("down") is not None else 100 - bc["today"])
         tail = (f"최근 {bc['n']}거래일 중 가장 넓은 {'상승' if up else '하락'}이었다" if bc["rank"] == (1 if up else bc["n"])
                 else f"최근 {bc['n']}거래일 평균 상승 비율은 {bc['avg']}%다")
         lead = _idx(f, "^KS11" if kind == "kr" else "^GSPC")

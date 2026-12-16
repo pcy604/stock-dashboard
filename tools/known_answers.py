@@ -865,5 +865,135 @@ def _():
                      if not bad else f"제한폭 초과 {len(bad)}종 — {' · '.join(bad[:3])}")
 
 
+# ─────────── 단일 스냅샷 results/kr_snapshot.json (2026-12-16) ───────────
+#  쇼츠·시황·대시보드가 같은 숫자를 말하게 하려고 만든 정본이다. 셋이 각자 계산하면
+#  12-16 처럼 수급이 세 가지(-8,617 / -9,385 / +2,157)로 갈린다.
+
+@check('단일 스냅샷', '지수 d1 이 실제 직전 거래일 종가에서 나왔나')
+def _():
+    """등락률은 **어느 날 대비인지**가 값의 절반이다.
+
+    2026-12-16 사고 — 야후의 ^KS11·^KQ11 12-15 봉이 `close: None` 이라 전일이 12-12 로
+    밀렸고, 코스피가 +0.59%(실제) 대신 **-1.78%** 로 나갔다. 쇼츠·시황·대시보드가 전부
+    같은 값을 썼으니 셋 다 틀렸다. 그래서 전일 날짜를 스냅샷에 적고 여기서 검사한다.
+    ⚠️ 실패하면 **기준을 늘리지 말고 일봉의 구멍을 메워라**(tools/kr_index.check_gaps).
+    """
+    import kr_index as _KRIX
+    snap = _j('results/kr_snapshot.json')
+    ix = snap.get('indices') or {}
+    if not ix:
+        return True, '스냅샷에 지수가 아직 없다'
+    #  ⚠️ 산수만 맞추면 안 된다 — 12-16 사고는 5,039.69 / 5,131.00 - 1 = -1.78% 로
+    #  **계산이 맞았다.** 틀린 것은 분모가 12-15 가 아니라 12-12 였다는 것.
+    #  그래서 거래일 달력(코스피 수급 날짜)에 '그 날 앞은 무슨 날인가' 를 묻는다.
+    try:
+        rows = ((_j('results/kr_flow.json').get('investor') or {}).get('KOSPI')) or []
+        cal = sorted({str(r.get('date'))[:10] for r in rows if r.get('date')})
+    except Exception:
+        cal = []
+    bad, seen = [], []
+    for nm, x in ix.items():
+        d1, pv, pd_ = x.get('d1'), x.get('prev_close'), x.get('prev_date')
+        c = x.get('close')
+        if d1 is None:
+            continue
+        seen.append(f'{nm} {d1:+.2f}%')
+        if not (pv and pd_):
+            bad.append(f'{nm}: 전일 종가·날짜가 비었는데 d1 이 있다')
+            continue
+        want = (c / pv - 1) * 100
+        if abs(want - d1) > 0.02:
+            bad.append(f'{nm}: d1 {d1:+.2f}% ≠ {pd_} 대비 {want:+.2f}%')
+            continue
+        exp = _KRIX.expected_prev(str(x.get('date'))[:10], cal)
+        if exp and exp != pd_:
+            bad.append(f'{nm}: {x.get("date")} 앞 거래일은 {exp} 인데 {pd_} 대비로 쟀다')
+    if not cal:
+        seen.append('⚠️ 거래일 달력 없음 — 기준일은 못 봤다')
+    return not bad, (' · '.join(seen) or '등락률 없음') if not bad else ' · '.join(bad[:3])
+
+
+@check('단일 스냅샷', '상승·하락·보합 비율을 더하면 100% 인가')
+def _():
+    """셋을 더해 100 이 아니면 **분모가 서로 다르다**는 뜻이다.
+
+    2026-12-16 사고 — 대시보드는 상승 34%(분모 전 종목), 시황은 하락 64%(분모 상승+하락)
+    였다. 같은 날 같은 장을 두고 두 숫자가 어긋나 보였다. 분모는 전 종목 하나로 못박았다.
+    """
+    b = _j('results/kr_snapshot.json').get('breadth') or {}
+    up, dn, fl = b.get('up_pct'), b.get('down_pct'), b.get('flat_pct')
+    if up is None:
+        return True, '시장 폭이 아직 없다'
+    tot = sum(x for x in (up, dn, fl) if x is not None)
+    n = (b.get('up') or 0) + (b.get('down') or 0) + (b.get('flat') or 0)
+    uni = b.get('universe')
+    ok = abs(tot - 100) <= 0.3 and (not uni or n == uni)
+    return ok, (f'상승 {up}% · 하락 {dn}% · 보합 {fl}% = {tot:.1f}% · '
+                f'{n:,}종 / 분모 {uni:,}종' if uni else f'합계 {tot:.1f}%')
+
+
+@check('단일 스냅샷', '종가 52주 신고가 종목이 전부 오른 종목인가')
+def _():
+    """종가가 52주 최고 종가 이상이면 **어제 종가보다는 당연히 높다** — 등락률은 0 이상이다.
+
+    2026-12-16 사고 — '52주 신고가 9종' 에 안랩(-10.9%)·라온시큐어(-13.4%) 가 들어갔다.
+    둘은 장중에 진짜로 신고가를 찍고 밀린 종목이라 판정 자체는 맞았지만, '신고가' 라는
+    이름을 달고 급락주가 나가면 화면이 거짓말을 한다. 그래서 종가 기준과 장중 반전을
+    갈라 놓았고(n / n_reversed), 종가 쪽은 이 불변식을 지켜야 한다.
+    """
+    d = (_j('results/kr_snapshot.json').get('hilo') or {}).get('daily') or {}
+    top = d.get('top') or []
+    if not top:
+        return True, '오늘 종가 신고가가 없다'
+    bad = [f"{x.get('name')} {x.get('ret'):+.1f}%" for x in top
+           if x.get('ret') is not None and x['ret'] < -0.01]
+    return not bad, (f"{d.get('n')}종(장중 {d.get('n_intraday')} · 반전 {d.get('n_reversed')}) · "
+                     f"최저 {min(x['ret'] for x in top if x.get('ret') is not None):+.1f}%"
+                     if not bad else f"내린 종목 혼입 — {' · '.join(bad[:3])}")
+
+
+@check('단일 스냅샷', '주간 신고가 주차가 미래 날짜가 아닌가')
+def _():
+    """주차 라벨은 **그 주 금요일**이다. 진행 중인 주를 확정인 양 쓰면 미래가 나온다.
+
+    2026-12-16 사고 — 쇼츠 6컷이 '2026-12-14 금요일 종가 확정'(12-14 는 월요일),
+    주간 차트 오른쪽 끝이 2026-12-18(아직 오지 않은 금요일)이었다.
+    """
+    snap = _j('results/kr_snapshot.json')
+    w = (snap.get('hilo') or {}).get('weekly') or {}
+    wk, asof = w.get('week'), str(snap.get('asof') or '')[:10]
+    if not wk:
+        return True, '주간 신고가가 아직 없다'
+    import datetime as _dt
+    fri = _dt.date.fromisoformat(wk).weekday() == 4
+    ok = fri and (not asof or wk <= asof)
+    return ok, (f"{wk} 금요일 · 신고가 {w.get('nh')} · 신저가 {w.get('nl')}"
+                f"{' · 진행 중 ' + str(w.get('in_progress_week')) if w.get('in_progress_week') else ''}"
+                if ok else f"{wk}: {'금요일이 아니다' if not fri else f'오늘({asof})보다 뒤다'}")
+
+
+@check('단일 스냅샷', '수급이 마감 확정치이고 네 주체가 서로 상쇄되나')
+def _():
+    """장중에 읽은 잠정치를 '마감'이라 쓰면 숫자가 저녁에 바뀐다.
+
+    2026-12-16 사고 — 대시보드(-8,617억)는 12:58 에 읽은 **장중 잠정치**, 시황(-9,385억)은
+    마감 후 값이었다. 같은 날 외국인 매도가 두 가지였다. 이제 마감(15:35) 뒤 값만 sealed 다.
+    개인+외국인+기관+기타 는 정의상 0 에 가까워야 한다(기타 = 잔차로 채운다).
+    """
+    f = _j('results/kr_snapshot.json').get('flow') or {}
+    mk = {k: v for k, v in f.items() if k in ('KOSPI', 'KOSDAQ')}
+    if not mk:
+        return True, '수급이 아직 없다'
+    bad, seen = [], []
+    for m, v in mk.items():
+        tot = sum(float(v.get(w) or 0) for w in ('개인', '외국인', '기관', '기타'))
+        seen.append(f"{m} 외국인 {float(v.get('외국인') or 0):+,.0f}억")
+        if v.get('prov'):
+            bad.append(f'{m}: 장중 잠정치(prov)')
+        if abs(tot) > 1:
+            bad.append(f'{m}: 네 주체 합 {tot:+,.0f}억 (0 이어야 한다)')
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
+
+
 if __name__ == '__main__':
     main()

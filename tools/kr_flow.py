@@ -23,6 +23,7 @@ OUT = os.path.join(ROOT, 'results', 'kr_flow.json')
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36',
       'Referer': 'https://finance.naver.com/'}
 KST = timezone(timedelta(hours=9))
+CLOSE_HM = (15, 35)      # 한국 장 마감 15:30 + 단일가 반영 5분 (market_report._SESSION 과 같은 값)
 ERR: dict = {}
 
 
@@ -117,6 +118,18 @@ def investor_day(mk: str, d: str) -> dict | None:
         return None
     row = dict(date=f'{bd[:4]}-{bd[4:6]}-{bd[6:8]}', 개인=_num(j.get('personalValue')),
                외국인=_num(j.get('foreignValue')), 기관=_num(j.get('institutionalValue')))
+    #  ⭐ 2026-12-16 — **마감 전에 읽었는지**를 행에 박아 둔다. 같은 API 를 12:58 에 읽은
+    #  값(외국인 -8,617)과 마감 뒤에 읽은 값(-9,364)이 산출물마다 달리 굳어, 대시보드·시황·
+    #  쇼츠가 서로 다른 숫자를 말했다. 숫자가 다른 게 아니라 **읽은 시각이 달랐다.**
+    #  (마감 직후에도 몇 분간 더 움직인다 — 그래서 '확정' 은 15:35 이후로만 본다.)
+    now = datetime.now(KST)
+    row['prov'] = bool(row['date'] == str(now.date()) and (now.hour, now.minute) < CLOSE_HM)
+    #  잔차 = -(개인+외국인+기관). 네이버는 세 가지만 준다. 4분류(개인·외국인·기관·기타법인)
+    #  합이 0 이라면 이게 기타법인이지만, **여기서 그렇다고 단정하지 않는다** — 네이버의
+    #  '기관' 이 기관계인지 기타법인을 품는지 확인할 길이 이 API 에는 없다. 그래서 이름도
+    #  '기타(잔차)' 다. KRX 4분류를 받을 수 있으면 그걸로 바꾼다(tools/krx_extra.py).
+    v = [row[k] for k in ('개인', '외국인', '기관')]
+    row['기타'] = None if any(x is None for x in v) else -sum(v)
     # 2026-11-11 — 장 시작 전·집계 전에는 그날 날짜로 0·0·0 을 돌려준다(08-17 행도 같은 모양). 실행이 늦게 돌면
     #   (cron 17:47 이 실제로는 다음 날 01~04시) 두 시장 다 0 이 되어 아래 '두 시장 같다' 점검이 실패했다 → 버린다.
     if not any(row[k] for k in ('개인', '외국인', '기관')):

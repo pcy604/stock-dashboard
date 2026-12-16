@@ -9574,7 +9574,16 @@ def _hilo_chart(kr: bool = True):
         d = data.get(mk) or {}
         if not d:
             continue
-        weeks = pd.date_range(end=pd.Timestamp(max(d)), periods=26, freq='W-FRI')
+        #  ⭐ 2026-12-16 #4 — 오른쪽 끝을 **확정된 마지막 주**로 자른다. 주 라벨은 그 주의
+        #  금요일이라, 진행 중인 주는 라벨이 **미래 날짜**다: 12-15 자료로 그린 차트의 끝이
+        #  `12/18` 이었고, 아직 오지 않은 금요일의 신고가 28종을 확정인 양 그렸다.
+        #  (card9._week_lab 은 쇼츠에서 같은 문제를 '이번 주' 로 바꿔 이미 막고 있었다 —
+        #   화면 쪽만 남아 있었다.)
+        import kr_snapshot as _KS
+        _done = _KS.last_friday(asof) if asof else None
+        _end = max(w for w in d if not _done or w <= _done) if any(
+            (not _done or w <= _done) for w in d) else max(d)
+        weeks = pd.date_range(end=pd.Timestamp(_end), periods=26, freq='W-FRI')
         wl = [str(w.date()) for w in weeks]
         hi = [d.get(w, [0, 0])[0] for w in wl]
         lo = [d.get(w, [0, 0])[1] for w in wl]
@@ -9594,7 +9603,15 @@ def _hilo_chart(kr: bool = True):
                           hovermode='x unified',
                           title=dict(text=lab, font=dict(size=12), x=0.01, y=0.97),
                           yaxis=dict(gridcolor='#F3F4F6', rangemode='tozero', zeroline=True,
-                                     zerolinecolor='#E5E7EB'), xaxis=dict(tickformat='%m/%d'))
+                                     zerolinecolor='#E5E7EB'),
+                          #  2026-12-16 — x 범위를 그린 주에 딱 맞춘다. 자동 범위는 양끝 점을
+                          #  반 칸씩 잘라 '09/01 에서 끊긴 것처럼' 보였다.
+                          #  ⚠️ 범위는 **날짜 문자열**로 넘긴다(CLAUDE.md: plotly 축에 Timestamp
+                          #  객체를 넘기면 직렬화가 깨진다). `pd.Timedelta(days=4)` 키워드 형태는
+                          #  pandas 2.3.3+numpy 2.5 에서 DeprecationWarning 이라 단위를 적는다.
+                          xaxis=dict(tickformat='%m/%d',
+                                     range=[str((weeks[0] - pd.Timedelta(4, 'D')).date()),
+                                            str((weeks[-1] + pd.Timedelta(4, 'D')).date())]))
         ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun', selection_mode='points',
                              key=f"home_hilo_{mk}", config={'displayModeBar': False})
         if True:

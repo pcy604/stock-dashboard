@@ -52,14 +52,36 @@ fk = dict(kind="kr", generated="2026-10-21 15:52", verdict={},
 t = M.template(fk)
 assert "한국 장 마감 시황" in t and "오늘 수익률" in t and "US" not in t and "이익가속" not in t, t
 print("✅ 한국 장 마감 리포트(오늘 등락·휴장 판정 재료)")
-# 52주 신고가(장중 고가 ≥ 52주 고가 — hi52 가 오늘 고가를 이미 포함해도 잡힌다) · 특징주 · 거래대금 상위 — 2026-11-11
-al = pd.DataFrame({"Code": ["000001", "000002", "000003", "000004"], "Name": ["신고가A", "장중만B", "급등C", "상한D"],
-                   "Marcap": [5e11, 5e11, 3e11, 2e11], "Close": [110.0, 99.0, 50.0, 30.0], "High": [110.0, 99.5, 51.0, 30.0],
-                   "Amount": [9e10, 1e10, 5e10, 2e10], "_r": [3.0, 5.0, 12.0, 30.0]})
+# 52주 신고가 — 2026-11-11 시작, 2026-12-16 #3 으로 판정과 셈을 고쳤다.
+#   ① `hi52` 는 **이번 주를 포함한** 52주 고가다(perf_run 이 일부러 그렇게 만든다). 그래서
+#      `High >= hi52` 만으로는 '직전 52주를 넘었는지' 가 보증되지 않는다 — 진양화학이 그렇게
+#      들어왔다(오늘 고가 7,880 · 직전 52주 고가 8,290). 같은 파일의 `new_high`(직전 52주 기준)를
+#      같이 요구한다.
+#   ② 머릿수는 **종가 신고가**다. 장중에만 찍고 밀린 종목은 `n_reversed` 로 따로 센다 —
+#      12-16 '신고가 9종' 에 안랩 -10.9% · 라온시큐어 -13.4% 가 섞여 있었다.
+al = pd.DataFrame({"Code": ["000001", "000002", "000003", "000004", "000005", "000006"],
+                   "Name": ["신고가A", "장중만B", "급등C", "상한D", "반전E", "가짜F"],
+                   "Marcap": [5e11, 5e11, 3e11, 2e11, 4e11, 4e11],
+                   "Close": [110.0, 99.0, 50.0, 30.0, 100.0, 90.0],
+                   "High": [110.0, 99.5, 51.0, 30.0, 120.0, 90.0],
+                   #  반전E·가짜F 는 거래대금을 작게 둔다 — 아래 '거래대금 순' 단언(급등C 2위)은
+                   #  이 검사와 무관한 기능이라 흔들면 안 된다.
+                   "Amount": [9e10, 1e10, 5e10, 2e10, 5e9, 4e9],
+                   "_r": [3.0, 5.0, 12.0, 30.0, -10.9, 1.0]})
 M._j = lambda p: {"date": "2026-11-11", "stocks": [
-    {"market": "KR", "sym": "000001", "hi52": 110.0}, {"market": "KR", "sym": "000002", "hi52": 100.0}]}
+    {"market": "KR", "sym": "000001", "hi52": 110.0, "new_high": True},
+    {"market": "KR", "sym": "000002", "hi52": 100.0, "new_high": True},
+    # 반전E — 장중 120 까지 신고가를 찍고 100 에 마감(-10.9%). 신고가이긴 하되 '종가 신고가' 는 아니다.
+    {"market": "KR", "sym": "000005", "hi52": 120.0, "new_high": True},
+    # 가짜F — hi52 가 오늘 고가를 품어 `High >= hi52` 는 참이지만 직전 52주는 못 넘었다(new_high=False).
+    {"market": "KR", "sym": "000006", "hi52": 90.0, "new_high": False}]}
 mv = M.kr_movers(al, "2026-11-11")
-assert mv["new_high_52w"]["n"] == 1 and mv["new_high_52w"]["top"][0]["name"] == "신고가A" and mv["new_high_52w"]["top"][0]["close_high"], mv["new_high_52w"]
+nh = mv["new_high_52w"]
+assert nh["n"] == 1 and nh["top"][0]["name"] == "신고가A" and nh["top"][0]["close_high"], nh
+assert nh["n_intraday"] == 2 and nh["n_reversed"] == 1, ("반전E 는 장중에만 신고가다", nh)
+assert [x["name"] for x in nh["reversed_top"]] == ["반전E"], nh["reversed_top"]
+assert "가짜F" not in [x["name"] for x in nh["top"] + nh["reversed_top"]], \
+    "new_high=False 인 종목(직전 52주를 못 넘음)이 신고가로 들어갔다"
 assert [r["name"] for r in mv["featured"]] == ["급등C", "상한D"] and mv["featured"][1]["tag"] == "상한가", "거래대금 순"
 assert mv["featured"][0]["tag"] == "거래대금 2위" and mv["turnover_top"][0]["amt_b"] == 900, mv
 assert "new_high_52w" not in M.kr_movers(al, "2026-11-12"), "어제 고점표로 오늘 신고가를 판정하지 않는다"

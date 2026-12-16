@@ -29,6 +29,9 @@ def _now_kst() -> str:
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(BASE, "results", "market_report.json")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+import kr_index as _KRIX          # 한국 지수 일봉 정본(네이버) · 결손 감지 · 지난 금요일
+
 INDICES = [("^KS11", "코스피"), ("^KQ11", "코스닥"), ("^GSPC", "S&P500"), ("^IXIC", "나스닥"), ("^DJI", "다우"),
            ("^SOX", "필라델피아 반도체"), ("^VIX", "VIX"), ("KRW=X", "원/달러"), ("^TNX", "미국 10년물(%)")]
 MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite"]   # 2026-11-14 gemini-2.0-flash 는 404(종료)
@@ -49,6 +52,15 @@ _FDR = {"^KS11": "KS11", "^KQ11": "KQ11"}   # Yahoo 가 막히면 한국 지수�
 
 
 def _series(sym, df):
+    #  ⭐ 2026-12-16 — 한국 지수는 **네이버가 정본**이다. Yahoo 가 12-15 봉을 close=null 로
+    #  비워 뒀고, `.dropna()` 가 그 구멍을 지워 `iloc[-2]` 가 12-14 가 됐다 →
+    #  코스피 d1 이 -1.78%(실제 +0.59%). 종가는 맞고 **전일 종가가 틀린** 사고라
+    #  화면·쇼츠·시황이 한목소리로 틀렸다. 자세한 사정은 tools/kr_index.py 머리말.
+    if sym in _KRIX.NAVER_CODE:
+        s = _KRIX.series(sym)
+        if s is not None and len(s) >= 30:
+            return s
+        print(f"  [{sym}] 네이버 일봉 실패 → Yahoo/FDR 폴백")
     s = None
     try:
         if df is not None and sym in df:
@@ -190,7 +202,12 @@ def intraday_range(rows):
                 continue
             hi, lo = d["High"][x["sym"]].dropna(), d["Low"][x["sym"]].dropna()
             day = next(i for i in hi.index if str(i.date()) == x["date"])
-            prev = x["close"] / (1 + x["d1"] / 100)
+            #  2026-12-16 — 전엔 d1 에서 전일 종가를 **거꾸로 계산**했다. d1 이 틀리면
+            #  장중 범위까지 같이 틀리고, d1 이 없으면 ZeroDivision/None 으로 죽는다.
+            #  이제 index_facts 가 넣어 준 prev_close 를 그대로 쓴다.
+            prev = x.get("prev_close") or (x["close"] / (1 + x["d1"] / 100) if x.get("d1") is not None else None)
+            if not prev:
+                continue
             x["hi_pct"], x["lo_pct"] = _r((hi[day] / prev - 1) * 100), _r((lo[day] / prev - 1) * 100)
         except Exception:
             pass
@@ -206,11 +223,21 @@ def index_facts():
             if s is None or len(s) < 30:
                 raise ValueError("시세 없음")
             c = s.iloc[-1]
+            #  ⭐ 2026-12-16 — 전일 종가를 **날짜와 함께** 가져온다. 앞 거래일이 비어 있으면
+            #  (None, None) 이 와서 d1 이 빠진다 — 한 칸 밀린 등락률을 내놓느니 '-' 가 낫다.
+            #  prev_close·prev_date 를 산출물에 남겨, 화면·쇼츠가 '무엇 대비' 인지 말할 수 있게.
+            pv, pvd = _KRIX.prev_close(s, sym)
+            gaps = _KRIX.check_gaps(s, sym=sym)
             out.append(dict(name=name, sym=sym, date=str(s.index[-1].date()), close=_r(c),
-                            d1=_r((c / s.iloc[-2] - 1) * 100), d5=_r((c / s.iloc[-6] - 1) * 100),
+                            prev_close=_r(pv), prev_date=pvd,
+                            d1=_r((c / pv - 1) * 100) if pv else None,
+                            d5=_r((c / s.iloc[-6] - 1) * 100), d5_from=str(s.index[-6].date()),
                             m1=_r((c / s.iloc[-22] - 1) * 100), from_52w_high=_r((c / s.max() - 1) * 100),
                             above_200d=bool(c > s.iloc[-200:].mean()) if len(s) >= 200 else None, spark=_spark(s),
-                            ma200=_r(s.iloc[-200:].mean()) if len(s) >= 200 else None))
+                            ma200=_r(s.iloc[-200:].mean()) if len(s) >= 200 else None,
+                            **({'gaps': gaps} if gaps else {})))
+            if gaps:
+                print(f"  ⚠️ [{sym}] 일봉 결손 {len(gaps)}곳: {', '.join(gaps[-3:])}")
             if sym in ("^GSPC", "^IXIC"):   # 2026-11-14 미국도 오닐식 시장 방향(종합 '시장 방향' 카드)
                 try:
                     pz = kr_pulse(sym)
@@ -510,13 +537,35 @@ def kr_movers(allr, today):
         for _, r in a.iterrows():
             s = hi.get(str(r["Code"]).zfill(6))
             hv = pd.to_numeric(r.get("High"), errors="coerce")
-            if s and pd.notna(hv) and hv > 0 and float(hv) >= float(s["hi52"]):
-                nh.append(dict(name=r["Name"], sym=r["Code"], ret=_r(r["_r"], 1), marcap=float(r["Marcap"]),
-                               amt=float(r["_amt"] or 0), young=bool(s.get("young")),
-                               close_high=bool(float(r["Close"]) >= float(hv))))
+            if not (s and pd.notna(hv) and hv > 0 and float(hv) >= float(s["hi52"])):
+                continue
+            #  ⭐ 2026-12-16 #3 — `hi52` 는 **이번 주를 포함한** 52주 고가다(perf_run:122 가
+            #  일부러 그렇게 만든다 — 신고가 종목의 '고점 대비 거리'가 양수로 나오지 않게).
+            #  그래서 `High >= hi52` 는 '오늘 고가가 이번 주 최고' 까지만 보증하고, **직전
+            #  52주를 넘었는지는 보증하지 않는다.** 실제로 진양화학이 들어왔다(오늘 고가
+            #  7,880 · 직전 52주 고가 8,290 — 신고가가 아니다).
+            #  `new_high` 는 같은 파일에서 **직전 52주**(이번 주 제외)를 기준으로 계산된다.
+            #  신고가의 정의는 그쪽이다 — 둘을 같이 요구한다.
+            if not s.get("new_high"):
+                continue
+            nh.append(dict(name=r["Name"], sym=r["Code"], ret=_r(r["_r"], 1), marcap=float(r["Marcap"]),
+                           amt=float(r["_amt"] or 0), young=bool(s.get("young")),
+                           close_high=bool(float(r["Close"]) >= float(hv))))
         nh.sort(key=lambda x: -x["amt"])          # 돈이 몰린 신고가부터
-        res["new_high_52w"] = dict(n=len(nh), universe=len(hi),
-                                   top=[{k: v for k, v in x.items() if k in ("name", "sym", "ret", "young", "close_high")} for x in nh[:8]])
+        #  ⭐ 2026-12-16 #3 — **종가 신고가와 '장중에 찍고 반전' 을 갈라 센다.**
+        #  12-16 '52주 신고가 9종' 에 안랩 -10.9% · 라온시큐어 -13.4% 가 있었다. 판정은
+        #  틀리지 않았다(안랩 고가 297,000 > 직전 52주 고가 280,000 — 진짜 장중 신고가다).
+        #  틀린 건 **이름**이다: 읽는 사람에게 '신고가' 는 강세 목록인데, 장중에 신고가를
+        #  찍고 -10.9% 로 끝난 날은 강세가 아니라 **고점 반전**이다. 지우지는 않는다
+        #  ('성적이 나쁜 신호를 화면에서 지우지 않는다') — 따로 세어 따로 부른다.
+        close_nh = [x for x in nh if x["close_high"]]
+        rev = [x for x in nh if not x["close_high"]]
+        _keep = ("name", "sym", "ret", "young", "close_high")
+        res["new_high_52w"] = dict(n=len(close_nh), n_intraday=len(nh), n_reversed=len(rev),
+                                   universe=len(hi),
+                                   label="종가 52주 신고가", basis="close",
+                                   top=[{k: v for k, v in x.items() if k in _keep} for x in close_nh[:8]],
+                                   reversed_top=[{k: v for k, v in x.items() if k in _keep} for x in rev[:5]])
     else:
         print(f"  perf_latest 날짜 {p.get('date')} ≠ {today} 또는 High 열 없음 → 52주 신고가 생략")
     return res
@@ -745,16 +794,35 @@ def _gate_line(indices):
 
 
 def breadth_context(hist):
-    """[{date, up, down}] → 오늘 상승 비율과 최근 30거래일 맥락(평균·순위)."""
-    pts = [(r["date"], r["up"] / max(r["up"] + r["down"], 1) * 100) for r in hist or [] if r.get("up") is not None]
-    if len(pts) < 5:
+    """[{date, up, down, flat}] → 오늘 상승·하락 비율과 최근 30거래일 맥락(평균·순위).
+
+    ⭐ 2026-12-16 #5 — 분모가 **전 종목(보합 포함)** 이다. 전에는 `up / (up + down)` 로
+    보합을 빼고 나눴다. 그래서 같은 하루를 두고
+      대시보드 '상승 34%'  (= 445 / 1,291, 보합 포함)
+      시황    '하락 64%'  (= 100 - 445/1,245, 보합 제외 + 뺄셈)
+    가 나란히 떴다 — 더하면 98 이다. 보는 사람은 둘 중 하나가 틀렸다고 읽는다.
+    분모는 하나, 그리고 **하락 비율은 빼서 만들지 않고 세어서 만든다**(down_pct).
+    """
+    rows = [r for r in hist or [] if r.get("up") is not None and r.get("down") is not None]
+    if len(rows) < 5:
         return None
-    pts = pts[-30:]
+    rows = rows[-30:]
+
+    def _pct(r, k):
+        n = (r["up"] or 0) + (r["down"] or 0) + (r.get("flat") or 0)
+        return (r.get(k) or 0) / n * 100 if n else 0.0
+
+    pts = [(r["date"], _pct(r, "up")) for r in rows]
     today = pts[-1][1]
     avg = sum(p for _, p in pts) / len(pts)
     rank = 1 + sum(p > today for _, p in pts)
-    return dict(date=pts[-1][0], today=round(today), avg=round(avg), rank=rank, n=len(pts),
-                up_days=sum(p >= 50 for _, p in pts))
+    last = rows[-1]
+    uni = (last["up"] or 0) + (last["down"] or 0) + (last.get("flat") or 0)
+    return dict(date=pts[-1][0], today=round(today), down=round(_pct(last, "down")),
+                flat=round(_pct(last, "flat")), up_n=last["up"], down_n=last["down"],
+                flat_n=last.get("flat"), universe=uni,
+                denom="universe", denom_txt=f"{uni:,}종 전체(보합 포함)",
+                avg=round(avg), rank=rank, n=len(pts), up_days=sum(p >= 50 for _, p in pts))
 
 
 def flow_context(today_flow):
@@ -1085,7 +1153,11 @@ def template(f):
         L.append(f"- 미국 {usi.get('universe', 0):,}종 상승 {b['up']:,} · 하락 {b['down']:,}" + (f" · 거래대금 {usi['turnover_txt']}" if usi.get("turnover_txt") else ""))
     bc = ctx.get("breadth")
     if bc:
-        L.append(f"- 상승 종목 비율 {bc['today']}% — 최근 {bc['n']}거래일 평균 {bc['avg']}% · {bc['n']}일 중 {bc['rank']}위 · 오른 종목이 더 많은 날 {bc['up_days']}번")
+        #  2026-12-16 #5 — 분모를 문장 안에 적는다. 적어 두지 않으면 다른 화면이 다른 분모로
+        #  다시 나눈다(그래서 '상승 34%' 와 '하락 64%' 가 나란히 떴다).
+        _dn = f" · 하락 {bc['down']}% · 보합 {bc['flat']}%" if bc.get('down') is not None else ''
+        L.append(f"- 상승 종목 비율 {bc['today']}%{_dn} ({bc.get('denom_txt') or ''}) — 최근 {bc['n']}거래일 평균 "
+                 f"{bc['avg']}% · {bc['n']}일 중 {bc['rank']}위 · 오른 종목이 더 많은 날 {bc['up_days']}번")
     nh = kr.get("new_high_52w") if kind == "kr" else usi.get("new_high_52w")
     if nh:
         L.append(f"- 52주 신고가(장중) {nh['n']}종/{nh['universe']:,}종"
@@ -1299,7 +1371,11 @@ def render_rules(f):
     import market_narrate as N
     try:
         import market_why as W
-        f["why"] = W.find(W.targets_for(f))
+        #  2026-12-16 #6 — 리포트가 다루는 **장의 날짜**로 기사를 자른다. 전에는 실행
+        #  시각 기준 시간 창뿐이라, 늦은 재실행·미리보기에서 어제 기사가 오늘 재료로 붙었다.
+        _key = "^KS11" if f.get("kind") == "kr" else "^GSPC"
+        _on = next((x.get("date") for x in f.get("indices") or [] if x.get("sym") == _key), None)
+        f["why"] = W.find(W.targets_for(f), on=_on)
     except Exception as e:
         print("  이유 뉴스 생략:", str(e)[:100])
         f["why"] = []
@@ -1489,6 +1565,18 @@ def main(kind, telegram=False):
     hist = [h for h in db.get("history", []) if not (h["kind"] == kind and h["date"] == rec["date"])]
     db["history"] = ([dict(kind=kind, date=rec["date"], engine=engine, markdown=md)] + hist)[:60]
     json.dump(db, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    #  ⭐ 2026-12-16 — 리포트를 저장한 **바로 뒤에** 단일 스냅샷을 굳힌다(results/kr_snapshot.json).
+    #  대시보드·쇼츠·시황은 저마다 원천을 다시 읽지 않고 이 한 벌을 읽는다 — 12-16 처럼
+    #  같은 사실이 화면마다 다른 숫자로 나가지 않게. 자세한 사정은 kr_snapshot.py 머리말.
+    if kind == "kr":
+        try:
+            import kr_snapshot as _SNAP
+            snap = _SNAP.save()
+            print(f"🧊 단일 스냅샷 {snap['asof']} (확정 {snap['sealed']}) → results/kr_snapshot.json")
+            for w in snap.get("warnings") or []:
+                print(f"  ⚠️ {w}")
+        except Exception as e:
+            print(f"::warning::단일 스냅샷 생성 실패 — {type(e).__name__}: {str(e)[:120]}")
     print(f"✅ {kind} 리포트 ({engine}) → {OUT}\n")
     print(md[:1500])
     if telegram:

@@ -19,7 +19,13 @@ _JUNK = re.compile(r"\[포토\]|\[사진\]|\[영상\]|광고|이벤트|무료|�
 _UA = {"User-Agent": "Mozilla/5.0 (market-report)"}
 
 
-def _rss(q: str, hours=36, timeout=12, lang="ko") -> list:
+def _rss(q: str, hours=36, timeout=12, lang="ko", on: str | None = None) -> list:
+    """구글 뉴스 RSS. `hours` 는 **지금부터** 거슬러 센 창이고, `on` 은 **그 날짜(KST)** 만 남긴다.
+
+    ⚠️ 2026-12-16 #6 — 창이 실행 시각에 매달려 있었다. 리포트가 다루는 장의 날짜와
+    실행 시각이 갈리면(늦은 재실행·MR_PREVIEW·휴장 다음 날) 어제 기사가 오늘 재료로
+    붙는다. 날짜를 알면 날짜로 자른다 — 창보다 이 쪽이 틀릴 수 없다.
+    """
     loc = "&hl=ko&gl=KR&ceid=KR:ko" if lang == "ko" else "&hl=en-US&gl=US&ceid=US:en"
     url = "https://news.google.com/rss/search?q=" + urllib.parse.quote(q + " when:2d") + loc
     r = requests.get(url, headers=_UA, timeout=timeout)
@@ -35,9 +41,12 @@ def _rss(q: str, hours=36, timeout=12, lang="ko") -> list:
             dt = parsedate_to_datetime(it.findtext("pubDate"))
         except Exception:
             continue
+        kst = dt.astimezone(timezone(timedelta(hours=9)))
+        if on and str(kst.date()) != str(on)[:10]:
+            continue
         if now - dt > timedelta(hours=hours) or _JUNK.search(t) or len(t) < 12:
             continue
-        out.append(dict(title=t, source=src or "-", url=it.findtext("link"), date=dt.astimezone(timezone(timedelta(hours=9))).strftime("%m-%d %H:%M")))
+        out.append(dict(title=t, source=src or "-", url=it.findtext("link"), date=kst.strftime("%m-%d %H:%M")))
     return out
 
 
@@ -52,30 +61,47 @@ _CAUSE = re.compile(r"숏|공매도|청산|커버링|버리|반전|PCE|CPI|PPI|�
 
 
 def _pick(items, must=(), sign=None, prefer=None):
-    if prefer is not None:
-        hit = _pick([it for it in items if prefer.search(it["title"])], must, sign)
-        if hit:
-            return hit
-    """제목에 must 단어 중 하나가 들어간 첫 기사. sign(+1/-1)이 있으면 제목 방향이 반대인 기사는 버린다.
-    2026-11-25 — 엔비디아 -5.9% 날에 전날 '31% 급등' 기사가 붙었다(날짜 창 36시간 + 방향 무검사)."""
+    """제목에 must 단어가 든 기사 하나. sign(+1/-1)이 있으면 **지수와 같은 방향**을 먼저 고른다.
+
+    2026-11-25 — 엔비디아 -5.9% 날에 전날 '31% 급등' 기사가 붙었다(날짜 창 36시간 + 방향 무검사).
+    ⚠️ 2026-12-16 #6 — 그때 넣은 게이트는 **반대 방향만 버렸다.** 방향 낱말이 아예 없는
+    제목은 그냥 통과한다. 그래서 코스피 +0.59% 인 날에 'AI 규제 우려에…코스피, 5000선
+    턱걸이 마감' 이 재료로 뽑혔다 — 같은 날 '0.59% 상승 반전…5,039.69 마감' 기사가
+    목록에 있는데도('턱걸이' 는 상승도 하락도 아니라 게이트를 그대로 지나간다).
+    이제 **고르는 순서**가 있다:
+      ① 지수와 같은 방향을 말하는 제목   ② 방향을 말하지 않는 제목   (반대 방향은 버린다)
+    같은 등급 안에서는 원인 낱말(prefer)이 든 제목이 먼저다 — 결과 기사보다 원인 기사가 낫다.
+    """
+    cand = []
     for it in items:
         if must and not any(m in it["title"] for m in must):
             continue
+        up = any(w in it["title"] for w in _UPW)
+        dn = any(w in it["title"] for w in _DNW)
+        same = None
         if sign:
-            up, dn = any(w in it["title"] for w in _UPW), any(w in it["title"] for w in _DNW)
-            if (sign > 0 and dn and not up) or (sign < 0 and up and not dn):
+            if sign > 0 and dn and not up:
                 continue
-        return it
-    return None
+            if sign < 0 and up and not dn:
+                continue
+            same = (up if sign > 0 else dn)
+        cand.append((0 if (same or sign is None) else 1,                       # ① 방향 일치 먼저
+                     0 if (prefer is not None and prefer.search(it["title"])) else 1,   # ② 원인 낱말
+                     len(cand), it))
+    cand.sort(key=lambda x: x[:3])
+    return cand[0][3] if cand else None
 
 
-def find(targets: list) -> list:
-    """targets = [(라벨, 검색어, 제목에 있어야 할 단어들, 시간 창(h), 방향 ±1|None)] → [{label, title, source, url, date}]."""
+def find(targets: list, on: str | None = None) -> list:
+    """targets = [(라벨, 검색어, 제목에 있어야 할 단어들, 시간 창(h), 방향 ±1|None)] → [{label, title, source, url, date}].
+
+    `on` = 리포트가 다루는 장의 날짜(KST). 주면 그날 기사만 본다 (2026-12-16 #6).
+    """
     out = []
     seen = set()
     for label, q, must, hours, sign in targets:
         try:
-            items = [x for x in _rss(q, hours=hours) if x["title"] not in seen]
+            items = [x for x in _rss(q, hours=hours, on=on) if x["title"] not in seen]
             it = _pick(items, must, sign, prefer=_CAUSE)
         except Exception as e:
             print(f"  이유 뉴스 실패({q}):", str(e)[:80])

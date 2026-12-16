@@ -431,7 +431,12 @@ def _breadth_box(m: dict, kr: bool, extra: dict | None = None) -> str:
     bar = (f'<div class="hm-bar"><span style="width:{up / tot * 100:.1f}%;background:var(--pos)"></span>'
            f'<span style="width:{fl / tot * 100:.1f}%;background:#CBD5E1"></span>'
            f'<span style="width:{dn / tot * 100:.1f}%;background:var(--neg)"></span></div>')
-    kv = [f"상승 <b class='p'>{up:,}</b> · 보합 {fl:,} · 하락 <b class='n'>{dn:,}</b> — 상승 비율 {up / tot * 100:.0f}%"]
+    #  2026-12-16 #5 — 상승 비율만 적던 것을 **하락 비율도 같이** 적는다. 시황 문장은
+    #  하락 쪽을 말하는데(급락일) 화면은 상승 쪽만 말해, 둘을 나란히 본 사람이 분모가
+    #  다르다고 읽었다('상승 34%' 와 '하락 64%'). 분모는 하나(보합 포함)이고, 두 비율을
+    #  같이 적으면 보합이 어디로 갔는지 한눈에 보인다.
+    kv = [f"상승 <b class='p'>{up:,}</b> · 보합 {fl:,} · 하락 <b class='n'>{dn:,}</b> — "
+          f"상승 {up / tot * 100:.0f}% · 하락 {dn / tot * 100:.0f}% ({tot:,}종 전체 기준)"]
     tt = m.get('turnover_txt') or (f"${m['turnover_bn']:,.0f}B" if m.get('turnover_bn') else None)
     kv.append(f"거래대금 합계 {tt}" if tt else '거래대금 -')
     if m.get('big_n'):
@@ -702,6 +707,37 @@ _FLOW_WHO = ('외국인', '기관', '개인')
 FLOW_DAYS = 20
 
 
+def _sealed_flow(iv: dict) -> dict:
+    """수급 시계열의 **마지막 날을 마감 확정치로 덮는다** (2026-12-16 #2).
+
+    `results/kr_flow.json` 의 마지막 행은 그 수집 워크플로가 **몇 시에 돌았느냐**에 달려
+    있다. 12-16 은 12:58 KST(장중)에 돌아 외국인 -8,617억이 들어갔고, 마감 뒤 확정치는
+    -9,364억이었다. 그런데 시황은 마감 뒤에 만들어져 -9,385억을 말했고, 쇼츠는 그 둘을
+    섞어 '외국인 -8,617억 · 기관 +2,157억' 이라고 적었다 — 한 화면에 두 시각이 섞였다.
+
+    고치는 자리는 **읽는 쪽이 아니라 하나의 정본**이다(kr_snapshot). 여기서는 그 정본이
+    있으면 같은 날짜의 행만 갈아 끼운다. 정본이 없으면 있는 대로 쓴다(옛 동작).
+    """
+    try:
+        import kr_snapshot as _KS
+    except Exception:
+        return iv or {}
+    snap = _KS.load()
+    fl = snap.get('flow') or {}
+    if not fl or not snap.get('sealed'):
+        return iv or {}
+    out = {}
+    for mk, rows in (iv or {}).items():
+        sealed = fl.get(mk) or {}
+        if not sealed.get('date') or sealed.get('prov'):
+            out[mk] = rows
+            continue
+        out[mk] = [(dict(r, **{w: sealed.get(w, r.get(w)) for w in _FLOW_WHO})
+                    if str((r or {}).get('date') or '')[:10] == sealed['date'] else r)
+                   for r in (rows or [])]
+    return out
+
+
 def _flow_series(iv: dict, days: int = FLOW_DAYS) -> list:
     """코스피+코스닥 **합산** 일별 순매수(억원). 오래된 날부터, 최근 `days` 거래일.
 
@@ -776,11 +812,11 @@ def _flow_chart(iv: dict, days: int = FLOW_DAYS) -> str:
                     f"<span class='t'>{_sgn(day, _jo(day)) if day is not None else '-'}</span></div>")
     if not rows:
         return ''
-    # 원천(네이버)이 주는 것은 세 주체뿐이다 — 날마다 합이 0 이 안 되는 까닭(기타법인).
+    # 원천(네이버)이 주는 것은 세 주체뿐이다 — 남는 몫은 접기 안 '기타(잔차)' 로 적는다.
     return (''.join(rows) + "<div class='hm-lg'><i class='up'></i><b>순매수</b>"
             "<i class='dn'></i><b>순매도</b><i class='ds'></i><b>0선</b>"
             f"<b>· {_e(ser[0][0][5:])}→{_e(ser[-1][0][5:])} {len(ser)}거래일</b>"
-            f"<b>· 오른쪽 = {_e(ser[-1][0][5:])} 하루</b><b>· 기타법인 제외</b></div>")
+            f"<b>· 오른쪽 = {_e(ser[-1][0][5:])} 하루</b><b>· 개인·외국인·기관 (기타는 접기에)</b></div>")
 
 
 def flow_box(fl: dict) -> str:
@@ -793,12 +829,22 @@ def flow_box(fl: dict) -> str:
     # ⭐ 2026-12-15 차니 (3p) — 맨 위는 **세 투자자의 20거래일 추이 + 기간 합계**다.
     #   아래 시장별 숫자 줄은 접기로 내렸다 — 글자 줄은 '오늘' 만 말하는데, 수급에서 알고 싶은
     #   것은 '며칠째인가' 다. 쇼츠가 이 카드를 그대로 찍으므로 높이도 이 쪽이 작다.
-    chart = _flow_chart(fl.get('investor') or {})
+    chart = _flow_chart(_sealed_flow(fl.get('investor') or {}))
     if chart:
         lines.append(chart)
     mkt_rows = []
+    #  2026-12-16 #2 — 시장별 숫자도 **마감 확정 정본**을 먼저 본다. 위 차트(_sealed_flow)와
+    #  아래 시장별 줄이 다른 시각의 값을 말하면 한 카드 안에서 숫자가 어긋난다.
+    try:
+        import kr_snapshot as _KS
+        _snap_fl = (_KS.load().get('flow') or {})
+    except Exception:
+        _snap_fl = {}
     for mk, lab in (('KOSPI', '코스피'), ('KOSDAQ', '코스닥')):
         t, s = td.get(mk) or {}, sm.get(mk) or {}
+        _sf = _snap_fl.get(mk) or {}
+        if _sf.get('date') and not _sf.get('prov'):
+            t = dict(t or {}, **{k: _sf[k] for k in ('개인', '외국인', '기관', '기타') if _sf.get(k) is not None})
         # 2026-12-06 — 오늘 잠정치가 없는 날에도 kr_flow.investor 의 마지막 거래일에
         #   개인·외국인·기관이 다 들어 있다. 박스가 그걸 안 쓰고 외국인만 보여 줬다.
         if not t:
@@ -814,6 +860,12 @@ def flow_box(fl: dict) -> str:
         p1 = t.get('개인') if t else None
         if p1 is not None:
             bits.insert(2, f"개인 {_sgn(p1, _jo(p1))}")
+        #  2026-12-16 — 네이버는 세 주체만 준다. 남는 몫(= -(개인+외국인+기관))을 '기타(잔차)'
+        #  로 적는다. 4분류(개인·외국인·기관·기타법인) 합이 0 이면 이게 기타법인이지만, 이
+        #  API 로는 '기관' 이 기관계인지 확인할 길이 없어 **기타법인이라 단정하지 않는다.**
+        e1 = t.get('기타') if t else None
+        if e1 is not None:
+            bits.insert(3, f"기타(잔차) {_sgn(e1, _jo(e1))}")
         if s.get('d5') is not None:
             # 2026-12-06 차니: "코스닥 줄바꿈 맘에 안 듦" — '외국인' 을 되풀이하면 줄이 길어
             # 20일 값만 혼자 다음 줄로 넘어간다. 위 줄에 이미 '외국인' 이 있다.
