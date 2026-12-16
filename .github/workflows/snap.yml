@@ -21,6 +21,11 @@ jobs:
       DART_KEY: ${{ secrets.DART_KEY }}
       GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
       FRED_KEY: ${{ secrets.FRED_KEY }}
+      # 2026-12-16 — 실전 보유 종목은 `live/ledger.json` 에 있고 그 파일은 11-30 부터 공개 저장소에
+      #   없다. 자격이 없으면 live_data 가 원장을 못 읽어 **보유 종목이 통째로 대상에서 빠진다**
+      #   (12-04~15, 열이틀간 스냅샷 0건 갱신). 읽기만 한다 — pull/push 하지 않는다.
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
       PYTHONIOENCODING: utf-8
       SNAP_MAX: '40'
     steps:
