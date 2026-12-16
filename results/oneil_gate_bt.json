@@ -1,16 +1,16 @@
 {
- "made": "2026-11-27",
+ "made": "2026-12-16",
  "rule": "v1.9",
  "market": "KR",
  "index_cover": {
   "KOSPI": {
    "start": "2015-01-02",
-   "end": "2026-11-27",
+   "end": "2026-12-16",
    "vol_zero_pct": 0.1
   },
   "KOSDAQ": {
    "start": "2015-01-02",
-   "end": "2026-11-27",
+   "end": "2026-12-16",
    "vol_zero_pct": 0.0
   }
  },
@@ -42,8 +42,8 @@
      "MDD": -29.7
     }
    ],
-   "blocked_weeks_pct": 53.1,
-   "trades": 1294
+   "blocked_weeks_pct": 53.2,
+   "trades": 1304
   },
   "B_오닐만": {
    "full": {
@@ -68,8 +68,8 @@
      "MDD": -32.17
     }
    ],
-   "blocked_weeks_pct": 33.2,
-   "trades": 1509
+   "blocked_weeks_pct": 33.3,
+   "trades": 1519
   },
   "C_오닐엄격": {
    "full": {
@@ -94,8 +94,8 @@
      "MDD": -37.94
     }
    ],
-   "blocked_weeks_pct": 50.6,
-   "trades": 1429
+   "blocked_weeks_pct": 50.7,
+   "trades": 1439
   },
   "D_5주선_AND_오닐": {
    "full": {
@@ -120,8 +120,8 @@
      "MDD": -28.47
     }
    ],
-   "blocked_weeks_pct": 61.6,
-   "trades": 1265
+   "blocked_weeks_pct": 61.8,
+   "trades": 1275
   },
   "E_5주선_OR_오닐": {
    "full": {
@@ -146,8 +146,8 @@
      "MDD": -31.55
     }
    ],
-   "blocked_weeks_pct": 22.9,
-   "trades": 1521
+   "blocked_weeks_pct": 23.0,
+   "trades": 1531
   },
   "F_게이트없음": {
    "full": {
@@ -173,7 +173,7 @@
     }
    ],
    "blocked_weeks_pct": 0.0,
-   "trades": 1690
+   "trades": 1703
   }
  },
  "verdict": {
