@@ -43,14 +43,28 @@ def test_the_three_strips_share_one_scale():
     assert abs(p / f - 19250 / 27500) < 0.02, (f, p)
 
 
-def test_each_strip_states_its_period_total():
+def test_each_strip_states_todays_number_not_the_period_sum():
+    """오른쪽 숫자는 **마지막 거래일**이다 (2026-12-16 차니).
+
+    전에는 20일 합계였다. 쇼츠 컷③ 실물에서 카드가 '외국인 -6.8조'(20일)라 말하고
+    자막이 '2.8조원을 팔았습니다'(당일)라 말했다 — 둘 다 맞지만 한 화면에 있으면
+    어느 쪽이 오늘인지 알 수 없다. 오늘 시황이니 오늘 숫자를 크게 둔다.
+    """
     h = U._flow_chart(IV, 20)
-    tot = {}
+    got = {}
     for row in re.findall(r"<div class='hm-flow'>.*?</div>", h, re.S):
         who = re.search(r"class='w'>(.*?)<", row).group(1)
-        tot[who] = re.search(r"class='t'>(.*?)</span>\s*</div>", row, re.S).group(1)
-    assert '-' in tot['외국인'] and '+' in tot['기관'] and '+' in tot['개인'], tot
-    assert '20거래일' in h and '기간 합계' in h
+        got[who] = re.search(r"class='t'>(.*?)</span>\s*</div>", row, re.S).group(1)
+    ser = U._flow_series(IV, 20)
+    last = ser[-1][1]
+    for who in ('외국인', '기관', '개인'):
+        sign = '-' if (last.get(who) or 0) < 0 else '+'
+        assert sign in got[who], f'{who}: 마지막 거래일({last.get(who)}) 부호와 다르다 — {got[who]}'
+        # 20일 합계와 부호가 같아도 **값**이 다르면 합계를 쓰고 있지 않다는 뜻
+        tot = sum((a.get(who) or 0) for _, a in ser)
+        if abs(abs(tot) - abs(last.get(who) or 0)) > 1:
+            assert U._sgn(tot, U._jo(tot)) != got[who], f'{who}: 아직 기간 합계를 쓴다'
+    assert '20거래일' in h and '하루' in h and '기간 합계' not in h
 
 
 def test_the_chart_says_which_investors_are_missing():

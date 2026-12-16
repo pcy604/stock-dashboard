@@ -548,9 +548,9 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
             #   ⚠️ 쇼츠가 이 <h5> 글자로 카드를 찾는다(buza-bot social/shot.py CARDS['sector']).
             f"<div class='hm-box'><h5>업종 등락 {_SUB.format('(산업분류 · 시총가중)')}</h5>"
             f"<div class='hm-sep t'>강세</div>"
-            f"{_sec_rows(sec[:5])}"
+            f"{_sec_rows(sec[:SEC_N])}"
             f"<div class='hm-sep'>약세</div>"
-            f"{_sec_rows(sorted(sec[-5:], key=lambda s: s['ret']))}</div>")
+            f"{_sec_rows(sorted(sec[-SEC_N:], key=lambda s: s['ret']))}</div>")
     nh = m.get('new_high_52w') or {}
     nh_t = _go(f"52주 신고가 {nh.get('n', '-')}종", 'h52', mk) + (
         f" <span style='font-weight:500;color:var(--ink-3)'>/ {nh['universe']:,}종</span>" if isinstance(nh.get('universe'), int) else '')
@@ -692,6 +692,12 @@ def _credit_chart(dep: list, w: int = 300, h: int = 72) -> str:
 #   20거래일쯤으로) 해당 기간 동안의 추이와 기간 합계로 표현하는 건 어떻게 생각해?"
 #   글자 줄('외국인 -2.5조 · 기관 +0.1조 · 개인 +1.6조')은 **오늘 하루**만 말한다. 수급은
 #   하루가 아니라 흐름이다 — 외국인이 20일 내내 팔았는지, 오늘만 팔았는지가 전혀 다른 말이다.
+# 업종 등락 카드에 한쪽당 몇 줄을 보여 줄까 (2026-12-16 차니 — 5 → 4).
+#   5+5 는 쇼츠 컷③에서 자리를 7.6% 넘겨 화면 전체가 그만큼 작아졌다(실측 1.405 vs 1.306).
+#   4+4 면 1.288 로 전폭이 나온다. 폰에서 엄지만 한 글씨로 보는 매체라 그 7.6% 가
+#   열 번째 업종보다 비싸다. 전체 업종은 바로 아래 히트맵에 다 있다.
+SEC_N = 4
+
 _FLOW_WHO = ('외국인', '기관', '개인')
 FLOW_DAYS = 20
 
@@ -756,20 +762,25 @@ def _flow_chart(iv: dict, days: int = FLOW_DAYS) -> str:
         return ''
     rows = []
     for who in _FLOW_WHO:
-        tot = sum((a.get(who) or 0) for _, a in ser)
+        # ⭐ 2026-12-16 차니 — 오른쪽 숫자는 **마지막 거래일**이다(전에는 20일 합계).
+        #   쇼츠 컷③ 실물에서 카드가 '외국인 -6.8조'(20일), 자막이 '2.8조원을 팔았습니다'(당일)
+        #   라고 동시에 말했다. 둘 다 맞는 숫자지만 보는 사람은 어느 쪽이 오늘인지 모른다
+        #   (2026-10-19 '종목 수가 안 맞는다' 와 같은 종류). 오늘 시황이니 오늘 숫자를 크게,
+        #   며칠째인지는 띠가 말한다.
+        day = ser[-1][1].get(who)
         strip = _flow_strip(ser, who, scale)
         if not strip:
             continue
         rows.append(f"<div class='hm-flow'><span class='w'>{who}</span>"
                     f"<span class='s'>{strip}</span>"
-                    f"<span class='t'>{_sgn(tot, _jo(tot))}</span></div>")
+                    f"<span class='t'>{_sgn(day, _jo(day)) if day is not None else '-'}</span></div>")
     if not rows:
         return ''
     # 원천(네이버)이 주는 것은 세 주체뿐이다 — 날마다 합이 0 이 안 되는 까닭(기타법인).
     return (''.join(rows) + "<div class='hm-lg'><i class='up'></i><b>순매수</b>"
             "<i class='dn'></i><b>순매도</b><i class='ds'></i><b>0선</b>"
             f"<b>· {_e(ser[0][0][5:])}→{_e(ser[-1][0][5:])} {len(ser)}거래일</b>"
-            "<b>· 오른쪽 = 기간 합계</b><b>· 기타법인 제외</b></div>")
+            f"<b>· 오른쪽 = {_e(ser[-1][0][5:])} 하루</b><b>· 기타법인 제외</b></div>")
 
 
 def flow_box(fl: dict) -> str:
