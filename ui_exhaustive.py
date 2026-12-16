@@ -49,6 +49,7 @@ REPORT = os.path.join(DIR, 'REPORT.md')
 SRC = 'research/exhaustive_search.py (GitHub Actions research-exhaustive · 6시간마다)'
 MK = {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}
 STAGE_TXT = {0: '자리표', 1: '1단계 단일 팩터', 2: '2단계 팩터 조합', 3: '3단계 이산 필터', 4: '4단계 포트폴리오 규칙'}
+COL = {'KR': '#2563EB', 'US': '#D9363E'}          # 시장 색 — 화면 전체에서 같다
 
 
 # ── 원천 ────────────────────────────────────────────────────────────
@@ -526,7 +527,6 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
         return
 
     EX = _ex()
-    COL = {'KR': '#2563EB', 'US': '#D9363E'}
     front = _pareto_mk(v)
 
     # ① CAGR × MDD 산점도
@@ -554,7 +554,9 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
         bm = b.get('BM_CAGR')
         if bm is not None and np.isfinite(float(bm or np.nan)):
             fig.add_hline(y=float(bm), line=dict(color=COL[m], width=1, dash='dot'),
-                          annotation_text=f'{MK[m]} 지수 {float(bm):.1f}%', annotation_position='top left')
+                          annotation_text=f'{MK[m]} 지수 {float(bm):.1f}%',
+                          annotation_position='top left' if m == 'KR' else 'top right',
+                          annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color=COL[m])))
     fig.update_layout(height=380, margin=dict(l=8, r=8, t=8, b=8),
                       legend=dict(orientation='h', y=1.12, x=0),
                       xaxis=dict(title='최대 낙폭 MDD (%) — 오른쪽일수록 덜 아프다'),
@@ -677,6 +679,367 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                '표본을 2만 번 뒤지면 상위 몇십 칸은 실력 없이도 나옵니다. '
                '장세초과 세 칸(상승장·횡보장·하락장)이 **전부 플러스**가 아니면 특정 장세에만 통한 규칙입니다. '
                '이 중 개별 검증(종목 반분할)을 받은 전략은 아래 ⚠️ 신뢰도 점검의 결선 표에만 있습니다.')
+
+
+# ── 구역 4½. 팩터별 보기 (2026-12-16 차니 — "PER 에 대해 뭘 확인하려면 어디서 보는지 감도 안 온다") ──
+# 화면을 '실험 보고' 순서(몇 칸 돌렸나 → 분포 → 상위 전략)로만 짰더니, 사람이 실제로 던지는
+# 질문("PER 은 어떤데?")으로 들어가는 문이 없었다. 장부 안에 답이 있는데 꺼낼 길이 없던 것이다.
+#   ⚠️ 한 팩터만 손으로 만들지 말 것(차니) — 22개 팩터가 격자 커버리지가 **똑같다**
+#   (1b 분위 5칸 · 1c 임계 18칸 · 2a 짝 525칸, 시장마다). 그래서 이 구역은 전부 팩터 일반이다.
+#   ① 22개 한눈에(고르기 전에 먼저) → ② 하나 골라 파보기(분위·임계·짝 팩터·이산 필터·상위 칸).
+def _parts(body: str) -> list[tuple[str, str]]:
+    """uid 몸통 → [(팩터 키, 조건)]. 키 자체에 ':' 이 있다(`dist_hi:52`) — 뒤에서 한 번만 자른다."""
+    out = []
+    for layer in str(body).split('~')[0].split('+'):
+        k, _, c = layer.rpartition(':')
+        if k:
+            out.append((k, c))
+    return out
+
+
+def _cond_txt(cond: str, nb: int = 5) -> str:
+    """조건 한 조각 → 사람 말. `3` → '60~80분위' · `pct<=0.2` → '하위 20%'."""
+    s = str(cond)
+    if s.isdigit():
+        b = int(s)
+        return f'{int(round(b / nb * 100))}~{int(round((b + 1) / nb * 100))}분위'
+    if s.startswith('pct<='):
+        return f'하위 {int(round(float(s[5:]) * 100))}%'
+    if s.startswith('pct>='):
+        return f'상위 {100 - int(round(float(s[5:]) * 100))}%'
+    return s
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _fx_index(key: tuple, _uids: tuple) -> dict:
+    """팩터 키 → 그 팩터가 들어간 행의 위치(행 번호). 2만 줄을 팩터마다 다시 훑지 않게 한 번만.
+
+    `key`(파일 시각)만 해시한다 — 같은 파일이면 같은 uid 목록이다.
+    """
+    idx: dict[str, list[int]] = {}
+    for i, u in enumerate(_uids):
+        p = str(u).split('|')
+        if len(p) < 4:
+            continue
+        for k in {k for k, _c in _parts(p[3])}:     # 한 칸에 같은 팩터가 두 겹이어도 행은 하나다
+            idx.setdefault(k, []).append(i)
+    return idx
+
+
+def _fx_rows(D: dict, key: str) -> pd.DataFrame:
+    T = D['tried']
+    if not len(T):
+        return T
+    idx = _fx_index(_mtimes(), tuple(T['uid'].tolist()))
+    pos = idx.get(key) or []
+    return T.iloc[pos] if pos else T.iloc[[]]
+
+
+def _bins_of(d: pd.DataFrame, key: str, m: str, nb: int) -> list[dict]:
+    """1단계 ① 분위 띠 — 그 팩터 **단독** 칸(tag 1b)."""
+    out = []
+    if not len(d):
+        return out
+    s = d[(d['tag'] == '1b') & (d['market'] == m)]
+    for _, r in s.iterrows():
+        k, _, c = str(r['uid']).split('|')[-1].rpartition(':')
+        if k != key or not c.isdigit():
+            continue
+        out.append({'bin': int(c), '구간': _cond_txt(c, nb),
+                    'CAGR': r['CAGR'], 'MDD': r['MDD'], '매도': r['매도']})
+    return sorted(out, key=lambda x: x['bin'])
+
+
+def _cuts_of(d: pd.DataFrame, key: str, m: str) -> list[dict]:
+    """1단계 ② 단측 임계 — '하위 X%' / '상위 X%'(tag 1c)."""
+    out = []
+    if not len(d):
+        return out
+    s = d[(d['tag'] == '1c') & (d['market'] == m)]
+    for _, r in s.iterrows():
+        k, _, c = str(r['uid']).split('|')[-1].rpartition(':')
+        if k != key:
+            continue
+        if c.startswith('pct<='):
+            out.append({'쪽': '하위(값이 작은 쪽)', 'x': int(round(float(c[5:]) * 100)),
+                        'CAGR': r['CAGR'], 'MDD': r['MDD'], '매도': r['매도'], '이름': _cond_txt(c)})
+        elif c.startswith('pct>='):
+            out.append({'쪽': '상위(값이 큰 쪽)', 'x': 100 - int(round(float(c[5:]) * 100)),
+                        'CAGR': r['CAGR'], 'MDD': r['MDD'], '매도': r['매도'], '이름': _cond_txt(c)})
+    return sorted(out, key=lambda x: (x['쪽'], x['x']))
+
+
+def _shape(rows: list[dict]) -> tuple[str, str]:
+    """분위 띠 5칸의 모양 → (유리한 쪽, 계단). 판정이 아니라 **묘사**다.
+
+    한 열에 길게 쓰면 표에서 '들쭉날쭉(작은…' 으로 잘린다(열 폭, 실측) — 그래서 두 열로 쪼갠다.
+    둘 다 말이 몇 개뿐이라 머리글 깔때기로 걸러진다.
+    """
+    c = [float(r['CAGR']) for r in rows if r['CAGR'] is not None and np.isfinite(float(r['CAGR']))]
+    if len(c) < 3:
+        return '확인 불가', '-'
+    up = sum(1 for i in range(len(c) - 1) if c[i + 1] > c[i])
+    if up == len(c) - 1:
+        return '큰 쪽', '한 방향'
+    if up == 0:
+        return '작은 쪽', '한 방향'
+    lo, hi = float(np.mean(c[:2])), float(np.mean(c[-2:]))
+    if abs(lo - hi) < 1.0:
+        return '없음', '들쭉날쭉'
+    return ('작은 쪽' if lo > hi else '큰 쪽'), '들쭉날쭉'
+
+
+def _read_bins(rows: list[dict], bm, nm: str, mkt_txt: str) -> str:
+    """띠 성적 → 사람이 읽는 한 문장."""
+    v = [r for r in rows if r['CAGR'] is not None and np.isfinite(float(r['CAGR']))]
+    if len(v) < 3:
+        return f'**{mkt_txt}** — {nm} 단독 칸이 {len(v)}개뿐이라 모양을 말할 수 없습니다(확인 불가).'
+    c = [float(r['CAGR']) for r in v]
+    lo, hi = float(np.mean(c[:2])), float(np.mean(c[-2:]))
+    side, step = _shape(v)
+    if step == '한 방향':
+        desc = f'{nm} 가 **{"클수록" if side == "큰 쪽" else "작을수록"}** 성적이 좋았습니다(계단이 한 방향)'
+    elif side == '없음':
+        desc = f'{nm} 의 크기와 성적이 **거의 관계가 없었습니다**(양 끝 평균 {lo:.1f}% vs {hi:.1f}%)'
+    else:
+        desc = (f'{nm} 는 **{side}이 나았지만 계단이 들쭉날쭉합니다**'
+                f'(양 끝 평균 {lo:.1f}% vs {hi:.1f}%, 중간이 뒤집힘)')
+    best = max(v, key=lambda r: float(r['CAGR']))
+    tail = f"가장 좋은 구간은 **{best['구간']} CAGR {float(best['CAGR']):.1f}%**(매도 {int(best['매도']):,}건)"
+    if bm is not None and np.isfinite(float(bm)):
+        n_over = sum(1 for r in v if float(r['CAGR']) > float(bm))
+        tail += (f' — 그래도 **지수 {float(bm):.1f}% 아래**입니다. 어느 구간도 지수를 넘지 못했습니다.'
+                 if not n_over else
+                 f' — 지수 {float(bm):.1f}% 를 넘은 구간은 {len(v)}개 중 {n_over}개입니다.')
+    return f'**{mkt_txt}** — {desc}. {tail}'
+
+
+def _overview(D: dict, mkts: list, min_sell: int, tsrc, nb: int, fields: list, thin: dict):
+    """① 22개 팩터 한눈에 — 고르기 전에 전체를 훑는다. 팩터마다 격자가 같아 비교가 성립한다."""
+    T = D['tried']
+    base = {m: _baseline(D, m) for m in mkts}
+    rows = []
+    for g, f in fields:
+        d = _fx_rows(D, f)
+        for m in mkts:
+            bm = base.get(m, {}).get('BM_CAGR')
+            bmv = float(bm) if bm is not None and np.isfinite(float(bm)) else None
+            bins = _bins_of(d, f, m, nb)
+            cuts = _cuts_of(d, f, m)
+            bb = max([x for x in bins if np.isfinite(float(x['CAGR']))], key=lambda x: float(x['CAGR']), default=None)
+            bc = max([x for x in cuts if np.isfinite(float(x['CAGR']))], key=lambda x: float(x['CAGR']), default=None)
+            cm = _valid(d[(d['market'] == m) & (d['stage'] == 2)], min_sell) if len(d) else d
+            med = round(float(cm['CAGR'].median()), 2) if len(cm) else None
+            over = int((cm['CAGR'] > bmv).sum()) if len(cm) and bmv is not None else None
+            side, step = _shape(bins)
+            rows.append({
+                '시장': MK.get(m, m), '팩터': _fname(f), '분류': g,
+                '유리한 쪽': side, '계단': step,
+                '최고 분위 구간': bb['구간'] if bb else '-',
+                '구간 CAGR(%)': round(float(bb['CAGR']), 2) if bb else None,
+                '최고 임계': bc['이름'] if bc else '-',
+                '임계 CAGR(%)': round(float(bc['CAGR']), 2) if bc else None,
+                '2단계 조합 중앙 CAGR(%)': med,
+                '지수 CAGR(%)': round(bmv, 2) if bmv is not None else None,
+                '지수 넘은 조합(개수)': over,
+                '2단계 조합 칸(개수)': int(len(cm)),
+                '커버리지 주의': thin.get(f, ''),
+            })
+    if not rows:
+        st.caption('장부에 1단계 칸이 아직 없습니다(확인 불가).')
+        return
+    tsrc(SRC + f' · 1단계 분위·임계 + 2단계 유효 칸(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
+    df = pd.DataFrame(rows)
+    st.dataframe(df, hide_index=True,
+                 column_config={c: _num(c) for c in df.columns if c.endswith('(%)')})
+    st.caption('**유리한 쪽**은 분위를 나눴을 때 성적이 좋았던 쪽, **계단**은 그 성적이 한 방향으로 늘었는지입니다. '
+               '「한 방향」이면 그 팩터가 성적과 관계가 있다는 뜻이고, 「들쭉날쭉」이면 구간 하나가 좋아 보여도 우연일 수 있습니다. '
+               '**구간·임계 CAGR 은 22개 팩터 × 두 시장을 같은 격자로 돌린 값**이라 그대로 비교됩니다. '
+               '**2단계 조합** 열은 그 팩터가 들어간 2·3팩터 칸을 모두 센 것입니다(짝 하나만 더한 비교는 아래 ⓒ). '
+               '머리글을 눌러 정렬하고, 깔때기로 분류·시장을 걸러 보세요.')
+
+
+def _factor(D: dict, mkts: list, min_sell: int, tsrc):
+    EX = _ex()
+    T = D['tried']
+    if EX is None or not len(T):
+        st.info('팩터별 보기는 장부와 탐색기 모듈이 둘 다 있어야 합니다.')
+        return
+    nb = int(getattr(EX, 'NB', 5))
+    fields = list(getattr(EX, 'FIELDS', []))
+    thin = dict(getattr(EX, 'THIN', {}))
+    digital = list(getattr(EX, 'DIGITAL', []))
+    if not fields:
+        st.warning('⚠️ 팩터 목록을 읽지 못했습니다(확인 불가).')
+        return
+
+    st.markdown(f'### ① {len(fields)}개 팩터 한눈에')
+    st.markdown('팩터마다 **같은 격자**(분위 5칸 · 단측 임계 18칸 · 2팩터 조합 525칸, 시장마다)로 돌렸습니다. '
+                '그래서 아래 숫자는 팩터끼리 그대로 비교됩니다.')
+    _overview(D, mkts, min_sell, tsrc, nb, fields, thin)
+
+    st.divider()
+    st.markdown('### ② 하나 골라 파보기')
+    st.markdown('고른 팩터 하나를 **적용 방식별로** 봅니다 — ⓐ 구간을 나눠 샀다면 ⓑ 한쪽만 잘랐다면 '
+                'ⓒ 다른 팩터를 하나 더 걸었다면 ⓓ 이산(예/아니오) 필터를 걸었다면.')
+    opts = [f for _, f in fields]
+    lab = {f: f'{_fname(f)}  ·  {g}' for g, f in fields}
+    key = st.selectbox('팩터', opts, index=0, format_func=lambda f: lab.get(f, f), key='exh_fkey')
+    nm = _fname(key)
+    if thin.get(key):
+        st.warning(f'⚠️ **{nm} 는 값이 있는 기간·종목이 얇습니다** — {thin[key]}. '
+                   f'아래 숫자는 그 조건이 아니라 **그 기간·그 종목**을 고른 결과일 수 있습니다.')
+
+    FD = _fx_rows(D, key)
+    base = {m: _baseline(D, m) for m in mkts}
+
+    # ⓐ 분위 띠 ────────────────────────────────────────────────
+    st.markdown(f'#### ⓐ {nm} 를 {nb}구간으로 나눠 그 구간만 샀다면')
+    rows_by_m = {m: _bins_of(FD, key, m, nb) for m in mkts}
+    for m in mkts:
+        st.markdown('- ' + _read_bins(rows_by_m[m], base.get(m, {}).get('BM_CAGR'), nm, MK[m]))
+    fig = go.Figure()
+    for m in mkts:
+        r = rows_by_m[m]
+        if not r:
+            continue
+        fig.add_trace(go.Bar(x=[x['구간'] for x in r], y=[x['CAGR'] for x in r], name=MK[m],
+                             marker_color=COL[m], opacity=0.85,
+                             text=[f"{float(x['CAGR']):.1f}%" for x in r], textposition='outside'))
+        bm = base.get(m, {}).get('BM_CAGR')
+        if bm is not None and np.isfinite(float(bm)):
+            fig.add_hline(y=float(bm), line=dict(color=COL[m], width=1, dash='dot'),
+                          annotation_text=f'{MK[m]} 지수 {float(bm):.1f}%',
+                          annotation_position='top left' if m == 'KR' else 'top right',
+                          annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color=COL[m])))
+    if any(rows_by_m.values()):
+        fig.update_layout(height=320, margin=dict(l=8, r=8, t=28, b=8), barmode='group',
+                          yaxis=dict(title='연 수익률 CAGR (%)'),
+                          xaxis=dict(title=f'{nm} 분위 구간 (왼쪽 = 값이 작은 쪽)'),
+                          legend=dict(orientation='h', y=1.12))
+        st.plotly_chart(fig, use_container_width=True)
+    bt = [{'시장': MK[m], '구간': r['구간'], 'CAGR(%)': r['CAGR'], 'MDD(%)': r['MDD'],
+           '매도(건)': int(r['매도']) if r['매도'] is not None and np.isfinite(float(r['매도'])) else None}
+          for m in mkts for r in rows_by_m[m]]
+    if bt:
+        tsrc(SRC + f' · 1단계 ⓐ 분위 띠 · {nb}구간 · 단위 %/건', asof=_asof(D))
+        st.dataframe(pd.DataFrame(bt), hide_index=True, filters=False,
+                     column_config={c: _num(c) for c in ('CAGR(%)', 'MDD(%)')})
+    st.caption('모든 칸은 실전 규칙 v1.9 의 매매 방식에서 **이 조건만 바꿔** 돌린 결과입니다. '
+               '**중간이 뒤집히면**(예: 10% → 1% → 9% → 1%) 구간 하나가 좋아 보여도 우연일 수 있습니다 — '
+               '다음 해에 같은 구간이 같은 성적을 낼 이유가 없기 때문입니다.')
+
+    # ⓑ 임계 ───────────────────────────────────────────────────
+    st.markdown(f'#### ⓑ {nm} 를 한쪽만 자른다면 — 어디서 잘라야 하나')
+    fig2, any_cut = go.Figure(), False
+    for m in mkts:
+        cs = _cuts_of(FD, key, m)
+        for side, dash in (('하위(값이 작은 쪽)', 'solid'), ('상위(값이 큰 쪽)', 'dash')):
+            xs = [c for c in cs if c['쪽'] == side]
+            if not xs:
+                continue
+            any_cut = True
+            fig2.add_trace(go.Scatter(x=[c['x'] for c in xs], y=[c['CAGR'] for c in xs], mode='lines+markers',
+                                      name=f'{MK[m]} {side}', line=dict(color=COL[m], dash=dash, width=2)))
+        bm = base.get(m, {}).get('BM_CAGR')
+        if bm is not None and np.isfinite(float(bm)):
+            fig2.add_hline(y=float(bm), line=dict(color=COL[m], width=1, dash='dot'),
+                           annotation_text=f'{MK[m]} 지수',
+                           annotation_position='top left' if m == 'KR' else 'top right',
+                           annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color=COL[m])))
+    if any_cut:
+        fig2.update_layout(height=320, margin=dict(l=8, r=8, t=28, b=8),
+                           xaxis=dict(title='자르는 폭 (%) — 예: 20 = 그 쪽 20% 만 산다'),
+                           yaxis=dict(title='연 수익률 CAGR (%)'), legend=dict(orientation='h', y=1.14))
+        st.plotly_chart(fig2, use_container_width=True)
+        tsrc(SRC + ' · 1단계 ⓑ 단측 임계 · 단위 %', asof=_asof(D))
+        st.caption('**선이 평평한 구간(고원)이 넓으면** 어디서 자르든 비슷하다는 뜻이라 믿을 만합니다. '
+                   '**한 점만 솟아 있으면** 그 숫자에 맞춘 것(과적합)일 가능성이 큽니다 — '
+                   '옆 칸에서 성적이 뚝 떨어지는 규칙은 실전에서 그대로 나오지 않습니다.')
+    else:
+        st.caption('이 팩터의 단측 임계 칸이 아직 장부에 없습니다(확인 불가).')
+
+    # ⓒ 짝 팩터 ────────────────────────────────────────────────
+    #   ⚠️ 2단계는 2팩터(tag 2a)와 **3팩터**(2b)가 섞여 있다. 섞어서 '짝' 이라고 하면
+    #   거짓말이 된다(12-16 실측: 'RS 상대강도' 줄의 최고 칸이 사실은 이익개선폭+RS+PER 3겹이었다).
+    #   그래서 여기는 **2팩터 칸만** — 짝마다 25칸씩 고르게 들어가 짝끼리 그대로 비교된다.
+    st.markdown(f'#### ⓒ {nm} 에 다른 팩터를 **하나만** 더 걸었다면 (2팩터 칸)')
+    pair, n3 = [], 0
+    for m in mkts:
+        d2 = _valid(FD[(FD['market'] == m) & (FD['tag'] == '2a')], min_sell) if len(FD) else FD
+        n3 += int(len(_valid(FD[(FD['market'] == m) & (FD['tag'] == '2b')], min_sell))) if len(FD) else 0
+        if not len(d2):
+            continue
+        bm = base.get(m, {}).get('BM_CAGR')
+        bmv = float(bm) if bm is not None and np.isfinite(float(bm)) else None
+        buck: dict[str, list] = {}
+        for _, r in d2.iterrows():
+            for k2, _c in _parts(str(r['uid']).split('|')[-1]):
+                if k2 != key:
+                    buck.setdefault(k2, []).append(r)
+        for k2, rs in buck.items():
+            cg = np.array([float(x['CAGR']) for x in rs], float)
+            bst = rs[int(np.argmax(cg))]
+            pair.append({'시장': MK[m], '짝 팩터': _fname(k2),
+                         '칸(개수)': len(rs),
+                         '중앙 CAGR(%)': round(float(np.median(cg)), 2),
+                         '최고 CAGR(%)': round(float(cg.max()), 2),
+                         '최고 칸 MDD(%)': round(float(bst['MDD']), 2),
+                         '지수 CAGR(%)': round(bmv, 2) if bmv is not None else None,
+                         '지수 넘은 칸(개수)': int((cg > bmv).sum()) if bmv is not None else None,
+                         '최고 칸 조건': _label(str(bst['uid']), EX)[1]})
+    if pair:
+        pf = pd.DataFrame(pair).sort_values(['시장', '중앙 CAGR(%)'], ascending=[True, False])
+        tsrc(SRC + f' · 2단계 2팩터 칸(2a) 중 유효(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
+        st.dataframe(pf, hide_index=True,
+                     column_config={c: _num(c) for c in pf.columns if c.endswith('(%)')})
+        st.caption(f'{nm} **+ 그 팩터 하나**, 딱 두 겹인 칸만 모은 것입니다(짝마다 칸 수가 같아 짝끼리 비교됩니다). '
+                   '중앙값은 그 짝이 평균적으로 어땠는지, 최고는 **가장 운 좋았던 한 칸**입니다 — '
+                   '칸이 수십 개면 최고 한 칸은 우연으로도 나옵니다. 판단은 중앙값과 지수 CAGR 을 같이 보세요.'
+                   + (f' 세 겹(3팩터) 칸 {n3:,}개는 여기서 빼고 아래 상위 목록에만 넣었습니다.' if n3 else ''))
+    else:
+        st.caption('2단계 2팩터 칸이 아직 없습니다(확인 불가).')
+
+    # ⓓ 이산 필터 ──────────────────────────────────────────────
+    st.markdown(f'#### ⓓ {nm} 에 이산(예/아니오) 필터를 걸었다면')
+    dig_rows = []
+    if len(FD):
+        dd = _valid(FD[FD['stage'] == 3], min_sell)
+        for _, r in dd.iterrows():
+            flt = str(r['uid']).split('|')[-1]
+            dig_rows.append({'시장': MK.get(r['market'], r['market']), '필터': flt,
+                             'CAGR(%)': round(float(r['CAGR']), 2), 'MDD(%)': round(float(r['MDD']), 2),
+                             '매도(건)': int(r['매도']) if np.isfinite(r['매도']) else None})
+    if dig_rows:
+        tsrc(SRC + ' · 3단계 이산 필터 · 단위 %/건', asof=_asof(D))
+        st.dataframe(pd.DataFrame(dig_rows), hide_index=True,
+                     column_config={c: _num(c) for c in ('CAGR(%)', 'MDD(%)')})
+    else:
+        st.info(f'**3단계(이산 필터)는 아직 돌지 않았습니다.** 장부에 3단계 칸이 0개입니다 — '
+                f'{nm} 에 아래 필터를 걸었을 때의 성적은 **아직 확인 불가**입니다. '
+                '1·2단계가 끝나면(아래 「다음 방향」의 남은 칸) 여기 숫자가 채워집니다.')
+        if digital:
+            st.markdown('계획된 이산 필터 ' + f'{len(digital)}개 — ' +
+                        ' · '.join(_md(str(x[0])) for x in digital))
+
+    # ⓔ 상위 칸 ────────────────────────────────────────────────
+    with st.expander(f'{nm} 가 들어간 칸 중 성적 상위 15개'):
+        d = _valid(FD[FD['market'].isin(mkts)], min_sell) if len(FD) else FD
+        if not len(d):
+            st.caption('해당하는 칸이 없습니다.')
+        else:
+            d = d.sort_values('CAGR', ascending=False).head(15)
+            rr = [{'시장': MK.get(r['market'], r['market']), '전략 조건': _label(str(r['uid']), EX)[1],
+                   'CAGR(%)': round(float(r['CAGR']), 2), 'MDD(%)': round(float(r['MDD']), 2),
+                   '매도(건)': int(r['매도']) if np.isfinite(r['매도']) else None,
+                   '상승장초과(%p)': r['장세_상승'], '횡보장초과(%p)': r['장세_횡보'], '하락장초과(%p)': r['장세_하락']}
+                  for _, r in d.iterrows()]
+            rf = pd.DataFrame(rr)
+            tsrc(SRC + ' · 상위 15칸 · 단위 %/%p/건', asof=_asof(D))
+            st.dataframe(rf, hide_index=True, filters=False,
+                         column_config={c: _num(c) for c in rf.columns if c.endswith('(%)') or c.endswith('(%p)')})
+            st.caption('**이 목록은 매수 후보가 아닙니다.** 2만 칸 중 상위만 모은 것이라, 운으로 올라온 칸이 섞여 있습니다. '
+                       '그 칸이 진짜인지는 ⚠️ 신뢰도 점검의 PBO·DSR 로 봅니다.')
 
 
 # ── 구역 5. 팩터 탐색 범위 ──────────────────────────────────────────
@@ -920,7 +1283,11 @@ def render(tsrc, market: str | None = None):
     _by_market(D, int(mins), tsrc)
     st.divider()
 
-    t1, t2, t3, t4, t5 = st.tabs(['📊 성과 분포', '🏆 상위 전략', '🧬 팩터 탐색 범위', '⚠️ 신뢰도 점검', '🧭 다음 방향'])
+    # 맨 앞은 **팩터별 보기** — 사람이 던지는 질문('PER 은 어떤데?')이 먼저고, 실험 보고는 그 다음이다(12-16 차니)
+    t0, t1, t2, t3, t4, t5 = st.tabs(['🧩 팩터별 보기', '📊 성과 분포', '🏆 상위 전략',
+                                      '🧬 팩터 탐색 범위', '⚠️ 신뢰도 점검', '🧭 다음 방향'])
+    with t0:
+        _factor(D, mkts, int(mins), tsrc)
     with t1:
         _charts(D, mkts, stages, int(mins), tsrc)
     with t2:
