@@ -154,7 +154,8 @@
       "status": "진행",
       "done": "노트북 꺼져도 시가 체결",
       "how": "server/README.md 순서대로: ① Oracle 가입(Seoul) ② Pay As You Go 전환 ③ Ubuntu 24.04 Micro + cloud-init 붙여넣기 ④ 텔레그램 IP → 토스 허용 IP",
-      "link": "https://github.com/pcy604/stock-dashboard/blob/main/server/README.md"
+      "link": "https://github.com/pcy604/stock-dashboard/blob/main/server/README.md",
+      "memo": "12-16 오사카 무료 사양(E2.1.Micro·A1.Flex) 모두 Out of capacity — 다음: 무료 재시도 또는 E5.Flex 1/1GB 소액 유료(예상 요금 확인 후 차니 결정) · PAYG 전환·VCN 완료"
     },
     {
       "id": 6,
