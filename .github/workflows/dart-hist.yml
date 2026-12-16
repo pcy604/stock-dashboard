@@ -51,6 +51,7 @@ jobs:
         if: always()
         run: |
           [ -f data/dart_hist/index.parquet ] && cp data/dart_hist/index.parquet dart_hist_index.parquet && gh release upload kr-bulk dart_hist_index.parquet --clobber
+          if [ "$PART" = dump ]; then cd data/dart_hist/docs && zip -q ../../../dart_dump.zip *.zip && cd - && gh release upload kr-bulk dart_dump.zip --clobber; fi
           [ -f data/dart_hist/parsed.parquet ] && cp data/dart_hist/parsed.parquet dart_hist_parsed.parquet && gh release upload kr-bulk dart_hist_parsed.parquet --clobber
           true
       - name: 요약 커밋

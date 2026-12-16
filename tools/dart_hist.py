@@ -44,7 +44,7 @@ def _norm(s):
 
 
 def _num(s):
-    s = re.sub(r"<[^>]+>", "", s).replace(",", "").replace(" ", "").replace("&nbsp;", "")
+    s = re.sub(r"<[^>]+>|&nbsp;|&#160;|\s", "", s).replace(",", "")
     neg = s.startswith("(") and s.endswith(")") or s.startswith("-") or s.startswith("△") or s.startswith("▲")
     s = s.strip("()-△▲")
     if not re.fullmatch(r"\d+(\.\d+)?", s):
@@ -89,7 +89,14 @@ def _rows(tbl):
     return rows
 
 
-def parse_is(zb):
+def _period_end(seg):
+    """제목 뒤 기간 줄에서 첫 '…까지' 날짜 → 'YYYY.MM' (당기)."""
+    t = re.sub(r"<[^>]+>|\s", "", seg)
+    m = re.search(r"(\d{4})[\.년-](\d{1,2})[\.월-](\d{1,2})일?까지", t)
+    return f"{m.group(1)}.{int(m.group(2)):02d}" if m else None
+
+
+def parse_is(zb, period_end=None):
     """손익계산서에서 (매출, 영업이익, 순이익, 단위배수, 연결여부, 진단). 실패 칸은 None.
 
     · '손익계산서' 제목을 찾는다 — 연결(연결손익계산서·연결포괄손익계산서)과 개별을 각각 찾아 둘 다 돌려준다.
@@ -102,6 +109,10 @@ def parse_is(zb):
         for m in re.finditer(pat, txt):
             if basis == "OFS" and re.search(r"연\s*결\s*(?:포\s*괄\s*)?$", re.sub(r"<[^>]+>", "", txt[max(0, m.start() - 40):m.start()])):
                 continue
+            if period_end:                                # 보고서 기간과 다른 표(반기보고서 안의 전년 연간 표 등)는 건너뛴다
+                pe = _period_end(txt[m.end():m.end() + 4000])
+                if pe != period_end:
+                    continue
             for s, tbl in _tables_after(txt, m.end(), 3):
                 rows = _rows(tbl)
                 got = {}
@@ -113,7 +124,8 @@ def parse_is(zb):
                     if not nums:
                         continue
                     for key, labs in (("rev", REV_LABELS), ("op", OP_LABELS), ("ni", NI_LABELS)):
-                        if key not in got and lab in labs:
+                        base = re.sub(r"\(.*$", "", lab)          # '반기순이익(보통주당…)' → '반기순이익'
+                        if key not in got and (lab in labs or base in labs):
                             got[key] = nums[0]
                 if "rev" not in got and "op" not in got:
                     continue
@@ -155,6 +167,15 @@ def validate(n=300):
     truth = m.pivot_table(index=["rcept_no", "reprt_code", "stock_code"], columns=["fs_div", "account_nm"], values="v", aggfunc="first")
     rcs = m[["rcept_no", "reprt_code", "stock_code"]].drop_duplicates("rcept_no")
     rcs = rcs[rcs.set_index(["rcept_no", "reprt_code", "stock_code"]).index.isin(truth.index)].sample(n, random_state=7)
+    by = dict(zip(m.rcept_no, m.bsns_year))
+    ip = os.path.join(OUT, "index.parquet")                 # 결산월이 12월이 아닌 회사 — 보고서 이름의 (YYYY.MM) 우선
+    pnm = {}
+    if os.path.exists(ip):
+        ix = pd.read_parquet(ip, columns=["rcept_no", "report_nm"])
+        for a, b in zip(ix.rcept_no, ix.report_nm):
+            g = re.search(r"\((\d{4})\.(\d{2})\)", str(b))
+            if g:
+                pnm[a] = f"{g.group(1)}.{g.group(2)}"
     s = requests.Session()
     rows, bad = [], []
     for r in rcs.itertuples(index=False):
@@ -163,8 +184,10 @@ def validate(n=300):
         if not isinstance(zb, bytes):
             rows.append({"rcept_no": r.rcept_no, "fetch": zb})
             continue
+        mm = {"11013": "03", "11012": "06", "11014": "09", "11011": "12"}[r.reprt_code]
+        yy = by.get(r.rcept_no)
         try:
-            p = parse_is(zb)
+            p = parse_is(zb, pnm.get(r.rcept_no) or (f"{yy}.{mm}" if yy else None))
         except Exception as e:
             p = {"error": str(e)[:80]}
         t = truth.loc[(r.rcept_no, r.reprt_code, r.stock_code)]
@@ -189,7 +212,7 @@ def validate(n=300):
         x = d[c].dropna()
         out[c] = {"정답 있는 건": int(len(x)), "맞음%": round(float(x.astype(bool).mean() * 100), 1) if len(x) else None}
     # 연결/개별 상관없이 '매출이 하나라도 맞았나'(실제 쓰임새 — 회사마다 같은 기준으로만 이으면 된다)
-    any_ok = d[[c for c in ("CFS_rev_ok", "OFS_rev_ok") if c in d]].apply(lambda r: any(v is True for v in r), axis=1)
+    any_ok = d[[c for c in ("CFS_rev_ok", "OFS_rev_ok") if c in d]].apply(lambda r: any(bool(v) for v in r if v is not None and v == v), axis=1)
     has_t = d[[c for c in ("CFS_rev_ok", "OFS_rev_ok") if c in d]].notna().any(axis=1)
     out["매출 어느 기준이든 맞음%"] = round(float(any_ok[has_t].mean() * 100), 1) if has_t.any() else None
     out["틀린 예"] = bad
@@ -271,7 +294,8 @@ def full(budget=5 * 3600):
                "report_nm": r.report_nm, "rcept_dt": r.rcept_dt}
         if isinstance(zb, bytes):
             try:
-                p = parse_is(zb)
+                pm = re.search(r"\((\d{4})\.(\d{2})\)", str(r.report_nm))
+                p = parse_is(zb, f"{pm.group(1)}.{pm.group(2)}" if pm else None)
                 for basis in ("CFS", "OFS"):
                     q = p.get(basis) or {}
                     for k in ("rev", "op", "ni", "mul"):
@@ -302,10 +326,22 @@ def full(budget=5 * 3600):
     print(out, flush=True)
 
 
+def dump():
+    """원문 몇 건을 그대로 남긴다(파서 형식 확인용) — 2016·2010·2004 보고서 각 1건."""
+    idx = pd.read_parquet(os.path.join(OUT, "index.parquet"))
+    s = requests.Session()
+    out = []
+    for y, nm in (("2016", "분기보고서"), ("2010", "사업보고서"), ("2004", "반기보고서")):
+        r = idx[(idx.rcept_dt.astype(str).str[:4] == y) & idx.report_nm.str.contains(nm, na=False)].iloc[0]
+        zb = doc(r.rcept_no, s)
+        out.append(r.rcept_no)
+    print(out)
+
+
 if __name__ == "__main__":
     os.makedirs(DOCS, exist_ok=True)
     cmd = sys.argv[1]
     if cmd == "validate":
         validate(int(sys.argv[2]) if len(sys.argv) > 2 else 300)
     else:
-        {"index": index, "full": full}[cmd]()
+        {"index": index, "full": full, "dump": dump}[cmd]()
