@@ -1418,9 +1418,11 @@ if _IS_LAB:
         st.caption("🔬 **연구실 — 소유자만 보입니다.** 검증 중이거나 기각된 연구 · 퀀트 백테스트. 결론이 난 것만 다른 탭으로 옮깁니다.")
         # 2026-11-08 차니 정리: 🗂 발굴 도구 → 🧭 종목 발굴 아래 '재료 목록'(소유자만) · 🔭 대박주 역분석 → 퀀트 백테스트 안
         #   '🔬 개별 종목 심층 분석'(옛 '종목 하나 전략')으로 · 📈 사이클 비교 → 🔍 종목 분석 탭(검색한 종목 그대로).
-        t_lab, t_old = st.tabs(["🧪 퀀트 백테스트", "📚 지난 연구"])
+        # 2026-12-16 — 🔭 전수 탐색 결과: research/exhaustive_search.py 가 쌓은 장부를 **읽기만** 하는 화면(ui_exhaustive).
+        #   백테스트를 돌리지 않는다. 퀀트 백테스트(직접 조합)와 섞으면 '내가 돌린 것'과 '무인으로 쌓인 것'이 구분되지 않는다.
+        t_lab, t_exh, t_old = st.tabs(["🧪 퀀트 백테스트", "🔭 전수 탐색 결과", "📚 지난 연구"])
 else:
-    t_lab = t_old = None
+    t_lab = t_exh = t_old = None
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
 
@@ -3086,6 +3088,14 @@ with (t_lab or st.empty()), guard('전략 실험실'):
             import ui_lab as _uil
             _uil = _fresh_module(_uil)
             _uil.render(_GMKT, _tsrc)
+
+
+# ── 🔭 전수 탐색 결과 (2026-12-16) — results/exhaustive/ 장부 조회 전용. 엔진·결과를 건드리지 않는다 ──
+with (t_exh or st.empty()), guard('전수 탐색 결과'):
+    _lab_enter(t_exh)
+    import ui_exhaustive as _uix
+    _uix = _fresh_module(_uix)
+    _uix.render(_tsrc, _GMKT)
 
 
 # ── 📈 52주 신고가 (2026-10-14 · 2026-10-19 주간 그래프·연속 경신·AI 공통점) ─────────────
