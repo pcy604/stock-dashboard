@@ -9580,8 +9580,8 @@ def _hilo_chart(kr: bool = True):
     # 2026-12-07 차니 — 조작 안내('막대를 누르면…')와 기준일은 뺀다(당일인 걸 다 안다).
     #   남길 것은 **색의 뜻**뿐이다.
     # 2026-12-15 차니 — 범례 문구를 상승 비율 카드와 **같은 꼴**로 줄인다('경신 종목 수' 는 축이 말한다).
-    _UH._html(_UH.CSS + "<div class='hm'><div class='hm-sec' style='margin-top:6px'><b>주간 52주 신고가 · 신저가</b>"
-                      "<span><span style='color:#16A34A'>■</span> 신고가 · "
+    _UH._html(_UH.CSS + "<div class='hm'><div class='hm-sec' style='margin-top:6px;flex-direction:row;align-items:baseline'><b>주간 52주 신고가 · 신저가</b>"
+                      "<span style='margin-left:auto'><span style='color:#16A34A'>■</span> 신고가 · "
                       "<span style='color:#DC2626'>■</span> 신저가</span></div></div>")
     mk, lab = ('KR', '한국 · 시총 1,000억+') if kr else ('US', '미국 · 시총 $3억+')
     for _one in (1,):
@@ -9639,7 +9639,7 @@ def _hilo_chart(kr: bool = True):
                 pass
     # 2026-12-15 차니 — 출처 줄이 쇼츠 2페이지에서 두 줄을 먹고 잘렸다. 정의는 접어 두고
     #   출처·갱신만 남긴다(표 규칙 ④ 는 지킨다 — 없애지 않고 줄인다).
-    st.caption(f"출처: perf_run.py(주봉) → results/perf_latest.json · 마지막 갱신: {asof}"
+    st.caption(f"출처: 주봉 확정 자료 · 마지막 갱신: {asof}"
                + ('' if has_nl else " · 신저가는 다음 자동 갱신(매일 오전)부터 표시"))
     with st.expander('신고가 · 신저가를 어떻게 세나'):
         st.caption('그 주 고가 > 직전 52주 고가 = 신고가 · 그 주 저가 < 직전 52주 저가 = 신저가. '

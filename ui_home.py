@@ -158,9 +158,11 @@ CSS = """
   .hm-tile .t3 { font-size:11px; color:var(--ink-3); }
   .hm-tiles { display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)); }
   @media (max-width:560px) { .hm-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  .hm-trend { display:flex; align-items:flex-end; gap:2px; height:64px; position:relative; margin-top:6px; }
-  .hm-trend i { flex:1; border-radius:2px 2px 0 0; min-width:3px; }
-  .hm-trend .mid { position:absolute; left:0; right:0; bottom:32px; border-top:1px dashed var(--ink-3); opacity:.45; }
+  .hm-trend { position:relative; height:64px; margin-top:6px; margin-left:30px; }
+  .hm-trend svg { width:100%; height:64px; display:block; overflow:visible; }
+  .hm-trend .yt { position:absolute; left:-30px; width:26px; text-align:right; font-size:10px;
+                  color:var(--ink-3); font-variant-numeric:tabular-nums; transform:translateY(-50%); }
+  .hm-lg i.ln { width:15px; height:0; border-radius:0; border-top:2px solid var(--pos); }
   .hm-legend { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11.5px; color:var(--ink-3); margin:2px 2px 8px; }
   .hm-legend b { font-weight:650; color:var(--ink-2); padding:1px 7px; border-radius:999px; background:var(--line-2); }
   .hm a.hm-a { color:inherit; text-decoration:none; border-bottom:1px dotted var(--ink-3); cursor:pointer; }
@@ -559,7 +561,7 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
             f"{_sec_rows(sorted(sec[-SEC_N:], key=lambda s: s['ret']))}</div>")
     nh = m.get('new_high_52w') or {}
     nh_t = _go(f"52주 신고가 {nh.get('n', '-')}종", 'h52', mk) + (
-        f" <span style='font-weight:500;color:var(--ink-3)'>/ {nh['universe']:,}종</span>" if isinstance(nh.get('universe'), int) else '')
+        f" {_SUB.format(f"/ {nh['universe']:,}종")}" if isinstance(nh.get('universe'), int) else '')
     nh_box = _rank_box(nh_t, (nh.get('top') or [])[:6])
     th_ = {'d1': 7, 'w1': 14, 'm1': 28}.get(period, 7)
     _cap = '(시총 1,000억+)' if kr else '(시총 $3억+)'
@@ -907,8 +909,8 @@ def flow_box(fl: dict, snap: dict | None = None) -> str:
     except Exception:
         pass
     tag = '오늘 잠정' if td else '최근 거래일'
-    return (f"<div class='hm-box'><h5>수급 — 투자자별 매매 <span style='font-weight:500;color:var(--ink-3);font-size:11.5px'>"
-            f"({'코스피+코스닥 · ' if chart else f'{tag} · '}{_e(when)})</span></h5>{''.join(lines) or '<div class=hm-kv>수급 자료 없음</div>'}{stale}</div>")
+    return (f"<div class='hm-box'><h5>수급 — 투자자별 매매 "
+            f"{_SUB.format('(' + ('코스피+코스닥 · ' if chart else f'{tag} · ') + str(_e(when)) + ')')}</h5>{''.join(lines) or '<div class=hm-kv>수급 자료 없음</div>'}{stale}</div>")
 
 
 def steps(rows: list[tuple]):
@@ -1043,10 +1045,19 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
     # 칸은 언제나 30개 — 기록이 짧으면 앞을 빈 칸으로(막대 2개가 폭을 다 차지해 '꽉 찬 자료'처럼 보이지 않게)
     slots, unit, day = _TU.get(period, _TU['d1'])
     pts = pts[-slots:]
-    pad = ''.join("<i style='height:2px;background:var(--line)'></i>" for _ in range(max(0, slots - len(pts))))
-    bars = pad + ''.join(f"<i title='{_e(d)} 상승 {p:.0f}%' style='height:{max(2, p / 100 * 64):.0f}px;"
-                         f"background:{'var(--pos)' if p >= 50 else 'var(--neg)'};opacity:{0.55 + 0.45 * (i == len(pts) - 1):.2f}'></i>"
-                         for i, (d, p) in enumerate(pts))
+    # 2026-12-17 차니 — 쇼츠와 같은 모양으로: 막대 → 꺾은선(신고가·신저가 차트와 같은 선 굵기).
+    #   y축 0·50·100% 눈금, 50% 점선 기준선 유지. 빈 앞 구간은 선을 그리지 않는다.
+    _off = slots - len(pts)
+    _xy = [(300 * (_off + i) / max(slots - 1, 1), 62 - p / 100 * 60) for i, (_, p) in enumerate(pts)]
+    _line = ' '.join(f'{x:.1f},{y:.1f}' for x, y in _xy)
+    _dots = ''.join(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='2.2' fill='var(--pos)'><title>{_e(d)} 상승 {p:.0f}%</title></circle>"
+                    for (x, y), (d, p) in zip(_xy, pts))
+    bars = (f"<span class='yt' style='top:2px'>100%</span><span class='yt' style='top:32px'>50%</span>"
+            f"<span class='yt' style='top:62px'>0%</span>"
+            f"<svg viewBox='0 0 300 64' preserveAspectRatio='none'>"
+            f"<line x1='0' y1='32' x2='300' y2='32' stroke='var(--ink-3)' stroke-width='1' stroke-dasharray='4 3' opacity='.55'/>"
+            f"<polyline points='{_line}' fill='none' stroke='var(--pos)' stroke-width='2' "
+            f"stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>{_dots}</svg>")
     last = pts[-1][1]
     avg = sum(p for _, p in pts) / len(pts)
     upd = sum(p >= 50 for _, p in pts)
@@ -1060,8 +1071,8 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
             #   글은 길고, 폰에서 줄이 깨졌고(12-10 에 `.u`/`.sp` 로 땜질했다), 그래도 색과 글이
             #   따로 놀았다. 색의 뜻은 **범례가 말한다** — 글은 숫자만 남긴다.
             f"<span class='sub'>최근 {len(pts)}{unit} · 평균 {avg:.0f}% · 과반 {upd}{day}</span></div>"
-            f"<div class='hm-trend'><div class='mid'></div>{bars}</div>"
-            f"<div class='hm-lg'><i class='up'></i><b>50% 이상</b><i class='dn'></i><b>미만</b>"
+            f"<div class='hm-trend'>{bars}</div>"
+            f"<div class='hm-lg'><i class='ln'></i><b>상승 종목 비율</b>"
             f"<i class='ds'></i><b>기준선 50%</b></div>"
             # 가로축 (2026-12-06 차니: "가로축 개선해야 돼 … 간결하고 가시성 좋게").
             #   전에는 '시작 → 끝' 한 줄이라 가운데 막대가 언제인지 읽을 수 없었다.
