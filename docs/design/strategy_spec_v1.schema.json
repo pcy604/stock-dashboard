@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stock-studian/schema/strategy_spec_v1.json",
+  "title": "Strategy Definition v1 (draft)",
+  "description": "Phase 0 설계 산출물. 2026-12-18. ⚠️ 아직 코드에 연결되지 않았다 — quant_engine.DEFAULT_SPEC 이 여전히 유일한 실행 기준이다. 이 스키마는 DEFAULT_SPEC 을 그대로 옮기고, 조용한 기본값 5개(order.*, data.*, rank.tiebreak)를 명시로 올린 것이다. 전략에는 start/end 가 없다 — 측정창은 Run 의 것이다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["spec_ver", "market", "rebalance", "max_pos", "filters", "rank", "weight", "entry", "exit", "order", "data"],
+  "properties": {
+    "spec_ver": { "const": "1.0" },
+    "name": { "type": "string", "maxLength": 120 },
+
+    "market": {
+      "enum": ["KR", "US"],
+      "description": "단일 시장만. 혼합은 unsupported — 통화가 섞인다."
+    },
+    "rebalance": { "type": "integer", "minimum": 1, "maximum": 52, "description": "주 단위. 주봉 날짜 = 그 주 월요일." },
+    "max_pos": { "type": "integer", "minimum": 1, "maximum": 200 },
+
+    "filters": {
+      "type": "array", "maxItems": 12,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["field", "op", "value"],
+        "properties": {
+          "field": { "type": "string", "description": "quant_engine.FIELDS 의 키. 'name:n' 형식은 숫자 파라미터." },
+          "op": { "enum": [">=", "<=", ">", "<", "==", "!=", "between", "contains", "pct<=", "pct>=", "pct_between"] },
+          "value": {}
+        }
+      },
+      "description": "between 은 양끝 포함. 반열림 구간이 필요하면 '>=lo' + '<hi' 두 조건으로 쓴다(f1 절대값 격자가 그렇게 한다). pct* 는 그 주 유니버스 안의 분위 — 절대값과 다른 전략이다."
+    },
+    "logic": { "type": "string", "description": "'1 AND (2 OR 3)'. 비우면 전부 AND." },
+
+    "rank": {
+      "type": "object", "additionalProperties": false,
+      "required": ["field", "desc", "tiebreak"],
+      "properties": {
+        "field": { "type": "string" },
+        "desc": { "type": "boolean" },
+        "tiebreak": {
+          "type": "array", "minItems": 1,
+          "items": { "enum": ["sym_asc", "marcap_desc"] },
+          "default": ["sym_asc"],
+          "description": "신설. 랭크 동점의 순서를 정한다. RS 는 0~99 백분위라 한 칸에 수십 종이 들어가고 max_pos 커트라인이 동점 무리에 떨어진다. 정렬은 kind='stable' 로 한다 — 기본 quicksort 는 불안정해 numpy 버전에 따라 결과가 바뀐다."
+        }
+      }
+    },
+
+    "weight": { "enum": ["equal", "rank", "mcap", "inv_vol", "tier"] },
+    "max_w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "주가가 올라 저절로 커진 비중을 덜어내는 상한(익절)." },
+    "trim": { "enum": ["cap", "target", "none"] },
+    "max_new": { "type": ["integer", "null"], "minimum": 1 },
+    "tier": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "w": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "by": { "enum": ["gain", "rank", "arrive"] },
+        "band": { "type": "number", "minimum": 0 }
+      }
+    },
+
+    "exposure": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "base": { "type": "number", "minimum": 0, "maximum": 1 },
+        "index": { "type": "string" },
+        "ma": { "type": "integer", "minimum": 1 },
+        "below": { "type": "number", "minimum": 0, "maximum": 1 },
+        "months": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 12 } },
+        "mode": { "enum": ["scale", "entry"] },
+        "daily": { "type": "boolean" }
+      }
+    },
+
+    "cash": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "index": { "type": "string" },
+        "rule": { "enum": ["ma", "stall"] },
+        "n": { "type": "integer", "minimum": 1 },
+        "unit": { "enum": ["w", "d"] },
+        "level": { "type": "number", "minimum": 0, "maximum": 1 },
+        "reentry": { "enum": ["ma", "confirm", "rising", "band", "new_high"] },
+        "k": { "type": "integer", "minimum": 1 },
+        "x": { "type": "number" },
+        "hi": { "type": "integer", "minimum": 1 },
+        "m": { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "entry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["init"],
+      "properties": {
+        "init": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "pyramid": {
+          "type": "array",
+          "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+          "description": "[[상승%, 기준비중의 추가분]] — 상승%는 entry.on 이 정한 기준 대비."
+        },
+        "cap": { "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1, "description": "매수로 도달할 수 있는 상한. cap <= max_w 로 쓴다." },
+        "on": { "enum": ["gain", "last", "nh", "rs_hold", "ma"] },
+        "ma": { "type": "integer", "minimum": 1 }
+      }
+    },
+
+    "exit": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "stop": { "type": "number", "minimum": 0, "maximum": 100, "description": "⚠️ 고점 대비 %다. 진입가 대비가 아니다 — 이 프로젝트에서 세 번 틀린 자리(CLAUDE.md)." },
+        "trail": {
+          "type": "array",
+          "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } },
+          "description": "[[수익률 구간%, 트레일 폭%]] — 고점 대비."
+        },
+        "min_hold": { "type": "integer", "minimum": 0 },
+        "cooldown": { "type": "integer", "minimum": 0 },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["type"],
+            "properties": { "type": { "type": "string" }, "n": { "type": "integer" }, "m": { "type": "integer" }, "level": { "type": "number" } }
+          }
+        },
+        "daily": { "type": "boolean", "description": "true 면 보유 종목의 고점·래칫·손절·ma_break 만 일봉으로. 매수·리밸런싱·순위는 주봉 그대로. 일봉을 못 받으면 조용히 주봉 근사로 폴백 — 이 폴백 발생 여부를 Run 에 기록해야 한다." }
+      }
+    },
+
+    "cost": { "type": "number", "minimum": 0, "maximum": 0.05, "description": "편도 거래비용 비율. 지금까지 슬리피지가 여기 녹아 있었다 — order.slippage_bp 로 분리한다." },
+
+    "order": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "fill", "unfilled", "slippage_bp", "lot_capital", "limit_band"],
+      "description": "신설 블록. 전부 지금 엔진의 실제 동작을 이름 붙인 것이라 과거 결과의 뜻이 바뀌지 않는다.",
+      "properties": {
+        "type": { "const": "market", "description": "시장가만. 지정가는 미지원 — 다른 값이면 unsupported." },
+        "fill": { "const": "next_open", "description": "그 주 종가로 판정 → 다음 주 시가 체결. 시가 결측이면 그 주 종가로 대체(엔진 420행)." },
+        "unfilled": { "const": "drop", "description": "시가가 없거나 <=0 이면 그 주문은 소멸. 다음 주로 이월하지 않는다." },
+        "slippage_bp": { "type": "number", "minimum": 0, "default": 0, "description": "0 = 모델링하지 않음. cost 와 더해져 적용될 예정이며, 현재 엔진은 아직 이 항목을 읽지 않는다." },
+        "lot_capital": { "type": "number", "minimum": 0, "default": 0, "description": "0 = 소수점 주식 허용(현재 기본). 양수면 자본 1.0 을 그 금액으로 보고 정수 주식으로 반올림(quant_engine._lot)." },
+        "limit_band": { "const": "ignored", "description": "가격제한폭을 모델링하지 않는다. 시가 체결이 상·하한에 걸릴 수 있다." }
+      }
+    },
+
+    "data": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asof_rule", "dividend", "currency", "corporate_action", "missing", "suspended", "delisted"],
+      "description": "신설 블록. 데이터 쪽 가정을 전략 명세에 적는다 — 지금은 패널 코드 주석에만 있다.",
+      "properties": {
+        "asof_rule": { "const": "week_close", "description": "그 주 종가 확정 시점에 알 수 있던 값만. 재무 공시 지연은 패널이 보장한다." },
+        "dividend": { "enum": ["excluded", "reinvested"], "default": "excluded", "description": "excluded = 가격 수익률만. 재투자는 현재 미지원이며 어디에도 적혀 있지 않던 가정이다." },
+        "currency": { "const": "local", "description": "KR=KRW, US=USD. 환율을 적용하지 않는다 — 그래서 market 이 단일 값이어야 한다." },
+        "corporate_action": { "const": "price_adjusted", "description": "액면분할·병합·무상증자·감자는 수정주가로 보정(kr_adjust 계수 · us_capfix). 배당은 포함하지 않는다." },
+        "missing": { "const": "fail_condition", "description": "결측은 조건 불통과(fillna(False)). 순위가 결측이면 후보에서 제외." },
+        "suspended": { "const": "hold_until_resume", "description": "거래정지 주는 OHL=0 → 결측. 정지 중 매도 불가, 재개 시가에 판다." },
+        "delisted": { "const": "last_close", "description": "가격이 4주 연속 끊기면 마지막 종가로 정리." }
+      }
+    }
+  },
+
+  "$comment": "Run 은 이 스키마에 없다. Run manifest 가 따로 가진다: strategy_id(이 문서를 정규화한 해시) · data_ver(패널 스냅샷 지문: vers·접합점·asof) · engine_ver(+ numpy 메이저·마이너) · window{start,end} · seed · 실행 시각 · spec_ver. 재현성 = 같은 strategy_id + 같은 (data_ver, engine_ver, window, seed, cost) → CAGR·MDD·Sharpe 가 소수 4자리까지 같고 매도 건수가 정확히 같다."
+}
