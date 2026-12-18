@@ -789,7 +789,7 @@ def _gate_line(indices):
     if not g:
         return None
     allon = all((x.get("gate5w") or {}).get("on") for x in indices if (x.get("gate5w") or {}).get("on") is not None)
-    return (f"**실전 규칙 v1.9** — 주봉 5주선 {' · '.join(g)} → 신규 매수 {'가능' if allon else '중지(소속 지수가 5주선 아래)'}"
+    return (f"**실전 규칙** — 주봉 5주선(최근 5주 평균 가격) {' · '.join(g)} → 신규 매수 {'가능' if allon else '중지(소속 지수가 5주선 아래)'}"
             " · 판정은 금요일 종가로만")
 
 
@@ -900,28 +900,61 @@ def ledger_facts():
 
 
 def hilo_weekly(mk):
-    """주간 52주 신고가·신저가 종목 수 — 종합 탭 '주간 52주 신고가 · 신저가' 막대와 같은 집계(perf_latest nh·nl)."""
+    """주간 52주 신고가·신저가 — **확정 주** 기준 하나만 (2026-12-18 게시글 개선).
+
+    전에는 진행 중인 주의 라벨(아직 오지 않은 금요일)을 그대로 집어, 글은 이번 주
+    30·24, 쇼츠·스냅샷은 확정 주 34·23 으로 같은 날 숫자가 달랐다. kr_snapshot 과
+    같은 규칙: 확정 주 = perf 날짜 이전의 가장 가까운 금요일. 진행 중인 주는
+    in_progress 로 따로만 둔다(글·화면에 확정인 양 쓰지 않는다)."""
     p = _j("results/perf_latest.json") or {}
     wk = {}
     for x in p.get("stocks") or []:
         if x.get("market") != mk:
             continue
-        for d, _c in x.get("nh") or []:
-            wk.setdefault(d, [0, 0])[0] += 1
+        for d in x.get("nh") or []:
+            wk.setdefault(d[0] if isinstance(d, (list, tuple)) else d, [0, 0])[0] += 1
         for d in x.get("nl") or []:
-            wk.setdefault(d, [0, 0])[1] += 1
+            wk.setdefault(d[0] if isinstance(d, (list, tuple)) else d, [0, 0])[1] += 1
     ds = sorted(wk)
     if len(ds) < 3:
         return {}
-    last, prev = wk[ds[-1]], wk[ds[-2]]
+    perf_date = str(p.get("date") or "")[:10]
+    try:
+        from kr_snapshot import last_friday
+        done = last_friday(perf_date) if perf_date else None
+    except Exception:
+        done = None
+    prog = ds[-1] if done and ds[-1] > done else None
+    confirmed = [d for d in ds if d != prog]
+    if not confirmed:
+        return {}
+    last = confirmed[-1]
+    prev = wk[confirmed[-2]] if len(confirmed) >= 2 else [0, 0]
     streak = 0
-    for d in reversed(ds):
+    for d in reversed(confirmed):
         if wk[d][1] > wk[d][0]:
             streak += 1
         else:
             break
-    return dict(week=ds[-1], nh=last[0], nl=last[1], prev_nh=prev[0], prev_nl=prev[1], nl_over_nh_weeks=streak,
-                asof=str(p.get("date") or "")[:10])
+    out = dict(week=last, nh=wk[last][0], nl=wk[last][1], prev_nh=prev[0], prev_nl=prev[1],
+               nl_over_nh_weeks=streak, asof=perf_date, basis="confirmed_week")
+    if prog:
+        out["in_progress"] = dict(week=prog, nh=wk[prog][0], nl=wk[prog][1])
+    return out
+
+
+def public_perf_facts():
+    """필터 종목·전략 포트폴리오 공개 성과(live/public_perf.json) — 기준일과 함께 싣는다.
+    금액은 없고 비율·종목명만 있는 공개본이다. 없으면 빈 dict(지어내지 않는다)."""
+    pp = _j("live/public_perf.json") or {}
+    if not pp.get("asof"):
+        return {}
+    sleeves = {}
+    for mk, sl in (pp.get("sleeves") or {}).items():
+        sleeves[mk] = dict(n=sl.get("n"), since=sl.get("since"),
+                           positions=[{k: p.get(k) for k in ("sym", "name", "ret_pct", "from_peak_pct", "opened")}
+                                      for p in sl.get("positions") or []])
+    return dict(asof=pp["asof"], avg_ret_pct=pp.get("avg_ret_pct"), win_n=pp.get("win_n"), sleeves=sleeves)
 
 
 def anomalies(f):
@@ -968,7 +1001,8 @@ def facts(kind):
         kr = (f["stocks"] or {}).get("KR") or {}
         f["quality"] = dict(close_check=kr_close_check(kr, f["indices"]))
         f["ctx"] = dict(breadth=breadth_context((f.get("internals_kr") or {}).get("breadth_hist")),
-                        flow=flow_context(kr.get("flow")), events=events_next(market="KR"), ledger=ledger_facts(), hilo=hilo_weekly("KR"))
+                        flow=flow_context(kr.get("flow")), events=events_next(market="KR"), ledger=ledger_facts(),
+                        hilo=hilo_weekly("KR"), public_perf=public_perf_facts())
         f["anomalies"] = anomalies(f)
         return f
     f = dict(kind=kind, generated=_now_kst(), verdict=verdict_facts(),
@@ -1005,7 +1039,7 @@ def facts(kind):
         except Exception as e:
             print("  시장 내부(미국·추이) 생략:", str(e)[:100])
         f["ctx"] = dict(breadth=breadth_context((f.get("internals_us") or {}).get("breadth_hist")),
-                        events=events_next(market="US"), hilo=hilo_weekly("US"))
+                        events=events_next(market="US"), hilo=hilo_weekly("US"), public_perf=public_perf_facts())
         try:   # 2026-11-26 경제 지표 — 그날 나온 지표의 실제치·예상치 + 7일 일정(ForexFactory + FRED)
             import market_econ as _EC
             d_us = next((x.get("date") for x in f["indices"] if x.get("sym") == "^GSPC" and x.get("date")), None)
@@ -1109,7 +1143,15 @@ def _eok(v):
 
 
 def template(f):
-    """AI 없이도 발행되는 숫자 리포트. 2026-11-24 — 종합 탭 순서(지수 → 시장 방향 → 시장 폭 → 돈 → 업종 → 종목 → 원장 → 일정)."""
+    """AI 없이도 발행되는 리포트. 2026-12-18 — 한국·미국 일간은 쇼츠 5페이지와 같은
+    제목·순서의 게시글(market_post), 주간만 옛 숫자 템플릿을 유지한다."""
+    if f.get("kind") in ("kr", "daily"):
+        import market_post as _MP
+        return _MP.post(f, "site")
+    return _template_weekly(f)
+
+
+def _template_weekly(f):
     v = f.get("verdict") or {}
     kind = f["kind"]
     ctx = f.get("ctx") or {}
@@ -1387,12 +1429,11 @@ def render_rules(f):
             f["narrative_en"] = english_wrap(f)
         except Exception as e:
             print("  영어판 생략:", str(e)[:100])
-    body = [ln for ln in template(f).splitlines()[1:] if not ln.startswith("※")]
-    out = [N.compose(f, n), "", "## 숫자"] + body
-    if n["checkpoints"]:
-        out += ["", "## 체크포인트"] + [f"{i}. {c}" for i, c in enumerate(n["checkpoints"], 1)]
-    out += ["", f"※ 사실에서 자동 작성(AI 문장 없음) · '왜'는 뉴스 제목 그대로 · 투자 권유 아님 · {f['generated']} KST"]
-    return "\n".join(out), "rules"
+    # 2026-12-18 — 해설/숫자 중복 제거. 본문은 쇼츠 5절 게시글(사이트 긴 버전),
+    # 플랫폼별 버전은 posts 에 같이 저장해 발송 쪽이 골라 쓴다(외부 발송은 여기서 안 한다).
+    import market_post as _MP
+    f["posts"] = _MP.platform_posts(f)
+    return f["posts"]["site"], "rules"
 
 
 def render(f):
@@ -1491,21 +1532,23 @@ def _ai_section(md, title):
 
 
 def compose(ai_md, f):
-    """AI 문장(한 줄 요약·체크포인트) + 숫자 템플릿 본문. 숫자는 전부 template 이 facts 에서 찍는다."""
-    body = template(f).splitlines()
-    body = [ln for ln in body[1:] if not ln.startswith("※")]          # 제목·꼬리 줄은 새로
-    head = "## " + _TITLE.get(f["kind"], "시황")
-    one, chk, why = _ai_section(ai_md, "한 줄 요약"), _ai_section(ai_md, "체크포인트"), _ai_section(ai_md, "해설")
-    out = [head, ""]
-    if one:
-        out += ["## 한 줄 요약", one, ""]
-    if why:
-        out += ["## 해설", why, ""]
-    out += ["## 숫자"] + body
-    if chk:
-        out += ["", "## 체크포인트", chk]
-    out += ["", f"※ 문장 AI · 숫자 자동 · 투자 권유 아님 · {f['generated']} KST"]
-    return "\n".join(out)
+    """AI 문장 + 5절 게시글. 해설·숫자 절을 따로 붙이지 않는다(같은 숫자 두 번 금지).
+    숫자는 전부 market_post 가 facts 에서 찍고, AI 한 줄 요약·체크포인트만 얹는다."""
+    if f.get("kind") == "weekly":
+        one = _ai_section(ai_md, "한 줄 요약")
+        chk = _ai_section(ai_md, "체크포인트")
+        out = ["## 주간 시황", ""]
+        if one:
+            out += ["## 한 줄 요약", one, ""]
+        out += [_template_weekly(f)]
+        if chk:
+            out += ["", "## 체크포인트", chk]
+        return "\n".join(out)
+    import market_post as _MP
+    one = _ai_section(ai_md, "한 줄 요약")
+    import re as _re
+    chk = [_re.sub(r"^\d+\.\s*", "", ln.strip()) for ln in _ai_section(ai_md, "체크포인트").splitlines() if ln.strip()]
+    return _MP.post(f, "site", intro=one or None, checkpoints=chk or None)
 
 
 def main(kind, telegram=False):
@@ -1559,7 +1602,7 @@ def main(kind, telegram=False):
     key = {"daily": "^GSPC", "kr": "^KS11"}.get(kind)
     d0 = next((x.get("date") for x in f["indices"] if x.get("sym") == key and x.get("date")), None)
     rec = dict(kind=kind, date=d0 or date.today().isoformat(), generated=f["generated"], engine=engine,
-               markdown=md, facts=f)
+               markdown=md, posts=f.pop("posts", None), facts=f)
     db = _j("results/market_report.json") or {}
     db[f"latest_{kind}"] = rec
     hist = [h for h in db.get("history", []) if not (h["kind"] == kind and h["date"] == rec["date"])]

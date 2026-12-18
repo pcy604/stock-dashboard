@@ -28,10 +28,13 @@ print("✅ AI 글 근거 없는 숫자 검사 (10-21 실제 오류 재현)")
 f2 = dict(kind="daily", generated="2026-10-21 21:40", verdict={},
           indices=[{"name": "코스피", "close": 5900.0, "d1": 4.4, "d5": 1.0, "m1": -10.0, "from_52w_high": -30.0}],
           stocks={}, signals={"market_direction": {"KR": "하락추세", "US": "상승추세"}, "accel_week": "2026-10-12", "accel_new": []})
-md = M.compose("## 한 줄 요약\n코스피 반등.\n## 체크포인트\n1. 200일선 확인할 것.", f2)
-assert "## 한 줄 요약\n코스피 반등." in md and "| 코스피 | 5,900.0 | +4.4%" in md and "## 체크포인트" in md, md
+md = M.compose("## 한 줄 요약\n미국 반등.\n## 체크포인트\n1. 200일선 확인할 것.", f2)
+# 2026-12-18 — 해설/숫자 중복 제거, 쇼츠 5절 구조. 미국 글에 한국 지수는 안 들어간다.
+for _sec in ("오늘의 시장", "시장 체력", "업종과 종목", "신고가와 필터 종목", "내 규칙과 내일"):
+    assert f"### {_sec}" in md, md
+assert "**미국 반등.**" in md and "내일 볼 것: 200일선 확인할 것." in md and "코스피" not in md, md
 assert md.count("※") == 1
-print("✅ AI 문장 + 숫자 템플릿 합성")
+print("✅ AI 문장 + 5절 게시글 합성")
 # 한국 장 마감 리포트 — 오늘자 KRX 목록일 때만 종목 등락, 아니면 생략
 import sys as _s, types
 fake = pd.DataFrame({"Code": ["005930", "000660", "123456"], "Name": ["삼성전자", "SK하이닉스", "소형주"],
@@ -50,7 +53,7 @@ fk = dict(kind="kr", generated="2026-10-21 15:52", verdict={},
           indices=[{"name": "코스피", "sym": "^KS11", "date": "2026-10-21", "close": 5900.0, "d1": 4.4, "d5": 1.0, "m1": -10.0, "from_52w_high": -30.0}],
           stocks={"KR": k}, signals={"market_direction": {"KR": "하락추세"}})
 t = M.template(fk)
-assert "한국 장 마감 시황" in t and "오늘 수익률" in t and "US" not in t and "이익가속" not in t, t
+assert "### 오늘의 시장" in t and "### 내 규칙과 내일" in t and "이익가속" not in t, t
 print("✅ 한국 장 마감 리포트(오늘 등락·휴장 판정 재료)")
 # 52주 신고가 — 2026-11-11 시작, 2026-12-16 #3 으로 판정과 셈을 고쳤다.
 #   ① `hi52` 는 **이번 주를 포함한** 52주 고가다(perf_run 이 일부러 그렇게 만든다). 그래서
