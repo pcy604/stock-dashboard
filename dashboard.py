@@ -10076,12 +10076,17 @@ if tab_gov is not None:
         _lazy(tab_gov)
         # 2026-11-27 차니 — 입력형 7개 탭 폐지 → docs/현황.md·changelog 를 그대로 읽는 한 장(ui_office) + VOC
         import ui_office as _UO
-        if getattr(_UO, 'VERSION', '') != '2026-12-15b':          # 12-15 PM 보드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
+        if getattr(_UO, 'VERSION', '') != '2026-12-18a':          # 12-18 유입·퍼널 카드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
             import importlib as _il
             _UO = _il.reload(_UO)
         _gv = st.tabs(['🏛️ 현황', '💬 VOC'])
         with _gv[0]:
-            _UO.render(st, _ops_counts(), ops_today=_ops_today)     # 12-15 — 오늘 운영은 '운영 기록' 탭 안으로
+            try:
+                import access as _acc_gov
+                _owner_uid = _acc_gov.uid()          # 유입 집계에서 소유자 본인 방문 제외
+            except Exception:
+                _owner_uid = ''
+            _UO.render(st, _ops_counts(), ops_today=_ops_today, owner_uid=_owner_uid)
         with _gv[1]:
             _voc_render()
 

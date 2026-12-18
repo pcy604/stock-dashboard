@@ -3,7 +3,7 @@
 
 구성(위 → 아래 = 큰 것 → 작은 것)
   0 헤더   미션 · 현재 단계 · 게이트까지 D-n · 진행률 · 차니 대기 · 기한 초과 · 운영 상태
-  1 목표   북극성 지표 카드
+  1 목표   북극성 지표 카드 + 유입 출처별 집계 · 콘텐츠 퍼널(2026-12-18)
   2 대일정 단계(P0~P4) 간트 — 오늘 선 · 게이트
   3 현재 단계 목표·게이트·진행률
   4 다가오는 2주 기한순 할 일(기한 초과·차단 포함) — 차니 항목은 방법·링크까지
@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-VERSION = '2026-12-15b'
+VERSION = '2026-12-18a'
 
 ST_COLOR = {'완료': ('#047857', '#D1FAE5'), '진행': ('#1D4ED8', '#DBEAFE'),
             '대기': ('#4B5563', '#F3F4F6'), '차단': ('#B91C1C', '#FEE2E2'), '보류': ('#6B7280', '#F9FAFB'),
@@ -110,7 +110,13 @@ CSS = """
   .pm-rh .rr { display:grid; grid-template-columns:52px 1fr; gap:10px; padding:7px 12px; border-top:1px solid var(--line,#F3F4F6); font-size:12.5px; }
   .pm-rh .rr:first-child { border-top:0; } .pm-rh .rr b { color:var(--ink-3,#6B7280); font-weight:700; }
   .pm-foot { font-size:12px; color:var(--ink-3,#6B7280); line-height:1.7; margin-top:14px; }
-  @media (max-width:980px) { .pm-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .pm-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  /* 유입·퍼널 (2026-12-18) */
+  .pm-funnel { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }
+  .pm-funnel .pm-card { position:relative; }
+  .pm-funnel .cv { font-size:11.5px; font-weight:700; color:#1D4ED8; margin-top:2px; }
+  .pm-empty { background:var(--surface,#fff); border:1px dashed var(--line,#D1D5DB); border-radius:12px;
+              padding:14px 16px; font-size:12.5px; color:var(--ink-3,#6B7280); line-height:1.6; }
+  @media (max-width:980px) { .pm-stats { grid-template-columns:repeat(2,minmax(0,1fr)); } .pm-kpis, .pm-funnel { grid-template-columns:repeat(2,minmax(0,1fr)); }
     .pm-cur, .pm-two { grid-template-columns:1fr; } .pm-gt .row { grid-template-columns:90px 1fr; } .pm-gt .gate { display:none; } .pm-gt .ms.mq { display:none; } }
 </style>
 """
@@ -327,11 +333,142 @@ def foot(rm):
             + "</div></div></div><div class='pm-foot'>계획 원천 docs/roadmap.json(Claude 가 세션 끝에 갱신) · 상태·기한·메모는 아래 ✏️ 에서 직접 고친다(이력 보존)</div>")
 
 
-def board_html(rm: dict, today: _dt.date, ops_line: str = '') -> str:
+# ── 유입 출처 · 콘텐츠 퍼널 (2026-12-18) ────────────────────────────────
+# 원천: usage_events — SNS 링크 ?src=threads|instagram|x|naver|bot 가 inbound(tab=src)로,
+# 방문이 session_start 로 쌓인다(access.track_session). 게시·도달·클릭은 플랫폼 통계라
+# gov_kpi_weekly 에 주 1회 손 입력(posts/reach/clicks)한다.
+# 봇 등록은 아직 src 와 잇는 기록이 없다. bot_register 이벤트(tab=src)가 쌓이기 시작하면
+# 그때부터 집계하고, 그전에는 0 이 아니라 '측정 불가'로 드러낸다(없는 숫자를 만들지 않는다).
+SRC_LABEL = {'threads': '스레드', 'instagram': '인스타그램', 'x': 'X', 'naver': '네이버', 'bot': '봇'}
+FUNNEL_MANUAL = [('posts', '게시', '개'), ('reach', '도달', '회'), ('clicks', '링크 클릭', '회')]
+GROWTH_DAYS = 28
+
+
+def _kst_date(at):
+    """usage_events.at(UTC timestamptz) → KST 날짜. 못 읽으면 None."""
+    try:
+        t = _dt.datetime.fromisoformat(str(at).replace('Z', '+00:00'))
+    except Exception:
+        return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=_dt.timezone.utc)
+    return (t + _dt.timedelta(hours=9)).date()
+
+
+def inbound_rows(events: list[dict], owner_uid: str = '') -> list[dict]:
+    """src별 방문·방문자·재방문·봇 등록 전환(최근 GROWTH_DAYS일 이벤트 기준).
+
+    재방문 = 그 src로 처음 온 날보다 뒤 날짜에 다시 session_start 한 방문자.
+    익명 uid 는 세션마다 새로 생겨(access.uid) 재방문이 과소집계된다 — 화면에 명시한다.
+    bot_regs 는 bot_register 기록이 하나도 없으면 None(측정 불가), 있으면 실제 건수(0 포함).
+    """
+    ev = [e for e in events or [] if e.get('uid') and e['uid'] != owner_uid]
+    sess_days: dict[str, set] = {}
+    for e in ev:
+        if e.get('event') == 'session_start':
+            d = _kst_date(e.get('at'))
+            if d:
+                sess_days.setdefault(e['uid'], set()).add(d)
+    has_bot = any(e.get('event') == 'bot_register' for e in ev)
+    by: dict[str, dict] = {}
+    for e in ev:
+        src = str(e.get('tab') or '').strip().lower()
+        if not src or e.get('event') not in ('inbound', 'bot_register'):
+            continue
+        r = by.setdefault(src, {'src': src, 'visits': 0, 'first': {}, 'bot_regs': 0})
+        if e['event'] == 'bot_register':
+            r['bot_regs'] += 1
+            continue
+        r['visits'] += 1
+        d = _kst_date(e.get('at'))
+        if d and (e['uid'] not in r['first'] or d < r['first'][e['uid']]):
+            r['first'][e['uid']] = d
+    rows = []
+    for r in by.values():
+        if not r['visits'] and not has_bot:
+            continue
+        revisits = sum(1 for uid, d0 in r['first'].items()
+                       if any(d > d0 for d in sess_days.get(uid, ())))
+        visitors = len(r['first'])
+        rows.append({'src': r['src'], 'label': SRC_LABEL.get(r['src'], r['src']),
+                     'visits': r['visits'], 'visitors': visitors, 'revisits': revisits,
+                     'revisit_rate': (revisits / visitors * 100) if visitors else None,
+                     'bot_regs': r['bot_regs'] if has_bot else None,
+                     'bot_rate': (r['bot_regs'] / visitors * 100) if (has_bot and visitors) else None})
+    rows.sort(key=lambda r: (-r['visitors'], -r['visits'], r['src']))
+    return rows
+
+
+def funnel_stages(events: list[dict], manual: dict, week_start: _dt.date,
+                  owner_uid: str = '', bot_total=None) -> list[dict]:
+    """이번 주 게시 → 도달 → 링크 클릭 → 사이트 방문 → 봇 등록.
+
+    앞 3단계는 손 입력(manual, 없으면 None='미입력'), 방문은 이번 주 inbound 고유 방문자,
+    등록은 bot_register 건수(기록 없으면 None='측정 불가', 누적 가입자는 보조 표기만).
+    전환율은 양쪽 값이 다 있을 때만 계산한다.
+    """
+    ev = [e for e in events or [] if e.get('uid') and e['uid'] != owner_uid]
+    week = [e for e in ev if (d := _kst_date(e.get('at'))) and d >= week_start]
+    visitors = len({e['uid'] for e in week if e.get('event') == 'inbound'})
+    has_bot = any(e.get('event') == 'bot_register' for e in ev)
+    bot_regs = sum(1 for e in week if e.get('event') == 'bot_register') if has_bot else None
+    stages = [{'label': lab, 'value': (manual or {}).get(key), 'unit': unit, 'note': '손 입력 · 주 1회'}
+              for key, lab, unit in FUNNEL_MANUAL]
+    stages.append({'label': '사이트 방문', 'value': visitors, 'unit': '명',
+                   'note': 'src 링크 방문 고유 · 이번 주'})
+    stages.append({'label': '봇 등록', 'value': bot_regs, 'unit': '명',
+                   'note': ('bot_register 기록 · 이번 주' if has_bot else '측정 불가 — src↔가입 연결 없음')
+                           + (f' · 누적 가입 {bot_total:,}명' if isinstance(bot_total, int) else '')})
+    prev = None
+    for s in stages:
+        s['conv'] = (s['value'] / prev * 100) if (s['value'] is not None and prev) else None
+        prev = s['value']
+    return stages
+
+
+def _num(v, unit=''):
+    if v is None:
+        return '-'
+    return f"{v:,.0f}{unit}" if float(v).is_integer() else f"{v:,.1f}{unit}"
+
+
+def growth_html(events: list[dict], manual: dict, week_start: _dt.date,
+                owner_uid: str = '', bot_total=None, err: str = '') -> str:
+    """유입 출처 카드 + 콘텐츠 퍼널 카드. 데이터가 없으면 빈 상태로 드러낸다."""
+    head = sec('★', '유입 · 콘텐츠 퍼널',
+               f'출처별 최근 {GROWTH_DAYS}일 · 퍼널 이번 주({week_start.isoformat()} 주) · 소유자 제외')
+    if err:
+        return head + f"<div class='pm-empty'>집계 데이터를 읽지 못했습니다 — {_e(err)}<br>값이 없는 것과 0은 다릅니다. DB 연결이 돌아오면 이 자리에 쌓입니다.</div>"
+    rows = inbound_rows(events, owner_uid)
+    if rows:
+        trs = ''
+        for r in rows:
+            bot = '측정 불가' if r['bot_regs'] is None else f"{r['bot_regs']:,} ({_num(r['bot_rate'], '%')})"
+            trs += (f"<tr><td><b>{_e(r['label'])}</b> <span style='color:#6B7280;font-size:11px'>?src={_e(r['src'])}</span></td>"
+                    f"<td class='d'>{r['visits']:,}</td><td class='d'>{r['visitors']:,}</td>"
+                    f"<td class='d'>{r['revisits']:,} ({_num(r['revisit_rate'], '%')})</td>"
+                    f"<td class='d'>{bot}</td></tr>")
+        src_card = (f"<div class='pm-box'><table><tr><th>유입 출처</th><th>방문</th><th>방문자</th>"
+                    f"<th>재방문</th><th>봇 등록 전환</th></tr>{trs}</table></div>")
+    else:
+        src_card = ("<div class='pm-empty'>아직 src 링크 방문 기록이 없습니다 — 게시글·쇼츠 링크에 "
+                    "<b>?src=threads</b> 처럼 출처를 붙이면 출처별 방문·재방문이 여기 쌓입니다.</div>")
+    cards = ''.join(
+        f"<div class='pm-card'><div class='nm'>{_e(s['label'])}</div><div class='tg'>{_num(s['value'], s['unit'])}</div>"
+        + (f"<div class='cv'>전 단계 대비 {s['conv']:.1f}%</div>" if s['conv'] is not None else '')
+        + f"<div class='bs'>{_e(s['note']) if s['value'] is not None else ('미입력 — 아래 ✏️ 퍼널 손 입력' if s['note'].startswith('손 입력') else _e(s['note']))}</div></div>"
+        for s in funnel_stages(events, manual, week_start, owner_uid, bot_total))
+    foot = ("<div class='pm-foot'>재방문 = 처음 온 날보다 뒤에 다시 방문한 사람(익명 방문자는 세션마다 ID가 바뀌어 과소집계) · "
+            "봇 등록 전환은 bot_register 기록(tab=src)이 쌓이기 전까지 측정 불가로 둡니다 — 없는 숫자를 만들지 않습니다.</div>")
+    return head + src_card + f"<div class='pm-funnel' style='margin-top:8px'>{cards}</div>" + foot
+
+
+def board_html(rm: dict, today: _dt.date, ops_line: str = '', growth: str = '') -> str:
     sm = summary(rm, today)
     p = sm['phase'] or {}
     return (CSS + "<div class='pm'>" + hero(rm, sm, ops_line)
             + sec('1', '목표 지표', '북극성 — 이 숫자가 움직이지 않으면 나머지는 의미 없음') + kpis(rm)
+            + growth
             + sec('2', '대일정', '2026-12 ~ 2027-12 · 빨간 선 = 오늘') + gantt(rm, today)
             + sec('3', f"현재 단계 — {p.get('id', '')} {p.get('name', '')}", f"{p.get('start', '')[5:]} ~ {p.get('end', '')[5:]}") + cur_phase_box(rm, sm)
             + sec('4', '다가오는 2주', '기한순 · 차단 포함 · 차니 항목은 방법·링크') + upcoming(rm, today)
@@ -429,7 +566,45 @@ def _save(gov, before, after, ov, actor, with_due) -> int:
     return n
 
 
-def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)'):
+def _growth_data(owner_uid: str = ''):
+    """(growth_html, 이번 주 손 입력값, 오류 사유) — 실패해도 보드는 그린다."""
+    try:
+        import gov
+        if not gov.ready():
+            return growth_html([], {}, today_kst(), err='Secrets [store] 없음'), {}, 'Secrets [store] 없음'
+        wk = gov.week_of()
+        manual = {r['key']: r.get('value') for r in gov.kpi_values(2)
+                  if r.get('week') == wk.isoformat() and r.get('key') in {k for k, _, _ in FUNNEL_MANUAL}}
+        return growth_html(gov.usage(GROWTH_DAYS), manual, wk, owner_uid, gov.bot_users()), manual, ''
+    except Exception as e:
+        return growth_html([], {}, today_kst(), err=str(e)[:100]), {}, str(e)[:100]
+
+
+def _funnel_editor(st, manual: dict, actor: str):
+    """게시·도달·클릭 주간 손 입력 — gov_kpi_weekly(manual). 비워 두면 미입력으로 남는다."""
+    import gov
+    wk = gov.week_of()
+    st.caption(f"{wk.isoformat()} 주 · 플랫폼 통계 합을 주 1회 넣습니다. 비워 둔 칸은 미입력으로 남고, 0으로 저장되지 않습니다.")
+    with st.form('pm_funnel_form'):
+        cols = st.columns(len(FUNNEL_MANUAL))
+        vals = {}
+        for c, (key, lab, unit) in zip(cols, FUNNEL_MANUAL):
+            cur = manual.get(key)
+            vals[key] = c.number_input(f'{lab}({unit})', min_value=0, step=1,
+                                       value=int(cur) if cur is not None else None,
+                                       placeholder='미입력', key=f'pm_fn_{key}')
+        if st.form_submit_button('저장', type='primary'):
+            n = 0
+            for key, v in vals.items():
+                if v is not None and float(v) != float(manual.get(key) if manual.get(key) is not None else -1):
+                    gov.put_kpi(wk, key, float(v), note='퍼널 손 입력', source='manual', actor=actor)
+                    n += 1
+            st.toast(f'{n}건 저장' if n else '바뀐 것 없음')
+            if n:
+                st.rerun()
+
+
+def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)', owner_uid: str = ''):
     rm = load()
     if not rm:
         st.caption('`docs/roadmap.json 없음 또는 형식 오류`')
@@ -446,7 +621,13 @@ def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)'
     rm = apply_overrides(rm, ov)
     last = max((r.get('updated_at') or '' for r in ov.values()), default='')
     edit = f" · 사이트 수정 {len(ov)}건(마지막 {last[:16].replace('T', ' ')} UTC)" if ov else ''
-    st.html(board_html(rm, today_kst(), '운영 상태 ' + ' · '.join(bits) + edit))
+    growth, manual, gwhy = _growth_data(owner_uid)
+    st.html(board_html(rm, today_kst(), '운영 상태 ' + ' · '.join(bits) + edit, growth=growth))
+    with st.expander('✏️ 퍼널 손 입력 — 이번 주 게시 · 도달 · 링크 클릭', expanded=False):
+        if gwhy:
+            st.caption(f'`{gwhy}`')
+        else:
+            _funnel_editor(st, manual, actor)
     with st.expander('✏️ 상태 업데이트 — 완료·진행·기한·메모, 결정 승인·기각', expanded=False):
         if why:
             st.caption(f'`{why}`')
