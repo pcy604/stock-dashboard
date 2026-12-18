@@ -191,8 +191,10 @@ def _load(_key: tuple) -> dict:
     T, C = frame(tried), frame(cand)
     if len(T):
         T['canon'] = [_canon(u) for u in T['uid']]
+        T['facs'] = [_uid_facs(u) for u in T['uid']]          # 2026-12-18 산점도 팩터 강조용
     else:
         T['canon'] = pd.Series(dtype='object')
+        T['facs'] = pd.Series(dtype='object')
     return dict(summary=S, tried=T, cand=C, bad_tried=bad_t, bad_cand=bad_c,
                 name2uid=name2uid, body2uid=body2uid,
                 uid_n=int(T['uid'].nunique()) if len(T) else 0,
@@ -347,6 +349,25 @@ def _canon(uid: str) -> str:
         return uid
     head, _, tail = p[3].partition('~')
     return '|'.join(p[:3] + ['+'.join(sorted(head.split('+'))) + ('~' + tail if tail else '')])
+
+
+def _uid_facs(uid: str) -> tuple:
+    """그 칸이 **어떤 팩터를 썼나** 만 뽑는다. `p2|2a|KR|per:0+psr:3~흑자전환` → `('per','psr')`.
+
+    `_uid_meta` 를 3만 줄에 부르면 느리고, 여기서는 팩터 이름만 있으면 된다.
+    ⚠️ 팩터 열쇠 자체에 ':' 가 들어간다(`vol:26`) — 반드시 `rpartition` 으로 자른다.
+       `partition` 으로 자르면 `vol` 과 `vol:26` 이 다른 팩터가 되어 강조가 어긋난다.
+    이산 필터·규칙 겹(`~` 뒤)은 팩터가 아니므로 뺀다. 자리표(`base`)는 빈 튜플.
+    """
+    p = uid.split('|') if isinstance(uid, str) else []
+    if len(p) < 4:
+        return ()
+    out = []
+    for x in '|'.join(p[3:]).split('~')[0].split('+'):
+        f, _, _v = x.rpartition(':')
+        if f:
+            out.append(f)
+    return tuple(out)
 
 
 def _run_dt(stamp) -> pd.Timestamp | None:
@@ -646,6 +667,86 @@ def _by_market(D: dict, F: dict, min_sell: int, tsrc):
                    '무작위 표본 · `월 수` = CSCV 가 16조각으로 자른 달 수.')
 
 
+def _picked(ev, D: dict, EX, tsrc):
+    """산점도에서 **누른 점** 하나를 아래에 펼친다(2026-12-18).
+
+    전에는 점을 눌러도 아무 일이 없어서, 구름 속 한 칸이 무슨 조건인지 보려면
+    hover 로 읽고 '🏆 상위 전략' 표에서 손으로 찾아야 했다.
+    ⚠️ 여기서 성적을 **다시 계산하지 않는다** — 장부(tried.jsonl)에 적힌 값을 그대로 보여 준다.
+    """
+    try:
+        pts = ((ev or {}).get('selection') or {}).get('points') or []
+    except Exception:
+        pts = []
+    uid = None
+    for q in pts:
+        cd = (q or {}).get('customdata')
+        if isinstance(cd, (list, tuple)):
+            cd = cd[0] if cd else None
+        if isinstance(cd, str) and cd.count('|') >= 3:
+            uid = cd
+            break
+    if not uid:
+        return
+    T = D['tried']
+    r = T[T['uid'] == uid]
+    if not len(r):
+        st.caption(f'`{uid}` — 장부에서 찾지 못했습니다.')
+        return
+    r = r.iloc[0]
+    m = r['market']
+    short, human = _label(uid, EX)
+    st.markdown('---')
+    # ⚠️ `~` 를 그대로 쓰면 markdown(GFM)이 **취소선**으로 먹는다 — '60~80분위 + PBR 80~100분위' 가
+    #    화면에서 '6080분위 … 80100분위' 로 나왔다(2026-12-18 실측). 제목에서는 escape 한다.
+    st.markdown(f"### 🔎 {MK.get(m, m)} · {human.replace('~', chr(92) + '~')}")
+    st.code(uid, language=None)
+    b = _baseline(D, m)
+    bm = b.get('BM_CAGR')
+    c = st.columns(6)
+    c[0].metric('CAGR', f"{_fmt(r['CAGR'], 2)}%")
+    c[1].metric('MDD', f"{_fmt(r['MDD'], 2)}%")
+    c[2].metric('샤프', _fmt(r['Sharpe'], 2))
+    c[3].metric('매도', f"{int(r['매도']):,}건" if np.isfinite(r['매도']) else '-')
+    c[4].metric('승률', f"{_fmt(r['승률'], 1)}%")
+    c[5].metric('지수대비', f"{_fmt(float(r['CAGR']) - float(bm), 2)}%p"
+                if bm is not None and np.isfinite(float(bm or np.nan)) and np.isfinite(r['CAGR']) else '-')
+    g = st.columns(3)
+    for i, nm in enumerate(('상승', '횡보', '하락')):
+        g[i].metric(f'{nm}장 초과', f"{_fmt(r['장세_' + nm], 2)}%p")
+    # 파레토 여부 — 산점도와 같은 정의(시장별)로 다시 묻는다
+    try:
+        _vm = _valid(T, 0)
+        inf = uid in set(_pareto_mk(_vm[_vm['market'] == m])['uid'])
+    except Exception:
+        inf = None
+    # 측정일 — tried.jsonl 은 run 을 적지 않는다(R1). cand.jsonl 에 같은 uid 가 있으면 거기서 가져온다.
+    when = None
+    C = D.get('cand')
+    if C is not None and len(C) and 'run' in C.columns:
+        q = C[C['uid'] == uid]
+        if len(q):
+            when = str(q.iloc[0].get('run') or '') or None
+    st.caption(
+        ('🏅 **파레토 앞면** — 이 시장 안에서 두 축 모두 더 나은 칸이 없다. ' if inf else '')
+        + f"단계 {STAGE_TXT.get(int(r['stage']) if np.isfinite(r['stage']) else -1, '-')} · "
+        + (f'측정일 {_run_dt(when).strftime("%Y-%m-%d %H:%M") if _run_dt(when) is not None else when}'
+           if when else '**측정일 기록 없음** — `tried.jsonl` 은 돌린 날짜를 적지 않는다')
+        + '. 백테스트 끝날이 돌린 날이라 칸마다 측정창이 다르다(R1).')
+    S = (D.get('summary') or {})
+    sk = (S.get('검증') or {}).get('단계') or {}
+    _sn = int(r['stage']) if np.isfinite(r['stage']) else -1
+    key = f'{m}/{_sn}단계'                               # summary.json 의 열쇠 = 'KR/1단계'(짧은 쪽)
+    sv = sk.get(key) or {}
+    if sv:
+        pb = (sv.get('PBO') or {}).get('pbo')
+        ds = (sv.get('DSR') or {}).get('dsr')
+        st.caption(f'이 칸이 속한 **{MK.get(m, m)} {key.split("/")[-1]} 전체**의 PBO {_fmt(pb, 3)} · DSR {_fmt(ds, 3)} — '
+                   '**이 전략 하나의 합격증이 아니다.** 개별 검증(종목 반분할)을 받은 전략은 '
+                   '⚠️ 신뢰도 점검의 결선 표에만 있다.')
+    tsrc(SRC, asof=_asof(D))
+
+
 # ── 구역 3. 성과 분포 (차트) ────────────────────────────────────────
 def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     T = D['tried']
@@ -663,43 +764,102 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     EX = _ex()
     front = _pareto_mk(v)
 
-    # ① CAGR × MDD 산점도
+    # ── ① 수익 × 낙폭 산점도 ──────────────────────────────────────────
+    # 2026-12-18 차니 — 축을 뒤집었다. 전에는 x=MDD 라 축 제목에 '오른쪽일수록 덜 아프다' 를
+    #   적어 줘야 했다. 어느 쪽이 좋은지 **문장으로 변명해야 하는 축**은 좋은 축이 아니다.
+    #   이제 x=CAGR(오른쪽 = 많이 벎) · y=MDD(아래 = 많이 깨짐)이라 설명이 필요 없고,
+    #   바로 밑 히스토그램과 CAGR 의 축이 같아졌다(전에는 한 화면 안에서 x↔y 가 엇갈렸다).
+    #   MDD 는 **음수 그대로** 둔다 — 절대값으로 바꾸면 '위로 갈수록 나쁨' 이 되어 다시 설명이 필요하다.
+    # 측정창 경고 — 백테스트 끝날이 '돌린 날' 이라 칸마다 기간이 다르다(R1).
+    #   고치려면 계획표에 end 를 박고 장부에 적어야 하는데, 이미 쌓인 3만 칸은 다시 돌려야 한다.
+    #   고치기 전까지는 **화면에 적어 둔다** — 모르고 비교하는 것보다 알고 비교하는 게 낫다.
+    _C = D.get('cand')
+    _runs = sorted({str(x) for x in _C['run'].dropna()}) if (_C is not None and len(_C) and 'run' in _C.columns) else []
+    _rd = [d for d in (_run_dt(x) for x in _runs) if d is not None]
+    _no_run = 'run' not in T.columns or not T['run'].notna().any() if hasattr(T, 'columns') else True
+    if _runs or _no_run:
+        _span = (f'{min(_rd):%m-%d}~{max(_rd):%m-%d}' if len(_rd) >= 2 else (f'{_rd[0]:%m-%d}' if _rd else '미상'))
+        st.warning(f'⚠️ **칸마다 측정 기간이 다릅니다.** 백테스트 끝날이 그 칸을 돌린 날이라, 실행 {len(_runs) or "?"}회'
+                   f'({_span})에 걸쳐 쌓인 칸들의 창이 며칠씩 어긋나 있습니다. '
+                   + ('게다가 산점도의 칸들이 나온 `tried.jsonl` 에는 **돌린 날짜가 적혀 있지 않아** 어느 창인지 알 수 없습니다. '
+                      if _no_run else '')
+                   + '소수점 둘째 자리의 차이(예: CAGR 18.00 vs 17.96)는 전략의 차이가 아닐 수 있습니다.')
+    fcnt = collections.Counter()
+    if 'facs' in v.columns:
+        for t in v['facs']:
+            for f in (t or ()):
+                fcnt[f] += 1
+    _ALL = '— 전체 —'
+    _fopts = [_ALL] + [f for f, _n in sorted(fcnt.items(), key=lambda kv: (-kv[1], kv[0]))]
+    _c1, _c2 = st.columns([2, 3])
+    with _c1:
+        fkey = st.selectbox('팩터 강조', _fopts, index=0, key='exh_sc_fac',
+                            format_func=lambda f: f if f == _ALL else f'{_fname(f)}  ({fcnt.get(f, 0):,}칸)')
+    fkey = None if fkey == _ALL else fkey
+    hit = (v['facs'].map(lambda t: fkey in (t or ())) if fkey else None)
+
+    def _txt(s):
+        return [f'{_label(u, EX)[0]}<br>CAGR {c:.1f}% · MDD {d:.1f}% · 매도 {int(sl) if np.isfinite(sl) else 0}건'
+                for u, c, d, sl in zip(s['uid'], s['CAGR'], s['MDD'], s['매도'].fillna(0))]
+
     fig = go.Figure()
+    if fkey:                                            # 고르지 않은 칸은 회색으로 깔아 둔다
+        rest = v[~hit]
+        if len(rest):
+            fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers',
+                                       name=f'나머지 {len(rest):,}', hoverinfo='skip',
+                                       marker=dict(size=3, color='#C7CDD6', opacity=0.22)))
     for m in mkts:
-        s = v[v['market'] == m]
+        s = v[(v['market'] == m) & hit] if fkey else v[v['market'] == m]
         if not len(s):
             continue
-        txt = [f'{_label(u, EX)[0]}<br>CAGR {c:.1f}% · MDD {d:.1f}% · 매도 {int(sl) if np.isfinite(sl) else 0}건'
-               for u, c, d, sl in zip(s['uid'], s['CAGR'], s['MDD'], s['매도'].fillna(0))]
-        fig.add_trace(go.Scattergl(x=s['MDD'], y=s['CAGR'], mode='markers', name=MK[m],
-                                   marker=dict(size=4, color=COL[m], opacity=0.35),
-                                   text=txt, hovertemplate='%{text}<extra></extra>'))
+        fig.add_trace(go.Scattergl(x=s['CAGR'], y=s['MDD'], mode='markers',
+                                   name=f'{MK[m]} {len(s):,}' if fkey else MK[m],
+                                   marker=dict(size=6 if fkey else 4, color=COL[m],
+                                               opacity=0.75 if fkey else 0.35),
+                                   customdata=s['uid'], text=_txt(s),
+                                   hovertemplate='%{text}<extra></extra>'))
     if len(front):
-        fig.add_trace(go.Scattergl(x=front['MDD'], y=front['CAGR'], mode='markers', name='파레토 앞면',
-                                   marker=dict(size=8, color='#F59E0B', line=dict(width=1, color='#92400E')),
-                                   text=[_label(u, EX)[0] for u in front['uid']],
-                                   hovertemplate='%{text}<br>CAGR %{y:.1f}% · MDD %{x:.1f}%<extra></extra>'))
+        # 점 크기 = 매도 건수. 맨 위(MDD 0 근처)의 '거의 거래 안 해서 안 깨진 칸' 이 작게 보이게 한다.
+        #   ⚠️ 파레토의 **정의는 건드리지 않는다** — research/exhaustive_search.pareto 와 같아야 한다.
+        _sl = front['매도'].fillna(0).to_numpy(float)
+        _mx = max(float(np.nanmax(_sl)) if len(_sl) else 0.0, 1.0)
+        _sz = 5.0 + 11.0 * np.sqrt(np.clip(_sl, 0.0, None) / _mx)
+        fig.add_trace(go.Scattergl(x=front['CAGR'], y=front['MDD'], mode='markers', name='파레토 앞면',
+                                   marker=dict(size=_sz, color='#F59E0B', line=dict(width=1, color='#92400E')),
+                                   customdata=front['uid'],
+                                   text=[f'{_label(u, EX)[0]}<br>매도 {int(x) if np.isfinite(x) else 0}건'
+                                         for u, x in zip(front['uid'], front['매도'].fillna(0))],
+                                   hovertemplate='%{text}<br>CAGR %{x:.1f}% · MDD %{y:.1f}%<extra></extra>'))
     for m in mkts:                                      # 자리표(출발 v1.9) · 지수
         b = _baseline(D, m)
         if b.get('CAGR') is not None and b.get('MDD') is not None:
-            fig.add_trace(go.Scattergl(x=[b.get('MDD')], y=[b.get('CAGR')], mode='markers+text',
+            fig.add_trace(go.Scattergl(x=[b.get('CAGR')], y=[b.get('MDD')], mode='markers+text',
                                        name=f'{MK[m]} 출발 v1.9', text=['v1.9'], textposition='top center',
                                        marker=dict(size=13, color=COL[m], symbol='star', line=dict(width=1, color='#111'))))
         bm = b.get('BM_CAGR')
         if bm is not None and np.isfinite(float(bm or np.nan)):
-            fig.add_hline(y=float(bm), line=dict(color=COL[m], width=1, dash='dot'),
+            fig.add_vline(x=float(bm), line=dict(color=COL[m], width=1, dash='dot'),
                           annotation_text=f'{MK[m]} 지수 {float(bm):.1f}%',
                           annotation_position='top left' if m == 'KR' else 'top right',
                           annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color=COL[m])))
-    fig.update_layout(height=380, margin=dict(l=8, r=8, t=8, b=8),
+    fig.update_layout(height=420, margin=dict(l=8, r=8, t=8, b=8),
                       legend=dict(orientation='h', y=1.12, x=0),
-                      xaxis=dict(title='최대 낙폭 MDD (%) — 오른쪽일수록 덜 아프다'),
-                      yaxis=dict(title='연 수익률 CAGR (%)'))
-    st.markdown(f'**수익 × 낙폭** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개')
-    st.plotly_chart(fig, use_container_width=True)
+                      xaxis=dict(title='연 수익률 CAGR (%) — 오른쪽 = 많이 벌었다',
+                                 zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
+                      yaxis=dict(title='최대 낙폭 MDD (%) — 아래 = 많이 깨졌다'))
+    st.markdown(f'**수익 × 낙폭** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
+                + (f' · 강조 **{_fname(fkey)}** {int(hit.sum()):,}개' if fkey else ''))
+    _ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun',
+                          selection_mode='points', key='exh_scatter')
     tsrc(SRC, asof=_asof(D))
-    st.caption('오른쪽 위로 갈수록 좋다(수익 높고 낙폭 얕다). 점선 = 그 시장 지수의 같은 기간 연 수익률. '
-               '★ = 출발점(실전 규칙 v1.9). 노란 점 = 두 축 모두에서 더 나은 칸이 없는 조합.')
+    st.caption('**오른쪽 위**로 갈수록 좋다 — 오른쪽 = 많이 벌었다, 위 = 덜 깨졌다. '
+               '세로 점선 = 그 시장 지수의 같은 기간 연 수익률(그 **오른쪽** 이 지수 초과). '
+               '★ = 출발점(실전 규칙 v1.9). 노란 점 = 두 축 모두에서 더 나은 칸이 없는 조합이고, '
+               '**점 크기 = 매도 건수**다 — 맨 위(MDD 0 근처)에 붙은 작은 노란 점은 '
+               '"거의 거래하지 않아 안 깨진 칸" 이지 좋은 전략이 아니다. '
+               '위 칸에서 팩터를 고르면 그 팩터를 쓴 칸만 색이 남는다. **점을 누르면** 아래에 그 칸이 펼쳐진다.')
+    _picked(_ev, D, EX, tsrc)
 
     # ② CAGR 분포
     fig2 = go.Figure()
