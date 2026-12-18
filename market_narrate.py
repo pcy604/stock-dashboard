@@ -138,28 +138,28 @@ def direction(f):
 
 
 def breadth(f):
-    """2026-11-26 차니: 줄줄이 나열 말고 항목별 줄바꿈."""
-    kind = f["kind"]
-    if kind == "kr":
-        kr = (f.get("stocks") or {}).get("KR") or {}
-        b, tv = kr.get("breadth_all"), kr.get("turnover_tn") or {}
-        nh = kr.get("new_high_52w") or {}
+    """시장 폭 — 분모는 시총 1,000억+(한국)/$3억+(미국) 종목 수 하나 (2026-12-18).
+    전 종목 상승·하락 수와 섞으면 같은 날 비율이 두 개가 된다."""
+    ctx = f.get("ctx") or {}
+    bc = ctx.get("breadth") or {}
+    L = []
+    if bc:
+        denom = (f"시총 1,000억+ {bc['universe']:,}종" if f["kind"] == "kr" else f"시총 $3억+ {bc['universe']:,}종") if bc.get("universe") else "대상 종목"
+        L.append(f"오른 종목 {bc['today']}% ({denom}" + (f" 중 {bc['up_n']:,}종" if bc.get("up_n") is not None else "") + f" · {bc['n']}일 평균 {bc['avg']}%)")
+    if f["kind"] == "kr":
+        tv = ((f.get("stocks") or {}).get("KR") or {}).get("turnover_tn") or {}
+        if tv:
+            L.append("거래대금 " + " · ".join(f"{k} {v:,.1f}조" for k, v in tv.items()))
+        nh = (f.get("internals_kr") or {}).get("new_high_52w") or {}
         nl = (f.get("internals_kr") or {}).get("new_low_52w") or {}
-        uni = None
     else:
         u = (f.get("internals") or {}).get("US") or {}
-        b, tv, nh, nl, uni = u.get("breadth_all"), {}, u.get("new_high_52w") or {}, u.get("new_low_52w") or {}, u.get("universe")
-    L = []
-    if b:
-        L.append(f"상승 {b['up']:,} · 하락 {b['down']:,}" + (f" ({uni:,}종)" if uni else "")
-                 + (f" · 상한가 {b['limit_up']} · 하한가 {b['limit_down']}" if b.get("limit_up") is not None else ""))
-    if tv:
-        L.append("거래대금 " + " · ".join(f"{k} {v:,.1f}조" for k, v in tv.items()))
+        nh, nl = u.get("new_high_52w") or {}, u.get("new_low_52w") or {}
     if nh.get("n") is not None:
-        L.append(f"오늘 52주 신고가 {nh['n']:,}" + (f" · 신저가 {nl['n']:,}" if nl.get("n") is not None else ""))
-    h = (f.get("ctx") or {}).get("hilo") or {}
-    if h:
-        L.append(f"이번 주 신고가 {h['nh']:,} · 신저가 {h['nl']:,} (지난주 {h['prev_nh']:,} · {h['prev_nl']:,})")
+        L.append(f"오늘 종가 52주 신고가 {nh['n']:,}" + (f" · 신저가 {nl['n']:,}" if nl.get("n") is not None else ""))
+    h = ctx.get("hilo") or {}
+    if h.get("nh") is not None:
+        L.append(f"주간 신고가 {h['nh']:,} · 신저가 {h['nl']:,} (확정 주 {str(h.get('week'))[5:]} 기준)")
         if h.get("nl_over_nh_weeks", 0) >= 2:
             L.append(f"→ 신저가가 더 많은 주 {h['nl_over_nh_weeks']}주째")
         elif h["nh"] > h["nl"]:
@@ -246,7 +246,7 @@ def week52(f):
     h = (f.get("ctx") or {}).get("hilo") or {}
     if not h:
         return ""
-    s = (f"이번 주 52주 신고가 {h['nh']:,}종, 신저가 {h['nl']:,}종({str(h.get('asof'))[5:]}까지 · 지난주 신고가 {h['prev_nh']:,}·신저가 {h['prev_nl']:,}).")
+    s = (f"확정 주({str(h.get('week'))[5:]}) 52주 신고가 {h['nh']:,}종, 신저가 {h['nl']:,}종(그 전 주 신고가 {h['prev_nh']:,}·신저가 {h['prev_nl']:,}).")
     if h.get("nl_over_nh_weeks", 0) >= 2:
         s += f" 신저가가 신고가보다 많은 주가 {h['nl_over_nh_weeks']}주째다."
     elif h["nh"] > h["nl"]:
@@ -281,7 +281,7 @@ def checkpoints(f):
         C.append(f"{e['date'][5:]}({e.get('wd', '')}) {(e.get('time') or '').strip()} {e['name']}".replace("  ", " "))
     cum = (((f.get("ctx") or {}).get("flow") or {}).get("foreign_cum") or {}).get("KOSPI") or {}
     if len(C) < 3 and cum.get("d20") is not None:
-        C.append(f"외국인 순매수가 이어지는지 — 20일 누적 {_eok(cum['d20'])}")
+        C.append(f"외국인 {'순매수' if cum['d20'] >= 0 else '순매도'}가 이어지는지 — 20일 누적 {_eok(cum['d20'])}")
     return C[:3]
 
 
@@ -363,17 +363,7 @@ def narrate(f):
 
 
 def compose(f, n):
-    title = TITLE.get(f["kind"], "시황")
-    L = [f"## {title}", "", "## 한 줄 요약", n["summary"]]
-    if n.get("explain") or n["why"] or n.get("econ"):
-        L += ["", f"**{WHY_LABEL_SHORT}**"] + [f"📊 {e}" for e in n.get("econ") or []] \
-             + ([n["explain"]] if n.get("explain") else []) + [f"- {w}" for w in n["why"]]
-    L += ["", "## 해설"]
-    # 2026-11-28 차니 '투자 신호등 일단 없애' — 시황 본문에서 뺀다(narrative['signal'] 값은 남겨 둔다)
-    for k, lab in (("breadth", "시장 폭 · 52주 신고가·신저가"), ("flow", "돈의 흐름"), ("sector", "업종·테마"),
-                   ("stocks", "종목"), ("ledger", "실전 원장")):
-        if n.get(k):
-            ls = str(n[k]).split("\n")
-            L.append(f"- **{lab}** {ls[0]}")
-            L += [f"  - {x}" for x in ls[1:]]
-    return "\n".join(L)
+    """게시글 본문 — 쇼츠 5페이지와 같은 제목·순서(market_post). 옛 한 줄 요약/해설/숫자
+    구조는 같은 숫자를 두 번 써서 2026-12-18 에 걷어냈다. n(narrative)은 봇·화면용으로 남는다."""
+    import market_post as _MP
+    return _MP.post(f, "site")
