@@ -1,30 +1,11 @@
 {
- "run": "20261217T221221",
+ "run": "20261218T053222",
  "plan": "p2",
  "끝낸칸": 30534,
- "이번칸": 1038,
+ "이번칸": 0,
  "압축": 0,
- "elapsed_s": 845.3,
- "진행": {
-  "US|2": {
-   "market": "US",
-   "stage": 2,
-   "done": 161,
-   "left": 0
-  },
-  "US|3": {
-   "market": "US",
-   "stage": 3,
-   "done": 460,
-   "left": 0
-  },
-  "US|4": {
-   "market": "US",
-   "stage": 4,
-   "done": 417,
-   "left": 0
-  }
- },
+ "elapsed_s": 84.4,
+ "진행": {},
  "검증": {
   "방법": {
    "PBO": "CSCV 16조각 · 월간 수익률",
@@ -58,23 +39,23 @@
    },
    "KR/2단계": {
     "시도": 7175,
-    "표본": 402,
+    "표본": 400,
     "월": 114,
     "PBO": {
-     "pbo": 0.2442,
+     "pbo": 0.2415,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 0.719,
-     "oos_sr_best_median": 0.2013,
+     "logit_median": 0.723,
+     "oos_sr_best_median": 0.2017,
      "oos_sr_best_neg": 0.0583,
-     "is_oos_slope": -0.579
+     "is_oos_slope": -0.578
     },
     "DSR": {
      "sr": 0.3855,
-     "sr0": 0.5417,
+     "sr0": 0.5426,
      "n_trials": 7175,
      "psr0": 1.0,
-     "dsr": 0.0558
+     "dsr": 0.0549
     },
     "DSR최량": "dist_hi:52[5/5]+vol:26[1/5]+rs[5/5]"
    },
@@ -146,67 +127,67 @@
    },
    "US/2단계": {
     "시도": 20775,
-    "표본": 4217,
+    "표본": 3964,
     "월": 153,
     "PBO": {
-     "pbo": 0.8361,
+     "pbo": 0.8426,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -1.976,
-     "oos_sr_best_median": 0.0976,
-     "oos_sr_best_neg": 0.1562,
-     "is_oos_slope": -0.669
+     "logit_median": -2.182,
+     "oos_sr_best_median": 0.1044,
+     "oos_sr_best_neg": 0.1257,
+     "is_oos_slope": -0.699
     },
     "DSR": {
      "sr": 0.2935,
-     "sr0": 0.1957,
+     "sr0": 0.1296,
      "n_trials": 20775,
      "psr0": 1.0,
-     "dsr": 0.91
+     "dsr": 0.9877
     },
     "DSR최량": "psr[4/5]+ma_x:10-40[5/5]+debt[5/5]"
    },
    "US/3단계": {
     "시도": 460,
-    "표본": 460,
+    "표본": 431,
     "월": 153,
     "PBO": {
-     "pbo": 0.2823,
+     "pbo": 0.3014,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 0.642,
+     "logit_median": 0.581,
      "oos_sr_best_median": 0.1937,
-     "oos_sr_best_neg": 0.0341,
-     "is_oos_slope": -0.72
+     "oos_sr_best_neg": 0.0334,
+     "is_oos_slope": -0.719
     },
     "DSR": {
      "sr": 0.3101,
-     "sr0": 0.2588,
+     "sr0": 0.2583,
      "n_trials": 460,
      "psr0": 1.0,
-     "dsr": 0.7509
+     "dsr": 0.7529
     },
     "DSR최량": "psr[4/5]+pbr[5/5]+ma_gap:20[5/5] + 5주선 위"
    },
    "US/4단계": {
     "시도": 417,
-    "표본": 417,
+    "표본": 410,
     "월": 153,
     "PBO": {
-     "pbo": 0.7235,
+     "pbo": 0.7202,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -0.57,
-     "oos_sr_best_median": 0.2345,
-     "oos_sr_best_neg": 0.012,
-     "is_oos_slope": -0.813
+     "logit_median": -0.554,
+     "oos_sr_best_median": 0.2361,
+     "oos_sr_best_neg": 0.0092,
+     "is_oos_slope": -0.796
     },
     "DSR": {
      "sr": 0.3277,
-     "sr0": 0.1464,
+     "sr0": 0.1467,
      "n_trials": 417,
      "psr0": 1.0,
-     "dsr": 0.9921
+     "dsr": 0.992
     },
     "DSR최량": "psr[4/5]+pbr[5/5]+ma_gap:20[5/5] + 5주선 위 · cooldown=0,init=0.75,trim=target"
    }
