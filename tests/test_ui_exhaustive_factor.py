@@ -102,8 +102,11 @@ def test_pair_view_uses_two_factor_cells_only():
             assert len(_keys(body)) == 3, f'2b 인데 겹이 3개가 아니다: {body}'
     assert n2 and n3
     src = open(os.path.join(ROOT, 'ui_exhaustive.py'), encoding='utf-8').read()
-    blk = src[src.index('# ⓒ 짝 팩터'):src.index('# ⓓ 이산 필터')]
-    assert "'2a'" in blk and "'2b'" not in blk.split('n3 +=')[0], "짝 표가 3팩터 칸을 섞고 있다"
+    # 2팩터 탭은 2a 만, 3팩터 탭은 2b 만 — 섞으면 '짝'·'세 겹'이라는 말이 거짓이 된다
+    pair = src[src.index('def _f_pair('):src.index('def _f_triple(')]
+    assert "'2a'" in pair and "'2b'" not in pair, '2팩터 탭이 3팩터 칸을 섞고 있다'
+    trip = src[src.index('def _f_triple('):src.index('def _f_digital(')]
+    assert "'2b'" in trip, '3팩터 탭이 2b 칸을 쓰지 않는다'
 
 
 def test_shape_words_are_short_and_fixed():
