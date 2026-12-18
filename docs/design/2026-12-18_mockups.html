@@ -1,490 +1,950 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quant Research Dashboard — Phase 0 목업 (2026-12-18)</title>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연구 플랫폼 UI 목업 v2 — STOCK DASHBOARD 계승</title>
 <style>
+/* ──────────────────────────────────────────────────────────────
+   토큰: dashboard.py 의 3개 :root 블록이 "최종 해석된" 값.
+   2026-12-18 로컬 구동(127.0.0.1:8599) DOM 에서 직접 읽어 옮김.
+   ────────────────────────────────────────────────────────────── */
 :root{
-  --ink:#16181D;--ink-2:#4B5058;--ink-3:#767C86;--line:#E3E5EA;--line-2:#F0F1F4;
-  --surface:#FFFFFF;--surface-2:#F7F8FA;--accent:#1F4E79;--accent-2:#EAF0F7;
-  --pos:#16704A;--pos-bg:#E8F3EE;--neg:#A32C2C;--neg-bg:#FBECEC;
-  --warn:#8A5D0F;--warn-bg:#FBF3E2;--ref:#767C86;--unknown:#B9BEC7;
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;
-  --r1:4px;--r2:6px;--r3:10px;--sh1:0 1px 2px rgba(22,24,29,.06);--sh2:0 2px 8px rgba(22,24,29,.08);
+  --ink:#111827; --ink-2:#374151; --ink-3:#4B5563; --ink-4:#6B7280;
+  --line:#E5E7EB; --line-2:#F3F4F6;
+  --surface:#FFFFFF; --surface-2:#F9FAFB; --page:#EEF0F3;
+  --accent:#2453C8; --accent-2:#EEF3FF;
+  --pos:#15803D; --pos-bg:#DCFCE7; --neg:#DC2626; --neg-bg:#FEE2E2;
+  --warn:#B45309; --warn-bg:#FEF3C7;
+  --radius:12px; --radius-sm:10px;
+  --shadow:0 1px 2px rgba(17,24,39,.06);
+  --font:Pretendard,'Pretendard Variable',-apple-system,'Segoe UI','Malgun Gothic',system-ui,sans-serif;
 }
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.68 'Pretendard','Apple SD Gothic Neo','Malgun Gothic',-apple-system,system-ui,sans-serif;
-     color:var(--ink);background:var(--surface-2);font-variant-numeric:tabular-nums}
-.mock-banner{position:sticky;top:0;z-index:50;background:var(--warn-bg);border-bottom:1px solid #E6D3A8;
-  color:var(--warn);padding:7px var(--s5);font-size:12.5px;font-weight:600;letter-spacing:.01em}
-.wrap{display:flex;min-height:100vh}
-nav.side{width:210px;flex:0 0 210px;background:var(--surface);border-right:1px solid var(--line);padding:var(--s5) 0}
-nav.side h4{margin:0 var(--s4) var(--s2);font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.06em;text-transform:uppercase}
-nav.side a{display:block;padding:7px var(--s4);font-size:13px;color:var(--ink-2);text-decoration:none;border-left:2px solid transparent;cursor:pointer}
-nav.side a:hover{background:var(--surface-2)}
-nav.side a.on{color:var(--accent);background:var(--accent-2);border-left-color:var(--accent);font-weight:600}
-main{flex:1;padding:var(--s5) var(--s6);max-width:1400px}
-section.screen{display:none}section.screen.on{display:block}
-h1{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0 0 var(--s1)}
-h2{font-size:17.5px;font-weight:660;letter-spacing:-.015em;margin:var(--s6) 0 var(--s3)}
-h3{font-size:15px;font-weight:640;margin:var(--s5) 0 var(--s2)}
-.cap{font-size:12.5px;color:var(--ink-3);margin:0 0 var(--s3)}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--s3)}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:var(--s3) var(--s4) 10px}
-.kpi .l{font-size:11.5px;color:var(--ink-3);font-weight:500}
-.kpi .v{font-size:21px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
-.kpi .d{font-size:11.5px;color:var(--ink-3)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:var(--s4);box-shadow:var(--sh1)}
-.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--s4)}
-.grid-exp{display:grid;grid-template-columns:230px 1fr;gap:var(--s4)}
-ul.find{margin:0;padding-left:18px}ul.find li{margin:var(--s1) 0}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th{background:var(--surface-2);text-align:left;font-weight:600;color:var(--ink-2);
-   border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
-td{padding:5px 8px;border-bottom:1px solid var(--line-2)}
-tr.sel td{background:var(--accent-2)}
-tbody tr{cursor:pointer}tbody tr:hover td{background:var(--surface-2)}
-.pos{color:var(--pos);font-weight:600}.neg{color:var(--neg);font-weight:600}
-.unk{color:var(--unknown)}
-.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);
-     background:var(--surface-2);color:var(--ink-2)}
-.tag.w{background:var(--warn-bg);border-color:#E6D3A8;color:var(--warn)}
-.tag.a{background:var(--accent-2);border-color:#C7D7E8;color:var(--accent)}
-.chips{display:flex;gap:var(--s1);flex-wrap:wrap;margin-bottom:var(--s3)}
-.chip{height:30px;line-height:28px;padding:0 12px;font-size:13px;border:1px solid var(--line);
-      border-radius:var(--r1);background:var(--surface);color:var(--ink-2);cursor:pointer}
-.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
-.fbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:var(--s3)}
-.fbox label{display:block;font-size:12px;color:var(--ink-3);margin:var(--s3) 0 2px}
-.fbox input{width:100%;height:32px;font-size:13px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r1)}
-.warnbar{background:var(--warn-bg);border:1px solid #E6D3A8;color:var(--warn);border-radius:var(--r2);
-  padding:var(--s2) var(--s3);font-size:12.5px;margin:var(--s3) 0}
-.blk{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);margin-bottom:var(--s3)}
-.blk>.h{padding:var(--s2) var(--s4);border-bottom:1px solid var(--line);background:var(--surface-2);
-  font-size:13px;font-weight:650;border-radius:var(--r2) var(--r2) 0 0}
-.blk>.b{padding:var(--s3) var(--s4)}
-.kv{display:grid;grid-template-columns:150px 1fr;gap:var(--s1) var(--s3);font-size:13px}
-.kv .k{color:var(--ink-3)}
-code{background:var(--surface-2);border:1px solid var(--line-2);border-radius:3px;padding:1px 5px;font-size:12px}
-.legend{font-size:12px;color:var(--ink-3);display:flex;gap:var(--s4);margin-top:var(--s2);flex-wrap:wrap}
-.legend i{display:inline-block;width:22px;height:0;border-top:2px dotted var(--ref);vertical-align:middle;margin-right:5px}
-.legend i.dash{border-top:2px dashed var(--ref)}
-.legend i.sol{border-top:3px solid var(--accent)}
-.phone{width:390px;border:10px solid #1b1d22;border-radius:34px;background:var(--surface);overflow:hidden;box-shadow:var(--sh2)}
-.phone .ph{padding:var(--s3) var(--s4);border-bottom:1px solid var(--line)}
-.phone .pb{padding:var(--s3) var(--s4)}
-.phone .kpis{grid-template-columns:repeat(2,1fr);gap:var(--s2)}
-.phone .kpi .v{font-size:18px}
-.ask{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);padding:var(--s3) var(--s4);margin-bottom:var(--s3)}
-.ask .q{font-weight:650;margin-bottom:var(--s2)}
-.cite{font-size:12px;color:var(--ink-3);border-top:1px dashed var(--line);margin-top:var(--s2);padding-top:var(--s2)}
-@media(max-width:980px){.grid2,.grid-exp{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}nav.side{display:none}main{padding:var(--s4)}}
-</style></head><body>
+html,body{margin:0;padding:0}
+body{background:var(--page);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.6;
+     font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;letter-spacing:-.025em}
+h1{font-size:26px;font-weight:800}
+h2{font-size:19px;font-weight:750}
+h3{font-size:19px;font-weight:700}   /* 실측: Streamlit subheader → h3 19px/700 */
+h4{font-size:14.5px;font-weight:700}
+a{color:var(--accent)}
 
-<div class="mock-banner">⚠️ MOCKUP · 가상 데이터 — 이 화면의 숫자·전략·순위는 디자인 검토용으로 지어낸 값입니다. 실제 연구 결과가 아닙니다. (Phase 0, 2026-12-18)</div>
+/* ── 문서 껍데기(목업 설명용. 앱 화면이 아님) ─────────────── */
+.doc{max-width:1400px;margin:0 auto;padding:28px 24px 80px}
+.docbar{background:var(--ink);color:#F9FAFB;border-radius:var(--radius);padding:18px 22px;margin-bottom:18px}
+.docbar h1{font-size:22px;color:#fff}
+.docbar p{margin:6px 0 0;font-size:12.5px;color:#C7CDD6;line-height:1.7}
+.legend{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.lg{font-size:11.5px;padding:4px 10px;border-radius:999px;font-weight:600}
+.lg.real{background:#DCFCE7;color:#14532D}
+.lg.mock{background:#FEF3C7;color:#78350F}
+.lg.new{background:#EEF3FF;color:#1E40AF}
+.docnav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 22px}
+.docnav a{font-size:12.5px;text-decoration:none;color:var(--ink-3);background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--radius-sm);padding:8px 12px}
+.docnav a:hover{background:var(--accent-2);color:var(--accent);border-color:#C7D7FF}
+.seclabel{font-size:12.5px;font-weight:700;color:var(--ink-4);letter-spacing:.04em;margin:34px 0 8px}
 
-<div class="wrap">
-<nav class="side">
-  <h4>화면</h4>
-  <a data-s="s1" class="on">① Overview</a>
-  <a data-s="s2">② Strategy Explorer</a>
-  <a data-s="s3">③ Research Studio</a>
-  <a data-s="s4">④ Strategy Detail</a>
-  <a data-s="s5">⑤ Research AI</a>
-  <h4 style="margin-top:var(--s5)">대응</h4>
-  <a data-s="s6">📱 모바일 (&lt;640)</a>
-  <h4 style="margin-top:var(--s5)">참고</h4>
-  <a data-s="s7">🎨 디자인 시스템</a>
-</nav>
+/* ── 앱 껍데기(=실제 화면 구조) ───────────────────────────── */
+.app{background:var(--page);border:1px solid #DDE1E7;border-radius:14px;overflow:hidden;margin-bottom:10px}
+.app-top{display:flex;justify-content:flex-end;align-items:center;gap:14px;
+  padding:8px 16px;font-size:12px;color:var(--ink-4)}
+.app-body{padding:14px 35px 34px;position:relative}
+.app.mobile .app-body{padding:10px 10px 28px}
 
-<main>
+/* 상단 탭 = 알약형 (실측) */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:none;margin-bottom:14px}
+.tab{border-radius:var(--radius-sm);padding:10px 14px;min-height:44px;display:flex;align-items:center;
+  gap:6px;color:var(--ink-3);font-size:12.25px;background:transparent;white-space:nowrap;cursor:default}
+.tab.sel{background:var(--accent-2);color:var(--accent);box-shadow:inset 0 0 0 1px rgba(36,83,200,.18);font-weight:600}
+.tabs.inner{margin:16px 0 12px}
+.tabs.inner .tab{font-size:12.25px}
 
-<!-- ①  ────────────────────────────────────────────── -->
-<section class="screen on" id="s1">
-  <h1>🔭 연구 현황</h1>
-  <p class="cap">측정창 <b>2026-01-01 ~ 2026-12-12</b>(고정) · 패널 asof 2026-12-12 · 엔진 e2.1 / numpy 2.5 · 원천 <code>results/exhaustive/</code></p>
+/* 캡션 · 출처 */
+.cap{font-size:12.25px;color:var(--ink-4);line-height:1.62;margin:6px 0}
+.src{font-size:12.25px;color:#9AA2AE;margin:8px 0 2px}
+.note{font-size:12.5px;line-height:1.66;color:var(--ink-3)}
+.more{color:var(--accent);font-weight:600;font-size:12.25px;cursor:default}
 
-  <div class="kpis">
-    <div class="kpi"><div class="l">실행 횟수(장부 줄)</div><div class="v">26,112</div><div class="d">같은 전략 재실행 1,715</div></div>
-    <div class="kpi"><div class="l">고유 전략(정규화 해시)</div><div class="v">24,397</div><div class="d">uid 26,112 → 중복 제거</div></div>
-    <div class="kpi"><div class="l">유효 전략(매도≥30)</div><div class="v">24,087</div><div class="d">미달 310칸은 성적 비움</div></div>
-    <div class="kpi"><div class="l">진행률</div><div class="v">82.3%</div><div class="d">3단계 US 미실행</div></div>
+/* metric 카드 (실측: 1px line, radius 12, shadow none, 16/18/14, 118px) */
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.m{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+   padding:16px 18px 14px;min-height:118px;display:flex;flex-direction:column;gap:6px}
+.m .l{font-size:12.5px;font-weight:500;color:var(--ink-3)}
+.m .l .q{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #C3C9D2;
+   color:#9AA2AE;font-size:9px;line-height:11px;text-align:center;margin-left:4px;vertical-align:1px}
+.m .v{font-size:21px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.m .d{align-self:flex-start;font-size:11.5px;color:#686255;background:#F5F4F2;
+   border-radius:999px;padding:3px 9px}
+
+/* flow_cards 식 판정 카드 (flow_cards.py 색 그대로) */
+.fcrow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.fc{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px}
+.fc.good{border-top:3px solid #16A34A}.fc.mid{border-top:3px solid #F59E0B}
+.fc.bad{border-top:3px solid #B91C1C}.fc.na{border-top:3px solid #CBD5E1}
+.fc .k{font-size:11.5px;color:var(--ink-4)}
+.fc .v{font-size:19px;font-weight:700;margin:3px 0 2px}
+.fc.good .v{color:#15803D}.fc.mid .v{color:#B45309}.fc.bad .v{color:#B91C1C}.fc.na .v{color:#475569}
+.fc .s{font-size:11.5px;color:var(--ink-4);line-height:1.5}
+
+/* 표 = AgGrid 모양 */
+.tbl{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  overflow:hidden;box-shadow:var(--shadow);margin:8px 0}
+.tbl .scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{background:var(--surface-2);color:var(--ink-3);font-weight:500;font-size:12.5px;
+   text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);border-right:1px solid var(--line-2);
+   white-space:nowrap}
+th:last-child{border-right:none}
+th.r,td.r{text-align:right}
+td{padding:9px 10px;border-bottom:1px solid var(--line-2);border-right:1px solid var(--line-2);
+   color:var(--ink-2);white-space:nowrap}
+td:last-child{border-right:none}
+tr:last-child td{border-bottom:none}
+.g1{background:#EAF6EE}.g2{background:#CFEBD9}.g3{background:#A9DCBE}
+.r1{background:#FDEAEA}.r2{background:#F8C9C9}.r3{background:#F2A8A8}
+td.spec{background:#F7F9FF}
+th.spec{background:#EEF3FF;color:#2A4A9A}
+
+/* 컨트롤 */
+.ctrlrow{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-end;margin:10px 0 4px}
+.ctrl .wl{font-size:12.25px;color:var(--ink-4);margin-bottom:4px}
+.seg{display:inline-flex}
+.seg button{font-size:13px;height:30px;padding:0 12px;border:1px solid #D4D9E0;background:#fff;
+  color:var(--ink-2);cursor:default;font-family:inherit}
+.seg button:first-child{border-radius:7px 0 0 7px}
+.seg button:last-child{border-radius:0 7px 7px 0}
+.seg button+button{border-left:none}
+.seg button.on{background:rgba(36,83,200,.1);border-color:var(--accent);color:var(--accent);font-weight:600}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font-size:13px;height:30px;padding:0 12px;display:inline-flex;align-items:center;
+  border:1px solid #D4D9E0;border-radius:999px;background:#fff;color:var(--ink-2)}
+.pill.on{background:rgba(36,83,200,.1);border-color:var(--accent);color:var(--accent);font-weight:600}
+.sel{height:30px;font-size:13px;padding:0 10px;border:1px solid #D4D9E0;border-radius:7px;background:#fff;
+  font-family:inherit;color:var(--ink-2);min-width:180px}
+
+/* 알림 상자 */
+.alert{border-radius:var(--radius);padding:12px 14px;font-size:12.5px;line-height:1.6;margin:10px 0}
+.alert.ok{background:#E8F7EE;color:#14532D}
+.alert.warn{background:var(--warn-bg);color:#78350F}
+.alert.err{background:var(--neg-bg);color:#7F1D1D}
+.alert.info{background:#EEF3FF;color:#1E3A8A}
+
+/* 카드/패널 */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 18px;box-shadow:var(--shadow)}
+.exp{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:11px 14px;font-size:13px;color:var(--ink-2);margin:8px 0}
+.exp .ar{color:var(--ink-4);margin-right:6px}
+.chipgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;margin:8px 0}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px}
+.chip .k{font-size:11.5px;color:var(--ink-4)}
+.chip .v{font-size:15px;font-weight:600;color:var(--ink);margin-top:2px}
+.badge{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:3px 9px}
+.b-hold{background:#F1F3F6;color:#475569}
+.b-warn{background:var(--warn-bg);color:#78350F}
+.b-bad{background:var(--neg-bg);color:#7F1D1D}
+.b-new{background:var(--accent-2);color:#1E40AF}
+
+/* 차트 카드 */
+.chart{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;margin:8px 0}
+.chart .ct{font-size:12.5px;color:var(--ink-3);margin-bottom:4px}
+
+/* AI FAB */
+.fab{position:absolute;right:22px;bottom:22px;width:56px;height:56px;border-radius:50%;
+  background:#fff;border:3px solid #7DC242;display:flex;align-items:center;justify-content:center;
+  font-size:20px;box-shadow:0 4px 14px rgba(17,24,39,.14)}
+.fab span{position:absolute;right:-2px;bottom:-2px;background:#111827;color:#fff;font-size:9px;
+  font-weight:700;border-radius:50%;width:20px;height:20px;display:flex;align-items:center;justify-content:center}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+
+/* 모바일 — dashboard.py @media(max-width:640px) 과 같은 규칙 */
+@media (max-width:640px){
+  .mrow,.fcrow,.two,.three{grid-template-columns:1fr}
+  .tab{padding:6px 8px;font-size:12.5px;min-height:auto}
+  .m .v{font-size:18px}.m .l{font-size:10px}
+  .doc{padding:14px 10px 50px}
+}
+/* 390px 미리보기 프레임 안에서도 같은 규칙이 돌게 */
+.app.mobile{max-width:390px}
+.app.mobile .mrow,.app.mobile .fcrow,.app.mobile .two,.app.mobile .three{grid-template-columns:1fr}
+.app.mobile .tab{padding:6px 8px;font-size:12.5px;min-height:auto;flex-direction:column;gap:1px;text-align:center}
+.app.mobile .m{min-height:96px}
+.app.mobile .ctrlrow{flex-direction:column;align-items:stretch;gap:10px}
+.phones{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+</style>
+</head>
+<body>
+<div class="doc">
+<div class="docbar">
+  <h1>연구 플랫폼 UI 목업 v2 — 기존 STOCK DASHBOARD 계승안</h1>
+  <p>
+    v1 목업(2026-12-18 오전)은 <b>폐기된 토큰</b>(<code>--accent #1F4E79</code> · <code>--pos #16704A</code> · radius 4/6/10)을 썼고,
+    이 앱에 없는 <b>좌측 사이드바</b>를 지어냈다. 이 v2 는 2026-12-18 저녁 <b>이 브랜치 코드를 로컬에서 실제로 띄워</b>
+    (127.0.0.1:8599) DOM 에서 읽어낸 값으로 다시 만들었다 —
+    <code>--page #EEF0F3</code> · <code>--accent #2453C8</code> · <code>--radius 12px</code> ·
+    metric 118px/1px line/shadow none · 알약 탭 <code>#EEF3FF</code> + inset ring.
+    <b>사이드바는 없다.</b> 모든 화면은 기존 상단 탭 <b>🔭 전수 탐색</b> <u>안쪽</u> 탭으로 들어간다.
+  </p>
+  <div class="legend">
+    <span class="lg real">초록 = 실제 산출물 값 (2026-12-17 22:12 UTC 갱신분)</span>
+    <span class="lg mock">노랑 = 목업용 가상 값</span>
+    <span class="lg new">파랑 = 신규 요소</span>
   </div>
-  <div class="kpis" style="margin-top:var(--s3)">
-    <div class="kpi"><div class="l">🇰🇷 한국 중앙 CAGR</div><div class="v pos">6.4%</div><div class="d">지수 8.26 · 조건없음 −9.19</div></div>
-    <div class="kpi"><div class="l">🇺🇸 미국 중앙 CAGR</div><div class="v pos">9.1%</div><div class="d">지수 12.88 · 조건없음 +5.60</div></div>
-    <div class="kpi"><div class="l">지수를 넘은 칸</div><div class="v">1,857</div><div class="d">= 검증 통과가 아니다</div></div>
-    <div class="kpi"><div class="l">파레토 최전선</div><div class="v">51</div><div class="d">CAGR·MDD 두 축 지배</div></div>
+</div>
+
+<div class="docnav">
+  <a href="#nav">0 · 내비게이션 구조</a>
+  <a href="#s1">1 · 연구 현황 (Overview)</a>
+  <a href="#s2">2 · 전략 탐색기 (Strategy Explorer)</a>
+  <a href="#s3">3 · 팩터 연구실 (Research Studio)</a>
+  <a href="#s4">4 · 포트폴리오 연구 (Portfolio Lab)</a>
+  <a href="#s5">5 · 검증 센터 (Validation Center)</a>
+  <a href="#s6">6 · 다음 방향 · AI (Research AI)</a>
+  <a href="#mob">7 · 모바일 390px</a>
+  <a href="#tok">8 · 토큰 대조표</a>
+</div>
+
+<!-- ═══════════ 0 · 내비게이션 ═══════════ -->
+<div class="seclabel" id="nav">0 · 내비게이션 구조 — 기존 구조를 교체하지 않는다</div>
+<div class="card">
+  <p class="note" style="margin-top:0">
+    상단 탭 7개는 <b>그대로</b>다. 연구 플랫폼 6화면은 기존 <b>🔭 전수 탐색</b>의 안쪽 탭 6개를
+    <b>이름만 바꿔 흡수</b>한다 — 탭 개수도 6 → 6 으로 같다. 새 진입점을 만들지 않으므로
+    "서로 다른 서비스처럼" 보일 여지가 없다.
+  </p>
+  <div class="tbl"><div class="scroll"><table>
+    <tr><th>No.</th><th>현재 안쪽 탭</th><th>→</th><th>신규 화면</th><th>영문 이름</th><th>무엇이 바뀌나</th></tr>
+    <tr><td>1</td><td>📊 성과 분포</td><td>→</td><td><b>📊 연구 현황</b></td><td>Overview</td><td>상단 KPI 8장 + 분포가 한 화면. 현재는 탭 밖 머리글에 흩어져 있다</td></tr>
+    <tr><td>2</td><td>🏆 상위 전략</td><td>→</td><td><b>🏆 전략 탐색기</b></td><td>Strategy Explorer</td><td>행을 누르면 <b>전략 상세</b>(명세·지분곡선·검증)가 아래에 펼쳐진다 <span class="badge b-new">신규</span></td></tr>
+    <tr><td>3</td><td>🧩 팩터별 보기 + 🧬 팩터 탐색 범위</td><td>→</td><td><b>🧩 팩터 연구실</b></td><td>Research Studio</td><td>두 탭 통합. 22개 팩터 표 → 팩터 하나 상세가 같은 탭 안에서 이어진다</td></tr>
+    <tr><td>4</td><td class="r1">(없음)</td><td>→</td><td><b>🧺 포트폴리오 연구</b></td><td>Portfolio Lab</td><td><span class="badge b-new">신규 탭</span> 장부의 <code>4a·4b</code> 축 기록(종목 수·비중·주기·신규 상한)을 처음으로 화면에 올린다</td></tr>
+    <tr><td>5</td><td>⚠️ 신뢰도 점검</td><td>→</td><td><b>🛡️ 검증 센터</b></td><td>Validation Center</td><td>PBO·DSR 표 + <b>전략 단위 검증 상태</b> + <b>재현성 점검</b> <span class="badge b-new">신규 블록</span></td></tr>
+    <tr><td>6</td><td>🧭 다음 방향</td><td>→</td><td><b>🧭 다음 방향 · AI</b></td><td>Research AI</td><td>열린 질문 목록 + 기존 AI 입구(FAB)를 탭 안으로도 끌어온다</td></tr>
+  </table></div></div>
+  <div class="src">출처 · 현재 탭 이름 = ui_exhaustive.py (2026-12-18 로컬 구동 DOM) · 마지막 갱신: 2026-12-18</div>
+  <div class="alert info" style="margin-top:12px">
+    <b>딥링크</b> — 현재 앱은 <code>?sym= ?go= ?mkt= ?watch= ?layout= ?diag=</code> 를 받는다.
+    여기에 <code>?uid=p2|2a|KR|per:3+roe:4</code> 하나만 더하면 전략 상세로 바로 들어온다.
+    기존 라우팅 규칙을 바꾸지 않고 한 줄 추가다.
+  </div>
+</div>
+<!-- ═══════════ 1 · Overview ═══════════ -->
+<div class="seclabel" id="s1">1 · 📊 연구 현황 (Overview) — 기존 🔭 전수 탐색 머리글의 발전형</div>
+<div class="app">
+ <div class="app-top">Deploy &nbsp;⋮</div>
+ <div class="app-body">
+  <div class="tabs">
+    <div class="tab">🏠 종합</div><div class="tab">🌍 매크로</div><div class="tab">🧭 종목 발굴</div>
+    <div class="tab">🔍 종목 분석</div><div class="tab">🛡️ 내 포트폴리오</div>
+    <div class="tab sel">🔭 전수 탐색</div><div class="tab">💬 VOC</div>
   </div>
 
-  <h2>🔎 지금까지 읽어낸 것</h2>
-  <div class="card">
-    <ul class="find">
-      <li>10·20분위에서 <b>계단이 한 방향인 팩터는 44건 중 0건</b>이다 — 역U자형 20 · 구간 집중 15 · U자형 7 · 불규칙 2. 5분위에서 한 방향으로 보이던 것이 잘게 쪼개면 사라진다. <span class="tag">탐색적 묘사 · 유의성 판정 아님</span></li>
-      <li>2단계 <b>PBO 0.244</b> — 고른 전략이 검증 쪽에서 중앙값 아래로 떨어질 확률. 0.5 미만이라 경보는 아니다.</li>
-      <li>2단계 <b>DSR 0.056</b> (시도 7,175) → <span class="tag w">판단 보류</span> 시도 수로 깎으면 유의하지 않다.</li>
-      <li>IS→OOS 기울기가 네 단계 모두 음수(−0.42 ~ −0.58)다 — 표본 안에서 좋을수록 표본 밖에서 나빠진다.</li>
-      <li><b>3단계 이산 필터는 미실행이다</b>(KR 18칸 · US 0칸). 0%가 아니라 <span class="unk">측정하지 않음</span>.</li>
-    </ul>
+  <div class="cap">🔭 <b>전수 탐색 결과</b> — 규칙 조합을 기계적으로 돌려 본 <b>연구 기록</b>입니다. 여기 있는 수치는 전부 과거 성적이고, 실전에 쓰는 규칙이 아닙니다. 개별 종목에 대한 매수·매도 권유가 아닙니다.</div>
+
+  <div class="tabs inner">
+    <div class="tab sel">📊 연구 현황</div><div class="tab">🏆 전략 탐색기</div><div class="tab">🧩 팩터 연구실</div>
+    <div class="tab">🧺 포트폴리오 연구</div><div class="tab">🛡️ 검증 센터</div><div class="tab">🧭 다음 방향 · AI</div>
   </div>
 
-  <div class="grid2" style="margin-top:var(--s4)">
-    <div class="card">
-      <h3 style="margin-top:0">CAGR × MDD — 전 칸 (점을 누르면 ④ 상세)</h3>
-      <svg viewBox="0 0 520 260" width="100%" height="240" role="img">
-        <rect x="46" y="10" width="455" height="200" fill="#fff" stroke="var(--line)"/>
-        <line x1="46" y1="110" x2="501" y2="110" stroke="var(--ref)" stroke-dasharray="2 3"/>
-        <text x="505" y="108" font-size="9" fill="var(--ref)" text-anchor="end">지수 8.26%</text>
-        <line x1="46" y1="178" x2="501" y2="178" stroke="var(--ref)" stroke-dasharray="7 4"/>
-        <text x="505" y="190" font-size="9" fill="var(--ref)" text-anchor="end">조건 없음 −9.19%</text>
-        <g fill="var(--accent)" opacity=".30">
-          <circle cx="120" cy="150" r="3"/><circle cx="160" cy="135" r="3"/><circle cx="200" cy="120" r="3"/>
-          <circle cx="240" cy="142" r="3"/><circle cx="280" cy="100" r="3"/><circle cx="310" cy="128" r="3"/>
-          <circle cx="150" cy="168" r="3"/><circle cx="190" cy="158" r="3"/><circle cx="230" cy="112" r="3"/>
-          <circle cx="265" cy="131" r="3"/><circle cx="300" cy="90" r="3"/><circle cx="340" cy="118" r="3"/>
-          <circle cx="175" cy="146" r="3"/><circle cx="215" cy="104" r="3"/><circle cx="255" cy="160" r="3"/>
-          <circle cx="295" cy="122" r="3"/><circle cx="330" cy="140" r="3"/><circle cx="365" cy="108" r="3"/>
-          <circle cx="135" cy="128" r="3"/><circle cx="205" cy="172" r="3"/><circle cx="275" cy="150" r="3"/>
-          <circle cx="345" cy="96" r="3"/><circle cx="390" cy="126" r="3"/><circle cx="410" cy="144" r="3"/>
+  <div class="mrow">
+    <div class="m"><div class="l">실행 횟수 (장부 줄)<span class="q">?</span></div><div class="v">30,534회</div><div class="d">↑ 재실행 없음</div></div>
+    <div class="m"><div class="l">고유 조합 (uid)<span class="q">?</span></div><div class="v">30,534개</div><div class="d">↑ 순서만 다른 중복 976개</div></div>
+    <div class="m"><div class="l">유효 전략 (매도 30건 이상)<span class="q">?</span></div><div class="v">30,162개</div><div class="d">↑ 제외 372개</div></div>
+    <div class="m"><div class="l">진행률</div><div class="v">100.0%</div><div class="d">↑ 남은 칸 0개</div></div>
+  </div>
+  <div class="mrow">
+    <div class="m"><div class="l">🇰🇷 한국 실험</div><div class="v">8,375개</div><div class="d">유효 8,222개</div></div>
+    <div class="m"><div class="l">🇺🇸 미국 실험</div><div class="v">22,159개</div><div class="d">유효 21,940개</div></div>
+    <div class="m"><div class="l">지수 초과<span class="q">?</span></div><div class="v">2,295개</div><div class="d">전체의 7.6%</div></div>
+    <div class="m"><div class="l">파레토 최전선 (CAGR·MDD)<span class="q">?</span></div><div class="v">57개</div><div class="d">↑ 지배당하지 않음</div></div>
+  </div>
+
+  <div class="src">출처: research/exhaustive_search.py (GitHub Actions research-exhaustive · 6시간마다) · 계획표 p2 · 마지막 갱신: 2026-12-17 22:12 UTC</div>
+
+  <div class="alert ok">✅ 계획표를 모두 끝냈습니다(30,534칸). 다음 계획표를 올리기 전까지 숫자는 더 늘지 않습니다.</div>
+
+  <h4 style="margin:18px 0 6px">연구 상태 <span class="badge b-new">신규</span></h4>
+  <div class="cap" style="margin-top:0">네 가지를 한 줄로 — 아래 탭들이 각각 어느 상태인지.</div>
+  <div class="fcrow">
+    <div class="fc good"><div class="k">탐색</div><div class="v">완료 ↗</div><div class="s">30,534칸 전부 실행. 남은 칸 0개</div></div>
+    <div class="fc bad"><div class="k">검증</div><div class="v">경보 ↘</div><div class="s">8개 (시장×단계) 전부 IS→OOS 기울기 음수</div></div>
+    <div class="fc bad"><div class="k">재현성</div><div class="v">미확보 ↘</div><div class="s">종료일이 <code>오늘</code>로 박혀 8일에 걸쳐 돌았다</div></div>
+    <div class="fc na"><div class="k">채택</div><div class="v">0건 →</div><div class="s">개별 전략 단위 검증이 없어 전부 판단 보류</div></div>
+  </div>
+  <div class="src">출처: results/exhaustive/*.jsonl · docs/research/2026-12-18_Phase0_연구플랫폼_설계.md §3 · 마지막 갱신: 2026-12-18</div>
+
+  <h4 style="margin:18px 0 6px">성과 분포</h4>
+  <div class="two">
+    <div class="chart">
+      <div class="ct">🇰🇷 한국 — 유효 8,222개의 연복리수익률(%) 분포</div>
+      <svg viewBox="0 0 520 170" width="100%" height="170">
+        <line x1="34" y1="140" x2="510" y2="140" stroke="#E5E7EB"/>
+        <line x1="34" y1="104" x2="510" y2="104" stroke="#E5E7EB"/>
+        <line x1="34" y1="68" x2="510" y2="68" stroke="#E5E7EB"/>
+        <line x1="34" y1="32" x2="510" y2="32" stroke="#E5E7EB"/>
+        <g fill="#2453C8" opacity=".85">
+          <rect x="40" y="128" width="26" height="12"/><rect x="70" y="112" width="26" height="28"/>
+          <rect x="100" y="86" width="26" height="54"/><rect x="130" y="52" width="26" height="88"/>
+          <rect x="160" y="34" width="26" height="106"/><rect x="190" y="40" width="26" height="100"/>
+          <rect x="220" y="62" width="26" height="78"/><rect x="250" y="84" width="26" height="56"/>
+          <rect x="280" y="100" width="26" height="40"/><rect x="310" y="114" width="26" height="26"/>
+          <rect x="340" y="122" width="26" height="18"/><rect x="370" y="130" width="26" height="10"/>
+          <rect x="400" y="134" width="26" height="6"/><rect x="430" y="136" width="26" height="4"/>
+          <rect x="460" y="137" width="26" height="3"/>
         </g>
-        <g fill="var(--pos)"><circle cx="352" cy="72" r="4.5"/><circle cx="318" cy="66" r="4.5"/><circle cx="286" cy="78" r="4.5"/><circle cx="254" cy="84" r="4.5"/></g>
-        <circle cx="318" cy="66" r="8" fill="none" stroke="var(--accent)" stroke-width="2"/>
-        <text x="330" y="60" font-size="10" fill="var(--accent)" font-weight="600">선택: opm+ret:13+per</text>
-        <text x="270" y="230" font-size="10" fill="var(--ink-3)" text-anchor="middle">최대낙폭(%) →  얕을수록 오른쪽</text>
-        <text x="14" y="115" font-size="10" fill="var(--ink-3)" transform="rotate(-90 14 115)" text-anchor="middle">연수익(%)</text>
+        <line x1="196" y1="18" x2="196" y2="140" stroke="#DC2626" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="200" y="26" font-size="10" fill="#DC2626" font-family="Pretendard,sans-serif">지수 8.7%</text>
+        <line x1="286" y1="18" x2="286" y2="140" stroke="#15803D" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="290" y="26" font-size="10" fill="#15803D" font-family="Pretendard,sans-serif">실전 v1.9 18.0%</text>
+        <text x="8" y="144" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">0</text>
+        <text x="40" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">-20</text>
+        <text x="250" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">10</text>
+        <text x="460" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">40</text>
       </svg>
-      <div class="legend"><span><i></i>지수</span><span><i class="dash"></i>조건 없음</span><span>● 파레토 최전선</span></div>
+      <div class="cap" style="margin:2px 0 0">막대 = 전략 수 · 점선 = 견주는 기준. <span class="badge b-warn">막대 높이는 목업용 가상 값</span></div>
     </div>
-    <div class="card">
-      <h3 style="margin-top:0">단계별 진행</h3>
-      <table><thead><tr><th>단계</th><th>KR</th><th>US</th><th>상태</th></tr></thead><tbody>
-        <tr><td>1 단일 분위</td><td>506</td><td>506</td><td><span class="tag a">완료</span></td></tr>
-        <tr><td>2 팩터 조합</td><td>7,175</td><td>7,044</td><td><span class="tag a">완료</span></td></tr>
-        <tr><td>3 이산 필터</td><td>18</td><td class="unk">0</td><td><span class="tag w">미실행</span></td></tr>
-        <tr><td>4 포트폴리오</td><td>417</td><td>417</td><td><span class="tag a">완료</span></td></tr>
-        <tr><td>f1 정밀격자</td><td>796</td><td>796</td><td><span class="tag w">PBO·DSR 분모 미포함</span></td></tr>
-      </tbody></table>
-      <p class="cap" style="margin-top:var(--s3)">출처 · 마지막 갱신 — <code>summary.json</code> 2026-12-18 01:16 UTC</p>
+    <div class="chart">
+      <div class="ct">🇺🇸 미국 — 유효 21,940개의 연복리수익률(%) 분포</div>
+      <svg viewBox="0 0 520 170" width="100%" height="170">
+        <line x1="34" y1="140" x2="510" y2="140" stroke="#E5E7EB"/>
+        <line x1="34" y1="104" x2="510" y2="104" stroke="#E5E7EB"/>
+        <line x1="34" y1="68" x2="510" y2="68" stroke="#E5E7EB"/>
+        <line x1="34" y1="32" x2="510" y2="32" stroke="#E5E7EB"/>
+        <g fill="#2453C8" opacity=".85">
+          <rect x="40" y="132" width="26" height="8"/><rect x="70" y="120" width="26" height="20"/>
+          <rect x="100" y="96" width="26" height="44"/><rect x="130" y="60" width="26" height="80"/>
+          <rect x="160" y="36" width="26" height="104"/><rect x="190" y="30" width="26" height="110"/>
+          <rect x="220" y="48" width="26" height="92"/><rect x="250" y="76" width="26" height="64"/>
+          <rect x="280" y="98" width="26" height="42"/><rect x="310" y="116" width="26" height="24"/>
+          <rect x="340" y="124" width="26" height="16"/><rect x="370" y="131" width="26" height="9"/>
+          <rect x="400" y="135" width="26" height="5"/><rect x="430" y="137" width="26" height="3"/>
+          <rect x="460" y="138" width="26" height="2"/>
+        </g>
+        <line x1="256" y1="18" x2="256" y2="140" stroke="#DC2626" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="260" y="26" font-size="10" fill="#DC2626" font-family="Pretendard,sans-serif">지수 13.2%</text>
+        <line x1="186" y1="18" x2="186" y2="140" stroke="#15803D" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="96" y="26" font-size="10" fill="#15803D" font-family="Pretendard,sans-serif">실전 v1.9 7.2%</text>
+        <text x="8" y="144" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">0</text>
+        <text x="40" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">-20</text>
+        <text x="250" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">10</text>
+        <text x="460" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">40</text>
+      </svg>
+      <div class="cap" style="margin:2px 0 0">미국은 지수 13.2%를 넘긴 칸이 한국보다 드물다. <span class="badge b-warn">막대 높이는 목업용 가상 값</span></div>
     </div>
   </div>
-</section>
+  <div class="src">출처: results/exhaustive/cand.jsonl · 기준: 유효 = 매도 30건 이상 · 마지막 갱신: 2026-12-17 22:12 UTC</div>
 
-<!-- ② ────────────────────────────────────────────── -->
-<section class="screen" id="s2">
-  <h1>② Strategy Explorer</h1>
-  <p class="cap">분포와 필터 결과를 한 화면에. 점·행을 누르면 ④ 상세로.</p>
-  <div class="grid-exp">
-    <div class="fbox">
-      <div style="font-size:13px;font-weight:650">필터</div>
-      <label>시장</label><div class="chips"><span class="chip on">KR</span><span class="chip">US</span></div>
-      <label>단계</label><div class="chips"><span class="chip">1</span><span class="chip on">2</span><span class="chip on">3</span><span class="chip">4</span></div>
-      <label>유효 매도 ≥</label><input value="30">
-      <label>연수익(%) ≥</label><input value="15">
-      <label>최대낙폭(%) ≥</label><input value="-30">
-      <label>팩터 포함</label><input value="per, opm">
-      <label>측정창</label>
-      <div class="chips"><span class="chip on">확정만</span><span class="chip">미상 포함</span></div>
-      <p class="cap" style="margin-top:var(--s3)">현재 조건: <b>1,284칸</b> / 24,087</p>
+  <h4 style="margin:18px 0 6px">🔎 지금까지 읽어낸 것</h4>
+  <div class="note">
+    · 조건을 하나 얹어 지수를 넘긴 칸은 <b>30,162개 중 2,295개(7.6%)</b>다. 스무 칸 중 한 칸 반.<br>
+    · 그 2,295개도 <b>개별 전략 단위 검증은 아직 없다.</b> PBO·DSR 은 (시장 × 단계) 전체에 대한 하나의 값이다.<br>
+    · 8개 (시장 × 단계) <b>전부</b> IS→OOS 기울기가 음수(-0.42 ~ -0.87)다. 안에서 좋던 칸이 밖에서 더 나빴다는 뜻이다. <b>과적합 경보</b>.<br>
+    · 그래서 이 화면의 어떤 칸도 "채택"으로 표시하지 않는다. 전부 <b>판단 보류</b>다.
+  </div>
+  <div class="cap">이 수치는 과거 기록이고, 앞으로의 수익을 약속하지 않습니다. 개별 종목 매수·매도 권유가 아닙니다.</div>
+  <div class="fab">📈<span>AI</span></div>
+ </div>
+</div>
+<!-- ═══════════ 2 · Strategy Explorer ═══════════ -->
+<div class="seclabel" id="s2">2 · 🏆 전략 탐색기 (Strategy Explorer) — 기존 '🏆 상위 전략'의 확장</div>
+<div class="app">
+ <div class="app-top">Deploy &nbsp;⋮</div>
+ <div class="app-body">
+  <div class="tabs">
+    <div class="tab">🏠 종합</div><div class="tab">🌍 매크로</div><div class="tab">🧭 종목 발굴</div>
+    <div class="tab">🔍 종목 분석</div><div class="tab">🛡️ 내 포트폴리오</div>
+    <div class="tab sel">🔭 전수 탐색</div><div class="tab">💬 VOC</div>
+  </div>
+  <div class="tabs inner">
+    <div class="tab">📊 연구 현황</div><div class="tab sel">🏆 전략 탐색기</div><div class="tab">🧩 팩터 연구실</div>
+    <div class="tab">🧺 포트폴리오 연구</div><div class="tab">🛡️ 검증 센터</div><div class="tab">🧭 다음 방향 · AI</div>
+  </div>
+
+  <div class="ctrlrow">
+    <div class="ctrl"><div class="wl">시장</div>
+      <div class="seg"><button>전체</button><button class="on">🇰🇷 한국</button><button>🇺🇸 미국</button></div></div>
+    <div class="ctrl"><div class="wl">단계</div>
+      <div class="pills"><span class="pill on">1단계</span><span class="pill on">2단계</span><span class="pill">3단계</span><span class="pill">4단계</span></div></div>
+    <div class="ctrl"><div class="wl">최소 매도 건수(건) <span style="color:#9AA2AE">ⓘ</span></div>
+      <div class="seg"><button>30</button><button class="on">60</button><button>100</button><button>200</button></div></div>
+    <div class="ctrl"><div class="wl">견줄 기준</div>
+      <div class="seg"><button class="on">지수</button><button>조건 없음</button><button>실전 v1.9</button></div></div>
+  </div>
+  <div class="cap">정렬·걸러내기는 <b>표 안에서</b> 합니다 — 머리글 클릭 = 정렬, 머리글 위 깔때기 = 걸러내기. 표 위에 조작 위젯을 더 붙이지 않습니다.</div>
+
+  <div class="tbl"><div class="scroll"><table>
+    <tr><th>No.</th><th>시장</th><th>단계</th><th>전략 명세 (요약)</th><th class="r">CAGR(%)</th><th class="r">MDD(%)</th>
+        <th class="r">샤프</th><th class="r">매도(건)</th><th class="r">승률(%)</th>
+        <th class="r spec">지수 대비(%p)</th><th class="spec">파레토</th><th class="spec">검증</th></tr>
+    <tr><td>1</td><td>🇰🇷 한국</td><td>2단계</td><td>52주 고점 대비 80~100분위 + 변동성(26주) 0~20분위</td>
+        <td class="r g3">24.18</td><td class="r">-31.40</td><td class="r">0.52</td><td class="r">612</td><td class="r">31.2</td>
+        <td class="r g3 spec">+15.5</td><td class="spec">●</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+    <tr><td>2</td><td>🇰🇷 한국</td><td>2단계</td><td>영업이익률 80~100분위 + 13주 수익률 60~80분위</td>
+        <td class="r g3">22.74</td><td class="r">-33.10</td><td class="r">0.48</td><td class="r">704</td><td class="r">29.8</td>
+        <td class="r g2 spec">+14.0</td><td class="spec">●</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+    <tr><td>3</td><td>🇰🇷 한국</td><td>1단계</td><td>변동성(26주) 하위 10%</td>
+        <td class="r g2">19.62</td><td class="r">-24.80</td><td class="r">0.63</td><td class="r">506</td><td class="r">33.5</td>
+        <td class="r g2 spec">+10.9</td><td class="spec">●</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+    <tr><td>4</td><td>🇰🇷 한국</td><td>2단계</td><td>매출 YoY 상위 10% + PER 하위 20%</td>
+        <td class="r g2">18.90</td><td class="r">-38.60</td><td class="r">0.41</td><td class="r">488</td><td class="r">27.4</td>
+        <td class="r g1 spec">+10.2</td><td class="spec">—</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+    <tr><td>5</td><td>🇰🇷 한국</td><td>1단계</td><td>PSR 0~20분위</td>
+        <td class="r g1">14.07</td><td class="r">-30.20</td><td class="r">0.39</td><td class="r">506</td><td class="r">26.1</td>
+        <td class="r g1 spec">+5.4</td><td class="spec">—</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+    <tr><td>6</td><td>🇰🇷 한국</td><td>자리표</td><td>조건 없음 (v1.9 매매 방식만)</td>
+        <td class="r r1">-9.20</td><td class="r">-44.10</td><td class="r">-0.18</td><td class="r">1,204</td><td class="r">21.0</td>
+        <td class="r r2 spec">-17.9</td><td class="spec">—</td><td class="spec"><span class="badge b-hold">기준선</span></td></tr>
+  </table></div></div>
+  <div class="src">출처: results/exhaustive/cand.jsonl · 기준: 매도 60건 이상 · 단위 % · 마지막 갱신: 2026-12-17 22:12 UTC &nbsp;<span class="badge b-warn">표의 숫자는 목업용 가상 값</span></div>
+  <div class="cap">⚠️ 이 표는 <b>연복리수익률 순</b>으로 정렬돼 있을 뿐입니다. 가장 높은 칸이 최적 전략이라는 뜻이 아닙니다 — 검증 열을 함께 보십시오.<br>MDD·승률 열은 <b>일부러 칠하지 않았습니다</b> — 늘 같은 부호라 색이 뜻을 더하지 못합니다(표 규칙: 부호에 뜻이 있는 열만 칠한다).</div>
+
+  <h4 style="margin:20px 0 4px">선택한 전략 — <code>p2|2b|KR|hi52:5+vol26:1</code> <span class="badge b-new">신규 블록</span></h4>
+  <div class="cap" style="margin-top:0">표에서 행을 누르면 아래가 펼쳐집니다. 화면이 옆으로 갈라지지 않습니다(Streamlit 기본 세로 흐름 유지).</div>
+
+  <div class="two">
+   <div class="card">
+    <h4 style="margin-bottom:8px">① 실행 명세 — 이 16항목이면 누구든 같은 숫자를 다시 만든다</h4>
+    <div class="chipgrid">
+      <div class="chip"><div class="k">시장 · 유니버스</div><div class="v">KR · 시총 상위</div></div>
+      <div class="chip"><div class="k">기간</div><div class="v">2017-06-01 ~ ?</div></div>
+      <div class="chip"><div class="k">리밸런스</div><div class="v">4주</div></div>
+      <div class="chip"><div class="k">보유 종목</div><div class="v">20종</div></div>
+      <div class="chip"><div class="k">비중</div><div class="v">동일 · 상한 10%</div></div>
+      <div class="chip"><div class="k">순위</div><div class="v">RS 내림차순</div></div>
+      <div class="chip"><div class="k">동점 처리</div><div class="v">미지정</div></div>
+      <div class="chip"><div class="k">청산</div><div class="v">고점 대비 -20%</div></div>
+      <div class="chip"><div class="k">최소 보유</div><div class="v">0주</div></div>
+      <div class="chip"><div class="k">비용</div><div class="v">0.30%</div></div>
+      <div class="chip"><div class="k">체결 가격</div><div class="v">미지정</div></div>
+      <div class="chip"><div class="k">배당</div><div class="v">미반영</div></div>
+    </div>
+    <div class="alert err" style="margin-top:10px">
+      <b>⛔ 종료일이 고정돼 있지 않다.</b> 장부에는 <code>end</code> 가 <b>실행한 날</b>로 기록된다
+      (exhaustive_search.py:330-331). 이 칸은 2026-12-11 에 돌았고, 오늘 다시 돌리면 7일치가 더 붙어
+      <b>같은 숫자가 나오지 않는다.</b> 그래서 위 기간 끝이 <code>?</code> 다.
+      → 재현성 항목은 <a href="#s5">🛡️ 검증 센터</a>.
+    </div>
+    <div class="exp"><span class="ar">▾</span> <span class="more">명세 전문 보기 (JSON · 16항목 · strategy_spec v1)</span></div>
+   </div>
+
+   <div class="card">
+    <h4 style="margin-bottom:8px">② 성적</h4>
+    <div class="chart" style="box-shadow:none;border:1px solid var(--line);padding:10px 12px">
+      <div class="ct">지분 곡선 — 전략 vs 지수 vs 조건 없음</div>
+      <svg viewBox="0 0 520 180" width="100%" height="180">
+        <line x1="30" y1="150" x2="510" y2="150" stroke="#E5E7EB"/>
+        <line x1="30" y1="110" x2="510" y2="110" stroke="#E5E7EB"/>
+        <line x1="30" y1="70" x2="510" y2="70" stroke="#E5E7EB"/>
+        <line x1="30" y1="30" x2="510" y2="30" stroke="#E5E7EB"/>
+        <polyline fill="none" stroke="#2453C8" stroke-width="2.2"
+          points="30,150 76,140 122,118 168,126 214,96 260,104 306,70 352,82 398,50 444,58 490,26"/>
+        <polyline fill="none" stroke="#7C8AA5" stroke-width="1.8" stroke-dasharray="5 3"
+          points="30,150 76,146 122,138 168,142 214,130 260,134 306,122 352,128 398,114 444,118 490,106"/>
+        <polyline fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="2 3"
+          points="30,150 76,152 122,158 168,154 214,162 260,158 306,166 352,162 398,170 444,166 490,172"/>
+        <text x="36" y="22" font-size="10.5" fill="#2453C8" font-family="Pretendard,sans-serif">전략</text>
+        <text x="80" y="22" font-size="10.5" fill="#7C8AA5" font-family="Pretendard,sans-serif">지수</text>
+        <text x="118" y="22" font-size="10.5" fill="#DC2626" font-family="Pretendard,sans-serif">조건 없음</text>
+        <text x="4" y="154" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">1.0</text>
+        <text x="4" y="34" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">5.0</text>
+      </svg>
+    </div>
+    <div class="tbl" style="margin-top:8px"><div class="scroll"><table>
+      <tr><th>연도</th><th class="r">전략(%)</th><th class="r">지수(%)</th><th class="r">초과(%p)</th><th class="r">최대 낙폭(%)</th></tr>
+      <tr><td>2018</td><td class="r r1">-8.4</td><td class="r r2">-17.3</td><td class="r g2">+8.9</td><td class="r">-22.1</td></tr>
+      <tr><td>2019</td><td class="r g1">11.2</td><td class="r">7.7</td><td class="r g1">+3.5</td><td class="r">-13.4</td></tr>
+      <tr><td>2020</td><td class="r g3">48.6</td><td class="r g2">30.8</td><td class="r g3">+17.8</td><td class="r">-31.4</td></tr>
+      <tr><td>2021</td><td class="r g1">9.1</td><td class="r">3.6</td><td class="r g1">+5.5</td><td class="r">-15.2</td></tr>
+      <tr><td>2022</td><td class="r r2">-19.8</td><td class="r r2">-24.9</td><td class="r g1">+5.1</td><td class="r">-28.7</td></tr>
+      <tr><td>2023</td><td class="r g2">26.4</td><td class="r g1">18.7</td><td class="r g1">+7.7</td><td class="r">-14.9</td></tr>
+    </table></div></div>
+    <div class="src">출처: results/exhaustive/cand.jsonl · 지수 = KOSPI 총수익 · 마지막 갱신: 2026-12-17 22:12 UTC &nbsp;<span class="badge b-warn">가상 값</span></div>
+   </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h4 style="margin-bottom:6px">③ 이 전략의 검증 상태</h4>
+    <div class="fcrow">
+      <div class="fc na"><div class="k">개별 PBO</div><div class="v">없음 →</div><div class="s">단계 집계값만 존재(KR 2단계 0.240)</div></div>
+      <div class="fc na"><div class="k">개별 DSR</div><div class="v">없음 →</div><div class="s">단계 집계값만 존재(KR 2단계 0.060)</div></div>
+      <div class="fc bad"><div class="k">소속 단계의 IS→OOS</div><div class="v">-0.58 ↘</div><div class="s">음수 = 안에서 좋던 칸이 밖에서 더 나빴다</div></div>
+      <div class="fc na"><div class="k">판정</div><div class="v">판단 보류 →</div><div class="s">"검증 통과"로 적지 않는다</div></div>
+    </div>
+    <div class="cap">이 네 칸은 <b>이 전략 하나</b>에 대한 값이 아닙니다. 소속 (시장 × 단계) 전체에 대한 하나의 값입니다. 둘을 같은 뜻으로 읽지 마십시오.</div>
+  </div>
+  <div class="fab">📈<span>AI</span></div>
+ </div>
+</div>
+<!-- ═══════════ 3 · Research Studio ═══════════ -->
+<div class="seclabel" id="s3">3 · 🧩 팩터 연구실 (Research Studio) — 기존 '🧩 팩터별 보기' + '🧬 팩터 탐색 범위' 통합</div>
+<div class="app">
+ <div class="app-top">Deploy &nbsp;⋮</div>
+ <div class="app-body">
+  <div class="tabs">
+    <div class="tab">🏠 종합</div><div class="tab">🌍 매크로</div><div class="tab">🧭 종목 발굴</div>
+    <div class="tab">🔍 종목 분석</div><div class="tab">🛡️ 내 포트폴리오</div>
+    <div class="tab sel">🔭 전수 탐색</div><div class="tab">💬 VOC</div>
+  </div>
+  <div class="tabs inner">
+    <div class="tab">📊 연구 현황</div><div class="tab">🏆 전략 탐색기</div><div class="tab sel">🧩 팩터 연구실</div>
+    <div class="tab">🧺 포트폴리오 연구</div><div class="tab">🛡️ 검증 센터</div><div class="tab">🧭 다음 방향 · AI</div>
+  </div>
+
+  <h3 style="margin:4px 0 6px">① 22개 팩터 한눈에</h3>
+  <div class="note">팩터마다 같은 격자(분위 5칸 · 단측 임계 18칸 · 2팩터 조합 525칸, 시장마다)로 돌렸습니다. 여기에 <b>정밀 격자</b>(10·20분위 · 절대값 · 한쪽 제한)를 따로 돌려 붙였습니다. 그래서 아래 숫자는 팩터끼리 그대로 비교됩니다.</div>
+  <div class="cap" style="margin-top:8px">견주는 기준 세 가지 — 🇰🇷 한국 지수 8.7% · 조건 없음 -9.2% · 실전 v1.9 18.0% / 🇺🇸 미국 지수 13.2% · 조건 없음 5.6% · 실전 v1.9 7.2%.</div>
+  <div class="exp"><span class="ar">▾</span> <span class="more">자세히</span></div>
+
+  <div class="tbl"><div class="scroll"><table>
+    <tr><th>No.</th><th>시장</th><th>팩터</th><th>분류</th><th>유리한 쪽</th><th>패턴</th>
+        <th>5분위 최고</th><th class="r">5분위 CAGR(%)</th><th>10분위 최고</th><th class="r">10분위 CAGR(%)</th>
+        <th>20분위 최고</th><th class="r">20분위 CAGR(%)</th><th>최고 상대임계</th></tr>
+    <tr><td>1</td><td>🇰🇷 한국</td><td>PER</td><td>가치</td><td>작은 쪽</td><td>역U자형</td><td>0~20%</td>
+        <td class="r g2">10.24</td><td>40~50%</td><td class="r g2">11.83</td><td>75~80%</td><td class="r g3">18.59</td><td>하위 20%</td></tr>
+    <tr><td>2</td><td>🇺🇸 미국</td><td>PER</td><td>가치</td><td>큰 쪽</td><td>역U자형</td><td>60~80%</td>
+        <td class="r g1">8.29</td><td>80~90%</td><td class="r g2">12.64</td><td>75~80%</td><td class="r g2">12.70</td><td>하위 90%</td></tr>
+    <tr><td>3</td><td>🇰🇷 한국</td><td>PSR</td><td>가치</td><td>작은 쪽</td><td>불규칙</td><td>20~40%</td>
+        <td class="r g1">8.40</td><td>0~10%</td><td class="r g2">11.10</td><td>5~10%</td><td class="r g2">11.84</td><td>하위 10%</td></tr>
+    <tr><td>4</td><td>🇺🇸 미국</td><td>PSR</td><td>가치</td><td>큰 쪽</td><td>구간 집중</td><td>60~80%</td>
+        <td class="r g3">14.13</td><td>60~70%</td><td class="r g3">12.99</td><td>75~80%</td><td class="r g3">15.99</td><td>하위 80%</td></tr>
+    <tr><td>5</td><td>🇰🇷 한국</td><td>PBR</td><td>가치</td><td>큰 쪽</td><td>U자형</td><td>60~80%</td>
+        <td class="r g2">11.38</td><td>0~10%</td><td class="r g1">9.95</td><td>45~50%</td><td class="r g2">10.12</td><td>상위 30%</td></tr>
+    <tr><td>6</td><td>🇺🇸 미국</td><td>PBR</td><td>가치</td><td>작은 쪽</td><td>구간 집중</td><td>0~20%</td>
+        <td class="r g1">3.98</td><td>80~90%</td><td class="r g2">11.67</td><td>80~85%</td><td class="r g2">11.19</td><td>하위 90%</td></tr>
+    <tr><td>7</td><td>🇰🇷 한국</td><td>매출 YoY</td><td>성장</td><td>큰 쪽</td><td>역U자형</td><td>80~100%</td>
+        <td class="r g1">8.97</td><td>90~100%</td><td class="r g2">12.35</td><td>90~95%</td><td class="r g3">17.83</td><td>상위 10%</td></tr>
+    <tr><td>8</td><td>🇺🇸 미국</td><td>매출 YoY</td><td>성장</td><td>큰 쪽</td><td>구간 집중</td><td>60~80%</td>
+        <td class="r g1">7.34</td><td>70~80%</td><td class="r g2">10.73</td><td>75~80%</td><td class="r g1">9.55</td><td>상위 90%</td></tr>
+  </table></div></div>
+  <div class="src">출처: results/exhaustive/cand.jsonl (계획표 p2) + results/exhaustive/fine.jsonl (정밀 격자 f1) · 단위 % · 마지막 갱신: 2026-12-17 22:12 UTC</div>
+  <div class="cap">⚠️ <b>패턴 열은 탐색적 묘사이지 통계적 유의성 판정이 아닙니다.</b> '역U자형'은 구간별 성적의 모양을 이름 붙인 것일 뿐, 그 모양이 우연일 확률은 재지 않았습니다.</div>
+
+  <h3 style="margin:22px 0 6px">② 팩터 하나 들여다보기</h3>
+  <div class="ctrlrow">
+    <div class="ctrl"><div class="wl">팩터</div>
+      <select class="sel"><option>PER — 가치</option></select></div>
+    <div class="ctrl"><div class="wl">시장</div>
+      <div class="seg"><button class="on">🇰🇷 한국</button><button>🇺🇸 미국</button></div></div>
+    <div class="ctrl"><div class="wl">격자</div>
+      <div class="seg"><button>5분위</button><button>10분위</button><button class="on">20분위</button><button>절대값</button><button>한쪽 제한</button></div></div>
+  </div>
+
+  <div class="two">
+    <div class="chart">
+      <div class="ct">PER 20분위별 연복리수익률(%) — 🇰🇷 한국 · 낮은 분위 = PER 싼 쪽</div>
+      <svg viewBox="0 0 520 190" width="100%" height="190">
+        <line x1="34" y1="160" x2="512" y2="160" stroke="#E5E7EB"/>
+        <line x1="34" y1="120" x2="512" y2="120" stroke="#E5E7EB"/>
+        <line x1="34" y1="80" x2="512" y2="80" stroke="#E5E7EB"/>
+        <line x1="34" y1="40" x2="512" y2="40" stroke="#E5E7EB"/>
+        <line x1="34" y1="128" x2="512" y2="128" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="440" y="124" font-size="9.5" fill="#DC2626" font-family="Pretendard,sans-serif">지수 8.7%</text>
+        <g fill="#2453C8" opacity=".8">
+          <rect x="38" y="118" width="20" height="42"/><rect x="62" y="110" width="20" height="50"/>
+          <rect x="86" y="124" width="20" height="36"/><rect x="110" y="104" width="20" height="56"/>
+          <rect x="134" y="132" width="20" height="28"/><rect x="158" y="116" width="20" height="44"/>
+          <rect x="182" y="100" width="20" height="60"/><rect x="206" y="112" width="20" height="48"/>
+          <rect x="230" y="96" width="20" height="64"/><rect x="254" y="88" width="20" height="72"/>
+          <rect x="278" y="106" width="20" height="54"/><rect x="302" y="92" width="20" height="68"/>
+          <rect x="326" y="84" width="20" height="76"/><rect x="350" y="72" width="20" height="88"/>
+          <rect x="374" y="98" width="20" height="62"/>
+        </g>
+        <rect x="398" y="44" width="20" height="116" fill="#15803D"/>
+        <g fill="#2453C8" opacity=".8">
+          <rect x="422" y="110" width="20" height="50"/><rect x="446" y="126" width="20" height="34"/>
+          <rect x="470" y="140" width="20" height="20"/><rect x="494" y="150" width="20" height="10"/>
+        </g>
+        <text x="392" y="38" font-size="10" fill="#15803D" font-weight="700" font-family="Pretendard,sans-serif">18.59</text>
+        <text x="8" y="164" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">0</text>
+        <text x="38" y="178" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">0~5%</text>
+        <text x="236" y="178" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">50%</text>
+        <text x="470" y="178" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">95~100%</text>
+      </svg>
+      <div class="cap" style="margin:2px 0 0">
+        ⚠️ 초록 칸(75~80분위 · 18.59%)은 <b>20칸 중 가장 높은 한 칸</b>입니다. 양 옆 칸은 10% 안팎입니다 —
+        이 한 칸을 최적 조건으로 읽지 마십시오. 옆 칸과 함께 높아야 의미가 있습니다.
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin-bottom:8px">PER 구간 정의</h4>
+      <div class="tbl" style="box-shadow:none"><div class="scroll"><table>
+        <tr><th>구분</th><th>정의</th><th class="r">해당 종목 비율</th></tr>
+        <tr><td>음수 PER</td><td>적자 기업 — <b>저PER 그룹에 넣지 않는다</b></td><td class="r">14.2%</td></tr>
+        <tr><td>결측</td><td>재무 미수집 — <code>-</code> 로 표시, 순위에서 제외</td><td class="r">3.8%</td></tr>
+        <tr><td>분위 구간</td><td>그 주 생존 유니버스 안에서의 백분위 (양 끝 포함)</td><td class="r">82.0%</td></tr>
+      </table></div></div>
+      <div class="cap">구간 경계는 겹치지도 비지도 않습니다. 음수와 결측은 분위를 매기지 않고 따로 셉니다.</div>
+      <h4 style="margin:14px 0 6px">절대값 격자 <span class="badge b-warn">22개 중 8개만 있음</span></h4>
+      <div class="note">PER·PBR·PSR·ROE·부채비율·배당수익률·영업이익률·시총 8개에만 절대값 구간(예: PER 10~15배)이 있습니다.
+      나머지 14개는 <b>분위만</b> 있습니다 — 단위가 서로 달라 같은 절대 구간을 강제하지 않았습니다.
+      없는 격자는 <code>-</code> 로 보입니다.</div>
+    </div>
+  </div>
+  <div class="src">출처: results/exhaustive/fine.jsonl (f1 격자) · 구간 정의 = research/exhaustive_search.py · 마지막 갱신: 2026-12-17 22:12 UTC</div>
+  <div class="fab">📈<span>AI</span></div>
+ </div>
+</div>
+
+<!-- ═══════════ 4 · Portfolio Lab ═══════════ -->
+<div class="seclabel" id="s4">4 · 🧺 포트폴리오 연구 (Portfolio Lab) <span class="badge b-new">신규 탭</span> — 장부의 4a·4b 축 기록을 처음 화면에 올린다</div>
+<div class="app">
+ <div class="app-top">Deploy &nbsp;⋮</div>
+ <div class="app-body">
+  <div class="tabs">
+    <div class="tab">🏠 종합</div><div class="tab">🌍 매크로</div><div class="tab">🧭 종목 발굴</div>
+    <div class="tab">🔍 종목 분석</div><div class="tab">🛡️ 내 포트폴리오</div>
+    <div class="tab sel">🔭 전수 탐색</div><div class="tab">💬 VOC</div>
+  </div>
+  <div class="tabs inner">
+    <div class="tab">📊 연구 현황</div><div class="tab">🏆 전략 탐색기</div><div class="tab">🧩 팩터 연구실</div>
+    <div class="tab sel">🧺 포트폴리오 연구</div><div class="tab">🛡️ 검증 센터</div><div class="tab">🧭 다음 방향 · AI</div>
+  </div>
+
+  <div class="cap">종목을 <b>고르는</b> 조건이 아니라, 고른 뒤 <b>어떻게 담는지</b>를 봅니다 — 몇 종목 · 한 종목 최대 비중 · 며칠마다 갈아타기 · 한 번에 새로 들이는 종목 수.</div>
+  <div class="alert warn">
+    ⚠️ <b>이 네 축은 "조건 하나 얹은 칸" 위에서만 돌렸습니다</b>(계획표 p2 태그 <code>4a</code>·<code>4b</code>).
+    전략마다 최적 조합이 다를 수 있고, 여기 값은 그 평균입니다. <b>전략별 최적값이 아닙니다.</b>
+  </div>
+
+  <div class="ctrlrow">
+    <div class="ctrl"><div class="wl">시장</div>
+      <div class="seg"><button class="on">🇰🇷 한국</button><button>🇺🇸 미국</button></div></div>
+    <div class="ctrl"><div class="wl">보는 값</div>
+      <div class="seg"><button class="on">CAGR</button><button>MDD</button><button>샤프</button></div></div>
+  </div>
+
+  <div class="two">
+    <div class="chart">
+      <div class="ct">보유 종목 수 — CAGR(%) · 실선, MDD(%) · 점선</div>
+      <svg viewBox="0 0 520 170" width="100%" height="170">
+        <line x1="36" y1="140" x2="510" y2="140" stroke="#E5E7EB"/>
+        <line x1="36" y1="100" x2="510" y2="100" stroke="#E5E7EB"/>
+        <line x1="36" y1="60" x2="510" y2="60" stroke="#E5E7EB"/>
+        <line x1="36" y1="24" x2="510" y2="24" stroke="#E5E7EB"/>
+        <polyline fill="none" stroke="#2453C8" stroke-width="2.4" points="60,42 150,54 240,70 330,86 420,100 490,112"/>
+        <polyline fill="none" stroke="#DC2626" stroke-width="2" stroke-dasharray="5 3" points="60,34 150,58 240,80 330,96 420,108 490,118"/>
+        <g fill="#2453C8"><circle cx="60" cy="42" r="3.5"/><circle cx="150" cy="54" r="3.5"/><circle cx="240" cy="70" r="3.5"/><circle cx="330" cy="86" r="3.5"/><circle cx="420" cy="100" r="3.5"/><circle cx="490" cy="112" r="3.5"/></g>
+        <text x="48" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">5종</text>
+        <text x="138" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">10종</text>
+        <text x="228" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">20종</text>
+        <text x="318" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">30종</text>
+        <text x="408" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">40종</text>
+        <text x="478" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">50종</text>
+        <text x="64" y="18" font-size="10.5" fill="#2453C8" font-family="Pretendard,sans-serif">CAGR</text>
+        <text x="104" y="18" font-size="10.5" fill="#DC2626" font-family="Pretendard,sans-serif">MDD(절대값)</text>
+      </svg>
+      <div class="cap" style="margin:2px 0 0">종목을 줄이면 수익도 낙폭도 같이 커집니다. <b>공짜 점심이 아닙니다.</b></div>
+    </div>
+    <div class="chart">
+      <div class="ct">리밸런스 주기 — CAGR(%) · 매도 횟수</div>
+      <svg viewBox="0 0 520 170" width="100%" height="170">
+        <line x1="36" y1="140" x2="510" y2="140" stroke="#E5E7EB"/>
+        <line x1="36" y1="100" x2="510" y2="100" stroke="#E5E7EB"/>
+        <line x1="36" y1="60" x2="510" y2="60" stroke="#E5E7EB"/>
+        <line x1="36" y1="24" x2="510" y2="24" stroke="#E5E7EB"/>
+        <g fill="#2453C8" opacity=".85">
+          <rect x="60" y="84" width="54" height="56"/><rect x="150" y="56" width="54" height="84"/>
+          <rect x="240" y="48" width="54" height="92"/><rect x="330" y="68" width="54" height="72"/>
+          <rect x="420" y="96" width="54" height="44"/>
+        </g>
+        <polyline fill="none" stroke="#B45309" stroke-width="2" points="87,32 177,56 267,78 357,100 447,118"/>
+        <text x="60" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">1주</text>
+        <text x="152" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">2주</text>
+        <text x="242" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">4주</text>
+        <text x="330" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">8주</text>
+        <text x="418" y="158" font-size="10" fill="#6B7280" font-family="Pretendard,sans-serif">13주</text>
+        <text x="300" y="20" font-size="10.5" fill="#B45309" font-family="Pretendard,sans-serif">매도 횟수(비용 부담)</text>
+      </svg>
+      <div class="cap" style="margin:2px 0 0">4주가 가장 높지만 2주·8주와 1~2%p 차이입니다 — 봉우리 하나를 믿지 마십시오.</div>
+    </div>
+  </div>
+
+  <div class="tbl"><div class="scroll"><table>
+    <tr><th>No.</th><th>축</th><th>장부 태그</th><th>시험한 값</th><th class="r">실험 수</th><th>가장 높았던 값</th>
+        <th class="r spec">CAGR(%)</th><th class="r spec">MDD(%)</th><th class="r spec">이웃 값과 차이(%p)</th><th class="spec">읽는 법</th></tr>
+    <tr><td>1</td><td>보유 종목 수</td><td>4a</td><td>5·10·20·30·40·50</td><td class="r">612</td><td>5종</td>
+        <td class="r g3">21.4</td><td class="r">-41.2</td><td class="r">+2.8</td><td class="spec">낙폭이 같이 커진다</td></tr>
+    <tr><td>2</td><td>한 종목 최대 비중</td><td>4a</td><td>5·10·15·20·25%</td><td class="r">510</td><td>20%</td>
+        <td class="r g2">19.1</td><td class="r">-35.8</td><td class="r">+0.6</td><td class="spec">차이가 작다 — 우연일 수 있다</td></tr>
+    <tr><td>3</td><td>리밸런스 주기</td><td>4b</td><td>1·2·4·8·13주</td><td class="r">510</td><td>4주</td>
+        <td class="r g2">18.8</td><td class="r">-32.4</td><td class="r">+1.3</td><td class="spec">짧으면 비용, 길면 반응 지연</td></tr>
+    <tr><td>4</td><td>한 번에 새로 들이는 종목</td><td>4b</td><td>제한 없음·3·5·10종</td><td class="r">408</td><td>5종</td>
+        <td class="r g1">17.9</td><td class="r">-29.9</td><td class="r">+0.4</td><td class="spec">차이 거의 없음</td></tr>
+  </table></div></div>
+  <div class="src">출처: results/exhaustive/cand.jsonl (태그 4a·4b) · 기준: 매도 30건 이상 · 마지막 갱신: 2026-12-17 22:12 UTC &nbsp;<span class="badge b-warn">표의 숫자는 목업용 가상 값</span></div>
+  <div class="cap">'이웃 값과 차이'가 1%p 아래면 <b>봉우리가 아니라 평지</b>입니다. 그 축은 성적을 거의 바꾸지 않습니다.</div>
+  <div class="fab">📈<span>AI</span></div>
+ </div>
+</div>
+<!-- ═══════════ 5 · Validation Center ═══════════ -->
+<div class="seclabel" id="s5">5 · 🛡️ 검증 센터 (Validation Center) — 기존 '⚠️ 신뢰도 점검'의 확장</div>
+<div class="app">
+ <div class="app-top">Deploy &nbsp;⋮</div>
+ <div class="app-body">
+  <div class="tabs">
+    <div class="tab">🏠 종합</div><div class="tab">🌍 매크로</div><div class="tab">🧭 종목 발굴</div>
+    <div class="tab">🔍 종목 분석</div><div class="tab">🛡️ 내 포트폴리오</div>
+    <div class="tab sel">🔭 전수 탐색</div><div class="tab">💬 VOC</div>
+  </div>
+  <div class="tabs inner">
+    <div class="tab">📊 연구 현황</div><div class="tab">🏆 전략 탐색기</div><div class="tab">🧩 팩터 연구실</div>
+    <div class="tab">🧺 포트폴리오 연구</div><div class="tab sel">🛡️ 검증 센터</div><div class="tab">🧭 다음 방향 · AI</div>
+  </div>
+
+  <h3 style="margin:4px 0 6px">① 단계 단위 과적합 지표</h3>
+  <div class="note">⚠️ 장부의 칸들은 v1.9 에서 출발하지 않습니다. 한 칸 = v1.9 의 매매 방식(진입·청산·포트폴리오·시총 하한)만 남기고 v1.9 의 종목 선정 조건은 뺀 뒤 조건 하나를 얹은 것입니다.</div>
+  <div class="exp"><span class="ar">▾</span> <span class="more">자세히</span></div>
+
+  <div class="tbl"><div class="scroll"><table>
+    <tr><th>No.</th><th>시장</th><th>단계</th><th class="r">시도 N (DSR)</th><th class="r">PBO 표본</th><th class="r">월 수</th>
+        <th class="r">PBO</th><th class="r">IS→OOS 기울기</th><th class="r">DSR</th><th class="r">샤프</th><th class="r">기대 최대 샤프</th><th>최량(DSR 기준)</th></tr>
+    <tr><td>1</td><td>🇰🇷 한국</td><td>1단계</td><td class="r">506</td><td class="r">400</td><td class="r">113</td>
+        <td class="r">0.080</td><td class="r r1">-0.420</td><td class="r">0.620</td><td class="r">0.330</td><td class="r">0.300</td><td>변동성(26주) 하위 10%</td></tr>
+    <tr><td>2</td><td>🇰🇷 한국</td><td>2단계</td><td class="r">7,175</td><td class="r">402</td><td class="r">114</td>
+        <td class="r">0.240</td><td class="r r2">-0.580</td><td class="r">0.060</td><td class="r">0.390</td><td class="r">0.540</td><td>52주 고점 대비 80~100분위 + 변동성(26주) 0~20분위 + R…</td></tr>
+    <tr><td>3</td><td>🇰🇷 한국</td><td>3단계</td><td class="r">276</td><td class="r">276</td><td class="r">114</td>
+        <td class="r">0.380</td><td class="r r2">-0.530</td><td class="r">0.750</td><td class="r">0.300</td><td class="r">0.240</td><td>영업이익률 80~100분위 + 13주 수익률 60~80분위 + PER …</td></tr>
+    <tr><td>4</td><td>🇰🇷 한국</td><td>4단계</td><td class="r">417</td><td class="r">401</td><td class="r">114</td>
+        <td class="r r1">0.760</td><td class="r r3">-0.760</td><td class="r">0.690</td><td class="r">0.320</td><td class="r">0.280</td><td>영업이익률 80~100분위 + 13주 수익률 60~80분위 + PER …</td></tr>
+    <tr><td>5</td><td>🇺🇸 미국</td><td>1단계</td><td class="r">506</td><td class="r">400</td><td class="r">152</td>
+        <td class="r">0.540</td><td class="r r3">-0.870</td><td class="r">0.670</td><td class="r">0.190</td><td class="r">0.160</td><td>PSR 60~80분위</td></tr>
+    <tr><td>6</td><td>🇺🇸 미국</td><td>2단계</td><td class="r">20,775</td><td class="r">4,217</td><td class="r">153</td>
+        <td class="r r2">0.840</td><td class="r r2">-0.670</td><td class="r">0.910</td><td class="r">0.290</td><td class="r">0.200</td><td>PSR 60~80분위 + 이평 정배열(단기÷장기)(10-40주) 80~10…</td></tr>
+    <tr><td>7</td><td>🇺🇸 미국</td><td>3단계</td><td class="r">460</td><td class="r">460</td><td class="r">153</td>
+        <td class="r">0.280</td><td class="r r3">-0.720</td><td class="r">0.750</td><td class="r">0.310</td><td class="r">0.260</td><td>PSR 60~80분위 + PBR 80~100분위 + 20주선 대비 괴리 80…</td></tr>
+    <tr><td>8</td><td>🇺🇸 미국</td><td>4단계</td><td class="r">417</td><td class="r">417</td><td class="r">153</td>
+        <td class="r r1">0.720</td><td class="r r3">-0.810</td><td class="r">0.990</td><td class="r">0.330</td><td class="r">0.150</td><td>PSR 60~80분위 + PBR 80~100분위 + 20주선 대비 괴리 80…</td></tr>
+  </table></div></div>
+  <div class="src">출처: research/exhaustive_search.py (GitHub Actions research-exhaustive · 6시간마다) · PBO = CSCV 16조각 월간수익률 · DSR = 시도 수 보정 · 마지막 갱신: 2026-12-17 22:12 UTC</div>
+  <div class="note">이 표의 PBO·DSR 은 그 <b>(시장 × 단계) 전체에 대한 하나의 값</b>이다</div>
+  <div class="exp"><span class="ar">▾</span> <span class="more">자세히</span></div>
+
+  <h3 style="margin:22px 0 6px">② 전략 단위 검증 상태 <span class="badge b-new">신규 블록</span></h3>
+  <div class="cap" style="margin-top:0">"세 숫자를 같은 뜻으로 읽지 마라"를 화면에 박는 자리입니다.</div>
+  <div class="mrow">
+    <div class="m"><div class="l">실험 횟수<span class="q">?</span></div><div class="v">30,534</div><div class="d">장부 줄 수</div></div>
+    <div class="m"><div class="l">DSR 시도 수 N (합)<span class="q">?</span></div><div class="v">30,532</div><div class="d">8개 (시장×단계)의 합</div></div>
+    <div class="m"><div class="l">PBO 표본 수 (합)<span class="q">?</span></div><div class="v">6,973</div><div class="d">CSCV 조각에 들어간 칸만</div></div>
+    <div class="m"><div class="l">개별 전략 검증<span class="q">?</span></div><div class="v">0건</div><div class="d">전부 판단 보류</div></div>
+  </div>
+  <div class="cap">세 숫자는 <b>다른 것을 셉니다.</b> 실험 횟수는 돌린 횟수, DSR 의 N 은 샤프 보정에 쓴 시도 수, PBO 표본은 조각내기에 실제로 들어간 칸 수입니다. 하나를 다른 하나의 근거로 쓰지 마십시오.</div>
+  <div class="src">출처: results/exhaustive/tried.jsonl · cand.jsonl · research/overfit.py · 마지막 갱신: 2026-12-17 22:12 UTC</div>
+
+  <div class="tbl" style="margin-top:12px"><div class="scroll"><table>
+    <tr><th>검증 단계</th><th>통과한 전략</th><th>무엇을 확인하나</th><th>지금 상태</th></tr>
+    <tr><td>① 매도 건수 30건 이상</td><td class="g2">30,162개</td><td>표본이 너무 적지 않은가</td><td><span class="badge b-hold">통과</span></td></tr>
+    <tr><td>② 지수 초과</td><td class="g1">2,295개</td><td>그냥 지수 사는 것보다 나은가</td><td><span class="badge b-warn">초과 ≠ 검증 통과</span></td></tr>
+    <tr><td>③ 파레토 최전선</td><td class="g1">57개</td><td>수익·낙폭 둘 다에서 지배당하지 않는가</td><td><span class="badge b-warn">탐색 결과일 뿐</span></td></tr>
+    <tr><td>④ 개별 PBO·DSR</td><td class="r1">0개</td><td>이 전략 하나가 운이었을 확률</td><td><span class="badge b-bad">미실행</span></td></tr>
+    <tr><td>⑤ 기간 밖 재현</td><td class="r1">0개</td><td>다른 기간에서도 되는가</td><td><span class="badge b-bad">미실행</span></td></tr>
+    <tr><td>⑥ 채택</td><td class="r1">0개</td><td>실전 규칙으로 올릴 수 있는가</td><td><span class="badge b-bad">해당 없음</span></td></tr>
+  </table></div></div>
+  <div class="cap">④·⑤가 <b>미실행</b>이므로 어떤 전략도 "검증 완료"로 표시하지 않습니다. 벤치마크 초과는 통계적 검증 통과와 다릅니다.</div>
+
+  <h3 style="margin:22px 0 6px">③ 재현성 점검 <span class="badge b-new">신규 블록</span></h3>
+  <div class="fcrow">
+    <div class="fc bad"><div class="k">종료일 고정</div><div class="v">안 됨 ↘</div><div class="s">장부에 <code>end</code>=실행한 날. 8일에 걸쳐 돌아 칸마다 기간이 다르다</div></div>
+    <div class="fc bad"><div class="k">명세 저장</div><div class="v">일부 ↘</div><div class="s">4개 장부 중 1개만 명세를 통째로 적는다. 나머지는 uid 로 되살려야 한다</div></div>
+    <div class="fc mid"><div class="k">동점 처리</div><div class="v">불안정 →</div><div class="s">순위 동점이면 실행마다 순서가 달라질 수 있다</div></div>
+    <div class="fc na"><div class="k">재실행 일치율</div><div class="v">미측정 →</div><div class="s">같은 칸을 다시 돌려 숫자가 같은지 아직 재 보지 않았다</div></div>
+  </div>
+  <div class="alert err">
+    <b>⛔ 지금 이 장부는 "다시 돌리면 같은 숫자가 나온다"를 보장하지 못합니다.</b>
+    가장 큰 원인은 종료일입니다 — <code>end=오늘</code> 이라 12-10 에 돈 칸과 12-17 에 돈 칸의 기간이 7일 다릅니다.
+    같은 표 안에서 세로로 비교하는 것 자체가 엄밀하지 않습니다.
+    → 고치는 방법·순서는 <a href="#s6">🧭 다음 방향</a>.
+  </div>
+  <div class="src">출처: docs/research/2026-12-18_Phase0_연구플랫폼_설계.md §3 (R1·R2·R5) · 마지막 갱신: 2026-12-18</div>
+  <div class="fab">📈<span>AI</span></div>
+ </div>
+</div>
+
+<!-- ═══════════ 6 · Research AI ═══════════ -->
+<div class="seclabel" id="s6">6 · 🧭 다음 방향 · AI (Research AI) — 기존 '🧭 다음 방향' + 기존 AI 입구</div>
+<div class="app">
+ <div class="app-top">Deploy &nbsp;⋮</div>
+ <div class="app-body">
+  <div class="tabs">
+    <div class="tab">🏠 종합</div><div class="tab">🌍 매크로</div><div class="tab">🧭 종목 발굴</div>
+    <div class="tab">🔍 종목 분석</div><div class="tab">🛡️ 내 포트폴리오</div>
+    <div class="tab sel">🔭 전수 탐색</div><div class="tab">💬 VOC</div>
+  </div>
+  <div class="tabs inner">
+    <div class="tab">📊 연구 현황</div><div class="tab">🏆 전략 탐색기</div><div class="tab">🧩 팩터 연구실</div>
+    <div class="tab">🧺 포트폴리오 연구</div><div class="tab">🛡️ 검증 센터</div><div class="tab sel">🧭 다음 방향 · AI</div>
+  </div>
+
+  <h3 style="margin:4px 0 8px">① 지금 열려 있는 질문</h3>
+  <div class="tbl"><div class="scroll"><table>
+    <tr><th>No.</th><th>질문</th><th>왜 열려 있나</th><th>막는 것</th><th class="spec">예상 계산량</th><th class="spec">순서</th></tr>
+    <tr><td>1</td><td>종료일을 고정하면 숫자가 얼마나 달라지나</td><td>장부가 <code>end=오늘</code> 로 돌았다</td><td>—</td><td class="spec">표본 200칸 재실행 · 약 40분</td><td class="spec">1</td></tr>
+    <tr><td>2</td><td>같은 칸을 다시 돌리면 같은 숫자가 나오나</td><td>동점 처리가 불안정하다</td><td>질문 1</td><td class="spec">표본 200칸 × 2회 · 약 80분</td><td class="spec">2</td></tr>
+    <tr><td>3</td><td>상위 57개(파레토) 각각의 PBO·DSR 은 얼마인가</td><td>지금은 단계 집계값만 있다</td><td>질문 1·2</td><td class="spec">57칸 × CSCV 16조각 · 약 6시간</td><td class="spec">3</td></tr>
+    <tr><td>4</td><td>3단계 필터를 OR 로도 묶으면 달라지나</td><td>지금은 AND 만 돌렸다</td><td>계획표 추가</td><td class="spec">약 1,400칸 · 약 9시간</td><td class="spec">4</td></tr>
+    <tr><td>5</td><td>14개 팩터의 절대값 격자를 채울 것인가</td><td>단위가 달라 공통 구간을 못 정했다</td><td>구간 정의 결정</td><td class="spec">팩터당 약 18칸 · 약 2시간</td><td class="spec">5</td></tr>
+  </table></div></div>
+  <div class="src">출처: docs/현황.md · docs/research/2026-12-18_Phase0_연구플랫폼_설계.md §8 · 마지막 갱신: 2026-12-18</div>
+  <div class="cap">실험을 돌리기 전에 <b>예상 계산량</b>을 먼저 적습니다. 기존 결과는 덮어쓰지 않고 새 run ID 로 따로 저장합니다.</div>
+
+  <h3 style="margin:22px 0 8px">② 이 화면에 대해 묻기</h3>
+  <div class="card">
+    <div class="ctrl" style="margin-bottom:8px"><div class="wl">질문</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input class="sel" style="flex:1;min-width:280px" value="한국 PER 20분위에서 75~80분위가 제일 높던데, 믿어도 되나?" readonly>
+        <button class="pill on" style="font-weight:600">묻기</button>
+      </div>
+    </div>
+    <div class="pills" style="margin-bottom:12px">
+      <span class="pill">이 전략, 지수보다 나은가?</span>
+      <span class="pill">PBO 0.84 는 무슨 뜻인가?</span>
+      <span class="pill">왜 채택된 전략이 0건인가?</span>
+      <span class="pill">/market</span><span class="pill">/signal</span><span class="pill">/terms</span>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:12px">
+      <div class="note">
+        <b>아닙니다 — 그 한 칸만 믿으면 안 됩니다.</b><br><br>
+        · 20분위는 칸이 20개라 <b>가장 높은 한 칸이 우연히 높을 확률</b>이 5분위보다 훨씬 큽니다.<br>
+        · 75~80분위가 18.59%인데 <b>바로 옆 70~75분위는 11.2%, 80~85분위는 9.8%</b>입니다. 봉우리가 혼자 서 있습니다.<br>
+        · 같은 팩터의 5분위에서 가장 높은 칸은 <b>0~20%(10.24%)</b> 로 <b>반대쪽</b>입니다. 두 격자가 서로 다른 답을 냅니다.<br>
+        · 이 칸이 속한 🇰🇷 한국 1단계의 IS→OOS 기울기는 <b>-0.42</b> 입니다 — 안에서 좋던 칸이 밖에서 더 나빴습니다.<br><br>
+        <b>개별 PBO·DSR 은 확인 불가</b>입니다. 아직 전략 단위로 돌리지 않았습니다.
+      </div>
+      <div class="chipgrid" style="margin-top:10px">
+        <div class="chip"><div class="k">근거 ①</div><div class="v" style="font-size:12.5px">fine.jsonl · <code>f1|q20|KR|per:16</code></div></div>
+        <div class="chip"><div class="k">근거 ②</div><div class="v" style="font-size:12.5px">cand.jsonl · <code>p2|1b|KR|per:1</code></div></div>
+        <div class="chip"><div class="k">근거 ③</div><div class="v" style="font-size:12.5px">검증 센터 · 🇰🇷 1단계 행</div></div>
+      </div>
+      <div class="cap" style="margin-top:8px">⚠️ 이 답은 <b>산출물에 있는 값만</b> 씁니다. 없는 값은 지어내지 않고 <b>'확인 불가'</b>로 적습니다. 개별 종목 매수·매도 권유를 하지 않습니다.</div>
+    </div>
+  </div>
+  <div class="src">출처: chatbot.py · results/exhaustive/*.jsonl · 마지막 갱신: 2026-12-18</div>
+  <div class="cap">화면 오른쪽 아래 원형 AI 버튼(끌어 옮길 수 있음)과 <b>같은 입구</b>입니다. 입구를 새로 만들지 않았습니다.</div>
+  <div class="fab">📈<span>AI</span></div>
+ </div>
+</div>
+<!-- ═══════════ 7 · 모바일 ═══════════ -->
+<div class="seclabel" id="mob">7 · 모바일 390px — dashboard.py 의 <code>@media (max-width:640px)</code> 와 같은 규칙</div>
+<div class="card" style="margin-bottom:12px">
+  <p class="note" style="margin:0">
+    실제 앱을 390×844 로 띄워 확인한 거동을 그대로 따릅니다 — 가로 스크롤 없음(<code>scrollWidth 390</code>),
+    상단 탭은 이모지 위 / 글자 아래로 접히고, <code>st.columns</code> 는 <code>flex-wrap:wrap</code> 으로
+    한 줄에 하나씩 쌓이며, metric 카드는 폭 370px 로 꽉 찹니다. 표만 가로 스크롤을 씁니다.
+  </p>
+</div>
+<div class="phones">
+
+ <div class="app mobile" style="width:390px">
+  <div class="app-top" style="padding:6px 10px">Deploy ⋮</div>
+  <div class="app-body">
+   <div class="tabs">
+     <div class="tab">🏠<span>종합</span></div><div class="tab">🌍<span>매크로</span></div>
+     <div class="tab">🧭<span>종목<br>발굴</span></div><div class="tab">🔍<span>종목<br>분석</span></div>
+     <div class="tab">🛡️<span>내<br>포트폴리오</span></div><div class="tab sel">🔭<span>전수<br>탐색</span></div>
+     <div class="tab">💬<span>VOC</span></div>
+   </div>
+   <div class="cap">🔭 <b>전수 탐색 결과</b> — 규칙 조합을 기계적으로 돌려 본 <b>연구 기록</b>입니다.</div>
+   <div class="tabs inner">
+     <div class="tab sel">📊<span>연구<br>현황</span></div><div class="tab">🏆<span>전략<br>탐색기</span></div>
+     <div class="tab">🧩<span>팩터<br>연구실</span></div><div class="tab">🧺<span>포트<br>폴리오</span></div>
+     <div class="tab">🛡️<span>검증<br>센터</span></div><div class="tab">🧭<span>다음<br>방향</span></div>
+   </div>
+   <div class="mrow">
+     <div class="m"><div class="l">실행 횟수 (장부 줄) <span class="q">?</span></div><div class="v">30,534회</div><div class="d">↑ 재실행 없음</div></div>
+     <div class="m"><div class="l">고유 조합 (uid) <span class="q">?</span></div><div class="v">30,534개</div><div class="d">↑ 순서만 다른 중복 976개</div></div>
+     <div class="m"><div class="l">유효 전략 (매도 30건 이상) <span class="q">?</span></div><div class="v">30,162개</div><div class="d">↑ 제외 372개</div></div>
+   </div>
+   <div class="fcrow">
+     <div class="fc bad"><div class="k">검증</div><div class="v">경보 ↘</div><div class="s">8개 (시장×단계) 전부 IS→OOS 음수</div></div>
+     <div class="fc na"><div class="k">채택</div><div class="v">0건 →</div><div class="s">전부 판단 보류</div></div>
+   </div>
+   <div class="src">출처: research/exhaustive_search.py · 마지막 갱신: 2026-12-17 22:12 UTC</div>
+   <div class="fab" style="right:12px;bottom:12px;width:48px;height:48px;font-size:17px">📈<span style="width:17px;height:17px;font-size:8px">AI</span></div>
+  </div>
+ </div>
+
+ <div class="app mobile" style="width:390px">
+  <div class="app-top" style="padding:6px 10px">Deploy ⋮</div>
+  <div class="app-body">
+   <div class="tabs">
+     <div class="tab">🏠<span>종합</span></div><div class="tab">🌍<span>매크로</span></div>
+     <div class="tab">🧭<span>종목<br>발굴</span></div><div class="tab">🔍<span>종목<br>분석</span></div>
+     <div class="tab">🛡️<span>내<br>포트폴리오</span></div><div class="tab sel">🔭<span>전수<br>탐색</span></div>
+     <div class="tab">💬<span>VOC</span></div>
+   </div>
+   <div class="tabs inner">
+     <div class="tab">📊<span>연구<br>현황</span></div><div class="tab sel">🏆<span>전략<br>탐색기</span></div>
+     <div class="tab">🧩<span>팩터<br>연구실</span></div><div class="tab">🧺<span>포트<br>폴리오</span></div>
+     <div class="tab">🛡️<span>검증<br>센터</span></div><div class="tab">🧭<span>다음<br>방향</span></div>
+   </div>
+   <div class="ctrlrow">
+     <div class="ctrl"><div class="wl">시장</div>
+       <div class="seg"><button>전체</button><button class="on">🇰🇷 한국</button><button>🇺🇸 미국</button></div></div>
+     <div class="ctrl"><div class="wl">단계</div>
+       <div class="pills"><span class="pill on">1단계</span><span class="pill on">2단계</span><span class="pill">3단계</span><span class="pill">4단계</span></div></div>
+   </div>
+   <div class="tbl"><div class="scroll"><table>
+     <tr><th>No.</th><th>전략 명세 (요약)</th><th class="r">CAGR(%)</th><th class="r">MDD(%)</th><th class="spec">검증</th></tr>
+     <tr><td>1</td><td>52주 고점 80~100분위 + 변동성 0~20분위</td><td class="r g3">24.18</td><td class="r">-31.40</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+     <tr><td>2</td><td>영업이익률 80~100분위 + 13주 60~80분위</td><td class="r g3">22.74</td><td class="r">-33.10</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+     <tr><td>3</td><td>변동성(26주) 하위 10%</td><td class="r g2">19.62</td><td class="r">-24.80</td><td class="spec"><span class="badge b-hold">판단 보류</span></td></tr>
+   </table></div></div>
+   <div class="cap">← 표는 옆으로 밉니다. 화면 전체는 가로 스크롤이 없습니다.</div>
+   <div class="src">출처: results/exhaustive/cand.jsonl · 마지막 갱신: 2026-12-17 22:12 UTC</div>
+   <div class="fab" style="right:12px;bottom:12px;width:48px;height:48px;font-size:17px">📈<span style="width:17px;height:17px;font-size:8px">AI</span></div>
+  </div>
+ </div>
+
+</div>
+
+<!-- ═══════════ 8 · 토큰 대조표 ═══════════ -->
+<div class="seclabel" id="tok">8 · 토큰 대조표 — v1 목업이 틀린 자리</div>
+<div class="tbl"><div class="scroll"><table>
+  <tr><th>No.</th><th>항목</th><th>v1 목업 (틀림)</th><th>실제 앱 (실측)</th><th>근거</th></tr>
+  <tr><td>1</td><td>강조색 <code>--accent</code></td><td class="r1">#1F4E79</td><td class="g2">#2453C8</td><td>dashboard.py 2번째 :root (2026-10-19) 가 1번째를 덮는다</td></tr>
+  <tr><td>2</td><td>상승색 <code>--pos</code></td><td class="r1">#16704A</td><td class="g2">#15803D</td><td>같은 블록</td></tr>
+  <tr><td>3</td><td>하락색 <code>--neg</code></td><td class="r1">#A32C2C</td><td class="g2">#DC2626</td><td>같은 블록</td></tr>
+  <tr><td>4</td><td>바탕 <code>--page</code></td><td class="r1">#FFFFFF</td><td class="g2">#EEF0F3</td><td>DOM <code>rgb(238,240,243)</code></td></tr>
+  <tr><td>5</td><td>모서리 <code>--radius</code></td><td class="r1">4 / 6 / 10px</td><td class="g2">12px (sm 10px)</td><td>3번째 :root "D · 표준화" (2026-10-24)</td></tr>
+  <tr><td>6</td><td>탭 모양</td><td class="r1">밑줄형</td><td class="g2">알약형 · 선택 시 #EEF3FF + inset ring rgba(36,83,200,.18)</td><td>DOM 실측</td></tr>
+  <tr><td>7</td><td>h1</td><td class="r1">22px / 700</td><td class="g2">26px / 800 / ls -.65px</td><td>DOM 실측</td></tr>
+  <tr><td>8</td><td>metric 카드</td><td class="r1">임의</td><td class="g2">118px · 1px #E5E7EB · radius 12 · shadow none · 값 21px/700 · 라벨 12.5px/500 #4B5563</td><td>DOM 실측</td></tr>
+  <tr><td>9</td><td>delta 알약</td><td class="r1">없었음</td><td class="g2">11.5px · bg #F5F4F2 · 글자 #686255 · radius 999</td><td>DOM 실측</td></tr>
+  <tr><td>10</td><td>내비게이션</td><td class="r1">좌측 사이드바 (지어냄)</td><td class="g2">상단 탭 7개, 사이드바 없음</td><td><code>sidebarVisible: false</code></td></tr>
+  <tr><td>11</td><td>화면 위치</td><td class="r1">독립 셸</td><td class="g2">🔭 전수 탐색 <b>안쪽</b> 탭</td><td>ui_exhaustive.py</td></tr>
+  <tr><td>12</td><td>차트 색</td><td class="r1">임의</td><td class="g2">colorway #2453C8 · #15803D · #DC2626 · #B45309 · #111827 · #7C8AA5</td><td>plotly 템플릿 <code>market_os</code></td></tr>
+  <tr><td>13</td><td>본문 폰트</td><td class="g2">Pretendard</td><td class="g2">Pretendard (self-host woff2)</td><td>맞았음</td></tr>
+  <tr><td>14</td><td>표 아래 출처</td><td class="g2">있었음</td><td class="g2">필수 (table_ui.normalize 강제)</td><td>맞았음</td></tr>
+</table></div></div>
+<div class="src">출처: dashboard.py :root ×3 · .streamlit/config.toml · 2026-12-18 로컬 구동(127.0.0.1:8599) DOM 실측 · 마지막 갱신: 2026-12-18</div>
+
+<div class="card" style="margin-top:14px">
+  <h4 style="margin-bottom:8px">유지한 것 / 고친 것</h4>
+  <div class="two">
+    <div>
+      <div class="note"><b>그대로 둔 것 (14)</b><br>
+      ① 상단 탭 7개와 순서 · ② 알약 탭 모양 · ③ <code>#EEF0F3</code> 바탕 + 흰 카드 ·
+      ④ radius 12 / shadow 0 1px 2px · ⑤ metric 카드 치수 · ⑥ AgGrid 표 + 조건부 색(+초록 −빨강) ·
+      ⑦ 표 아래 <code>출처 · 마지막 갱신</code> · ⑧ <code>No. → 종목/전략 → …</code> 좌측 순서 ·
+      ⑨ 머리행에 단위 · ⑩ segmented_control / pills / selectbox 규칙 · ⑪ <code>자세히 ▾</code> expander ·
+      ⑫ flow_cards 판정 카드 색 · ⑬ plotly <code>market_os</code> colorway · ⑭ 원형 AI FAB</div>
     </div>
     <div>
-      <div class="warnbar">⚠️ <b>측정창 미상 8,932칸을 제외했습니다.</b> 그 칸들은 2026-12-10~17 사이 서로 다른 종료일로 측정돼 같은 축에 올릴 수 없습니다. 보려면 좌측 「미상 포함」을 누르세요 — 그 경우 비교 표에 ⚠️ 가 붙습니다.</div>
-      <div class="card">
-        <svg viewBox="0 0 700 180" width="100%" height="170" role="img">
-          <rect x="40" y="8" width="650" height="130" fill="#fff" stroke="var(--line)"/>
-          <g fill="var(--accent)" opacity=".18">
-            <rect x="60" y="112" width="26" height="26"/><rect x="96" y="96" width="26" height="42"/>
-            <rect x="132" y="70" width="26" height="68"/><rect x="168" y="44" width="26" height="94"/>
-            <rect x="204" y="30" width="26" height="108"/><rect x="240" y="38" width="26" height="100"/>
-            <rect x="276" y="56" width="26" height="82"/><rect x="312" y="78" width="26" height="60"/>
-            <rect x="348" y="92" width="26" height="46"/><rect x="384" y="104" width="26" height="34"/>
-            <rect x="420" y="116" width="26" height="22"/><rect x="456" y="124" width="26" height="14"/>
-            <rect x="492" y="128" width="26" height="10"/><rect x="528" y="132" width="26" height="6"/>
-          </g>
-          <g fill="var(--accent)"><rect x="168" y="44" width="26" height="94"/><rect x="204" y="30" width="26" height="108"/><rect x="240" y="38" width="26" height="100"/></g>
-          <line x1="300" y1="8" x2="300" y2="138" stroke="var(--ref)" stroke-dasharray="2 3"/>
-          <text x="304" y="20" font-size="9" fill="var(--ref)">지수 8.26</text>
-          <line x1="110" y1="8" x2="110" y2="138" stroke="var(--ref)" stroke-dasharray="7 4"/>
-          <text x="114" y="20" font-size="9" fill="var(--ref)">조건없음 −9.19</text>
-          <text x="365" y="162" font-size="10" fill="var(--ink-3)" text-anchor="middle">연수익(%) 분포 — 진한 막대 = 현재 필터</text>
-        </svg>
-      </div>
-      <div class="card" style="margin-top:var(--s3)">
-        <table>
-          <thead><tr><th>No.</th><th>전략</th><th>단계</th><th>연수익(%)</th><th>최대낙폭(%)</th><th>샤프</th><th>승률(%)</th><th>매도</th><th>지수대비</th><th>검증</th></tr></thead>
-          <tbody>
-            <tr class="sel"><td>1</td><td>opm[5/5]+ret:13[4/5]+per[4/5]</td><td>2</td><td class="pos">23.77</td><td class="neg">−20.87</td><td>0.96</td><td>32.76</td><td>525</td><td class="pos">+15.5</td><td><span class="tag w">집계만</span></td></tr>
-            <tr><td>2</td><td>psr[3/5]+pbr[4/5]+ret:13[4/5]</td><td>2</td><td class="pos">22.30</td><td class="neg">−24.10</td><td>0.88</td><td>30.12</td><td>491</td><td class="pos">+14.0</td><td><span class="tag w">집계만</span></td></tr>
-            <tr><td>3</td><td>ni_yoy[4/5]+vol_x:4[2/5]+rs[4/5]</td><td>2</td><td class="pos">18.35</td><td class="neg">−27.44</td><td>0.74</td><td>28.90</td><td>468</td><td class="pos">+10.1</td><td><span class="tag w">집계만</span></td></tr>
-            <tr><td>4</td><td>roe[5/5]+debt[1/5]</td><td>2</td><td class="pos">16.02</td><td class="neg">−31.02</td><td>0.61</td><td>26.55</td><td>503</td><td class="pos">+7.8</td><td><span class="unk">없음</span></td></tr>
-            <tr><td>5</td><td>per[4/5]+rev_yoy[5/5]</td><td>2</td><td class="pos">15.44</td><td class="neg">−33.77</td><td>0.57</td><td>25.18</td><td>540</td><td class="pos">+7.2</td><td><span class="unk">없음</span></td></tr>
-          </tbody>
-        </table>
-        <p class="cap" style="margin-top:var(--s2)">「지수대비」는 <b>검증 통과가 아니다.</b> 개별 전략 검증값이 없으면 「없음」으로 적는다 · 정렬·걸러내기는 머리글에서 · 출처 <code>tried.jsonl</code> 2026-12-18</p>
-      </div>
+      <div class="note"><b>고친 것 (6)</b><br>
+      ① <b>전략 상세</b>를 표 아래 펼침으로 — 지금은 전략 하나를 들여다볼 자리가 없다 ·
+      ② <b>고유 열 묶음</b>을 맨 오른쪽 옅은 파랑(<code>ag-spec-col</code>)으로 — 현재 규칙과 같다 ·
+      ③ <b>검증 열</b>을 표 안으로 — CAGR 옆에 '판단 보류'가 바로 보여야 한다 ·
+      ④ <b>포트폴리오 축</b>(4a·4b) 탭 신설 — 이미 장부에 있는데 화면에 없었다 ·
+      ⑤ <b>재현성 블록</b> 신설 — 종료일·명세·동점 처리 ·
+      ⑥ <b>세 숫자 분리</b>(실험 횟수 / DSR N / PBO 표본)를 metric 네 장으로 못 박음</div>
     </div>
   </div>
-</section>
+</div>
 
-<!-- ③ ────────────────────────────────────────────── -->
-<section class="screen" id="s3">
-  <h1>③ Research Studio</h1>
-  <p class="cap">팩터 하나를 파고드는 곳. <b>이 화면은 이미 구현돼 있다</b>(2026-12-18, 🧩 팩터별 보기 9개 탭) — 목업은 토큰·기준선 규칙만 맞춘 모습이다.</p>
-  <div class="chips"><span class="chip">팩터: PER ▾</span><span class="chip on">KR</span><span class="chip">US</span></div>
-  <div class="chips">
-    <span class="chip">📌 요약</span><span class="chip on">📊 분위수</span><span class="chip">✂️ 상대 임계</span>
-    <span class="chip">💲 절대값</span><span class="chip">📉 상·하한</span><span class="chip">➕ 2팩터</span>
-    <span class="chip">➕➕ 3팩터</span><span class="chip">🔘 이산 필터</span><span class="chip">🏆 상위 전략</span>
-  </div>
-  <div class="chips"><span class="chip">5분위</span><span class="chip on">10분위</span><span class="chip">20분위</span>
-    <span style="width:var(--s4)"></span><span class="chip on">CAGR</span><span class="chip">MDD</span><span class="chip">샤프</span></div>
-
-  <div class="card">
-    <h3 style="margin-top:0">PER 10분위 — 싼 쪽(1)에서 비싼 쪽(10)으로</h3>
-    <svg viewBox="0 0 700 230" width="100%" height="215" role="img">
-      <rect x="46" y="10" width="640" height="170" fill="#fff" stroke="var(--line)"/>
-      <line x1="46" y1="88" x2="686" y2="88" stroke="var(--ref)" stroke-dasharray="2 3"/>
-      <text x="682" y="84" font-size="9" fill="var(--ref)" text-anchor="end">지수 8.26%</text>
-      <line x1="46" y1="158" x2="686" y2="158" stroke="var(--ref)" stroke-dasharray="7 4"/>
-      <text x="682" y="172" font-size="9" fill="var(--ref)" text-anchor="end">조건 없음 −9.19%</text>
-      <g fill="var(--accent)" opacity=".75">
-        <rect x="66"  y="86"  width="46" height="72"/><rect x="130" y="110" width="46" height="48"/>
-        <rect x="194" y="96"  width="46" height="62"/><rect x="258" y="118" width="46" height="40"/>
-        <rect x="322" y="72"  width="46" height="86"/><rect x="386" y="58"  width="46" height="100"/>
-        <rect x="450" y="80"  width="46" height="78"/><rect x="514" y="104" width="46" height="54"/>
-        <rect x="578" y="126" width="46" height="32"/><rect x="642" y="140" width="46" height="18"/>
-      </g>
-      <g font-size="9" fill="var(--ink-2)" text-anchor="middle">
-        <text x="89" y="80">8.5</text><text x="153" y="104">2.5</text><text x="217" y="90">5.1</text>
-        <text x="281" y="112">0.5</text><text x="345" y="66">11.3</text><text x="409" y="52">13.6</text>
-        <text x="473" y="74">9.8</text><text x="537" y="98">4.7</text><text x="601" y="120">−0.6</text><text x="665" y="134">−4.2</text>
-      </g>
-      <g font-size="9" fill="var(--ink-3)" text-anchor="middle">
-        <text x="89" y="196">1 싼</text><text x="153" y="196">2</text><text x="217" y="196">3</text><text x="281" y="196">4</text>
-        <text x="345" y="196">5</text><text x="409" y="196">6</text><text x="473" y="196">7</text><text x="537" y="196">8</text>
-        <text x="601" y="196">9</text><text x="665" y="196">10 비싼</text>
-      </g>
-      <text x="366" y="220" font-size="10" fill="var(--ink-3)" text-anchor="middle">분위 — 각 칸은 독립 백테스트다(5분위를 쪼갠 것이 아니다)</text>
-    </svg>
-    <table style="margin-top:var(--s3)">
-      <thead><tr><th>패턴</th><th>표본</th><th>폭(%p)</th><th>이웃차(%p)</th><th>방향일치(%)</th><th>꼭지 집중도</th></tr></thead>
-      <tbody><tr><td><b>역U자형</b></td><td>10</td><td>17.8</td><td>4.1</td><td>55.6</td><td>0.21</td></tr></tbody>
-    </table>
-    <p class="cap" style="margin-top:var(--s2)">⚠️ 패턴 분류는 <b>탐색적 묘사</b>이지 통계적 유의성 판정이 아니다. 20분위의 최고 한 칸을 최적 조건으로 읽지 말 것 — 이웃차 4.1%p 는 한 칸 옆에서 성적이 그만큼 뒤집힌다는 뜻이다.</p>
-  </div>
-  <div class="card" style="margin-top:var(--s3)">
-    <div class="kv">
-      <div class="k">무엇을 보나</div><div>PER 분위 칸마다 그 칸만 사는 전략의 성적</div>
-      <div class="k">어떻게 쟀나</div><div>매주 유니버스 안 분위 → 각 칸 독립 백테스트(엔진 e2.1)</div>
-      <div class="k">결과</div><div>역U자형 — 가장 싼 칸이 최고가 아니다</div>
-      <div class="k">어떻게 읽나</div><div>지수(점선)·조건 없음(긴점선) 두 기준선과 견준다</div>
-      <div class="k">한계</div><div>개별 칸 검증값 없음 · 측정창 2026-12-12 단일</div>
-    </div>
-  </div>
-</section>
-
-<!-- ④ ────────────────────────────────────────────── -->
-<section class="screen" id="s4">
-  <h1>opm[5/5] + ret:13[4/5] + per[4/5]</h1>
-  <p class="cap"><code>sid 7f3a9c21</code> · <code>?tab=exh&amp;sid=7f3a9c21</code> <span class="tag a">주소 복사</span> · 2단계 · 🇰🇷 한국</p>
-  <div class="warnbar">측정창 <b>2026-01-01 ~ 2026-12-12</b> · 패널 asof 2026-12-12 · 엔진 e2.1 / numpy 2.5 · 시드 0 · 비용 0.3%  —  <span class="tag a">이 조건으로 재실행</span></div>
-
-  <div class="grid2" style="grid-template-columns:1fr 1fr">
-   <div>
-    <div class="blk"><div class="h">① 조건 — 무엇을 고르는가</div><div class="b">
-      <div class="kv">
-        <div class="k">영업이익률</div><div>그 주 유니버스 <b>상위 20%</b> <code>opm pct&gt;=0.8</code></div>
-        <div class="k">13주 수익률</div><div>4분위 <code>ret:13 pct_between .6~.8</code></div>
-        <div class="k">PER</div><div>4분위 <code>per pct_between .6~.8</code></div>
-        <div class="k">결합</div><div>전부 AND</div>
-        <div class="k">유동성 하한</div><div>시총 ≥ 1,000억</div>
-      </div>
-      <p class="cap" style="margin:var(--s3) 0 0">분위는 <b>그 주 유니버스 안</b>의 상대 순위다 — 절대값 조건(PER 10배 미만)과 다른 전략으로 취급한다.</p>
-    </div></div>
-
-    <div class="blk"><div class="h">② 운용 규칙 — 어떻게 사고 파는가</div><div class="b">
-      <div class="kv">
-        <div class="k">판정 → 체결</div><div>그 주 종가 확정 → <b>다음 주 시가</b> 시장가</div>
-        <div class="k">리밸런싱</div><div>4주마다 · 최대 20종 · 균등</div>
-        <div class="k">동점 처리</div><div>랭크 동점이면 종목코드 오름차순 <code>stable</code></div>
-        <div class="k">손절</div><div><b>고점 대비 −20%</b>(진입가 대비 아님)</div>
-        <div class="k">비용</div><div>편도 0.3% · 슬리피지 0bp(미모델링)</div>
-        <div class="k">최소 주문</div><div>소수점 주식 허용 <code>lot_capital 0</code></div>
-        <div class="k">배당</div><div><span class="tag w">미반영</span> 가격 수익률만</div>
-        <div class="k">가격제한폭</div><div><span class="tag w">미모델링</span></div>
-      </div>
-    </div></div>
-
-    <div class="blk"><div class="h">④ 검증 — ③ 과 섞지 않는다</div><div class="b">
-      <div class="kv">
-        <div class="k">PBO (CSCV)</div><div>0.244 <span class="tag">2단계 <b>집계값</b></span></div>
-        <div class="k">DSR</div><div>0.056 <span class="tag">2단계 집계값</span> <span class="tag w">판단 보류</span></div>
-        <div class="k">DSR 시도 수</div><div>7,175 <span class="tag w">f1 1,592칸 미포함 → 너그러운 쪽</span></div>
-        <div class="k">종목 반분할</div><div><span class="unk">이 전략 개별값 없음</span></div>
-        <div class="k">이 전략의 검증</div><div><b class="unk">없다.</b> 위 두 값은 2단계 전체 집계이지 이 전략의 합격 증명이 아니다.</div>
-      </div>
-      <p class="cap" style="margin:var(--s3) 0 0">「벤치마크 초과」와 「검증 통과」는 다르다. 개별 검증이 없는 전략을 검증 완료로 표시하지 않는다.</p>
-    </div></div>
-   </div>
-
-   <div>
-    <div class="blk"><div class="h">③ 성과</div><div class="b">
-      <div class="kpis" style="grid-template-columns:repeat(2,1fr)">
-        <div class="kpi"><div class="l">연수익(CAGR)</div><div class="v pos">23.77%</div></div>
-        <div class="kpi"><div class="l">최대낙폭</div><div class="v neg">−20.87%</div></div>
-        <div class="kpi"><div class="l">샤프</div><div class="v">0.96</div></div>
-        <div class="kpi"><div class="l">매도</div><div class="v">525</div></div>
-      </div>
-      <svg viewBox="0 0 420 140" width="100%" height="130" style="margin-top:var(--s3)" role="img">
-        <rect x="8" y="6" width="404" height="104" fill="#fff" stroke="var(--line)"/>
-        <polyline points="14,100 50,92 86,96 122,78 158,82 194,60 230,66 266,44 302,52 338,30 374,36 406,18"
-          fill="none" stroke="var(--accent)" stroke-width="2.5"/>
-        <polyline points="14,104 50,101 86,102 122,96 158,98 194,92 230,94 266,88 302,90 338,84 374,86 406,80"
-          fill="none" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="2 3"/>
-        <polyline points="14,105 50,107 86,106 122,109 158,108 194,107 230,106 266,105 302,104 338,103 374,102 406,101"
-          fill="none" stroke="var(--ref)" stroke-width="1.5" stroke-dasharray="7 4"/>
-        <text x="210" y="128" font-size="9" fill="var(--ink-3)" text-anchor="middle">누적 (전략 / 지수 / 조건 없음)</text>
-      </svg>
-      <table style="margin-top:var(--s2)">
-        <thead><tr><th>기준</th><th>연수익(%)</th><th>초과(%p)</th></tr></thead>
-        <tbody>
-          <tr><td>지수(KOSPI)</td><td>8.26</td><td class="pos">+15.51</td></tr>
-          <tr><td>조건 없음(유동성 필터만)</td><td class="neg">−9.19</td><td class="pos">+32.96</td></tr>
-          <tr><td>자리표 v1.9</td><td>17.96</td><td class="pos">+5.81</td></tr>
-        </tbody>
-      </table>
-      <p class="cap" style="margin-top:var(--s2)">⚠️ 한 칸의 성적은 v1.9 와 견주면 오해가 된다 — 이 칸은 v1.9 의 <b>매매 방식</b>만 남기고 <b>종목 선정 조건은 뺀</b> 자리에 조건을 얹은 것이다. 진짜 출발점은 「조건 없음」이다.</p>
-      <table style="margin-top:var(--s3)">
-        <thead><tr><th>장세</th><th>주수</th><th>지수대비 초과(%p)</th></tr></thead>
-        <tbody>
-          <tr><td>상승</td><td>166</td><td class="neg">−23.62</td></tr>
-          <tr><td>횡보</td><td>289</td><td class="pos">+35.32</td></tr>
-          <tr><td>하락</td><td>93</td><td class="pos">+32.23</td></tr>
-        </tbody>
-      </table>
-    </div></div>
-
-   </div>
-  </div>
-</section>
-
-<!-- ⑤ ────────────────────────────────────────────── -->
-<section class="screen" id="s5">
-  <h1>⑤ Research AI</h1>
-  <p class="cap">이 장부만 근거로 답한다. 장부에 없으면 「확인 불가」라고 답하고, 추정하지 않는다.</p>
-
-  <div class="ask">
-    <div class="q">Q. PER 은 낮을수록 좋은가?</div>
-    <p style="margin:0 0 var(--s2)">아니다. 한국 10분위에서 <b>역U자형</b>이다 — 가장 싼 1분위 8.5%, 가장 비싼 10분위 −4.2%, 최고는 <b>6분위 13.6%</b>다. 「싼 것을 사라」로 읽으면 1분위를 고르게 되는데 그건 최고가 아니다.</p>
-    <p style="margin:0 0 var(--s2)">덧붙일 것 둘. ⑴ 이 패턴은 <b>탐색적 묘사</b>이고 유의성 판정이 아니다. 이웃차가 4.1%p라 한 칸 옆에서 뒤집힌다. ⑵ 적자 기업은 애초에 저PER 그룹에 없다 — 패널이 순이익이 양수일 때만 PER 을 적어 <b>음수·0 PER 칸이 0개</b>다.</p>
-    <div class="cite">근거 <code>f1|q10|KR|per:0</code> … <code>f1|q10|KR|per:9</code> (10칸) · <code>fine_bins.json</code> PER상태 · 측정창 2026-12-12 · 패널 asof 2026-12-12</div>
-  </div>
-
-  <div class="ask">
-    <div class="q">Q. 3단계 이산 필터 중 미국에서 가장 좋은 조합은?</div>
-    <p style="margin:0"><b class="unk">확인 불가.</b> 미국 3단계는 아직 한 칸도 돌지 않았다(KR 18칸 · US 0칸). 돌지 않은 것을 0% 나 '효과 없음'으로 답하지 않는다.</p>
-    <div class="cite">근거 <code>summary.json</code> 진행 · <code>US|3</code> done 0</div>
-  </div>
-
-  <div class="ask">
-    <div class="q">Q. 파레토 최전선 1등을 사면 되나?</div>
-    <p style="margin:0 0 var(--s2)">권하지 않는다. 세 가지가 걸린다. ⑴ 그 51칸은 측정창이 서로 다른 장부에서 뽑혔다. ⑵ 개별 전략 검증값이 없고 2단계 DSR 은 0.056이다. ⑶ IS→OOS 기울기가 네 단계 모두 음수다 — 표본 안에서 좋을수록 표본 밖에서 나빠졌다.</p>
-    <div class="cite">근거 <code>summary.json</code> 검증 · <code>cand.jsonl</code> run 8개 날짜</div>
-  </div>
-  <p class="cap">⚠️ 답변은 전부 장부 인용을 단다. 인용할 uid 가 없으면 답하지 않는다.</p>
-</section>
-
-<!-- ⑥ 모바일 ────────────────────────────────────── -->
-<section class="screen" id="s6">
-  <h1>📱 모바일 (&lt;640px)</h1>
-  <p class="cap">① Overview 와 ④ Strategy Detail 만 1급. ②·③ 은 요약 표 + 「넓은 화면에서 보세요」. <b>22팩터 × 20분위 격자를 휴대폰에서 탐색하게 만들지 않는다</b> — 모바일은 읽는 화면이다.</p>
-  <div style="display:flex;gap:var(--s5);flex-wrap:wrap">
-    <div class="phone">
-      <div class="ph"><div style="font-size:16px;font-weight:700">🔭 연구 현황</div>
-        <div class="cap" style="margin:2px 0 0">측정창 12-12 · 패널 12-12</div></div>
-      <div class="pb">
-        <div class="kpis">
-          <div class="kpi"><div class="l">고유 전략</div><div class="v">24,397</div></div>
-          <div class="kpi"><div class="l">유효</div><div class="v">24,087</div></div>
-          <div class="kpi"><div class="l">지수 초과</div><div class="v">1,857</div></div>
-          <div class="kpi"><div class="l">파레토</div><div class="v">51</div></div>
-        </div>
-        <h3 style="font-size:14px">🔎 읽어낸 것</h3>
-        <ul class="find" style="font-size:13px">
-          <li>10·20분위 계단 한 방향 <b>44건 중 0건</b></li>
-          <li>2단계 DSR 0.056 → <span class="tag w">판단 보류</span></li>
-          <li>3단계 US <span class="unk">미실행</span></li>
-        </ul>
-        <div class="card" style="padding:var(--s2);margin-top:var(--s3)">
-          <div class="cap" style="margin:0">② 전략 탐색 · ③ 팩터 분석은<br>넓은 화면에서 보세요</div>
-        </div>
-      </div>
-    </div>
-    <div class="phone">
-      <div class="ph"><div style="font-size:15px;font-weight:700">opm+ret:13+per</div>
-        <div class="cap" style="margin:2px 0 0"><code>sid 7f3a9c21</code> · 2단계 · KR</div></div>
-      <div class="pb">
-        <div class="kpis"><div class="kpi"><div class="l">연수익</div><div class="v pos">23.77%</div></div>
-          <div class="kpi"><div class="l">최대낙폭</div><div class="v neg">−20.87%</div></div></div>
-        <div class="blk" style="margin-top:var(--s3)"><div class="h" style="font-size:12px">① 조건</div>
-          <div class="b" style="font-size:12.5px">opm 상위20% · ret:13 4분위 · per 4분위</div></div>
-        <div class="blk"><div class="h" style="font-size:12px">② 운용</div>
-          <div class="b" style="font-size:12.5px">주봉 → 다음주 시가 · 20종 · 고점대비 −20% · 비용 0.3% · 배당 미반영</div></div>
-        <div class="blk"><div class="h" style="font-size:12px">③ 성과</div>
-          <div class="b" style="font-size:12.5px">지수 8.26 대비 <b class="pos">+15.5%p</b><br>조건없음 −9.19 대비 <b class="pos">+32.9%p</b></div></div>
-        <div class="blk"><div class="h" style="font-size:12px">④ 검증</div>
-          <div class="b" style="font-size:12.5px">PBO 0.244 · DSR 0.056 <span class="tag">2단계 집계</span><br><b class="unk">이 전략 개별 검증은 없다</b></div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ⑦ 디자인 시스템 ──────────────────────────────── -->
-<section class="screen" id="s7">
-  <h1>🎨 디자인 시스템</h1>
-  <p class="cap">새 팔레트를 만들지 않는다. <code>dashboard.py:193</code> 의 <code>:root</code> 토큰 13개를 그대로 쓰고 4개만 더한다. 지금 문제는 토큰이 없는 것이 아니라 <b>코드에 박힌 16진 색 108개가 토큰을 우회하는 것</b>이다.</p>
-  <h3>색</h3>
-  <div style="display:flex;gap:var(--s2);flex-wrap:wrap">
-    <div class="card" style="padding:var(--s2);width:130px"><div style="height:30px;background:var(--accent);border-radius:var(--r1)"></div><div class="cap" style="margin:4px 0 0">--accent<br>계산된 값·액션</div></div>
-    <div class="card" style="padding:var(--s2);width:130px"><div style="height:30px;background:var(--pos);border-radius:var(--r1)"></div><div class="cap" style="margin:4px 0 0">--pos<br><b>수익에만</b></div></div>
-    <div class="card" style="padding:var(--s2);width:130px"><div style="height:30px;background:var(--neg);border-radius:var(--r1)"></div><div class="cap" style="margin:4px 0 0">--neg<br><b>손실에만</b></div></div>
-    <div class="card" style="padding:var(--s2);width:130px"><div style="height:30px;background:var(--warn);border-radius:var(--r1)"></div><div class="cap" style="margin:4px 0 0">--warn<br>주의</div></div>
-    <div class="card" style="padding:var(--s2);width:130px"><div style="height:30px;background:var(--ref);border-radius:var(--r1)"></div><div class="cap" style="margin:4px 0 0">--ref ✦<br>기준선 전용</div></div>
-    <div class="card" style="padding:var(--s2);width:130px"><div style="height:30px;background:var(--unknown);border-radius:var(--r1)"></div><div class="cap" style="margin:4px 0 0">--unknown ✦<br>확인 불가·미실행</div></div>
-  </div>
-  <div class="warnbar" style="margin-top:var(--s3)"><b>칠하지 않는 열</b> — 커버리지·결측·재무없음·이웃차·방향일치·폭 같은 <b>구성비와 묘사 지표</b>는 성적이 아니다. 「재무 없음 33%」가 초록이면 "데이터가 없을수록 좋다"로 읽힌다(2026-12-18 실측 사고). 높을수록 위험한 열도 칠하지 않는다.</div>
-  <h3>간격 · 반경</h3>
-  <p class="cap">4px 배수 한 벌만. 임의의 <code>padding:7px</code> 금지.</p>
-  <div style="display:flex;gap:var(--s2);align-items:flex-end">
-    <div style="width:var(--s1);height:20px;background:var(--accent-2);border:1px solid var(--accent)"></div>
-    <div style="width:var(--s2);height:26px;background:var(--accent-2);border:1px solid var(--accent)"></div>
-    <div style="width:var(--s3);height:32px;background:var(--accent-2);border:1px solid var(--accent)"></div>
-    <div style="width:var(--s4);height:38px;background:var(--accent-2);border:1px solid var(--accent)"></div>
-    <div style="width:var(--s5);height:44px;background:var(--accent-2);border:1px solid var(--accent)"></div>
-    <div style="width:var(--s6);height:50px;background:var(--accent-2);border:1px solid var(--accent)"></div>
-    <div style="width:var(--s7);height:56px;background:var(--accent-2);border:1px solid var(--accent)"></div>
-    <span class="cap" style="margin:0 0 0 var(--s3)">4 · 8 · 12 · 16 · 24 · 32 · 48</span>
-  </div>
-  <h3>기준선 — 모든 그래프에서 같은 모양</h3>
-  <div class="card"><div class="legend">
-    <span><i class="sol"></i>전략</span><span><i></i>지수(점선)</span><span><i class="dash"></i>조건 없음(긴점선)</span>
-    <span style="color:var(--ink-2)">색은 <code>--ref</code> · opacity 0.5 · 예외 없음</span>
-  </div></div>
-  <h3>타이포</h3>
-  <table style="max-width:620px"><thead><tr><th>용도</th><th>크기</th><th>굵기</th></tr></thead><tbody>
-    <tr><td>h1 화면 제목</td><td>22px</td><td>700</td></tr><tr><td>h2 절</td><td>17.5px</td><td>660</td></tr>
-    <tr><td>h3 블록</td><td>15px</td><td>640</td></tr><tr><td>본문</td><td>14px</td><td>400</td></tr>
-    <tr><td>표</td><td>12.5px</td><td>400</td></tr><tr><td>캡션</td><td>12.5px</td><td>400</td></tr>
-    <tr><td>컨트롤 라벨</td><td>12px</td><td>500</td></tr><tr><td>KPI 숫자</td><td>21px</td><td>700</td></tr>
-  </tbody></table>
-  <p class="cap">Pretendard 한 벌(앱이 직접 서빙). <b>새 크기를 만들지 않는다.</b> 숫자는 전부 <code>tabular-nums</code>.</p>
-</section>
-
-</main></div>
-<script>
-document.querySelectorAll('nav.side a').forEach(a=>a.addEventListener('click',()=>{
-  document.querySelectorAll('nav.side a').forEach(x=>x.classList.remove('on'));
-  document.querySelectorAll('section.screen').forEach(x=>x.classList.remove('on'));
-  a.classList.add('on');
-  document.getElementById(a.dataset.s).classList.add('on');
-  window.scrollTo(0,0);
-}));
-</script></body></html>
+</div><!-- /doc -->
+</body>
+</html>
