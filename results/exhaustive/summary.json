@@ -1,10 +1,10 @@
 {
- "run": "20261218T125630",
+ "run": "20261218T220741",
  "plan": "p2",
  "끝낸칸": 30534,
  "이번칸": 0,
  "압축": 0,
- "elapsed_s": 55.8,
+ "elapsed_s": 50.3,
  "진행": {},
  "검증": {
   "방법": {
@@ -127,67 +127,67 @@
    },
    "US/2단계": {
     "시도": 20775,
-    "표본": 3940,
+    "표본": 3937,
     "월": 153,
     "PBO": {
-     "pbo": 0.8439,
+     "pbo": 0.8441,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -2.226,
+     "logit_median": -2.228,
      "oos_sr_best_median": 0.1044,
-     "oos_sr_best_neg": 0.1257,
+     "oos_sr_best_neg": 0.1256,
      "is_oos_slope": -0.699
     },
     "DSR": {
      "sr": 0.2935,
-     "sr0": 0.1153,
+     "sr0": 0.115,
      "n_trials": 20775,
      "psr0": 1.0,
-     "dsr": 0.9927
+     "dsr": 0.9928
     },
     "DSR최량": "psr[4/5]+ma_x:10-40[5/5]+debt[5/5]"
    },
    "US/3단계": {
     "시도": 460,
-    "표본": 411,
+    "표본": 408,
     "월": 153,
     "PBO": {
-     "pbo": 0.3232,
+     "pbo": 0.3246,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 0.526,
-     "oos_sr_best_median": 0.1939,
-     "oos_sr_best_neg": 0.0326,
-     "is_oos_slope": -0.725
+     "logit_median": 0.515,
+     "oos_sr_best_median": 0.194,
+     "oos_sr_best_neg": 0.0322,
+     "is_oos_slope": -0.728
     },
     "DSR": {
      "sr": 0.3101,
-     "sr0": 0.2566,
+     "sr0": 0.2561,
      "n_trials": 460,
      "psr0": 1.0,
-     "dsr": 0.7599
+     "dsr": 0.762
     },
     "DSR최량": "psr[4/5]+pbr[5/5]+ma_gap:20[5/5] + 5주선 위"
    },
    "US/4단계": {
     "시도": 417,
-    "표본": 405,
+    "표본": 402,
     "월": 153,
     "PBO": {
-     "pbo": 0.728,
+     "pbo": 0.7296,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -0.566,
+     "logit_median": -0.576,
      "oos_sr_best_median": 0.2361,
      "oos_sr_best_neg": 0.0091,
      "is_oos_slope": -0.795
     },
     "DSR": {
      "sr": 0.3277,
-     "sr0": 0.1458,
+     "sr0": 0.1454,
      "n_trials": 417,
      "psr0": 1.0,
-     "dsr": 0.9923
+     "dsr": 0.9924
     },
     "DSR최량": "psr[4/5]+pbr[5/5]+ma_gap:20[5/5] + 5주선 위 · cooldown=0,init=0.75,trim=target"
    }
