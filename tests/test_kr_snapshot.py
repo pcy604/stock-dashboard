@@ -222,6 +222,29 @@ def test_one_breadth_denominator_for_everyone(snap):
     assert b['denom'] == 'universe' and b['universe'] == 1291
 
 
+def test_stocks_kr_does_not_shadow_internals(monkeypatch):
+    """2026-12-17 사고 재현 — stocks.KR 이 같이 있으면 그걸 먼저 집었다.
+
+    stocks.KR 의 breadth_all 은 전 종목(2,653종) 개수인데 universe 는
+    시총 1,000억+ 필터(1,303종)라 up_pct 가 101.4% 로 봉인됐고,
+    new_high_52w 가 없어 hilo 일간이 비었다. 재료는 internals_kr 이다.
+    """
+    tmp = tempfile.mkdtemp()
+    _fake_tree(tmp)
+    p = os.path.join(tmp, 'results', 'market_report.json')
+    rep = json.load(open(p))
+    rep['latest_kr']['facts']['stocks'] = dict(KR=dict(
+        asof='2026-12-16', universe=1303, basis='d1',
+        breadth_all=dict(up=1321, down=1186, flat=146, limit_up=6, limit_down=0)))
+    json.dump(rep, open(p, 'w'), ensure_ascii=False)
+    monkeypatch.setattr(KS, 'BASE', tmp)
+    from datetime import datetime
+    s = KS.build(fetch_flow=False, now=datetime(2026, 12, 16, 17, 0, tzinfo=KS.KST))
+    b = s['breadth']
+    assert (b['up'], b['universe'], b['up_pct']) == (445, 1291, 34.5)
+    assert s['hilo']['daily']['n'] == 3
+
+
 def test_the_flow_is_one_sealed_row_with_a_total(snap):
     """세 화면이 저마다 읽던 숫자를 한 벌로. 합계도 여기서 한 번만 더한다."""
     fl = snap['flow']

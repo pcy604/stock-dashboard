@@ -188,7 +188,10 @@ def _breadth(ik: dict, warn: list) -> dict:
     fl = fl or 0
     uni = ik.get('universe') or (up + dn + fl)
     if up + dn + fl != uni:
-        warn.append(f'시장 폭 합({up + dn + fl})이 전체({uni})와 다르다')
+        #  개수와 분모가 다른 집합이면 비율이 100 을 넘는다(2026-12-17: 101.4%).
+        #  틀린 비율을 봉인하느니 개수의 합을 분모로 삼는다 — 경고는 남긴다.
+        warn.append(f'시장 폭 합({up + dn + fl})이 전체({uni})와 다르다 — 합을 분모로 쓴다')
+        uni = up + dn + fl
     p = lambda v: _r(v / uni * 100, 1) if uni else None
     return dict(up=up, down=dn, flat=fl, universe=uni,
                 up_pct=p(up), down_pct=p(dn), flat_pct=p(fl),
@@ -276,7 +279,11 @@ def build(fetch_flow: bool = True, now=None) -> dict:
     now = now or datetime.now(KST)
     mr = _j('results/market_report.json')
     f = ((mr.get('latest_kr') or {}).get('facts')) or {}
-    ik = (f.get('stocks') or {}).get('KR') or f.get('internals_kr') or {}
+    #  ⚠️ 2026-12-17 — 재료는 **internals_kr** 다. stocks.KR 을 먼저 집으면
+    #  breadth_all 은 전 종목(2,653종) 개수인데 universe 는 시총 1,000억+ 필터
+    #  (1,303종)라 up_pct 가 101.4% 로 봉인되고, new_high_52w 가 없어 hilo 일간이
+    #  통째로 비었다. internals_kr 은 개수·분모·신고가가 한 집합(시총 1,000억+)이다.
+    ik = f.get('internals_kr') or (f.get('stocks') or {}).get('KR') or {}
     warn: list = []
 
     ix = _indices(f, warn, fetch=fetch_flow)
