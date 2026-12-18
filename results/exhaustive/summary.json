@@ -1,10 +1,10 @@
 {
- "run": "20261218T053222",
+ "run": "20261218T125630",
  "plan": "p2",
  "끝낸칸": 30534,
  "이번칸": 0,
  "압축": 0,
- "elapsed_s": 84.4,
+ "elapsed_s": 55.8,
  "진행": {},
  "검증": {
   "방법": {
@@ -127,67 +127,67 @@
    },
    "US/2단계": {
     "시도": 20775,
-    "표본": 3964,
+    "표본": 3940,
     "월": 153,
     "PBO": {
-     "pbo": 0.8426,
+     "pbo": 0.8439,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -2.182,
+     "logit_median": -2.226,
      "oos_sr_best_median": 0.1044,
      "oos_sr_best_neg": 0.1257,
      "is_oos_slope": -0.699
     },
     "DSR": {
      "sr": 0.2935,
-     "sr0": 0.1296,
+     "sr0": 0.1153,
      "n_trials": 20775,
      "psr0": 1.0,
-     "dsr": 0.9877
+     "dsr": 0.9927
     },
     "DSR최량": "psr[4/5]+ma_x:10-40[5/5]+debt[5/5]"
    },
    "US/3단계": {
     "시도": 460,
-    "표본": 431,
+    "표본": 411,
     "월": 153,
     "PBO": {
-     "pbo": 0.3014,
+     "pbo": 0.3232,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 0.581,
-     "oos_sr_best_median": 0.1937,
-     "oos_sr_best_neg": 0.0334,
-     "is_oos_slope": -0.719
+     "logit_median": 0.526,
+     "oos_sr_best_median": 0.1939,
+     "oos_sr_best_neg": 0.0326,
+     "is_oos_slope": -0.725
     },
     "DSR": {
      "sr": 0.3101,
-     "sr0": 0.2583,
+     "sr0": 0.2566,
      "n_trials": 460,
      "psr0": 1.0,
-     "dsr": 0.7529
+     "dsr": 0.7599
     },
     "DSR최량": "psr[4/5]+pbr[5/5]+ma_gap:20[5/5] + 5주선 위"
    },
    "US/4단계": {
     "시도": 417,
-    "표본": 410,
+    "표본": 405,
     "월": 153,
     "PBO": {
-     "pbo": 0.7202,
+     "pbo": 0.728,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -0.554,
+     "logit_median": -0.566,
      "oos_sr_best_median": 0.2361,
-     "oos_sr_best_neg": 0.0092,
-     "is_oos_slope": -0.796
+     "oos_sr_best_neg": 0.0091,
+     "is_oos_slope": -0.795
     },
     "DSR": {
      "sr": 0.3277,
-     "sr0": 0.1467,
+     "sr0": 0.1458,
      "n_trials": 417,
      "psr0": 1.0,
-     "dsr": 0.992
+     "dsr": 0.9923
     },
     "DSR최량": "psr[4/5]+pbr[5/5]+ma_gap:20[5/5] + 5주선 위 · cooldown=0,init=0.75,trim=target"
    }
