@@ -20,6 +20,7 @@ jobs:
           sparse-checkout: |
             tools/live_heartbeat.py
             telegram_notifier.py
+            live/pause.json
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
