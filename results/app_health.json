@@ -1,14 +1,14 @@
 {
- "at": "2026-12-19T09:58:25Z",
+ "at": "2026-12-19T15:27:00Z",
  "url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
  "checks": [
   {
    "page": "배포 빌드 = main",
    "ok": true,
    "deployed": {
-    "sha": "bd6003ca6c22",
-    "ts": 1797657900,
-    "at": "2026-12-19 05:25"
+    "sha": "f340b31e0b65",
+    "ts": 1797692700,
+    "at": "2026-12-19 15:05"
    },
    "why": "최신 main 과 같다",
    "behind": 0,
