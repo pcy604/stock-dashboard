@@ -1,9 +1,9 @@
 {
  "part": "short",
- "weeks_have": 543,
- "weeks_all": 546,
+ "weeks_have": 544,
+ "weeks_all": 547,
  "first": "2016-07-01",
- "rows": 1329382,
+ "rows": 1332153,
  "fail_this_run": [
   "2020-10-02",
   "2017-10-06",
