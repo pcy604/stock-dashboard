@@ -1,91 +1,61 @@
 {
- "at": "2026-12-19T01:11:58Z",
+ "at": "2026-12-19T05:00:38Z",
  "url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
  "checks": [
   {
    "page": "배포 빌드 = main",
-   "ok": true,
-   "deployed": {
-    "sha": "7eb1417b7eee",
-    "ts": 1797641040,
-    "at": "2026-12-19 00:44"
-   },
-   "why": "최신 main 과 같다",
-   "behind": 0,
-   "lag_min": 0
+   "ok": false,
+   "deployed": null,
+   "why": "화면에 배포 빌드 표시가 없다"
   },
   {
    "page": "🏠 종합",
-   "ok": true,
-   "exceptions": 0,
-   "error_words": [],
-   "text_len": 8451,
-   "samples": [],
-   "finished": true
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🏠 종합\").first\n"
   },
   {
    "page": "🌍 매크로",
-   "ok": true,
-   "exceptions": 0,
-   "error_words": [],
-   "text_len": 7768,
-   "samples": [],
-   "finished": true
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🌍 매크로\").first\n"
   },
   {
    "page": "🧭 종목 발굴",
-   "ok": true,
-   "exceptions": 0,
-   "error_words": [],
-   "text_len": 1191,
-   "samples": [],
-   "finished": true
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🧭 종목 발굴\").first\n"
   },
   {
    "page": "🔍 종목 분석",
-   "ok": true,
-   "exceptions": 0,
-   "error_words": [],
-   "text_len": 228,
-   "samples": [],
-   "finished": true
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🔍 종목 분석\").first\n"
   },
   {
    "page": "🛡️ 내 포트폴리오",
-   "ok": true,
-   "exceptions": 0,
-   "error_words": [],
-   "text_len": 339,
-   "samples": [],
-   "finished": true
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🛡️ 내 포트폴리오\").first\n"
   },
   {
    "page": "🔭 전수 탐색",
-   "ok": true,
-   "exceptions": 0,
-   "error_words": [],
-   "text_len": 3829,
-   "samples": [],
-   "finished": true
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🔭 전수 탐색\").first\n"
   },
   {
    "page": "종목 분석 ?sym=TSLA",
-   "ok": true,
+   "ok": false,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 10020,
+   "text_len": 0,
    "samples": [],
    "finished": true
   },
   {
    "page": "종목 분석 ?sym=005930",
-   "ok": true,
+   "ok": false,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 9469,
+   "text_len": 0,
    "samples": [],
    "finished": true
   }
  ],
- "ok": true
+ "ok": false
 }
