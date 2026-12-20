@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STOCK DASHBOARD — 규칙으로 고르는 주도주</title>
+<meta name="description" content="한국·미국 주도주를 하나의 공개 규칙으로 고르고, 실전 성과와 한계를 그대로 보여 주는 대시보드.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--bg:#0b0f17;--panel:#111827;--line:#1f2937;--ink:#e5e7eb;--mute:#8b95a5;--up:#22c55e;--dn:#ef4444;--acc:#60a5fa}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:5;backdrop-filter:blur(10px);background:rgba(11,15,23,.75);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px}
+.logo{font-weight:800;letter-spacing:.04em;font-size:15px}
+.logo i{font-style:normal;color:var(--up)}
+.cta{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:10px 16px;border-radius:10px;text-decoration:none;transition:transform .2s ease,box-shadow .2s ease}
+.cta:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(96,165,250,.25)}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+header{padding:72px 0 40px;position:relative;overflow:hidden}
+.eyebrow{color:var(--acc);font-size:13px;font-weight:600;letter-spacing:.08em}
+h1{font-size:clamp(32px,6vw,56px);line-height:1.15;font-weight:800;letter-spacing:-.02em;margin:14px 0 18px;word-break:keep-all}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--up),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mute);font-size:clamp(15px,2.2vw,18px);max-width:620px;word-break:keep-all}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+.hero-chart{margin-top:44px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#0f1623,#0b0f17);padding:18px 18px 10px}
+.hero-chart .cap{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:8px;gap:12px;flex-wrap:wrap}
+svg{display:block;width:100%;height:auto}
+#kline{stroke:var(--acc);stroke-width:1.6;fill:none;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 2.4s cubic-bezier(.4,0,.2,1) .2s forwards}
+#karea{fill:url(#g);opacity:0;animation:fade 1s ease 2s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}
+section{padding:56px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(22px,3.6vw,30px);font-weight:800;letter-spacing:-.01em;margin-bottom:10px;word-break:keep-all}
+.sub{color:var(--mute);margin-bottom:28px;word-break:keep-all}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;transition:border-color .25s ease,transform .25s ease}
+.card:hover{border-color:#334155;transform:translateY(-2px)}
+.card .k{color:var(--mute);font-size:12px}
+.card .v{font-size:32px;font-weight:800;margin-top:4px;letter-spacing:-.02em}
+.card .s{color:var(--mute);font-size:13px;margin-top:6px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.rule{display:grid;gap:10px;counter-reset:r}
+.rule li{list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 52px;position:relative;word-break:keep-all}
+.rule li::before{counter-increment:r;content:counter(r);position:absolute;left:16px;top:14px;width:24px;height:24px;border-radius:7px;background:#1e293b;color:var(--acc);font-size:13px;font-weight:700;display:grid;place-items:center}
+.rule b{color:var(--ink)}
+.rule span{color:var(--mute);display:block;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tab{border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;color:var(--ink);background:var(--panel)}
+.honest{background:linear-gradient(180deg,rgba(239,68,68,.06),transparent);border:1px solid rgba(239,68,68,.25);border-radius:14px;padding:20px}
+.honest p{color:var(--mute);word-break:keep-all}.honest p+p{margin-top:8px}
+footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--mute);font-size:12px}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .7s ease,transform .7s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#kline{stroke-dashoffset:0}#karea{opacity:1}.reveal{opacity:1;transform:none}}
+@media (max-width:640px){header{padding:48px 0 28px}.card .v{font-size:28px}nav .ghost{display:none}}
+</style></head><body>
+<nav><div class="wrap"><div class="logo">STOCK<i>·</i>DASHBOARD</div>
+<div class="btns" style="margin:0"><a class="cta ghost" href="#rule">규칙 보기</a><a class="cta" href="https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/">대시보드 열기 →</a></div></div></nav>
+<header><div class="wrap">
+<div class="eyebrow reveal">한국 · 미국 주도주 · 공개 규칙</div>
+<h1 class="reveal">수익은 시장보다 크게,<br><em>낙폭은 시장보다 작게.</em></h1>
+<p class="lead reveal">종목을 감으로 고르지 않습니다. 이익이 늘고 주가가 강한 종목을 하나의 공개 규칙으로 고르고, 실전 계좌의 성과와 규칙의 한계를 그대로 보여 줍니다.</p>
+<div class="btns reveal"><a class="cta" href="https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/">무료로 대시보드 열기 →</a><a class="cta ghost" href="#honest">한계부터 보기</a></div>
+<div class="hero-chart reveal"><div class="cap"><span>코스피 주봉 · 2017-06-02 = 1.0</span><span class="num">2026-12-18 종가 기준 · 출처 KRX(네이버 금융)</span></div>
+<svg viewBox="0 0 1000 260" preserveAspectRatio="none" aria-label="코스피 주봉 추이"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#60a5fa" stop-opacity=".25"/><stop offset="1" stop-color="#60a5fa" stop-opacity="0"/></linearGradient></defs>
+<path id="karea"/><path id="kline"/></svg></div>
+</div></header>
+
+<section><div class="wrap">
+<h2 class="reveal">규칙의 과거 성적</h2>
+<p class="sub reveal">한국 · 2017-06-05 ~ 2026-11-09 · 상장폐지 포함 · 수정주가 · 매매비용 0.3% · 측정 2026-11-20. 2026-12 데이터 보강 후 재측정 중입니다.</p>
+<div class="grid">
+<div class="card reveal"><div class="k">연수익(CAGR) · 규칙</div><div class="v num up" data-count="17.73">+17.73%</div><div class="s">같은 기간 코스피 <span class="num">8.83%</span></div></div>
+<div class="card reveal"><div class="k">최대 낙폭(MDD) · 규칙</div><div class="v num dn" data-count="-29.7">-29.7%</div><div class="s">같은 기간 코스피 <span class="num">-44.11%</span></div></div>
+<div class="card reveal"><div class="k">매도 횟수</div><div class="v num" data-count="457" data-int="1">457</div><div class="s">승률 <span class="num">24.9%</span> — 대부분 작게 지고, 소수가 크게 번다</div></div>
+</div></div></section>
+
+<section id="rule"><div class="wrap">
+<h2 class="reveal">규칙은 한 장입니다</h2>
+<p class="sub reveal">실전 규칙 v1.9. 매주 토요일 계획표가 자동으로 나옵니다.</p>
+<ol class="rule">
+<li class="reveal"><b>시장 먼저</b><span>지수가 5주선 위일 때만 새로 산다. 아래면 쉰다.</span></li>
+<li class="reveal"><b>이익이 돌아선 회사</b><span>이번 분기 영업흑자 + 전년 같은 분기 적자 → 흑자 전환.</span></li>
+<li class="reveal"><b>주가가 강한 회사</b><span>RS 80 이상(3·6·9·12개월 수익률의 시장 내 백분위), 주가가 5주선 위.</span></li>
+<li class="reveal"><b>정해진 비중, 정해진 손절</b><span>최대 10종 · 보유 중 고점 대비 −20% 손절 · 이기는 종목만 단계적으로 불린다.</span></li>
+</ol></div></section>
+
+<section><div class="wrap">
+<h2 class="reveal">화면 구성</h2>
+<p class="sub reveal">톱다운 순서 — 시장 → 왜 → 무엇을 → 이게 맞나 → 내 계좌 → 연구.</p>
+<div class="tabs reveal"><span class="tab">🏠 종합</span><span class="tab">🌍 매크로</span><span class="tab">🧭 종목 발굴</span><span class="tab">🔍 종목 분석</span><span class="tab">🛡️ 내 포트폴리오</span><span class="tab">🔬 연구실</span></div>
+</div></section>
+
+<section id="honest"><div class="wrap">
+<h2 class="reveal">먼저 말해 두는 한계</h2>
+<div class="honest reveal">
+<p><b style="color:var(--ink)">과거 성적은 미래를 보장하지 않습니다.</b> 위 숫자는 백테스트이며 데이터가 보강될 때마다 다시 잽니다. 바뀐 숫자와 이유는 화면에 그대로 남깁니다.</p>
+<p>연구실의 전수 탐색은 규칙 조합 수천 개를 기계적으로 돌린 기록입니다. 조합 대부분은 지수에 집니다 — 그 결과도 지우지 않고 공개합니다.</p>
+<p>이 사이트는 매수·매도를 권유하지 않습니다. 규칙과 그 규칙이 낸 결과를 사실로 보여 줄 뿐입니다.</p>
+</div></div></section>
+
+<section><div class="wrap" style="text-align:center">
+<h2 class="reveal">지금 이번 주 계획을 확인하세요</h2>
+<p class="sub reveal">로그인 없이 볼 수 있습니다.</p>
+<a class="cta reveal" href="https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/">대시보드 열기 →</a></div></section>
+<footer><div class="wrap">© 2026 STOCK DASHBOARD · 데이터: KRX·DART·SEC EDGAR·네이버 금융 · 투자 판단의 책임은 본인에게 있습니다.</div></footer>
+<script>
+(function(){
+const Y=[1.0, 1.0042, 0.9958, 1.0029, 1.0085, 1.0034, 1.0181, 1.033, 1.0123, 1.01, 0.9781, 0.9944, 1.0029, 0.9941, 0.9882, 1.0061, 1.0147, 1.0096, 1.043, 1.0497, 1.0527, 1.0785, 1.0722, 1.0684, 1.0728, 1.0437, 1.0389, 1.0465, 1.029, 1.0404, 1.053, 1.0526, 1.0626, 1.0856, 1.0648, 0.9966, 1.0211, 1.0336, 1.0128, 1.037, 1.0515, 1.019, 1.0313, 1.0244, 1.0351, 1.0441, 1.0509, 1.0378, 1.0447, 1.0375, 1.0376, 1.0284, 1.0337, 1.0136, 0.9939, 0.9808, 0.9583, 0.9744, 0.9652, 0.9676, 0.9646, 0.9625, 0.9474, 0.9669, 0.9794, 0.962, 0.9775, 0.9863, 0.9879, 0.9561, 0.9115, 0.9092, 0.8547, 0.8837, 0.8796, 0.8822, 0.8675, 0.8841, 0.8752, 0.8725, 0.8692, 0.8606, 0.8476, 0.8751, 0.8957, 0.9182, 0.9291, 0.9179, 0.9259, 0.9405, 0.9257, 0.9012, 0.9175, 0.9221, 0.9026, 0.9316, 0.9417, 0.9344, 0.9189, 0.926, 0.8888, 0.8668, 0.8624, 0.8609, 0.8738, 0.8835, 0.8962, 0.8983, 0.8899, 0.8798, 0.8831, 0.8712, 0.8425, 0.817, 0.8126, 0.8215, 0.8297, 0.8471, 0.864, 0.8819, 0.8643, 0.852, 0.8621, 0.8689, 0.8803, 0.8855, 0.9011, 0.9117, 0.8863, 0.8804, 0.8778, 0.9151, 0.9294, 0.9294, 0.9177, 0.9303, 0.9489, 0.947, 0.8934, 0.9326, 0.946, 0.9119, 0.8378, 0.8602, 0.7469, 0.6603, 0.7243, 0.7275, 0.7845, 0.8072, 0.7965, 0.8212, 0.8204, 0.8126, 0.8307, 0.8558, 0.92, 0.8991, 0.9029, 0.9, 0.9075, 0.9066, 0.9281, 0.9278, 0.9484, 0.9915, 1.0151, 0.9717, 0.9924, 0.9985, 1.0105, 1.0172, 0.9608, 0.9815, 1.0085, 0.9873, 0.9954, 0.9559, 1.0189, 1.0515, 1.0766, 1.1104, 1.1517, 1.168, 1.1688, 1.1835, 1.2116, 1.3291, 1.3011, 1.3242, 1.2549, 1.3158, 1.3073, 1.3103, 1.2704, 1.276, 1.2878, 1.2816, 1.2822, 1.3125, 1.3205, 1.3486, 1.3413, 1.3272, 1.3481, 1.3295, 1.3309, 1.3445, 1.3661, 1.37, 1.3779, 1.3926, 1.3837, 1.3568, 1.3817, 1.3722, 1.3502, 1.3789, 1.3371, 1.2904, 1.3214, 1.3497, 1.3179, 1.3241, 1.3177, 1.273, 1.2465, 1.2713, 1.2675, 1.2525, 1.2519, 1.2517, 1.2527, 1.2381, 1.2516, 1.2692, 1.2724, 1.2701, 1.2555, 1.2459, 1.232, 1.195, 1.123, 1.1596, 1.1585, 1.1572, 1.1286, 1.1441, 1.1221, 1.1414, 1.1511, 1.1552, 1.1386, 1.1368, 1.1404, 1.1363, 1.115, 1.098, 1.1128, 1.1123, 1.126, 1.0945, 1.0292, 0.9978, 0.972, 0.9911, 0.9828, 1.009, 1.0336, 1.0502, 1.0659, 1.051, 1.0461, 1.0159, 1.0053, 1.0047, 0.9655, 0.9088, 0.9414, 0.9329, 0.9331, 0.9564, 0.9902, 1.047, 1.0307, 1.0279, 1.0264, 1.0073, 0.9951, 0.9755, 0.9429, 0.9655, 1.0061, 1.0099, 1.0473, 1.0458, 1.0413, 1.0335, 1.0219, 1.0254, 1.0096, 1.0101, 1.0182, 1.0443, 1.05, 1.0842, 1.0728, 1.0547, 1.0545, 1.0437, 1.07, 1.0789, 1.0968, 1.1136, 1.1071, 1.0836, 1.0812, 1.0653, 1.1082, 1.1004, 1.0998, 1.0974, 1.0926, 1.056, 1.0622, 1.0809, 1.0742, 1.0968, 1.0575, 1.0394, 1.0156, 1.0356, 1.0014, 0.9709, 0.9986, 1.016, 1.0414, 1.0527, 1.0562, 1.0616, 1.0809, 1.096, 1.1196, 1.087, 1.0646, 1.0426, 1.045, 1.1027, 1.1048, 1.1168, 1.1248, 1.1141, 1.1301, 1.1244, 1.1589, 1.1581, 1.1444, 1.1307, 1.0928, 1.12, 1.1286, 1.1501, 1.1488, 1.1332, 1.1116, 1.148, 1.163, 1.1739, 1.1797, 1.2068, 1.2046, 1.1787, 1.1519, 1.1284, 1.0914, 1.1372, 1.1391, 1.1276, 1.0728, 1.0859, 1.0935, 1.1172, 1.0835, 1.0949, 1.0936, 1.0892, 1.0719, 1.0799, 1.019, 1.0546, 1.0355, 1.0238, 1.0518, 1.0137, 1.0139, 1.0296, 1.0607, 1.064, 1.0696, 1.0614, 1.0633, 1.0925, 1.1193, 1.0679, 1.0809, 1.0821, 1.1144, 1.0785, 1.0395, 1.0257, 1.0471, 1.0736, 1.0793, 1.0867, 1.1076, 1.0929, 1.1374, 1.1857, 1.2205, 1.2741, 1.2885, 1.2878, 1.339, 1.3442, 1.3476, 1.3153, 1.3535, 1.3601, 1.336, 1.3433, 1.3514, 1.4317, 1.4526, 1.4277, 1.4965, 1.5224, 1.5807, 1.6619, 1.7319, 1.667, 1.6914, 1.6247, 1.6556, 1.7287, 1.757, 1.6952, 1.7412, 1.8171, 1.9338, 2.041, 2.104, 2.2028, 2.1458, 2.3219, 2.4491, 2.6327, 2.3548, 2.3136, 2.4376, 2.2932, 2.2673, 2.4703, 2.6107, 2.7304, 2.7823, 3.1614, 3.1594, 3.3089, 3.5738, 3.4408, 3.4252, 3.8168, 3.5465, 3.4103, 3.1521, 2.8758, 2.821, 2.7809, 2.6389, 2.9421, 2.9147, 2.8624, 2.8196, 2.9135, 2.9068, 2.9856, 2.953, 2.7937, 2.3898, 2.3402, 2.4163, 2.1333, 2.2307, 2.0533, 2.0726, 2.21, 2.1353, 2.1758],W=1000,H=260,P=12;const mn=Math.min(...Y),mx=Math.max(...Y);
+const x=i=>i/(Y.length-1)*W,y=v=>H-P-(v-mn)/(mx-mn)*(H-2*P);
+let d='M'+Y.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join('L');
+const L=document.getElementById('kline');L.setAttribute('d',d);
+document.getElementById('karea').setAttribute('d',d+'L'+W+','+H+'L0,'+H+'Z');
+try{L.style.setProperty('--len',L.getTotalLength())}catch(e){}
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');
+ e.target.querySelectorAll('[data-count]').forEach(n=>{if(n.dataset.done)return;n.dataset.done=1;const t=+n.dataset.count,int=n.dataset.int,t0=performance.now(),D=1200;
+  const step=now=>{const k=Math.min(1,(now-t0)/D),e2=1-Math.pow(1-k,3),v=t*e2;n.textContent=int?Math.round(v).toLocaleString('ko-KR'):(v>0?'+':'')+v.toFixed(2)+'%';if(k<1)requestAnimationFrame(step)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){n.textContent=int?t.toLocaleString('ko-KR'):(t>0?'+':'')+t.toFixed(2)+'%'}else requestAnimationFrame(step)});
+ io.unobserve(e.target)}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i%4)*60+'ms';io.observe(el)});
+})();
+</script></body></html>
