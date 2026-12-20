@@ -110,7 +110,9 @@ def test_no_data_source_unwatched():
     used = set(re.findall(r"results/[a-z_0-9]+\.jsonl?\b", src))
     watched = {s['path'] for s in data_freshness.SOURCES}
     # 화면이 쓰지만 감시 안 되는 것 (portfolio_latest 는 사용자 입력 산출물이라 제외)
-    exempt = {'results/portfolio_latest.json', 'results/guru_chart_latest.png'}
+    # site_check.json 은 main 이 아니라 app-health 브랜치에 있다(매시간 재배포 방지). 신선도는 화면 줄이 스스로 감시한다
+    #   (2.5시간 넘게 기록 없으면 '⚪ 확인 안 됨'으로 바뀜 · dashboard._site_check_line) — 2026-12-21
+    exempt = {'results/portfolio_latest.json', 'results/guru_chart_latest.png', 'results/site_check.json'}
     gap = used - watched - exempt
     assert not gap, f'감시 목록에 없는 데이터 소스: {sorted(gap)} → data_freshness.SOURCES 에 등록할 것'
 

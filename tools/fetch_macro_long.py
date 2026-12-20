@@ -62,6 +62,24 @@ def pull_fred(sid, key):
     return None
 
 
+# 거래소 마감(+여유) — 이 시각 전에 받은 '오늘' 일봉은 장중 값이다(12-18 코스피 14:34 값이 종가로 박힘)
+_CLOSE = {'^KS11': ('Asia/Seoul', 15, 45), '^KQ11': ('Asia/Seoul', 15, 45)}
+
+
+def _drop_intraday(c, sym, now=None):
+    tz, hh, mm = _CLOSE.get(sym, ('America/New_York', 16, 15))
+    if c is None or not len(c):
+        return c
+    now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz=tz)
+    if now.tzinfo is None:
+        now = now.tz_localize(tz)
+    now = now.tz_convert(tz)
+    idx = pd.to_datetime(c.index)
+    last = (idx[-1].tz_convert(tz) if idx[-1].tzinfo else idx[-1].tz_localize(tz)).normalize()
+    if last == now.normalize() and (now.hour, now.minute) < (hh, mm):
+        return c.iloc[:-1]
+    return c
+
 def main():
     os.makedirs(OUTD, exist_ok=True)
     key = os.environ.get("FRED_KEY", "")
@@ -87,6 +105,7 @@ def main():
             d = yf.Ticker(sym).history(period="max", auto_adjust=True)
             if d is not None and len(d) > 100:
                 c = d["Close"]
+                c = _drop_intraday(c, sym)        # 2026-12-21 장중에 받은 '오늘' 칸은 종가가 아니다
                 c.index = pd.to_datetime(c.index).tz_localize(None).normalize()
                 px[name] = c[~c.index.duplicated(keep="last")]
                 print(f"  PX   {name:<10}{len(c):>7}  {c.index[0].date()} ~ {c.index[-1].date()}", flush=True)
