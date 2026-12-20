@@ -41,3 +41,11 @@ def test_통째_판이_없으면_앞_구간을_직전_패널에서(tmp_path, mon
     assert out.date.min() == pd.Timestamp('2014-02-24'), '과거가 2018 로 줄면 안 된다'
     assert not out.duplicated(['sym', 'date']).any(), '겹치는 주는 새 판이 이긴다(앞 구간만 붙인다)'
     assert (out[out.date >= '2018-01-01'].close.values == new.close.values).all()
+
+
+def test_재무_접합_규칙_세_가지():
+    """2026-12-20 밤 — v1.9 KR 17.65→21.7% 로 틀어졌던 원인 세 가지를 소스에 고정한다."""
+    src = open(os.path.join(ROOT, 'research', 'quant_panel.py'), encoding='utf-8').read()
+    assert 'tolerance=pd.Timedelta(days=STALE_DAYS)' in src, '낡은 재무를 영원히 끌고 가지 않는다(200일)'
+    assert 'q.sort_values(["known", "pi"], kind="stable")' in src, '같은 날 알려진 분기는 최신 분기가 이긴다'
+    assert 'q["known"] = _k1.where(_r1, _k0.where(_k0.notna(), _k1))' in src, '최초 제출일(실측)이 정정공시 날짜보다 먼저'

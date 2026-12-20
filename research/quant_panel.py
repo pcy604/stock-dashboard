@@ -161,6 +161,7 @@ def _seam_note(vers):
     return out
 
 
+STALE_DAYS = 200      # 재무 유효 기간(마지막 공시 + 200일) — kr() 접합 참고
 PREV_US = os.path.join(ROOT, "results", "prev", "quant_panel_US.parquet")   # 직전 릴리스(워크플로가 받는다)
 _DB = os.path.join(ROOT, "data", "market.db")
 
@@ -381,10 +382,15 @@ def kr():
     # 2026-11-05: 실제 DART 제출일(다음 날)부터 — 없으면 분기말 +45일(4분기 90일) 가정
     #   2026-12-20: 통합 원장의 접수일(known)이 있으면 그것이 먼저다(같은 '다음 날' 규칙)
     from tools.kr_filing_dates import known as _known
+    #   2026-12-20 밤 정정 — 우선순위: ① kr_filing_dates 의 **최초 제출일**(실측) ② 통합 원장 접수일 ③ 가정(+45/90일).
+    #   DART 다중회사 API 의 rcept_no 는 **정정공시 날짜**일 수 있다(096530 씨젠 2018Q4~2019Q3 이 전부 2019-11-15).
+    #   그걸 먼저 쓰면 신호가 몇 달 늦게·뭉쳐서 나온다(v1.9 KR 이 17.65→21.7% 로 틀어진 원인).
     _k0 = pd.to_datetime(q["known"]) if "known" in q.columns else pd.Series(pd.NaT, index=q.index)
     _k1, _r1 = _known(q.sym, q.year, q.q)
-    q["known"] = _k0.where(_k0.notna(), pd.Series(_k1, index=q.index))
-    _real = (_k0.notna().values | _r1)
+    _k1 = pd.Series(pd.to_datetime(_k1), index=q.index)
+    _r1 = pd.Series(np.asarray(_r1, dtype=bool), index=q.index)
+    q["known"] = _k1.where(_r1, _k0.where(_k0.notna(), _k1))
+    _real = (_r1 | _k0.notna()).values
     print(f"[KR] 재무 공시일: 실제 제출일 {_real.mean():.0%} · 가정 {1 - _real.mean():.0%}", flush=True)
     q = kr_quarterize(q)
     g = q.groupby("sym")
@@ -403,10 +409,17 @@ def kr():
     q["opm"] = (q.ttm_op_income / q.ttm_revenue * 100).where(q.ttm_revenue > 0)
     q["debt"] = (q.liabilities / q.equity * 100).where(q.equity > 0)
     q = q[q._orig & q.known.notna()]
+    # 2026-12-20 — 같은 날 여러 분기가 알려지면(정정·일괄 제출) **가장 최근 분기**가 이긴다: (known, pi) 안정 정렬.
+    #   전엔 known 만으로 정렬해 동점 순서가 임의였고, 옛 분기의 흑자전환=1 이 최신 분기를 덮었다(씨젠 2019-11).
+    q = q.sort_values(["known", "pi"], kind="stable")
     q = q[["sym", "known", "ttm_revenue", "ttm_net_income", "equity", "rev_yoy", "rev_qoq", "op_yoy",
-           "op_turn", "acc", "oi_g", "opm", "debt"]].sort_values("known")
+           "op_turn", "acc", "oi_g", "opm", "debt"]]
     w = w.sort_values("date")
-    w = pd.merge_asof(w, q, left_on="date", right_on="known", by="sym", direction="backward")
+    # 2026-12-20 — **낡은 재무를 영원히 끌고 가지 않는다**: 마지막 공시 뒤 200일(정기보고서 두 번 거름 ·
+    #   정상 최장 간격 = 3분기 → 사업보고서 약 135일)이 지나면 빈칸. 전에는 2016Q3 한 분기만 있는 종목
+    #   (003530 한화투자증권)의 흑자전환=1 이 249주(~2021) 동안 살아 있었고, v1.9 KR 이 17.65→20.86% 로 부풀었다.
+    w = pd.merge_asof(w, q, left_on="date", right_on="known", by="sym", direction="backward",
+                      tolerance=pd.Timedelta(days=STALE_DAYS))
     w["per"] = (w.marcap / w.ttm_net_income).where(w.ttm_net_income > 0)
     w["pbr"] = (w.marcap / w.equity).where(w.equity > 0)
     # 2026-12-20 P6 — 대차(자본)는 DART 다중회사 2015~ 부터다. 그 전 PBR 은 KRX 주간 PBR(2000~, 그 주 공표값)로만 채운다.
