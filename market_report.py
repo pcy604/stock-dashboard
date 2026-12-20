@@ -214,12 +214,32 @@ def intraday_range(rows):
     return rows
 
 
+_MACRO_COL = {"^KS11": "KOSPI", "^KQ11": "KOSDAQ"}
+
+
+def _extend_kr(s, sym):
+    """2026-12-20 — 네이버 지수 일봉(정본)은 200일이 안 된다 → '52주 고점'이 사실상 6개월 고점이었고(코스피
+    고점 대비 -31% 로 표시, 실제 06-22 고점 9,114 대비 -43% · KRX 전 종목 시총으로 교차 확인) 200일선은 '-' 였다.
+    최근 구간은 네이버 그대로, 그 **앞 구간만** data/research/macro_long_px.parquet 로 잇는다."""
+    col = _MACRO_COL.get(sym)
+    if s is None or col is None or len(s) >= 260:
+        return s
+    try:
+        import pandas as pd
+        m = pd.read_parquet(os.path.join(BASE, "data", "research", "macro_long_px.parquet"))[col].dropna()
+        m.index = pd.to_datetime(m.index)
+        older = m[m.index < s.index.min()]
+        return pd.concat([older, s]).sort_index() if len(older) else s
+    except Exception:
+        return s
+
+
 def index_facts():
     out = []
     df = _download([s for s, _ in INDICES])
     for sym, name in INDICES:
         try:
-            s = drop_open_bar(_series(sym, df), sym)
+            s = _extend_kr(drop_open_bar(_series(sym, df), sym), sym)
             if s is None or len(s) < 30:
                 raise ValueError("시세 없음")
             c = s.iloc[-1]
@@ -232,7 +252,7 @@ def index_facts():
                             prev_close=_r(pv), prev_date=pvd,
                             d1=_r((c / pv - 1) * 100) if pv else None,
                             d5=_r((c / s.iloc[-6] - 1) * 100), d5_from=str(s.index[-6].date()),
-                            m1=_r((c / s.iloc[-22] - 1) * 100), from_52w_high=_r((c / s.max() - 1) * 100),
+                            m1=_r((c / s.iloc[-22] - 1) * 100), from_52w_high=_r((c / s.iloc[-252:].max() - 1) * 100),
                             above_200d=bool(c > s.iloc[-200:].mean()) if len(s) >= 200 else None, spark=_spark(s),
                             ma200=_r(s.iloc[-200:].mean()) if len(s) >= 200 else None,
                             **({'gaps': gaps} if gaps else {})))

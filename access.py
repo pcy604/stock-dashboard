@@ -145,7 +145,9 @@ def track_session(tab: str | None):
 def gate(feature: str = '내 포트폴리오') -> bool:
     """로그인 + 허용 명단을 통과해야 True. 아니면 안내 카드를 그리고 False."""
     if not auth_ready():
-        st.info(f"🔒 **{feature}** — 로그인 후 쓸 수 있습니다. (운영자: 로그인 설정이 아직 없습니다 — `access.py` 머리말 참고)")
+        # 12-20 — 방문자에게 개발 메모(`access.py` 머리말)를 보이지 않는다. 운영자 안내는 로그(콘솔)로만.
+        st.info(f"🔒 **{feature}** — 준비 중입니다. 로그인 기능이 열리면 내 보유 종목을 등록해 점검할 수 있습니다.")
+        print("[access] 로그인 설정 없음 — access.py 머리말 참고", flush=True)
         return False
     e = email()
     if not e:

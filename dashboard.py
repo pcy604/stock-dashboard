@@ -361,6 +361,16 @@ hr { margin: 0.6rem 0 !important; }
   [data-testid="stMetricValue"] { font-size: 18px !important; }
   .stDataFrame, .stDataFrame td, .stDataFrame th { font-size: 11px !important; }
   [data-testid="stTable"] { overflow-x: auto !important; display: block !important; }
+  /* 2026-12-20 폰 점검 — 상단 탭이 '🏠 / 종합'처럼 아이콘·글자가 두 줄로 쪼개졌다 → 한 줄 · 가로 스크롤 */
+  /*   이 Streamlit 은 탭을 div[data-testid=stTab](role=tab) 로 그린다 — data-baseweb 선택자는 안 걸린다(12-20 실측) */
+  [data-testid="stTabs"] [role="tablist"] { flex-wrap: nowrap !important; overflow-x: auto !important;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  [data-testid="stTabs"] [role="tablist"]::-webkit-scrollbar { display: none; }
+  [data-testid="stTab"] { flex: 0 0 auto !important; white-space: nowrap !important; padding-left: 8px !important; padding-right: 8px !important; }
+  [data-testid="stTab"] p { white-space: nowrap !important; }
+  /* 숫자 카드(st.metric)가 한 줄에 하나씩 8장 세로로 쌓였다 → 폰에서도 두 장씩 */
+  [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] [data-testid="stMetric"]) > div {
+    flex: 1 1 calc(50% - 0.5rem) !important; min-width: calc(50% - 0.5rem) !important; }
 }
 
 /* ══════════════════════════════════════════════════════════════════════

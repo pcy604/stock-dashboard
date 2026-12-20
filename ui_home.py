@@ -357,8 +357,8 @@ def market_cards(rows: list[dict], asof: str = '', period: str = 'd1'):
             t1 = f"1년 저점 {x['from_52w_low']:+.0f}bp" if x.get('from_52w_low') is not None else '1년 저점 -'
         else:
             t1 = f"고점 {x['from_52w_high']:+.1f}%" if x.get('from_52w_high') is not None else '고점 -'
-        if ab is None:
-            t2 = '200일선 -'
+        if ab is None:     # 12-20 폰에선 .sp·.l200 을 숨겨 '고점 -31.1%200일선 -' 처럼 붙어 보였다 → 같은 클래스로 감싼다
+            t2 = "<span class='l200'>200일선 -</span>"
         else:
             dot = 'var(--ink-3)' if (neu or bp) else ('var(--pos)' if ab else 'var(--neg)')
             t2 = f"<span style='color:{dot}'>●</span><span class='l200'> 200일선 {'위' if ab else '아래'}</span>"
@@ -1229,10 +1229,10 @@ def date_items(now, kr: str, us: str, plan: str, bot: str | None = None) -> list
 
 
 def dates_strip(items: list[tuple]):
-    bits = ''.join(f"<span style='margin-right:14px;white-space:nowrap'>{_e(k)} <b style='color:{'#D97706' if old else 'var(--ink-1)'}'>"
-                   f"{_e(v)}{' ⚠' if old else ''}</b></span>" for k, v, old in items)
+    bits = ''.join(f"<span style='margin-right:14px;white-space:nowrap'>{'📅 ' if i == 0 else ''}{_e(k)} <b style='color:{'#D97706' if old else 'var(--ink-1)'}'>"
+                   f"{_e(v)}{' ⚠' if old else ''}</b></span>" for i, (k, v, old) in enumerate(items))
     _html(CSS + f"<div class='hm'><div style='font-size:12.5px;color:var(--ink-3);padding:6px 2px 2px;"
-                  f"font-variant-numeric:tabular-nums'>📅 {bits}<span style='color:var(--ink-3)'>· ⚠ = 늦음(주말만 보정·휴장일 미보정)</span></div></div>")
+                  f"font-variant-numeric:tabular-nums'>{bits}<span style='color:var(--ink-3);white-space:nowrap'>⚠ = 늦음(주말만 보정·휴장일 미보정)</span></div></div>")
 
 
 def rule_checkpoints(idx_rows: list[dict], kr: dict, flow_sum: dict | None, events: list[dict] | None) -> list[str]:
@@ -1264,10 +1264,10 @@ def report_card(date: str, kind: str, summary: str, why: list[str], checks: list
     ru = ''.join(f"<div class='hm-row' style='display:block;padding:4px 0'>{r}</div>" for r in rules)
     _html(CSS + f"""<div class="hm"><div class="hm-box" style="padding:18px 20px">
       <div style="font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink-3)">{_e(date)} · {_e(kind)}</div>
-      <div style="font-size:17px;font-weight:750;line-height:1.55;margin:6px 0 12px;color:var(--ink);letter-spacing:-.01em;max-width:980px">{_e(summary) or '요약 없음'}</div>
+      {f'<div style="font-size:17px;font-weight:750;line-height:1.55;margin:6px 0 12px;color:var(--ink);letter-spacing:-.01em;max-width:980px">{_e(summary)}</div>' if summary else '<div style="font-size:12.5px;color:var(--ink-3);margin:6px 0 10px">AI 요약이 아직 없는 날입니다 — 아래 숫자 조건만 표시합니다.</div>'}
       {f'<ul class="hm-why">{wy}</ul>' if wy else ''}
       <div class="hm-two" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">
-        <div><h5>다음 거래일에 볼 것 <span style='font-weight:500;color:var(--ink-3);font-size:11.5px'>(AI)</span></h5><ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-2);line-height:1.7">{ck or '<li>-</li>'}</ol></div>
+        {f'<div><h5>다음 거래일에 볼 것 <span style="font-weight:500;color:var(--ink-3);font-size:11.5px">(AI)</span></h5><ol style="margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-2);line-height:1.7">{ck}</ol></div>' if ck else ''}
         {f'<div><h5>숫자 조건 — 규칙 계산</h5>{ru}</div>' if ru else ''}
       </div>
       <div class="hm-src">작성: {_e(engine)} · 문장은 이 사이트 숫자만 근거(뉴스·전망 없음) · 숫자 조건 = 한국은 지수 5주선·시장 폭·수급, 미국은 200일선·분배일·시장 폭, 공통 7일 일정(규칙 계산) · 투자 권유 아님</div></div></div>""")

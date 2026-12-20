@@ -28,6 +28,10 @@ CSS = """<style>
       letter-spacing:.02em; border:2px solid #fff; }
   .st-key-ai_fab button [data-testid="stIconMaterial"], .st-key-ai_fab button svg { display:none !important; }
   .st-key-ai_fab.dragging button { cursor:grabbing; }
+  @media (max-width: 640px) {      /* 12-20 폰에서 56px 원이 카드 숫자를 가렸다 → 44px · 모서리로 */
+    .st-key-ai_fab { right:12px; bottom:12px; width:44px !important; }
+    .st-key-ai_fab [data-testid="stPopover"], .st-key-ai_fab [data-testid="stPopover"] > div { width:44px !important; }
+    .st-key-ai_fab [data-testid="stPopoverButton"], .st-key-ai_fab button { width:44px !important; height:44px !important; min-height:44px !important; } }
   [data-testid="stPopoverBody"]:has(.st-key-ai_pane) { width:min(480px, 94vw) !important; max-width:94vw !important; }
   @media print { .st-key-ai_fab { display:none !important; } }
 </style>"""
