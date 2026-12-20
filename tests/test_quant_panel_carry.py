@@ -1,0 +1,43 @@
+"""market.db 캐시가 축출돼도 미국 패널 과거가 줄지 않는다 (2026-12-20)."""
+import os
+import sys
+
+import pandas as pd
+import pytest
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, 'research'))
+import quant_panel as Q  # noqa: E402
+
+
+def _panel(start, n, sym='AAPL'):
+    return pd.DataFrame({'sym': sym, 'date': pd.date_range(start, periods=n, freq='W-MON'), 'close': range(1, n + 1)})
+
+
+def test_DB_없으면_직전_패널을_그대로(tmp_path, monkeypatch):
+    prev = tmp_path / 'p.parquet'
+    _panel('2014-02-24', 20).to_parquet(prev)
+    monkeypatch.setattr(Q, 'PREV_US', str(prev))
+    monkeypatch.setattr(Q, '_DB', str(tmp_path / 'none.db'))
+    d = Q.us()
+    assert len(d) == 20 and Q.SEAM.get('carried')
+
+
+def test_DB도_직전도_없으면_실패(tmp_path, monkeypatch):
+    monkeypatch.setattr(Q, 'PREV_US', str(tmp_path / 'x.parquet'))
+    monkeypatch.setattr(Q, '_DB', str(tmp_path / 'none.db'))
+    with pytest.raises(SystemExit):
+        Q.us()
+
+
+def test_통째_판이_없으면_앞_구간을_직전_패널에서(tmp_path, monkeypatch):
+    prev = tmp_path / 'p.parquet'
+    _panel('2014-02-24', 300).to_parquet(prev)
+    monkeypatch.setattr(Q, 'PREV_US', str(prev))
+    Q.SEAM.clear()
+    new = _panel('2018-01-01', 10)
+    out = Q._us_splice_prev(new)
+    assert out.date.min() == pd.Timestamp('2014-02-24'), '과거가 2018 로 줄면 안 된다'
+    assert not out.duplicated(['sym', 'date']).any(), '겹치는 주는 새 판이 이긴다(앞 구간만 붙인다)'
+    assert (out[out.date >= '2018-01-01'].close.values == new.close.values).all()

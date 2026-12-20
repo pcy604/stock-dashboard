@@ -37,6 +37,12 @@ jobs:
           key: marketdb-none
           restore-keys: |
             marketdb-
+      - name: market.db 백업에서 복원(캐시 없을 때)
+        run: |
+          if [ -f data/market.db ]; then exit 0; fi
+          mkdir -p data
+          gh release download market-db -p 'market.db.gz' -D data --clobber && gunzip -f data/market.db.gz \
+            || echo "::warning title=market.db 없음::미국 패널은 직전 릴리스를 이어 쓴다(quant_panel US 이월)"
       - uses: actions/cache/restore@v4
         with:
           path: data/fw_v13y.parquet
@@ -54,6 +60,8 @@ jobs:
         run: |
           python - <<'PY'
           import os, sqlite3, pandas as pd
+          if not os.path.exists('data/market.db'):
+              print("::warning title=미국 시계열::market.db 없음 — 건너뜀"); raise SystemExit(0)
           if os.path.exists('data/fw_v13y.parquet') and os.path.exists('data/market.db'):
               c = sqlite3.connect('data/market.db')
               if not c.execute("SELECT COUNT(*) FROM factor_weekly WHERE factor_ver='v13y'").fetchone()[0]:
@@ -70,6 +78,8 @@ jobs:
           mkdir -p data/kr_bulk/px
           gh release download kr-bulk -p 'px-*.parquet' -D data/kr_bulk/px --clobber || echo "::warning::자체 원본 없음 — marcap 로 시도"
           gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || true
+          # 12-20 직전 미국 패널 — market.db 가 없거나 통째 판(v13y)이 사라졌을 때 과거 구간을 이어 쓴다
+          mkdir -p results/prev && gh release download quant-panel -p quant_panel_US.parquet -D results/prev --clobber || true
       - name: 패널 만들기
         run: python research/quant_panel.py
       - name: 지수 밸류에이션(합산 PER·PBR 역사)

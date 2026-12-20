@@ -161,7 +161,48 @@ def _seam_note(vers):
     return out
 
 
+PREV_US = os.path.join(ROOT, "results", "prev", "quant_panel_US.parquet")   # 직전 릴리스(워크플로가 받는다)
+_DB = os.path.join(ROOT, "data", "market.db")
+
+
+def _us_carry():
+    """market.db 가 없을 때 — 직전 릴리스 미국 패널을 **그대로** 이어 쓴다(12-20 캐시 축출).
+    새 주가 안 붙을 뿐 과거는 바뀌지 않는다. 직전 패널도 없으면 실패(빈 패널을 올리지 않는다)."""
+    if not os.path.exists(PREV_US):
+        raise SystemExit("market.db 도 직전 미국 패널도 없다 — 미국 패널을 만들 수 없다")
+    d = pd.read_parquet(PREV_US)
+    d["date"] = pd.to_datetime(d["date"])
+    SEAM.clear()
+    SEAM.update(carried=True, note="market.db 없음 — 직전 릴리스 미국 패널을 그대로 이어 씀(새 주 없음)",
+                end=str(d.date.max().date()))
+    print(f"[US] ⚠️ {SEAM['note']} · ~{SEAM['end']}", flush=True)
+    if os.environ.get("GITHUB_ACTIONS"):
+        print(f"::warning title=패널 US 이월::{SEAM['note']} — weekly-accel backfill 로 market.db 를 다시 쌓을 것", flush=True)
+    return d
+
+
+def _us_splice_prev(d):
+    """통째 판(v13y)이 DB 에 없으면 증분 판(v1)은 2018~ 뿐이다 → 직전 패널의 **그 앞 구간**을 붙인다.
+    그러지 않으면 미국 패널이 2014~ 에서 2018~ 로 줄어 과거가 바뀐다(12-20 v13y 캐시 소실)."""
+    if not os.path.exists(PREV_US):
+        return d
+    p = pd.read_parquet(PREV_US)
+    p["date"] = pd.to_datetime(p["date"])
+    cut = d.date.min()
+    old = p[p.date < cut]
+    if old.empty:
+        return d
+    old = old[[c for c in d.columns if c in old.columns]]
+    out = pd.concat([old, d], ignore_index=True, sort=False)
+    SEAM.update(prev_spliced=dict(rows=int(len(old)), start=str(old.date.min().date()), end=str(old.date.max().date())))
+    print(f"[US] 통째 판 없음 → 직전 패널 {SEAM['prev_spliced']['start']}~{SEAM['prev_spliced']['end']} "
+          f"{len(old):,}행을 앞에 붙였다", flush=True)
+    return out
+
+
 def us():
+    if not os.path.exists(_DB):
+        return _us_carry()
     vers = _us_vers()
     if not vers:
         raise SystemExit("factor_weekly 가 비어 있다 — 미국 패널을 만들 수 없다")
@@ -245,6 +286,8 @@ def us():
     bad_syms = sorted(d.loc[bad, "sym"].unique())
     d = d[~d.sym.isin(bad_syms)]
     print(f"[US] 주간 ×5↑·÷5↓ 급변 {int(bad.sum())}칸 → {len(bad_syms)}종 제외 {bad_syms[:20]} · $1 미만 행 제외")
+    if "v13y" not in vers:
+        d = _us_splice_prev(d)
     print(f"[US] {'+'.join(vers)} {d.date.min().date()}~{d.date.max().date()} · {d.sym.nunique():,}종 · {len(d):,}행")
     return _f32(d)
 

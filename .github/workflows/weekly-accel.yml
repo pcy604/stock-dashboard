@@ -93,6 +93,18 @@ jobs:
           key: marketdb-${{ github.run_id }}
           restore-keys: |
             marketdb-
+      # 2026-12-20 — 캐시는 **사라진다**(12-19 marketdb 축출 → 처음부터 다시 쌓다 80분 초과 취소 3회 · quant-panel 정지).
+      #   캐시가 없으면 Release 'market-db' 의 백업(아래 저장 단계가 올린다)에서 되살린다.
+      - name: market.db 백업에서 복원(캐시 없을 때)
+        run: |
+          if [ -f data/market.db ]; then echo "캐시 복원됨 — 백업 불필요"; exit 0; fi
+          mkdir -p data
+          if gh release download market-db -p 'market.db.gz' -D data --clobber; then
+            gunzip -f data/market.db.gz && ls -la data/market.db
+            echo "::notice title=market.db::캐시가 없어 Release 백업에서 되살렸다"
+          else
+            echo "::warning title=market.db 없음::캐시·백업 모두 없다 — 처음부터 다시 쌓는다(backfill 필요)"
+          fi
 
       # 금요일 실행이 성공했으면 토요일 예비 실행은 여기서 끝낸다.
       - name: 이번 주 이미 처리됐는지 확인
@@ -383,6 +395,15 @@ jobs:
         with:
           path: data/market.db
           key: marketdb-${{ github.run_id }}
+
+      # 2026-12-20 — 캐시와 별개로 **지워지지 않는 사본**을 Release 에 둔다(같은 조건 — 신호 발행까지 성공한 DB 만).
+      - name: market.db 백업(Release market-db)
+        if: always() && steps.due.outputs.skip != 'true' && steps.publish.outcome == 'success'
+        run: |
+          gzip -c -6 data/market.db > /tmp/market.db.gz && ls -la /tmp/market.db.gz
+          gh release view market-db >/dev/null 2>&1 || gh release create market-db --title "market.db 백업" \
+            --notes "weekly-accel 이 신호 발행까지 성공한 market.db 사본(gzip). 캐시가 축출되면 여기서 되살린다." --latest=false
+          gh release upload market-db /tmp/market.db.gz --clobber
 
       - name: 주봉 가격·재무 캐시 저장
         if: always() && steps.due.outputs.skip != 'true' && steps.publish.outcome == 'success'
