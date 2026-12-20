@@ -354,7 +354,8 @@ SOURCES = [
     dict(path='live/public_perf.json', label='실전 원장 공개 성과(비율·종목명)',
          cycle='주 1회 (토 18:23) · 주문 봇 실행 때마다 갱신', max_age=8,
          producer='tools/publish_live.py', job='live-plan',
-         used_by='🏠 종합 내 실전 계좌 · SNS 연재', getter=_key('asof')),
+         used_by='🏠 종합 내 실전 계좌 · SNS 연재', getter=_key('asof'),
+         pausable=True),   # 12-20 봇이 안 돌면 원장이 안 바뀐다 — 계획된 중지(live/pause.json) 중엔 낡음이 정상
     dict(path='data/research/macro_long_fred.parquet', label='FRED 매크로(금리·물가·신용 스프레드)',
          cycle='평일 07:53', max_age=6, producer='tools/fetch_macro_long.py',
          job='macro-long', used_by='🌍 매크로 · 🏠 종합 글로벌 마켓(하이일드 스프레드)',

@@ -134,6 +134,19 @@ def by_job(job_substr, warn_only=False):
         _annotate(f"신선도 — {job_substr}", [why])
         return 0 if warn_only else 1          # 조용히 통과시키면 감시가 사라진다
     rows = F.statuses(only=want)
+    # 12-20 — 계획된 운용 중지(live/pause.json) 중에는 봇 원장에서 나오는 산출물(pausable)이 낡는 게 정상이다.
+    #   매일 빨간불을 내면 사람이 빨간불을 무시하게 된다(12-15 heartbeat 와 같은 이유). 판정은 live_heartbeat.paused 한 곳.
+    try:
+        sys.path.insert(0, os.path.join(BASE, 'tools'))
+        import live_heartbeat as _H
+        from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+        _why = _H.paused(str(_dt.now(_tz(_td(hours=9))).date()))
+    except Exception:
+        _why = ''
+    _pz = {s['path'] for s in F.SOURCES if s.get('pausable')}
+    for r in rows:
+        if _why and r['path'] in _pz and r['state'] == 'stale':
+            r['state'], r['note'] = 'ok', f"⏸ 계획된 운용 중지 — {_why} ({r['note']})"
     bad = []
     for r in rows:
         mark = {"ok": "OK   ", "stale": "STALE", "missing": "MISS ",
