@@ -238,7 +238,7 @@ def run_raw(m, spec, P=None, shock=0.0, seed=0):
             and pd.Timestamp(spec.get('start') or '2000-01-01') < pd.Timestamp(fin_start(P, m)):
         spec['start'] = fin_start(P, m)
         pre = (f'ℹ️ 웹 화면은 한국 {APP_KR_MIN[:4]}년 이후만 계산합니다(메모리) — 시작을 {spec["start"][:7]}로 옮겼습니다. '
-               '2000년~ 전 구간 결과는 🔭 전수 탐색에 있습니다. ' if _in_app() and spec['start'] <= APP_KR_MIN[:7] + '-31'
+               '2000년~ 전 구간 결과는 🔬 연구실 › 🔭 전수 탐색에 있습니다. ' if _in_app() and spec['start'] <= APP_KR_MIN[:7] + '-31'
                else f'ℹ️ 한국 재무 조건은 {spec["start"][:7]}부터 계산할 수 있어 시작을 그때로 옮겼습니다(그 전엔 신호 0건). ')
     ex = spec.get('exposure') or {}
     ixn = ex.get('index') or ''

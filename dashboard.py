@@ -1418,23 +1418,28 @@ except Exception:
 # 2026-12-16 차니 — 🔭 전수 탐색 결과를 **방문자에게도 연다**. 소유자 전용(🔬 연구실)에서 꺼내 메인 탭으로 올린다.
 #   근거: 이 화면이 보여 주는 것은 '성과 자랑'이 아니라 **성과와 한계**(중앙 CAGR 이 지수에 진다 · PBO·DSR)다.
 #   정직성이 제품의 차별화라는 11-22 결정과 같은 방향이고, 개별 종목 매수·매도 권유 문구는 그대로 쓰지 않는다.
-_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오", "🔭 전수 탐색"]
-              + (["🔬 연구실", "🏛️ 경영실"] if _IS_LAB else ["💬 VOC"]))
+# 2026-12-21 차니 — '🔭 전수 탐색'과 '🔬 연구실'을 **🔬 연구실 하나로 합친다**(숨기지 않는다). 경영실은 소유자만.
+#   연구실 = 방문자에게도 보이는 메인 탭. 안의 '🔭 전수 탐색'은 모두, '🧪 퀀트 백테스트'·'📚 지난 연구'는 소유자만.
+_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오", "🔬 연구실"]
+              + (["🏛️ 경영실"] if _IS_LAB else ["💬 VOC"]))
 if st.session_state.get('main_tab') == '🔎 종목 발굴':          # 2026-11-16 아이콘 변경 — 세션에 남은 옛 이름
     st.session_state['main_tab'] = '🧭 종목 발굴'
+if st.session_state.get('main_tab') == '🔭 전수 탐색':          # 2026-12-21 연구실로 합침 — 세션에 남은 옛 이름
+    st.session_state['main_tab'] = '🔬 연구실'
 _mt = st.tabs(key='main_tab', on_change='rerun', tabs=_MAIN_TABS)
-tab_home, tab4, tab_screen, tab7, tab_pf, tab_exh = _mt[:6]
-tab_lab = _mt[6] if _IS_LAB else None
-tab_gov = _mt[7] if _IS_LAB else None
+tab_home, tab4, tab_screen, tab7, tab_pf, tab_lab = _mt[:6]
+tab_gov = _mt[6] if _IS_LAB else None
 tab_voc = None if _IS_LAB else _mt[6]
-if _IS_LAB:
-    with tab_lab:
-        st.caption("🔬 **연구실 — 소유자만 보입니다.** 검증 중이거나 기각된 연구 · 퀀트 백테스트. 결론이 난 것만 다른 탭으로 옮깁니다.")
+with tab_lab:
+    st.caption("🔬 **연구실** — 규칙 조합을 기계적으로 다 돌려 본 연구 기록입니다. 과거 성적이며 실전 규칙이 아닙니다."
+               + (" (🧪·📚 은 소유자만 보입니다)" if _IS_LAB else ""))
+    if _IS_LAB:
         # 2026-11-08 차니 정리: 🗂 발굴 도구 → 🧭 종목 발굴 아래 '재료 목록'(소유자만) · 🔭 대박주 역분석 → 퀀트 백테스트 안
         #   '🔬 개별 종목 심층 분석'(옛 '종목 하나 전략')으로 · 📈 사이클 비교 → 🔍 종목 분석 탭(검색한 종목 그대로).
-        t_lab, t_old = st.tabs(["🧪 퀀트 백테스트", "📚 지난 연구"])
-else:
-    t_lab = t_old = None
+        tab_exh, t_lab, t_old = st.tabs(["🔭 전수 탐색", "🧪 퀀트 백테스트", "📚 지난 연구"])
+    else:
+        tab_exh = st.container()
+        t_lab = t_old = None
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
 
