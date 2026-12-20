@@ -20,6 +20,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 LIVE = ROOT / 'live'
 _MEM = {}
+# 2026-12-21 — _MEM 이 만료 없이 프로세스 수명 내내 값을 들고 있었다. 클라우드 앱은 며칠씩 안 내려가므로
+#   토요일에 새 계획표가 올라가도 화면은 처음 읽은 옛 계획표(12-11 주봉 '부분 허용')를 계속 보였다(차니 폰 실측).
+#   → 5분이 지나면 다시 읽는다. 화면 쪽 st.cache_data(ttl=600) 와 합쳐 최대 15분 늦다.
+TTL = 300
+API_VERSION = 2          # dashboard 가 이보다 낮은 모듈을 메모리에 들고 있으면 다시 읽는다
 
 
 def _read(name: str) -> str | None:
@@ -34,9 +39,11 @@ def _read(name: str) -> str | None:
 
 def _remote(name: str) -> str | None:
     """Supabase 에서 한 파일. 자격이 없거나 실패하면 None — 조용히 넘어간다."""
+    import time
     key = f'remote:{name}'
-    if key in _MEM:
-        return _MEM[key]
+    hit = _MEM.get(key)
+    if hit and time.time() - hit[0] < TTL:
+        return hit[1]
     txt = None
     try:
         import sys
@@ -47,7 +54,9 @@ def _remote(name: str) -> str | None:
     except Exception as e:
         if os.environ.get('LIVE_DATA_DEBUG'):
             print(f'[live_data] 원격 {name} 실패: {type(e).__name__}: {e}')
-    _MEM[key] = txt
+    if txt is None and hit:          # 이번에 못 읽었으면 직전 값을 쓰되, 다음 호출에 다시 시도한다
+        return hit[1]
+    _MEM[key] = (time.time(), txt)
     return txt
 
 

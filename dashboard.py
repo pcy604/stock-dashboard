@@ -1202,6 +1202,9 @@ def _ob_go(name):
 _ob_cur = st.session_state.get('main_tab') or '🏠 종합'
 import ui_home as _UH
 import live_data as _LD   # 2026-11-30 원장·계획표 읽기 한 곳(공개 저장소에서 분리)
+import importlib as _il_ld
+if getattr(_LD, 'API_VERSION', 0) < 2:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
+    _LD = _il_ld.reload(_LD)
 import html as _html
 _UH_VER = '2026-11-16d'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
@@ -3693,6 +3696,9 @@ def _plotly_line(dfs, labels, colors, title, yformat='{:,.2f}', height=260):
 # 2026-10-21 — 판정 계산(_pctile·_yoy_series·macro_inputs·200일선·SEASONS·EGG·macro_regime)은
 #   verdict.py 로 옮겼다. 화면·CANSLIM M·시황 리포트·주간 포트폴리오·executor 가 같은 함수를 쓴다.
 import verdict as _V
+if getattr(_V, 'API_VERSION', 0) < 2:       # 2026-12-21 클라우드가 옛 verdict 를 메모리에 들고 있었다(table_ui 11-05 사고와 같은 꼴)
+    import importlib as _il_v
+    _V = _il_v.reload(_V)
 from verdict import _pctile, _yoy_series, SEASONS, EGG, macro_regime
 
 

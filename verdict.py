@@ -21,6 +21,8 @@ verdict.py — '이번 주 판정'의 단일 출처 (2026-10-21)
 """
 from __future__ import annotations
 
+API_VERSION = 2   # 2: weekly_gate 금 15:30 KST 마감 기준(12-20). 올리면 dashboard 가 클라우드 메모리의 옛 모듈을 다시 읽는다
+
 import json
 import os
 import sys
