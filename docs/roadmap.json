@@ -186,7 +186,7 @@
    "dept": "R&D",
    "owner": "차니",
    "due": "2026-12-31",
-   "status": "종결",
+   "status": "완료",
    "done": "미국 PBR·ROE·부채비율 적재",
    "how": "Run workflow → main → Run (약 48분)",
    "link": "https://github.com/pcy604/stock-dashboard/actions/workflows/research-consensus.yml",
@@ -372,7 +372,7 @@
    "title": "v13y 재생성 방식",
    "rec": "Claude 가 선택지 정리 후 재상정",
    "due": "2026-12-31",
-   "status": "종결",
+   "status": "승인",
    "memo": "2026-12-20 — 재생성 불필요: quant_panel 이 직전 패널의 2018 이전 구간을 접합(통째 판 소실 대비)"
   },
   {
