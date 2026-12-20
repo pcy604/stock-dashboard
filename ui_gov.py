@@ -72,7 +72,8 @@ def compute_auto(owner_uid: str, items_issue: list[dict], vals: list[dict]) -> d
     except Exception as e:
         out['_err_lab'] = (None, type(e).__name__)
     try:
-        L = json.loads((ROOT / 'live' / 'ledger.json').read_text(encoding='utf-8'))
+        import live_data as _LD
+        L = _LD.ledger()   # 12-20 비공개 경로 직접 읽기 금지(CI 에는 파일이 없다)
         ym = wk.strftime('%Y-%m')
         amt = sum(float(a) for d, a in L.get('KR', {}).get('deposits', []) if str(d).startswith(ym))
         out['deposit_month'] = (round(amt / 1e4, 1), f'{ym} 입금 합계')

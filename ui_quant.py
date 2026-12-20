@@ -1154,7 +1154,7 @@ def _stat_rows(rows):
         s = x.get('stats') or {}
         out.append({'전략': x.get('name'), '작성자': x.get('display') or '-', '시장': _MK.get(x.get('market'), x.get('market')),
                     '기간': f"{s.get('start') or '-'} ~ {s.get('end') or '-'}",
-                    '연수익(%)': s.get('CAGR'), '최대낙폭(%)': s.get('MDD'), '수익÷낙폭(배)': s.get('Calmar'),
+                    '연수익 CAGR(%)': s.get('CAGR'), '최대낙폭(%)': s.get('MDD'), '수익÷낙폭(배)': s.get('Calmar'),
                     '샤프': s.get('Sharpe'), '매도(건)': s.get('매도건수'), '등록일': str(x.get('created_at') or '')[:10]})
     return pd.DataFrame(out)
 

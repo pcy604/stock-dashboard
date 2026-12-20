@@ -231,6 +231,8 @@ def main(limit: int | None = None, workers: int = 4):
         print("::error::결과 행 수가 기존보다 적다 — 저장하지 않는다")
         raise SystemExit(1)
     if not limit:
+        import kr_fund_guard
+        df = kr_fund_guard.scrub_and_log(df)        # 12-20 단위 오류 칸 → 빈칸
         df.to_parquet(OUT, index=False)
         print(f"저장 {OUT.name} — {len(df):,}행", flush=True)
     else:

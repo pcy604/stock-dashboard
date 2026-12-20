@@ -43,6 +43,21 @@ def export():
     if df.empty:
         raise SystemExit(f'{TABLE} 비어 있음 — 먼저 `python ingest_dart_quarterly.py` 실행')
     # 정렬해 두면 같은 데이터일 때 parquet 바이트가 안정돼 무의미한 diff가 안 생긴다.
+    # 2026-12-20 — **parquet 가 정본**이다. 노트북 market.db 는 4.4만 행, parquet 는 8.9만 행(네이버 보충 포함)이라
+    #   예전처럼 DB 로 통째 덮으면 4.6만 행이 사라졌다. 이제 DB 행은 같은 (sym,year,q) 만 덮어쓰고
+    #   parquet 에만 있는 행은 그대로 둔다(행이 줄어드는 저장은 하지 않는다).
+    if OUT.exists():
+        old = pd.read_parquet(OUT)
+        k = ['sym', 'year', 'q']
+        keep = old.merge(df[k], on=k, how='left', indicator=True)
+        keep = keep[keep['_merge'] == 'left_only'].drop(columns='_merge')
+        extra = [c for c in old.columns if c not in df.columns]     # 대차 잔액 등 DB 에 없는 열은 되살린다
+        df = df.merge(old[k + extra], on=k, how='left') if extra else df
+        df = pd.concat([df, keep], ignore_index=True)
+        if len(df) < len(old):
+            raise SystemExit(f'⛔ 저장하면 행이 {len(old):,} → {len(df):,} 로 준다 — 덮어쓰지 않는다')
+    import kr_fund_guard
+    df = kr_fund_guard.scrub_and_log(df)                            # 단위 오류 칸 → 빈칸(기록)
     df = df.sort_values(['sym', 'year', 'q']).reset_index(drop=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT, compression='zstd', index=False)
@@ -75,8 +90,11 @@ def load_universe():
 
 
 def load():
-    """러너·로컬 공통 읽기 경로. market.db가 있으면 그쪽이 원본이므로 우선한다."""
+    """러너·로컬 공통 읽기 경로. 2026-12-20: **parquet 가 정본** — 있으면 그것을 읽는다.
+    전에는 market.db 를 우선해서 노트북(4.4만 행)과 CI(8.9만 행)가 서로 다른 재무로 계산했다."""
     import pandas as pd
+    if OUT.exists():
+        return pd.read_parquet(OUT)
     if DB.exists():
         con = sqlite3.connect(DB)
         try:

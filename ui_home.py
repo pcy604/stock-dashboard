@@ -615,11 +615,26 @@ def market_today(m: dict, kr: bool, asof: str, flow: dict | None = None, period:
         src += _overnight_note()
     if period != 'd1' and m.get('since'):
         src += f" · 기간 {m['since']} 종가 → {m.get('asof')} 종가"
-    _html(CSS + f"""<div class="hm">
+    _html(CSS + f"""<div class="hm">{_date_guard(asof, kr, period)}
       <div class="hm-three">{row1}</div>
       <div class="hm-four" style="margin-top:10px">{row2}</div>
       <div class="hm-mcs"><b>시총 상위 10</b>{''.join(chips) or '<span>-</span>'}</div>
       <div class="hm-src">출처: {src} · 마지막 갱신: {_e(asof)} · 상자 제목 ↗ = 새 창에서 종목 발굴 목록 전체 · 종목 이름 = 새 창 종목 분석</div></div>""")
+
+
+def _date_guard(asof: str, kr: bool, period: str, snap: dict | None = None) -> str:
+    """한 화면 두 날짜 금지(2026-12-20) — 위 지수 줄은 정본 스냅샷(kr_snapshot.asof), 이 상자들은
+    시황 리포트(asof)에서 온다. 두 날짜가 다르면 **숨기지 않고 상자 위에 날짜를 박는다**
+    (12-16: 같은 장을 두고 쇼츠·시황·화면이 다른 숫자를 말했다). 같으면 아무것도 그리지 않는다."""
+    if not kr or period != 'd1':
+        return ''
+    sd = str(((snap if snap is not None else _snapshot()) or {}).get('asof') or '')[:10]
+    md = str(asof or '')[:10]
+    if not sd or not md or sd == md:
+        return ''
+    return (f"<div class='hm-kv' style='margin:0 0 8px;padding:6px 10px;border-radius:8px;"
+            f"background:color-mix(in srgb,var(--neg) 10%,var(--surface))'>⚠️ 아래 상자는 <b>{_e(md)}</b> 자료입니다 — "
+            f"위 지수(<b>{_e(sd)}</b>)와 날짜가 다릅니다. 다음 시황 갱신(평일 15:50) 때 맞춰집니다.</div>")
 
 
 def _overnight_note(now=None) -> str:

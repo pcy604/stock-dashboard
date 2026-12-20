@@ -111,6 +111,8 @@ def main():
         cur = pd.read_parquet(E.OUT)
         cur = cur.drop(columns=[c for c in bal if c in cur.columns]).merge(
             old[["sym", "year", "q"] + bal], on=["sym", "year", "q"], how="left")
+        import kr_fund_guard
+        cur = kr_fund_guard.scrub_and_log(cur)      # 12-20 단위 오류 칸 → 빈칸
         cur.to_parquet(E.OUT, index=False)
     # 2026-11-05 — 실제 제출일(백테스트·신호가 공시된 날부터 쓰게). 실패해도 재무 갱신은 살린다.
     try:

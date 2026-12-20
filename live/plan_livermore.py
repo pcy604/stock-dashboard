@@ -111,7 +111,7 @@ def build(today=None):
 
     free = RULE["slots"] - len(pos) + len(exits)
     cand = [s for s in vq.index if vq[s] <= RULE["vol_pct"] and np.isfinite(rv.get(s, np.nan)) and rv[s] >= RULE["rev_yoy"]]
-    cand = sorted(cand, key=lambda s: -rs[s])
+    cand = sorted(cand, key=lambda s: (-rs[s], s))   # 12-20 동점은 종목코드 순
     buys, skipped = [], []
     for s in cand:
         if len(buys) >= min(RULE["max_new"], max(free, 0)):

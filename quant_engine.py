@@ -783,7 +783,9 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 pend.append(('trim', j, to, f'상한 {max_w * 100:.0f}% 초과 → {to * 100:.0f}% 익절'))
         if (t - t0) % int(S['rebalance']) == 0 and tgt_e > 0:        # 리밸런싱: 신규 편입
             cand = np.where(ok[t] & np.isfinite(rk[t]) & np.isfinite(C[t]))[0]
-            order = cand[np.argsort(-rk[t, cand])]
+            # 2026-12-20 정합: 동점 순서를 고정한다 — 기본 quicksort 는 동점(RS 0~99 백분위라 칸마다 평균 24종)을
+            #   numpy 버전·입력에 따라 다르게 늘어놓아 같은 입력이 다른 종목을 뽑았다. 2차 기준 = 열 순서(= 종목코드 정렬).
+            order = cand[np.argsort(-rk[t, cand], kind='stable')]
             for r in rank_out:
                 top = set(order[:int(r.get('m', max_pos * 2))])
                 for j in pos:

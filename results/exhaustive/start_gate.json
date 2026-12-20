@@ -1,0 +1,5 @@
+{
+ "data_final": false,
+ "panel_asof_min": "2026-12-26",
+ "why": "2026-12-20 p3 시작 조건. ① 단위 오류 정리(kr_fund_guard, 12-20)가 반영된 패널 — 다음 quant-panel 빌드(토 12-26) 이후 ② P6 과거 데이터 통합(docs/현황.md '과거 데이터 원장')이 패널에 들어간 뒤 data_final 을 true 로. 둘 다 끝나기 전에 고정하면 과거값이 바뀌어 다시 재야 한다."
+}

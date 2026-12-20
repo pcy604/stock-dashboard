@@ -116,7 +116,7 @@ def candidates(fx):
         out[m].append(dict(sym=sym, name=r['종목'], rs=float(r['RS']), why='+'.join(why), price=float(px),
                            n=len(why), dist52=(perf.get(sym) or {}).get('dist52')))
     for m in out:
-        out[m].sort(key=lambda x: (-x['n'], -x['rs']))
+        out[m].sort(key=lambda x: (-x['n'], -x['rs'], x['sym']))   # 12-20 동점은 종목코드 순(입력 순서 의존 제거)
         out[m] = trend_ok(out[m][:40], m)
     return out
 

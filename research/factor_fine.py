@@ -53,7 +53,8 @@ FINE = os.path.join(OUT, 'fine.jsonl')
 FSUM = os.path.join(OUT, 'fine_summary.json')
 FBINS = os.path.join(OUT, 'fine_bins.json')
 
-VER = 'f1'                 # 판 — 계획을 바꾸면 올린다(uid 가 달라져 처음부터 다시 돈다)
+VER = 'p3f'                # 판 — 12-20: 주 탐색 p3 와 같은 측정 조건(manifest 종료일·데이터 지문)에서만 돈다. f1 은 archive_p2/
+#   uid 머리 'p3f|' 는 exhaustive_search._fine_n 이 DSR 시도 N 에 넣는 열쇠다 — 바꾸면 거기도 같이.
 MARKETS = ('KR', 'US')
 NBS = (10, 20)             # 정밀 분위. 5분위는 기존 장부(tried.jsonl 1b)를 그대로 쓴다 — 중복 계산 금지
 MIN_SELL = 30              # 매도 n건 미만은 '성적' 이 아니다(기존 장부와 같은 기준)
@@ -366,6 +367,7 @@ def run(budget_s: float = 3600, markets=MARKETS, verbose: bool = True) -> dict:
         if time.time() - t0 > budget_s:
             break
         P = UQ._panel(mk)
+        EX.ensure_manifest({mk: P}, time.strftime('%Y%m%dT%H%M%S'))   # 12-20: 종료일 고정·지문 불일치면 멈춘다
         base = EX.base_spec(mk)
         if mk not in facts:
             facts[mk] = {'PER상태': per_states(P), '팩터': {}}
@@ -384,7 +386,7 @@ def run(budget_s: float = 3600, markets=MARKETS, verbose: bool = True) -> dict:
                 try:
                     s = spec_of(u, base, EX)
                     r = EX.evaluate(mk, m['이름'], s, P, meta=None)
-                    o = {'uid': u}
+                    o = {'uid': u, 'end': base['end']}
                     for k in _SLIM:
                         v = _num(r.get(k))
                         if v is not None:

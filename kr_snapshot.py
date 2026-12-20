@@ -262,7 +262,7 @@ def _basis(warn: list) -> dict:
     plan = _j('live/plan_public.json') or _j('live/plan_latest.json')
     pb = plan.get('price_basis') or plan.get('made')
     out = dict(price_basis=pb, price_basis_dow=dow(pb), made=plan.get('made'),
-               made_dow=dow(plan.get('made')), last_friday=last_friday(),
+               made_dow=dow(plan.get('made')), last_friday=last_friday(pb) if pb else last_friday(),   # 12-20 기준일 직전 금요일(오늘 기준이면 기준일보다 뒤 날짜가 나왔다)
                is_friday=(dow(pb) == '금'))
     if pb and not out['is_friday']:
         warn.append(f"계획표 기준일 {pb}({out['price_basis_dow']})이 금요일이 아니다 "

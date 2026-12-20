@@ -1662,7 +1662,7 @@ with (t_core or st.empty()), guard('주도주 교집합'):
     _lazy(tab_screen)
     _taj = load_json(Path('results/turnaround_latest.json')) or {}
     _v19 = load_json(Path('results/v19_bt.json')) or {}
-    _plan = _plan_public(load_json(Path('live/plan_latest.json')) or {})   # 2026-11-14 오버라이드는 소유자만
+    _plan = _plan_public(_LD.plan() or {})   # 2026-11-14 오버라이드는 소유자만
     _pkr = ((_plan.get('sleeves') or {}).get('KR') or {})
     _ix = _plan.get('index') or {}
     if _v19:
@@ -4098,7 +4098,7 @@ def _macro_live_top():
     _sw_src = 'SPY'
     if not sw:                              # FDR 이 막히면 S&P500 지수(Yahoo/커밋 파일)로 — 판정 불가보다 낫다
         sw, _sw_src = _V.core_switch(P['^GSPC'][0]), f"S&P500 지수({P['^GSPC'][1]})" 
-    plan = _plan_public(load_json(Path('live/plan_latest.json')) or {})   # 2026-11-14 오버라이드는 소유자만
+    plan = _plan_public(_LD.plan() or {})   # 2026-11-14 오버라이드는 소유자만
     pix = plan.get('index') or {}
 
     def _gate_card(col, lab, g, key):
@@ -8937,7 +8937,7 @@ with tab_pf, guard('포트폴리오 가드레일'):
                                     'bad' if _s['mdd'] <= -0.20 else 'mid' if _s['mdd'] <= -0.10 else 'good'),
                             ]
                             st.markdown(f'<div class="mo-kpis">{"".join(_cards)}</div>', unsafe_allow_html=True)
-                            _yr = (f" · 연환산 {_s['cagr'] * 100:+.1f}% vs {_s['bench_cagr'] * 100:+.1f}%"
+                            _yr = (f" · 실전 연수익(TWR 연환산) {_s['cagr'] * 100:+.1f}% vs {_s['bench_cagr'] * 100:+.1f}%"
                                    if 'cagr' in _s else ' · 연환산은 기록 1년 이후에 표시')
                             st.caption(f"기간 {_s['start']} ~ {_s['end']}({_s['days']}일) · 누적 입금 {_s['invested']:,.0f}원 · "
                                        f"현금 비중 {_s['cash_share'] * 100:.0f}% · 체결 {len(_tr)}건{_yr}")

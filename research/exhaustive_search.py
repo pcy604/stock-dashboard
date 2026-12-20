@@ -71,7 +71,14 @@ CAND = os.path.join(OUT, 'cand.jsonl')          # 후보만, 두꺼운 줄(월�
 SUMMARY = os.path.join(OUT, 'summary.json')
 REPORT = os.path.join(OUT, 'REPORT.md')
 
-PLAN_VER = 'p2'          # 계획표를 바꾸면 올린다 — uid 가 달라져 처음부터 다시 돈다
+PLAN_VER = 'p3'          # 계획표를 바꾸면 올린다 — uid 가 달라져 처음부터 다시 돈다
+# 2026-12-20 p3 — 측정 조건을 한 번 고정하고 다시 잰다(차니: "한 번 하고 진짜 안 한다").
+#   p2·f1 은 ① 종료일 = 실행일(8개 측정창 혼합) ② 데이터 버전 미기록 ③ 같은 명세가 다른 uid 로 중복(11.6%)
+#   ④ 2b uid 팩터 순서 미정규화 ⑤ f1 칸이 DSR 시도 N 밖 — 이었다. p2 장부는 archive_p2/ 에 보존(읽기 전용).
+#   p3 규칙: 종료일·데이터 지문은 manifest.json 에 **첫 실행이 한 번** 적고, 이후 실행은 지문이 다르면 돌지 않는다.
+MANIFEST = os.path.join(OUT, 'manifest.json')
+ALIAS = os.path.join(OUT, 'alias.jsonl')        # 같은 명세의 다른 uid → 원래 uid (다시 돌리지 않고 세지도 않는다)
+FROZEN: dict = {}        # ensure_manifest() 가 채운다 — end · 데이터 지문
 MARKETS = ('KR', 'US')
 NB = 5                   # 1단계 분위 구간 수
 MIN_SELL = 30            # 매도 n건 미만은 '성적' 으로 세지 않는다(우연이다)
@@ -81,7 +88,7 @@ MIN_SELL = 30            # 매도 n건 미만은 '성적' 으로 세지 않는�
 #   ③ PBO 는 ②의 **무작위 표본**으로 잰다. 표본은 치우치지 않으니 PBO 추정이 정직하다.
 #      단 DSR 의 N 은 **실제 시도 수**(①의 전 칸)를 쓴다 — 표본 수를 N 으로 쓰면 합격선이 거짓으로 낮아진다.
 PBO_SAMPLE = 400         # 단계·시장마다 월간곡선을 남길 무작위 표본
-_SLIM = ('CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수')
+_SLIM = ('CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수', 'run', 'sig')   # 12-20 run = manifest 실행 기록 열쇠 · sig = 명세 지문
 
 # ── 1단계 필드 ───────────────────────────────────────────────────────
 #   factor_curve.FIELDS 와 같은 집합(같은 팩터를 두 파일이 다르게 보면 비교가 안 된다).
@@ -327,8 +334,140 @@ def base_spec(market: str, preset: str = 'v19', start=None, end=None) -> dict:
     UQ, _QS = _uq()
     S = _mod('sweep')
     b = UQ._fill(UQ.PRESETS[S.PRESET_ALIAS[preset]], market)
-    return dict(b, start=start or ('2017-06-01' if market == 'KR' else '2014-03-01'),
-                end=end or pd.Timestamp.today().strftime('%Y-%m-%d'))
+    # 12-20: 종료일은 **고정값**(manifest)이다. 실행일(today)을 쓰면 같은 칸이 날마다 다른 창에서 재진다.
+    end = end or FROZEN.get('end') or _manifest_end()
+    if not end:
+        raise RuntimeError('측정 종료일이 고정되지 않았다 — ensure_manifest() 를 먼저 부를 것(실행일 사용 금지)')
+    return dict(b, start=start or ('2017-06-01' if market == 'KR' else '2014-03-01'), end=end)
+
+
+# ── 측정 조건 고정(manifest) ─────────────────────────────────────────
+def _manifest() -> dict:
+    try:
+        return json.load(open(MANIFEST, encoding='utf-8'))
+    except Exception:
+        return {}
+
+
+def _manifest_end() -> str | None:
+    m = _manifest()
+    return m.get('end') if m.get('plan') == PLAN_VER else None
+
+
+def _git_sha() -> str:
+    try:
+        import subprocess
+        return subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True,
+                              text=True, timeout=10).stdout.strip()[:12] or '?'
+    except Exception:
+        return '?'
+
+
+def _env() -> dict:
+    import platform
+    return {'python': platform.python_version(), 'numpy': np.__version__, 'pandas': pd.__version__}
+
+
+def data_fp(P, end: str, extra: dict | None = None) -> str:
+    """패널(과 지수 시계열)의 **종료일까지** 값의 지문. 끝에 새 주가 붙는 것은 지문을 바꾸지 않고,
+    과거 값이 바뀌면(재빌드·소급 수집) 바뀐다 — 그때는 같은 계획표로 이어 돌리면 안 된다."""
+    h = hashlib.sha256()
+    e = pd.Timestamp(end)
+    keep = np.asarray(P.dates <= e)
+    h.update(','.join(map(str, P.syms)).encode())
+    h.update(str(P.dates[keep][-1] if keep.any() else '').encode())
+    for c in sorted(P._base):
+        a = np.ascontiguousarray(P._base[c].to_numpy()[keep], dtype='float32')
+        h.update(c.encode()); h.update(np.nan_to_num(a, nan=-9.87e30).tobytes())
+    for k, ser in sorted((extra or {}).items()):
+        v = ser[ser.index <= e]
+        h.update(k.encode()); h.update(np.nan_to_num(v.to_numpy('float64'), nan=-9.87e30).tobytes())
+        h.update(','.join(v.index.strftime('%Y-%m-%d')).encode())
+    return h.hexdigest()[:16]
+
+
+def _index_series() -> dict:
+    """엔진이 쓰는 지수 시계열(벤치마크·현금·지수 게이트) — 같은 파일이 매일 끝에 붙는다."""
+    try:
+        df = pd.read_parquet(os.path.join(ROOT, 'data', 'research', 'macro_long_px.parquet'))
+        df.index = pd.to_datetime(df.index)
+        return {c: df[c].dropna() for c in df.columns}
+    except Exception:
+        return {}
+
+
+GATE = os.path.join(OUT, 'start_gate.json')
+
+
+def _gate_or_exit():
+    """측정 조건을 **처음 고정하기 전에** 데이터가 최종인지 확인한다(12-20).
+
+    한 번 고정한 뒤 패널 과거값이 바뀌면 지문이 어긋나 계획표가 멈춘다(맞는 동작이다). 그러니
+    과거 데이터 작업(단위 오류 정리 반영 · P6 과거 데이터 통합)이 끝나기 전에 고정하면 다시 재야 한다.
+    `start_gate.json` 의 조건 — data_final=true 이고, 패널 asof 가 panel_asof_min 이상 — 을 다 채워야 시작한다."""
+    try:
+        g = json.load(open(GATE, encoding='utf-8'))
+    except Exception:
+        g = {}
+    try:
+        info = json.load(open(os.path.join(ROOT, 'results', 'quant_panel_info.json'), encoding='utf-8'))
+    except Exception:
+        info = {}
+    why = []
+    if not g.get('data_final'):
+        why.append('data_final=false (과거 데이터 통합 대기)')
+    if g.get('panel_asof_min') and str(info.get('asof') or '') < g['panel_asof_min']:
+        why.append(f"패널 asof {info.get('asof')} < {g['panel_asof_min']}")
+    if why:
+        print('::notice title=측정 조건 고정 대기::' + ' · '.join(why) +
+              ' — results/exhaustive/start_gate.json 을 채우면 그다음 실행이 시작한다', flush=True)
+        raise SystemExit(0)
+
+
+def ensure_manifest(panels: dict, run_id: str) -> dict:
+    """첫 실행: 종료일 = 두 패널 공통 마지막 주에서 2주 앞(마지막 주는 늦게 고쳐지는 일이 있다) · 지문 기록.
+    이후 실행: 지문을 다시 재서 다르면 **돌지 않는다**(측정 조건이 섞인 장부를 다시 만들지 않는다)."""
+    m = _manifest()
+    ix = _index_series()
+    if m.get('plan') != PLAN_VER:
+        _gate_or_exit()
+        last = min(P.dates[-1] for P in panels.values())
+        common = sorted(set.intersection(*[set(P.dates[P.dates <= last]) for P in panels.values()]))
+        end = pd.Timestamp(common[-3] if len(common) >= 3 else common[-1]).strftime('%Y-%m-%d')
+        m = dict(plan=PLAN_VER, end=end, created=run_id, git=_git_sha(), env=_env(),
+                 data={mk: data_fp(P, end) for mk, P in panels.items()},
+                 index=data_fp(next(iter(panels.values())), end, ix) if ix else None,
+                 note='종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.', runs=[])
+    FROZEN['end'] = m['end']
+    bad = []
+    for mk, P in panels.items():
+        want = (m.get('data') or {}).get(mk)
+        got = data_fp(P, m['end'])
+        if want and got != want:
+            bad.append(f'{mk} 패널 {want}→{got}')
+        elif not want:
+            m.setdefault('data', {})[mk] = got
+    if ix and m.get('index'):
+        got_ix = data_fp(next(iter(panels.values())), m['end'], ix)
+        # 지수 지문은 첫 패널의 종목·날짜도 섞으므로 같은 시장 패널로 잴 때만 비교한다
+        if next(iter(panels)) == next(iter(m.get('data') or {'': 0})) and got_ix != m['index']:
+            bad.append(f"지수 시계열 {m['index']}→{got_ix}")
+    m.setdefault('runs', []).append(dict(run=run_id, git=_git_sha(), env=_env(), ok=not bad, 불일치=bad or None))
+    m['runs'] = m['runs'][-400:]
+    json.dump(m, open(MANIFEST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    if bad:
+        raise SystemExit('::error title=측정 조건 불일치::' + ' · '.join(bad) +
+                         f' — 종료일 {m["end"]} 이전 데이터가 바뀌었다. 같은 계획표로 섞지 않는다(PLAN_VER 를 올릴 것).')
+    return m
+
+
+def spec_sig(spec: dict) -> str:
+    """명세의 정체성 — uid 가 달라도 명세가 같으면 같은 전략이다(p2 에서 11.6% 가 중복이었다)."""
+    return hashlib.sha1(json.dumps(spec, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:16]
+
+
+def load_alias() -> dict:
+    return {o['uid']: o['같은'] for o in _readl(ALIAS) if o.get('uid') and o.get('같은')}
 
 
 def baseline(done: dict, market: str) -> dict | None:
@@ -418,9 +557,16 @@ def _s2_triple_uids(market: str, done: dict) -> list[str]:
         return []
     win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
     fs = [f for _g, f in FIELDS]
-    return [f'{PLAN_VER}|2b|{market}|{r["몸통"]}+{c}:{k}'
-            for r in win for c in fs if c not in (r.get('팩터') or [])
-            for k in range(len(PCT_BINS))]
+    # 12-20: 팩터 순서를 정규화한다(필드 이름순) — 전에는 'a+b+c' 와 'a+c+b' 가 따로 돌았다(319칸 중복).
+    out = []
+    for r in win:
+        for c in fs:
+            if c in (r.get('팩터') or []):
+                continue
+            for k in range(len(PCT_BINS)):
+                parts = sorted(r['몸통'].split('+') + [f'{c}:{k}'], key=lambda x: x.split(':')[0])
+                out.append(f'{PLAN_VER}|2b|{market}|' + '+'.join(parts))
+    return list(dict.fromkeys(out))
 
 
 def survivors(done: dict, market: str, tags: tuple, n: int) -> list[dict]:
@@ -500,7 +646,8 @@ def plan(market: str, P, done: dict) -> list[str]:
                   lambda: _s2_triple_uids(market, done),
                   lambda: _s3_uids(market, done),
                   lambda: _s4_uids(market, done, rng)):
-        left = [u for u in maker() if u not in done]
+        al = load_alias()
+        left = [u for u in maker() if u not in done and u not in al]
         if left:
             return left
     return []
@@ -647,11 +794,12 @@ def load() -> dict:
     """얇은 줄로 전 칸을 싣고, 두꺼운 줄(후보)이 있으면 그 위에 덮는다.
     p1 장부(trials.jsonl)는 읽기만 한다 — PLAN_VER 가 달라 계획표에는 안 쓰이고, 보고서에서 뺀다."""
     done: dict[str, dict] = {}
+    pre = f'{PLAN_VER}|'
     for o in _readl(TRIED):
-        if o.get('uid'):
+        if o.get('uid', '').startswith(pre):     # 12-20: 다른 판의 줄은 절대 섞지 않는다
             done[o['uid']] = _unslim(o)
     for r in _readl(CAND):                       # 두꺼운 줄이 이긴다(월간곡선·반분할을 들고 있다)
-        if r.get('uid'):
+        if r.get('uid', '').startswith(pre):
             done[r['uid']] = dict(done.get(r['uid']) or {}, **r)
     return done
 
@@ -718,6 +866,13 @@ def _dsr_true(OV, r_sel, sr, n_true: int) -> dict:
 
 
 # ── 검증 ────────────────────────────────────────────────────────────
+def _fine_n(mk: str) -> int:
+    """정밀격자(f1, research/factor_fine.py) 중 이 판의 고유 칸 수 — DSR 분모에 넣는다."""
+    pre = f'{PLAN_VER}f|'
+    return sum(1 for o in _readl(os.path.join(OUT, 'fine.jsonl'))
+               if o.get('uid', '').startswith(pre) and f'|{mk}|' in o['uid'] and not o.get('오류'))
+
+
 def validate(done: dict, panels: dict) -> dict:
     """PBO · DSR · 종목 반분할 · 장세별 초과수익. 단순 시계열 반분할은 쓰지 않는다."""
     OV = _mod('overfit')
@@ -733,9 +888,12 @@ def validate(done: dict, panels: dict) -> dict:
                 continue
             M, keep = _matrix(rows)
             key = f'{mk}/{st}단계'
-            n_all = sum(1 for r in done.values() if r.get('stage') == st
-                        and r.get('market') == mk and not r.get('오류'))
-            d: dict = {'시도': n_all, '표본': len(rows), '월': int(M.shape[0]) if M.size else 0}
+            # 12-20: DSR 의 시도 N = 그 시장에서 **이 판으로 돌린 고유 명세 전부**(모든 단계 + 정밀격자 f1).
+            #   단계 안 칸만 세면 같은 데이터에서 더 고른 만큼의 다중검정이 빠져 DSR 이 너그러워진다.
+            n_stage = sum(1 for r in done.values() if r.get('stage') == st
+                          and r.get('market') == mk and not r.get('오류'))
+            n_all = sum(1 for r in done.values() if r.get('market') == mk and not r.get('오류')) + _fine_n(mk)
+            d: dict = {'시도': n_all, '단계칸': n_stage, '표본': len(rows), '월': int(M.shape[0]) if M.size else 0}
             try:
                 if M.shape[0] >= 32 and M.shape[1] >= 4:
                     d['PBO'] = OV.pbo(M, s=16)
@@ -988,6 +1146,9 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
             print(f'⚠️  {mk} 패널을 못 읽었다: {type(e).__name__}: {e}', flush=True)
             continue
         P = panels[mk]
+        if 'end' not in FROZEN or mk not in ((_manifest().get('data') or {})):
+            ensure_manifest({k: v for k, v in panels.items()}, run_id)
+        sigs = {r.get('sig'): u for u, r in done.items() if r.get('sig') and r.get('market') == mk}
         t_mk = time.time()
         # 한 단계가 예산 중간에 끝나면 **다시 계획표를 받아** 다음 단계를 이어 돌린다.
         #   2026-12-10 첫 CI 실행: US 0단계(자리표 1칸)만 22초에 끝내고 18분 예산을 버렸다 —
@@ -1016,9 +1177,17 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
                 spec = None
                 try:
                     spec = spec_of(uid, base_spec_mk)      # 명세는 저장하지 않고 uid 로 다시 만든다
+                    sg = spec_sig(spec)
+                    if sg in sigs and sigs[sg] != uid:      # 12-20: 같은 명세 = 같은 전략 → 다시 돌리지도 세지도 않는다
+                        with open(ALIAS, 'a', encoding='utf-8') as fh:
+                            fh.write(json.dumps({'uid': uid, '같은': sigs[sg]}, ensure_ascii=False) + '\n')
+                        prog[k]['left'] -= 1
+                        continue
                     r = evaluate(mk, m.get('이름') or uid, spec, P,
                                  {kk: v for kk, v in m.items() if kk != '이름'})
                     r['run'] = run_id
+                    r['sig'] = sg
+                    sigs[sg] = uid
                 except Exception as e:               # 한 칸이 죽어도 계획표는 계속 간다 — 이유를 장부에 남긴다
                     r = dict(m, 오류=f'{type(e).__name__}: {e}'[:200], run=run_id)
                 times.append(time.time() - t1)

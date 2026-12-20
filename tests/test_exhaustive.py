@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 
 import numpy as np
@@ -96,11 +97,11 @@ def test_저장은_월간곡선을_지우지_않는다(tmp_path, monkeypatch):
     monkeypatch.setattr(E, 'CAND', str(tmp_path / 'cand.jsonl'))
     monkeypatch.setattr(E, 'OUT', str(tmp_path))
     done = {}
-    base = 'p2|0|KR|base'
+    base = f'{E.PLAN_VER}|0|KR|base'
     done[base] = dict(uid=base, stage=0, market='KR', 매도=457, CAGR=18.0, MDD=-29.7,
                       m_from='2019-02', m=[1, 2, 3], mu='bp')
     for i in range(60):                      # 절반은 자리표를 지배하는 후보
-        uid = f'p2|1b|KR|per:{i % E.NB}+x{i}:0'
+        uid = f'{E.PLAN_VER}|1b|KR|per:{i % E.NB}+x{i}:0'
         done[uid] = dict(uid=uid, stage=1, market='KR', 매도=100, CAGR=20.0 + i,
                          MDD=(-20.0 if i % 2 == 0 else -40.0), m_from='2019-02',
                          m=[1, 2, 3], mu='bp', spec={'x': i})
@@ -261,3 +262,97 @@ def test_uid_하나로_명세를_되만든다():
         assert not any(f.get('op') in ('<=', '>=') and f.get('field') != 'marcap'
                        and not str(f.get('field', '')).startswith(('op_turn', 'acc', 'nh', 'ma_'))
                        for f in s['filters']), f'{u}: 절대값 조건이 섞였다'
+
+
+# ─────────── 2026-12-20 p3 — 측정 조건 고정·중복 제거 (차니 "한 번 하고 진짜 안 한다") ───────────
+class _FakePanel:
+    def __init__(self, n=10, seed=0, bump=None):
+        rng = np.random.default_rng(seed)
+        self.dates = pd.date_range('2020-01-06', periods=n, freq='W-MON')
+        self.syms = pd.Index(['000001', '000002', '000003'])
+        a = rng.normal(size=(n, 3)).astype('float32')
+        if bump is not None:
+            a[bump, 0] += 1
+        self._base = {'close': pd.DataFrame(a, index=self.dates, columns=self.syms)}
+
+
+def test_종료일은_실행일이_아니다(tmp_path, monkeypatch):
+    """p2 는 end = today 라 같은 칸이 8개 창에서 재졌다. 고정값이 없으면 **실행을 거부**해야 한다."""
+    monkeypatch.setattr(E, 'MANIFEST', str(tmp_path / 'manifest.json'))
+    monkeypatch.setattr(E, 'FROZEN', {})
+    with pytest.raises(RuntimeError):
+        E.base_spec('KR')
+
+
+def test_지문은_끝에_붙는_주에는_안_바뀌고_과거가_바뀌면_바뀐다():
+    P, end = _FakePanel(10), str(_FakePanel(10).dates[6].date())
+    longer = _FakePanel(12)                       # 같은 시드 = 같은 과거 + 끝에 2주
+    longer._base['close'].iloc[:10] = P._base['close'].to_numpy()
+    assert E.data_fp(P, end) == E.data_fp(longer, end), '새 주가 붙는 것은 같은 측정 조건이다'
+    assert E.data_fp(P, end) != E.data_fp(_FakePanel(10, bump=3), end), '종료일 전 값이 바뀌면 다른 조건이다'
+    assert E.data_fp(P, end) == E.data_fp(_FakePanel(10, bump=8), end), '종료일 뒤 값은 측정에 안 쓰인다'
+
+
+def test_지문이_다르면_돌지_않는다(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, 'MANIFEST', str(tmp_path / 'manifest.json'))
+    monkeypatch.setattr(E, 'FROZEN', {})
+    monkeypatch.setattr(E, '_index_series', lambda: {})
+    monkeypatch.setattr(E, '_gate_or_exit', lambda: None)
+    m = E.ensure_manifest({'KR': _FakePanel(10)}, 'r1')
+    assert m['end'] == str(_FakePanel(10).dates[-3].date()), '종료일 = 마지막 주에서 2주 앞'
+    E.ensure_manifest({'KR': _FakePanel(11)}, 'r2')            # 끝에 한 주 — 통과
+    monkeypatch.setattr(E, 'FROZEN', {})
+    with pytest.raises(SystemExit):
+        E.ensure_manifest({'KR': _FakePanel(11, bump=2)}, 'r3')  # 과거가 바뀜 — 거부
+    runs = json.load(open(tmp_path / 'manifest.json', encoding='utf-8'))['runs']
+    assert [r['ok'] for r in runs] == [True, True, False], '거부한 실행도 기록에 남는다'
+
+
+def test_같은_명세는_같은_지문():
+    a = dict(filters=[dict(field='per', op='pct<=', value=0.1)], end='2026-12-04', logic='')
+    b = json.loads(json.dumps(a))
+    assert E.spec_sig(a) == E.spec_sig(b)
+    b['filters'][0]['value'] = 0.2
+    assert E.spec_sig(a) != E.spec_sig(b)
+
+
+def test_3팩터_uid_는_순서가_정규화된다():
+    b0 = f'{E.PLAN_VER}|0|KR|base'
+    done = {b0: dict(uid=b0, stage=0, market='KR', CAGR=10.0, MDD=-30.0, 매도=100)}
+    u = f'{E.PLAN_VER}|2a|KR|per:0+psr:3'
+    done[u] = dict(E._uid_meta(u), uid=u, CAGR=20.0, MDD=-20.0, 매도=100)
+    out = E._s2_triple_uids('KR', done)
+    bodies = [x.split('|')[3] for x in out]
+    for bd in bodies:
+        fs = [p.split(':')[0] for p in bd.split('+')]
+        assert fs == sorted(fs), f'팩터 순서가 정규화되지 않았다: {bd}'
+    assert len(bodies) == len(set(bodies))
+
+
+def test_다른_판의_줄은_읽지_않는다(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, 'TRIED', str(tmp_path / 'tried.jsonl'))
+    monkeypatch.setattr(E, 'CAND', str(tmp_path / 'cand.jsonl'))
+    with open(E.TRIED, 'w', encoding='utf-8') as f:
+        f.write(json.dumps({'uid': 'p2|0|KR|base', 'CAGR': 18.0}) + '\n')
+        f.write(json.dumps({'uid': f'{E.PLAN_VER}|0|KR|base', 'CAGR': 17.0}) + '\n')
+    assert list(E.load()) == [f'{E.PLAN_VER}|0|KR|base']
+
+
+def test_엔진_동점_정렬은_안정적이다():
+    """RS 는 0~99 백분위라 동점이 흔하다 — 기본 quicksort 는 동점 순서를 보장하지 않는다."""
+    src = open(os.path.join(os.path.dirname(__file__), '..', 'quant_engine.py'), encoding='utf-8').read()
+    assert "np.argsort(-rk[t, cand], kind='stable')" in src
+    lp = open(os.path.join(os.path.dirname(__file__), '..', 'live', 'plan.py'), encoding='utf-8').read()
+    assert "(-x['n'], -x['rs'], x['sym'])" in lp, '실전 계획표도 동점은 종목코드 순'
+
+
+def test_데이터가_최종이_아니면_고정하지_않는다(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, 'MANIFEST', str(tmp_path / 'manifest.json'))
+    monkeypatch.setattr(E, 'GATE', str(tmp_path / 'gate.json'))
+    monkeypatch.setattr(E, 'FROZEN', {})
+    monkeypatch.setattr(E, '_index_series', lambda: {})
+    json.dump({'data_final': False}, open(tmp_path / 'gate.json', 'w'))
+    with pytest.raises(SystemExit) as ei:
+        E.ensure_manifest({'KR': _FakePanel(10)}, 'r1')
+    assert ei.value.code == 0, '대기는 실패가 아니다(빨간불 금지)'
+    assert not (tmp_path / 'manifest.json').exists()

@@ -72,9 +72,13 @@ jobs:
           PY
       - name: 전수 탐색(예산 내 한 칸씩)
         run: |
-          ARGS="--budget ${{ github.event.inputs.budget || '2100' }} --market ${{ github.event.inputs.market || 'both' }}"
+          ARGS="--budget ${{ github.event.inputs.budget || '1800' }} --market ${{ github.event.inputs.market || 'both' }}"
           if [ "${{ github.event.inputs.restart }}" = "true" ]; then ARGS="$ARGS --restart"; fi
           python research/exhaustive_search.py $ARGS
+      # 12-20: 정밀격자(분위 10·20·절대값·상하한)도 **같은 측정 조건**에서 같은 워크플로가 돌린다 —
+      #   따로 손으로 돌리면 종료일·데이터가 달라진다(f1 의 실수). 유한한 계획표라 다 끝나면 할 일이 없다.
+      - name: 정밀격자(같은 manifest)
+        run: python research/factor_fine.py --budget 600
       # --no-write: results/known_answers.json 을 더럽히지 않는다(아래 rebase --autostash 와 충돌)
       - name: 정답 점검(전수 백테스트 항목)
         continue-on-error: true
@@ -85,7 +89,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add results/exhaustive/REPORT.md results/exhaustive/summary.json \
-                  results/exhaustive/tried.jsonl results/exhaustive/cand.jsonl 2>/dev/null || true
+                  results/exhaustive/tried.jsonl results/exhaustive/cand.jsonl \
+                  results/exhaustive/manifest.json results/exhaustive/alias.jsonl \
+                  results/exhaustive/fine.jsonl results/exhaustive/fine_summary.json \
+                  results/exhaustive/fine_bins.json 2>/dev/null || true
           git diff --cached --quiet && { echo "::notice title=변화 없음::새로 끝낸 칸이 없다(계획표 완료 또는 전부 실패)"; exit 0; }
           git commit -m "auto: 무인 전수 백테스트 $(date -u +%F\ %H:%M)"
           for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done

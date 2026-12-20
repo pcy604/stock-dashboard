@@ -184,6 +184,20 @@ def _q_due():
     return y, q
 
 
+@check('한국 재무', '단위 오류가 없는가 — 매출 1,000조원 초과 0칸 · 같은 종목 중앙값 1,000배 넘는 칸 0개 (2026-12-20 92경원 사고)')
+def _():
+    import sys as _sys
+    _sys.path.insert(0, BASE)
+    import kr_fund_guard as G
+    q = pd.read_parquet(os.path.join(BASE, 'data/kr_fundamentals_q.parquet'))
+    _c, gone = G.scrub(q)
+    mx = float(q['revenue'].abs().max())
+    if gone:
+        ex = ', '.join(f"{g['sym']} {g['year']}Q{g['q']} {g['col']} ×{g['ratio']}" for g in gone[:4])
+        return False, f'단위 오류 {len(gone)}칸 — {ex} (저장 경로가 kr_fund_guard 를 안 거쳤다)'
+    return True, f'0칸 · 최대 매출 {mx / 1e12:,.0f}조원 · 정리 기록 data/kr_fund_scrubbed.json'
+
+
 @check('한국 재무', '삼성전자 최신 분기가 공시 마감 분기까지 들어와 있고 매출이 50조~250조원인가')
 def _():
     q = pd.read_parquet(os.path.join(BASE, 'data/kr_fundamentals_q.parquet'))
@@ -789,9 +803,8 @@ def _():
     """
     p = os.path.join(BASE, 'results/exhaustive/tried.jsonl')
     if not os.path.exists(p):
-        p = os.path.join(BASE, 'results/exhaustive/trials.jsonl')   # p1 동결 장부
-    if not os.path.exists(p):
-        return True, '아직 첫 실행 전(research-exhaustive) — 파일 생기면 검사 시작'
+        # 12-20: p2 는 archive_p2/ 로 폐기·보관했다(측정창 혼합). p1(trials.jsonl)로 떨어지면 폐기된 장부를 검사하게 된다.
+        return True, '재측정(p3) 시작 전 — 측정 조건 고정 대기(results/exhaustive/start_gate.json)'
     rows = []
     with open(p, encoding='utf-8') as f:
         for ln in f:

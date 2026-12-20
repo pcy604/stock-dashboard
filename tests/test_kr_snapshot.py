@@ -361,3 +361,12 @@ def test_an_old_shaped_new_high_block_is_not_passed_off_as_closing_highs(monkeyp
         s['hilo']['daily']['label']
     assert any('옛 형식' in w for w in s['warnings']), s['warnings']
 
+
+
+def test_한_화면_두_날짜면_상자_위에_날짜를_박는다():
+    import ui_home as UH
+    assert UH._date_guard('2026-12-18', True, 'd1', snap={'asof': '2026-12-18'}) == ''
+    w = UH._date_guard('2026-12-17', True, 'd1', snap={'asof': '2026-12-18'})
+    assert '2026-12-17' in w and '2026-12-18' in w
+    assert UH._date_guard('2026-12-17', False, 'd1', snap={'asof': '2026-12-18'}) == '', '미국판에는 한국 스냅샷을 대지 않는다'
+    assert UH._date_guard('2026-12-17', True, 'w1', snap={'asof': '2026-12-18'}) == '', '주간·월간은 기간 표시가 따로 있다'

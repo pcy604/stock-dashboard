@@ -2211,15 +2211,37 @@ def _next(D: dict, min_sell: int):
 
 
 # ── 진입 ────────────────────────────────────────────────────────────
+MANIFEST = os.path.join(DIR, 'manifest.json')
+
+
+def _conditions_banner():
+    """측정 조건 한 줄 — 이 화면의 모든 숫자가 **같은 종료일·같은 데이터**에서 나왔다는 근거(12-20 p3).
+    manifest 가 없으면 '확인 불가'로 적는다(추측하지 않는다)."""
+    try:
+        m = json.load(open(MANIFEST, encoding='utf-8'))
+    except Exception:
+        st.caption('측정 조건: **고정 전** — 첫 실행이 종료일·데이터 지문을 `manifest.json` 에 적으면 여기 표시됩니다.')
+        return
+    runs = m.get('runs') or []
+    bad = [r for r in runs if not r.get('ok')]
+    st.caption(f"📏 **측정 조건 고정** — 계획표 {m.get('plan')} · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
+               f"데이터 지문 " + ' · '.join(f'{k} `{v}`' for k, v in (m.get('data') or {}).items()) +
+               f" · 실행 {len(runs)}회" + (f" · ⛔ 조건 불일치로 거부 {len(bad)}회" if bad else '') +
+               ' · 배당 미반영(가격 수익률)')
+
+
 def render(tsrc, market: str | None = None):
     """전수 탐색 결과 화면. `tsrc(label, path=)` = 표 위에 '출처 · 마지막 갱신' 을 다는 콜백."""
     st.caption('🔭 **전수 탐색 결과** — 규칙 조합을 기계적으로 돌려 본 **연구 기록**입니다. '
                '여기 있는 수치는 전부 과거 성적이고, 실전에 쓰는 규칙이 아닙니다. '
                '개별 종목에 대한 매수·매도 권유가 아닙니다.')
 
+    _conditions_banner()
     if not os.path.exists(TRIED) and not os.path.exists(SUMMARY):
-        st.info('아직 탐색 결과가 없습니다. `results/exhaustive/` 가 비어 있습니다 — '
-                '`research/exhaustive_search.py` 가 한 번 돌면 이 화면이 채워집니다.')
+        st.info('🔁 **재측정 중입니다.** 이전 결과(p2·f1)는 측정 기간이 실행일마다 달라 서로 비교할 수 없어 '
+                '폐기하고 보관했습니다(`results/exhaustive/archive_p2/`). 같은 기간·같은 데이터로 처음부터 **한 번** 다시 잽니다. '
+                '과거 데이터 정리(단위 오류 정리 반영 · 과거 데이터 통합)가 끝나야 측정 조건을 고정하고 시작합니다 — '
+                '중간에 데이터가 바뀌면 또 다시 재야 하기 때문입니다. 시작 뒤에는 6시간마다 채워집니다.')
         return
     try:
         D = _load(_mtimes())
