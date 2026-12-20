@@ -230,7 +230,7 @@ def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
 # ── 실행 ───────────────────────────────────────────────────────────────
 def read_site(url: str) -> tuple[str, dict]:
     import asyncio
-    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    sys.path.insert(0, ROOT)          # build_info.py 는 저장소 루트에 있다
     import build_info
 
     async def go():
