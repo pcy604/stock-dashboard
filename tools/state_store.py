@@ -140,11 +140,15 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
-def pull() -> int:
-    """원격 → 디스크. 받은 내용을 .state_base 에도 적어 둔다(push 가 '바뀐 것만' 가리게)."""
-    got = _remote(_sb())
+def pull(only: list | None = None) -> int:
+    """원격 → 디스크. 받은 내용을 .state_base 에도 적어 둔다(push 가 '바뀐 것만' 가리게).
+    only = 이 파일들만(2026-12-20 H3 — 노트북은 원장의 주인이라 **계획표만** 받는다. 원장까지 받으면 노트북 기록을 덮는다)."""
+    names = [n for n in PRIVATE if not only or n in only]
+    if only and len(names) != len(set(only)):
+        raise RuntimeError(f'모르는 파일: {sorted(set(only) - set(names))} — PRIVATE 목록에 있는 것만')
+    got = _remote(_sb(), names)
     BASE.mkdir(parents=True, exist_ok=True)
-    for n in PRIVATE:
+    for n in names:
         p, b = ROOT / n, BASE / n.replace('/', '__')
         if n in got:
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -152,7 +156,9 @@ def pull() -> int:
             b.write_text(got[n], encoding='utf-8')
         else:
             b.with_suffix(b.suffix + '.none').write_text('', encoding='utf-8')
-    print(f'⬇️ 원장 내려받기 {len(got)}/{len(PRIVATE)}개')
+    print(f'⬇️ 원장 내려받기 {len(got)}/{len(names)}개' + (f' (only: {", ".join(names)})' if only else ''))
+    if only and len(got) < len(names):
+        raise RuntimeError(f'원격에 없음: {sorted(set(names) - set(got))}')
     return 0
 
 
@@ -221,7 +227,8 @@ def status() -> int:
 
 def main(argv) -> int:
     cmd = argv[0] if argv else ''
-    fn = {'pull': pull, 'push': (lambda: push('--force' in argv)),
+    only = argv[argv.index('--only') + 1:] if '--only' in argv else None
+    fn = {'pull': (lambda: pull(only)), 'push': (lambda: push('--force' in argv)),
           'seed': seed, 'status': status}.get(cmd)
     if not fn:
         print(__doc__)

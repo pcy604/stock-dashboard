@@ -15,6 +15,11 @@ git checkout HEAD -- data/krx_listing_last.csv data/krx_listing_last.csv.asof >n
 git pull --rebase --autostash origin main || echo ⛔ git pull 실패 — 노트북 저장소 확인 필요(git status)
 rem 2026-12-15: 주문 봇을 Oracle 서버로 옮기면 live\SERVER_ACTIVE.txt 가 커밋된다 — 그때부터 노트북은 돌지 않는다(두 곳 동시 실행 = 원장 충돌).
 if exist live\SERVER_ACTIVE.txt ( echo 서버 운용 중 — 노트북 봇 건너뜀 & exit /b 0 )
+rem 2026-12-20 H3(차니 승인) — 토요일 CI 가 만든 계획표는 Supabase 에만 있다(공개 저장소에 수량이 없게). 노트북이 그걸 못 받아
+rem   지난 계획표로 주문할 뻔했다. **계획표만** 받는다 — 원장(ledger·trades)은 노트북이 주인이라 받지 않는다(덮어쓰면 기록이 사라진다).
+rem   실패하면 주문하지 않는다(옛 계획표로 체결하는 것보다 하루 쉬는 게 낫다).
+"%PYTHON%" tools\state_store.py pull --only live/plan_latest.json live/plan_latest.md
+if errorlevel 1 ( echo ⛔ 계획표 받기 실패 — 오늘 주문 안 함 > live\bot_last.txt & type live\bot_last.txt >> data\live_bot.log & exit /b 1 )
 "%PYTHON%" live\bot.py --send > live\bot_last.txt 2>&1
 type live\bot_last.txt >> data\live_bot.log
 rem bot_last.txt = 상시 점검(Claude)이 노트북이 돌았는지 확인하는 흔적
