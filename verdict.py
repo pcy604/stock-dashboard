@@ -89,8 +89,17 @@ def weekly_gate(closes, weeks: int = 5, today=None) -> dict:
         return {}
     w = c.resample('W-FRI').last().dropna()
     ma = w.rolling(weeks).mean()
-    now = pd.Timestamp(today or datetime.now()).normalize()
-    partial = bool(now <= w.index[-1])                 # 이번 주 금요일이 아직 안 지났으면 마지막 막대는 진행 중
+    # 2026-12-20 — 날짜만 비교하면 금요일 장 마감 뒤(15:50 시황)에도 '진행 중'이라 끝난 주를 버리고
+    #   한 주 전 주봉을 '확정'으로 보였다(12-18 금 → 주말 내내 '12-11 확정'). 한국 장 마감 15:30(KST) 이 기준.
+    if today is not None:
+        now = pd.Timestamp(today)
+    else:
+        try:
+            from zoneinfo import ZoneInfo
+            now = pd.Timestamp(datetime.now(ZoneInfo('Asia/Seoul')).replace(tzinfo=None))
+        except Exception:
+            now = pd.Timestamp(datetime.now())
+    partial = bool(now < w.index[-1].normalize() + pd.Timedelta(hours=15, minutes=30))   # 금 15:30 전이면 진행 중
     i = -2 if partial and len(w) > weeks else -1
     cur, m = float(w.iloc[i]), float(ma.iloc[i])
     out = dict(on=cur > m, close=round(cur, 2), ma=round(m, 2), gap=round((cur / m - 1) * 100, 2),

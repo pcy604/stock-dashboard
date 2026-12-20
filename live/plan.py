@@ -49,11 +49,37 @@ def usdkrw():
         return 1350.0, '가정'
 
 
+def _index_px():
+    """지수 일봉 — **더 최신인 쪽**(2026-12-20). 전에는 results/trade_idx.parquet 만 읽었는데, 그걸 만드는
+    research-ratchet 이 12-19 실패해 12-11 에 멈췄고, 12-20 계획표는 한 주 전 주봉으로 '코스피 5주선 아래'라
+    판정했다(12-18 종가는 5주선 +2.02% 위). 매일 갱신되는 data/research/macro_long_px.parquet 를 먼저 본다."""
+    cands = []
+    for rel in (('data', 'research', 'macro_long_px.parquet'), ('results', 'trade_idx.parquet')):
+        try:
+            d = pd.read_parquet(os.path.join(ROOT, *rel))
+            d.index = pd.to_datetime(d.index)
+            d = d[[c for c in ('SPX', 'KOSPI', 'KOSDAQ') if c in d.columns]]
+            if {'SPX', 'KOSPI', 'KOSDAQ'} <= set(d.columns):
+                cands.append(d)
+        except Exception:
+            pass
+    if not cands:
+        raise FileNotFoundError('지수 일봉 없음')
+    return max(cands, key=lambda d: min(d[c].dropna().index.max() for c in d.columns))
+
+
+def index_stale(out: dict, today=None) -> list:
+    """주봉 판정의 기준일이 직전 금요일보다 앞이면 그 시장 이름 — 계획표에 경고로 싣는다(있는 척하지 않는다)."""
+    t = pd.Timestamp(today or date.today())
+    fri = t - pd.Timedelta(days=(t.weekday() - 4) % 7)
+    return [m for m in ('KR', 'KQ') if (out.get(m) or {}).get('date') and pd.Timestamp(out[m]['date']) < fri - pd.Timedelta(days=3)]
+
+
 def index_ok():
     """S&P500·코스피가 200일선 위인가 (위면 신규 매수 가능)."""
     out = {}
     try:
-        ix = pd.read_parquet(os.path.join(ROOT, 'results', 'trade_idx.parquet'))
+        ix = _index_px()
         # v1.2(2026-11-01 차니): 한국은 종목이 속한 시장 지수로 — 코스닥 종목은 코스닥 200일선, 코스피 종목은 코스피 200일선
         for m, k in (('US', 'SPX'), ('KR', 'KOSPI'), ('KQ', 'KOSDAQ')):
             s = ix[k].dropna()
@@ -182,6 +208,11 @@ def plan():
     C = candidates(fx)
     SH = rs_shadow(C, str(date.today()))
     IX = index_ok()
+    _st = index_stale(IX)
+    if _st:   # 12-20 — 낡은 주봉으로 판정하지 않는다: 경고를 계획표에 싣고, 그 시장 게이트는 '확인 불가'로
+        for m in _st:
+            IX[m] = dict(IX[m], ok=False, stale=True,
+                         note=f"⚠️ 지수 주봉이 {IX[m].get('date')} 에 멈춤 — 판정 불가, 신규·불타기 보류")
     OV = gate_override()
     if OV:                                                        # 차니 오버라이드: 한국 지수 게이트를 이 기간만 무시(실행 검증 목적)
         for k in ('KR', 'KQ'):
@@ -261,6 +292,8 @@ def render(P):
         ixs = [('S&P500', P['index']['US'])] if m == 'US' else [('코스피', P['index']['KR']), ('코스닥', P['index'].get('KQ', {}))]
         L.append(f"\n{flag[m]} 슬리브 — 자산 {S['equity_krw']:,}원 · 종목당 목표 {S['target_krw']:,}원 · 첫 매수 50% → +10%·+20%에 25%씩")
         for nm, x in ixs:
+            if x.get('stale'):
+                L.append(f"  {x['note']}")
             L.append(f"  {nm} {x.get('lbl', '200일선')}: {('⚠️ 아래지만 ' + x['override'] + ' → 신규 허용') if x.get('override') else ('위 → 신규 가능' if x.get('ok') else '아래 → 그 시장 종목 신규·불타기 중지')}" + (f" ({x.get('last')} vs {x.get('ma200')}, {x.get('date')})" if 'last' in x else ''))
         if S['buys']:
             L.append("  🟢 월요일 시가 매수:")

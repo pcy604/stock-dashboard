@@ -63,6 +63,7 @@ def test_weekly_gate_matches_live_plan_index_ok(monkeypatch):
     ix = full[full.index <= last_fri]
     _rp = pd.read_parquet
     monkeypatch.setattr(pd, 'read_parquet', lambda path, *a, **k: ix.copy() if str(path).endswith('trade_idx.parquet') else _rp(path, *a, **k))
+    monkeypatch.setattr(plan, '_index_px', lambda: ix.copy())      # 12-20 계획표는 더 최신 원천을 고른다 — 같은 자료로 대조
     want = plan.index_ok()
     after = ix.index.max() + pd.Timedelta(days=1)          # 계획표는 토요일에 만든다 = 끝난 주
     for k, col in (('KR', 'KOSPI'), ('KQ', 'KOSDAQ')):
@@ -92,3 +93,13 @@ def test_sahm_single_definition_everywhere():
 def test_drawdown52():
     s = pd.Series([100.0] * 100 + [150.0] + [120.0] * 20, index=pd.bdate_range('2026-01-01', periods=121))
     assert V.drawdown52(s)['dd'] == -20.0
+
+
+def test_금요일_장_마감_뒤엔_그_주가_확정():
+    """12-20 — 금요일 15:50 시황이 끝난 주를 '진행 중'으로 버려 주말 내내 한 주 전 주봉이 '확정'으로 보였다."""
+    ix = pd.date_range('2026-09-01', '2026-12-18', freq='B')
+    s = pd.Series(range(len(ix)), index=ix, dtype=float) + 100
+    fri = V.weekly_gate(s, 5, today=pd.Timestamp('2026-12-18 15:50'))
+    assert fri['week'] == '2026-12-18' and not fri['partial']
+    morning = V.weekly_gate(s, 5, today=pd.Timestamp('2026-12-18 10:00'))
+    assert morning['week'] == '2026-12-11' and morning['partial'], '장중엔 이번 주가 진행 중'
