@@ -323,7 +323,8 @@ def _kr_px(start_y):
 def kr():
     # 2026-12-15 — FinanceData/marcap 저장소가 사라졌다(전 연도 404 · API 응답 없음). 1순위를 자체 KRX 원본으로 바꾸고
     #   marcap 은 남아 있을 때만 쓰는 2순위로 둔다. 시작 연도는 KR_START(기본 2014 — 화면·실전 패널의 구간을 바꾸지 않는다).
-    start_y = int(os.environ.get("KR_START", "2014"))
+    # 2026-12-20 차니 결정: 2000년~ (닷컴·2008 포함 · 모아 둔 1999~ 원본을 쓴다). 2000 = 52주 지표가 1999 시세로 첫 주부터 선다.
+    start_y = int(os.environ.get("KR_START", "2000"))
     d, why = _kr_px(start_y)
     print(f"[KR] 가격 원천: {why}", flush=True)
     if d is None:
@@ -370,12 +371,20 @@ def kr():
         if len(x_) >= 2 and float(x_.close.iloc[-1] / x_.close.iloc[0]) < 0.7:
             raise SystemExit(f"[KR] 수정주가 정답 점검 실패: {s_} {a_}~{b_} {x_.close.iloc[0]:,.0f} → {x_.close.iloc[-1]:,.0f}")
     # 재무: 공시일 없음 → 분기말 + 45일(4분기 90일)에 알게 된 것으로
-    q = pd.read_parquet(os.path.join(ROOT, "data", "kr_fundamentals_q.parquet"))
+    # 2026-12-20 P6 — 재무 원천 = **통합 원장**(tools/kr_fund_unified.py: 현행 + DART 다중회사 2015~(상폐 포함) + 공시 원문 1999~).
+    #   없으면 옛 파일(현행만 — 상장폐지 종목 재무가 비어 생존편향).
+    _uni = os.path.join(ROOT, "data", "kr_fund_unified.parquet")
+    q = pd.read_parquet(_uni if os.path.exists(_uni) else os.path.join(ROOT, "data", "kr_fundamentals_q.parquet"))
+    print(f"[KR] 재무 원천: {'통합 원장' if os.path.exists(_uni) else '현행 파일만(통합 원장 없음)'} · {q.sym.nunique():,}종 · {len(q):,}행", flush=True)
     q["sym"] = q.sym.astype(str).str.zfill(6)
     q["end"] = pd.to_datetime(q.year.astype(int).astype(str) + "-" + (q.q.astype(int) * 3).astype(str) + "-01") + pd.offsets.MonthEnd(0)
     # 2026-11-05: 실제 DART 제출일(다음 날)부터 — 없으면 분기말 +45일(4분기 90일) 가정
+    #   2026-12-20: 통합 원장의 접수일(known)이 있으면 그것이 먼저다(같은 '다음 날' 규칙)
     from tools.kr_filing_dates import known as _known
-    q["known"], _real = _known(q.sym, q.year, q.q)
+    _k0 = pd.to_datetime(q["known"]) if "known" in q.columns else pd.Series(pd.NaT, index=q.index)
+    _k1, _r1 = _known(q.sym, q.year, q.q)
+    q["known"] = _k0.where(_k0.notna(), pd.Series(_k1, index=q.index))
+    _real = (_k0.notna().values | _r1)
     print(f"[KR] 재무 공시일: 실제 제출일 {_real.mean():.0%} · 가정 {1 - _real.mean():.0%}", flush=True)
     q = kr_quarterize(q)
     g = q.groupby("sym")
@@ -400,6 +409,19 @@ def kr():
     w = pd.merge_asof(w, q, left_on="date", right_on="known", by="sym", direction="backward")
     w["per"] = (w.marcap / w.ttm_net_income).where(w.ttm_net_income > 0)
     w["pbr"] = (w.marcap / w.equity).where(w.equity > 0)
+    # 2026-12-20 P6 — 대차(자본)는 DART 다중회사 2015~ 부터다. 그 전 PBR 은 KRX 주간 PBR(2000~, 그 주 공표값)로만 채운다.
+    #   ROE·부채비율은 채우지 않는다(원천 없음 → 빈칸). 같은 칸에 자체 계산이 있으면 그쪽이 이긴다.
+    _kf = os.path.join(ROOT, "data", "kr_bulk", "krx_fund.parquet")
+    if os.path.exists(_kf):
+        kf = pd.read_parquet(_kf, columns=["date", "sym", "pbr"])
+        kf = kf[kf.pbr > 0].assign(sym=lambda x: x.sym.astype(str).str.zfill(6), date=lambda x: pd.to_datetime(x.date))
+        kf = kf.sort_values("date").rename(columns={"date": "_kd", "pbr": "_kpbr"})
+        w = pd.merge_asof(w.sort_values("date"), kf, left_on="date", right_on="_kd", by="sym", direction="backward",
+                          tolerance=pd.Timedelta(days=14))
+        _n0 = int(w.pbr.notna().sum())
+        w["pbr"] = w.pbr.fillna(w.pop("_kpbr"))
+        w = w.drop(columns=["_kd"])
+        print(f"[KR] PBR: 자체 계산 {_n0:,}칸 + KRX 주간 PBR 로 채운 칸 {int(w.pbr.notna().sum()) - _n0:,}", flush=True)
     w["psr"] = (w.marcap / w.ttm_revenue).where(w.ttm_revenue > 0)
     w["roe"] = (w.ttm_net_income / w.equity * 100).where(w.equity > 0)
     # 2026-11-05: 'KR' 대신 그 주의 소속 시장 — 퀀트 엔진 지수 게이트를 실전 규칙처럼 소속 시장별로(코스닥 종목 = 코스닥 5주선)

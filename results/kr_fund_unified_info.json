@@ -1,0 +1,26 @@
+{
+ "rows": 137022,
+ "syms": 3018,
+ "years": [
+  2008,
+  2026
+ ],
+ "by_src": {
+  "cur": {
+   "rows": 89404,
+   "syms": 2539
+  },
+  "multi": {
+   "rows": 10194,
+   "syms": 1970
+  },
+  "hist": {
+   "rows": 37424,
+   "syms": 1657
+  }
+ },
+ "known_real": 0.9624,
+ "hist_rows_in": 43500,
+ "multi_rows_in": 94361,
+ "asof": "2026-12-20"
+}

@@ -57,6 +57,7 @@ jobs:
       PYTHONIOENCODING: utf-8
       PYTHONUNBUFFERED: '1'
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}   # SEC EDGAR User-Agent 연락처(없으면 403)
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}     # 12-20 Release 백업·복원(market-db)·FSDS 받기에 gh 가 쓴다
       # 2026-10-14 — 실패를 알리려고 추가(아래 '유니버스 붕괴 차단'·'실패 시 텔레그램')
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -166,6 +167,14 @@ jobs:
       #   남는다 — 오류도 결측도 없이 틀린 가격이 백테스트·주도주 신호로 흘러간다(11-23 실측 30종).
       #   REPAIR_MAX 로 회당 상한을 둔다(기본 60종). 결과는 results/split_rot.json 에 남고
       #   정답 점검이 매주 추이를 본다 — 남은 종목이 상한을 넘으면 실패한다.
+      # 2026-12-20 P6 — 미국 분기 재무를 SEC 일괄(FSDS, 공시일 기준 2009~)로 덮는다. fetch_fund 가 120일마다
+      #   companyfacts 로 다시 쓰므로 **매번** 팩터 적재 직전에 돈다. FSDS 가 없으면 companyfacts 그대로(경고만).
+      - name: 미국 재무 SEC 일괄로 덮기(FSDS)
+        if: steps.due.outputs.skip != 'true'
+        run: |
+          mkdir -p data/sec_fsds
+          gh release download sec-fsds -p 'fsds_q.parquet' -D data/sec_fsds --clobber || echo "::warning::sec-fsds 없음"
+          python tools/fsds_to_fq.py
       - name: factor_weekly 증분 적재 (분할 썩음 수리 포함)
         if: steps.due.outputs.skip != 'true'
         env:

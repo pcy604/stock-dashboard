@@ -20,7 +20,7 @@ import quant_engine as Q
 REL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/quant_panel_{m}.parquet'
 _MK = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
 _IDX = {'US': ['SPX', 'NDX'], 'KR': ['MKT', 'KOSPI']}   # 첫 번째 = 기본 지수 게이트
-KR_FIN_START = '2017-06-01'   # 한국 분기 재무 2016Q1~(2026-11-16 DART 백필) → 전년 동분기 비교는 2017Q1(공시 +45일) 부터
+KR_FIN_START = '2017-06-01'   # 12-20 이제 **예비값** — 실제 시작은 fin_start(P)(패널에서 잰다). 패널을 못 읽을 때만 쓴다
 # 2026-11-08 점검: 미국 패널 종가는 배당 반영 수정주가(AAPL 2024-11 219.2 vs 원가격 ~222) → 가격지수 SPX 와 비교하면 전략이 연 1.5%p 안팎 공짜로 앞섬.
 #   비교 지수는 배당 포함 SPXTR. 한국은 패널(marcap 원가격·배당 미반영)과 코스피 가격지수가 같은 기준이라 그대로.
 _BM = {'US': 'SPXTR', 'KR': 'KOSPI'}                      # 비교 지수(게이트와 별개)
@@ -139,15 +139,44 @@ _RE = {'ma': '이평 위로 마감하면', 'confirm': '이평 위 k번 연속 �
        'band': '이평 × (1+x%) 위로 마감하면', 'new_high': '지수가 다시 신고가를 내면', 'm_ma': '지수가 m선 위로 마감하면'}
 
 
+APP_KR_MIN = '2013-01-01'
+
+
+def _in_app() -> bool:
+    try:
+        from streamlit import runtime
+        return bool(runtime.exists())
+    except Exception:
+        return False
+
+
+def fin_start(P, m: str = 'KR') -> str:
+    """한국 재무 조건을 처음 쓸 수 있는 주 — 시총 1,000억+ 종목 절반 이상에 매출 YoY 가 있는 첫 주(12-20).
+    전에는 '2017-06-01' 고정이었다(재무가 2016~ 뿐이던 때). 통합 원장(2008~, 원문 파싱 진행 중 → 1999~)으로 앞당겨진다."""
+    if m != 'KR':
+        return KR_FIN_START
+    try:
+        ry, mc = P.base('rev_yoy'), P.base('marcap')
+        liq = mc >= 1e11
+        share = (ry.notna() & liq).sum(axis=1) / liq.sum(axis=1).replace(0, np.nan)
+        ok = share[share >= 0.5]
+        return str(ok.index[0].date()) if len(ok) else KR_FIN_START
+    except Exception:
+        return KR_FIN_START
+
+
 @st.cache_resource(show_spinner=False, ttl=3600 * 12)
 def _panel(m):
-    _ver = '2026-11-12 once_in·univ_floor'      # 패널을 새로 빌드하면 이 글자를 바꾼다 — 함수 코드가 바뀌어야 배포 앱의 12시간 캐시가 버려진다
+    _ver = '2026-12-20 KR 2000~ 통합 원장'      # 패널을 새로 빌드하면 이 글자를 바꾼다 — 함수 코드가 바뀌어야 배포 앱의 12시간 캐시가 버려진다
     loc = f'results/quant_panel_{m}.parquet'
+    # 2026-12-20 — 한국 패널이 2000~ 로 늘어(245만 행) 배포 앱에서는 읽을 때 2013~ 만 싣는다(상주 531→~350MB · 읽기 정점 1.5→~1GB).
+    #   2015 이후에 시작하는 백테스트는 지표 예열이 몇 년이라 결과가 같다. 연구(CI·전수 탐색)는 런타임 밖이라 전 구간을 쓴다.
+    _flt = [('date', '>=', pd.Timestamp(APP_KR_MIN))] if (m == 'KR' and _in_app()) else None
     if os.path.exists(loc):
-        df = pd.read_parquet(loc)
+        df = pd.read_parquet(loc, filters=_flt)
     else:
         with urllib.request.urlopen(REL.format(m=m), timeout=60) as r:
-            df = pd.read_parquet(io.BytesIO(r.read()))
+            df = pd.read_parquet(io.BytesIO(r.read()), filters=_flt)
     df['date'] = pd.to_datetime(df['date'])
     sm = None
     if 'market' in df.columns and df['market'].isin(['KOSPI', 'KOSDAQ']).any():   # 주마다 소속 시장(이전 상장 반영) — 작은 표만 남긴다
@@ -206,9 +235,9 @@ def run_raw(m, spec, P=None, shock=0.0, seed=0):
     #   그 전 구간을 넣으면 몇 년치 현금 대기가 연 수익률을 깎는다(실전 규칙 2015~ 20.3% = 실제론 2018-08 첫 매매).
     _fin = {'op_turn', 'op_yoy', 'rev_yoy', 'per', 'pbr', 'psr', 'roe', 'opm', 'debt', 'rev_qoq', 'gpm'}
     if m == 'KR' and any(f.get('field', '').split(':')[0] in _fin for f in spec.get('filters', [])) \
-            and pd.Timestamp(spec.get('start') or '2000-01-01') < pd.Timestamp(KR_FIN_START):
-        spec['start'] = KR_FIN_START
-        pre = f'ℹ️ 한국 재무 조건은 {KR_FIN_START[:7]}부터 계산할 수 있어 시작을 그때로 옮겼습니다(그 전엔 신호 0건). '
+            and pd.Timestamp(spec.get('start') or '2000-01-01') < pd.Timestamp(fin_start(P, m)):
+        spec['start'] = fin_start(P, m)
+        pre = f'ℹ️ 한국 재무 조건은 {spec["start"][:7]}부터 계산할 수 있어 시작을 그때로 옮겼습니다(그 전엔 신호 0건). '
     ex = spec.get('exposure') or {}
     ixn = ex.get('index') or ''
     bm = _BM[m]
@@ -707,8 +736,8 @@ def _diag(m, spec_json):
     spec = json.loads(spec_json)
     _fin = {'op_turn', 'op_yoy', 'rev_yoy', 'per', 'pbr', 'psr', 'roe', 'opm', 'debt', 'rev_qoq', 'gpm'}
     if m == 'KR' and any(f.get('field', '').split(':')[0] in _fin for f in spec.get('filters', [])) \
-            and pd.Timestamp(spec.get('start') or '2000-01-01') < pd.Timestamp(KR_FIN_START):
-        spec['start'] = KR_FIN_START
+            and pd.Timestamp(spec.get('start') or '2000-01-01') < pd.Timestamp(fin_start(_panel(m), m)):
+        spec['start'] = fin_start(_panel(m), m)
     return Q.diagnose(_panel(m), spec)
 
 

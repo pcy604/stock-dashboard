@@ -77,9 +77,13 @@ jobs:
         run: |
           mkdir -p data/kr_bulk/px
           gh release download kr-bulk -p 'px-*.parquet' -D data/kr_bulk/px --clobber || echo "::warning::자체 원본 없음 — marcap 로 시도"
+          # 12-20 P6 — 한국 재무 통합 원장 재료 + KRX 주간 PBR(2015 이전 PBR 채움)
+          gh release download kr-bulk -p 'krx_fund.parquet' -p 'multi_acnt.parquet' -p 'dart_hist_parsed.parquet' -D data/kr_bulk --clobber || echo "::warning::kr-bulk 재무 원천 일부 없음"
           gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || true
           # 12-20 직전 미국 패널 — market.db 가 없거나 통째 판(v13y)이 사라졌을 때 과거 구간을 이어 쓴다
           mkdir -p results/prev && gh release download quant-panel -p quant_panel_US.parquet -D results/prev --clobber || true
+      - name: 한국 재무 통합 원장(현행 + DART 다중회사 + 공시 원문)
+        run: python tools/kr_fund_unified.py --dl data/kr_bulk
       - name: 패널 만들기
         run: python research/quant_panel.py
       - name: 지수 밸류에이션(합산 PER·PBR 역사)

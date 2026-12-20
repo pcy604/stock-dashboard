@@ -338,7 +338,11 @@ def base_spec(market: str, preset: str = 'v19', start=None, end=None) -> dict:
     end = end or FROZEN.get('end') or _manifest_end()
     if not end:
         raise RuntimeError('측정 종료일이 고정되지 않았다 — ensure_manifest() 를 먼저 부를 것(실행일 사용 금지)')
-    return dict(b, start=start or ('2017-06-01' if market == 'KR' else '2014-03-01'), end=end)
+    # 12-20 시작일도 manifest 에서 — 한국은 패널에서 잰 재무 시작(fin_start, 통합 원장 2000~). 모든 칸이 같은 창이어야
+    #   재무 조건이 있는 칸만 시작이 밀리는(run_raw 보정) 일이 없다.
+    st0 = start or (FROZEN.get('start') or (_manifest().get('start') or {})).get(market) \
+        or ('2017-06-01' if market == 'KR' else '2014-03-01')
+    return dict(b, start=st0, end=end)
 
 
 # ── 측정 조건 고정(manifest) ─────────────────────────────────────────
@@ -434,11 +438,18 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         last = min(P.dates[-1] for P in panels.values())
         common = sorted(set.intersection(*[set(P.dates[P.dates <= last]) for P in panels.values()]))
         end = pd.Timestamp(common[-3] if len(common) >= 3 else common[-1]).strftime('%Y-%m-%d')
-        m = dict(plan=PLAN_VER, end=end, created=run_id, git=_git_sha(), env=_env(),
+        UQ, _QS = _uq()
+        start = {mk: (UQ.fin_start(P, mk) if mk == 'KR' else '2014-03-01') for mk, P in panels.items()}
+        m = dict(plan=PLAN_VER, end=end, start=start, created=run_id, git=_git_sha(), env=_env(),
                  data={mk: data_fp(P, end) for mk, P in panels.items()},
                  index=data_fp(next(iter(panels.values())), end, ix) if ix else None,
                  note='종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.', runs=[])
     FROZEN['end'] = m['end']
+    for mk, P in panels.items():                 # 나중에 붙는 시장(첫 실행이 한 시장만 실은 경우)도 시작일을 한 번만 적는다
+        if mk not in (m.get('start') or {}):
+            UQ, _QS = _uq()
+            m.setdefault('start', {})[mk] = UQ.fin_start(P, mk) if mk == 'KR' else '2014-03-01'
+    FROZEN['start'] = dict(m.get('start') or {})
     bad = []
     for mk, P in panels.items():
         want = (m.get('data') or {}).get(mk)
