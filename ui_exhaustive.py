@@ -404,6 +404,47 @@ def _uid_facs(uid: str) -> tuple:
     return tuple(out)
 
 
+def _uid_bands(uid: str, key: str) -> list:
+    """그 칸에서 `key` 팩터가 **몇 번째 분위 밴드**였나. `per:3` → [3]. 밴드가 아니면(단측 임계) 뺀다.
+
+    ⚠️ 팩터 열쇠에 ':' 가 들어가므로(`vol:26`) rpartition 으로 자른다.
+    """
+    p = uid.split('|') if isinstance(uid, str) else []
+    if len(p) < 4:
+        return []
+    out = []
+    for x in '|'.join(p[3:]).split('~')[0].split('+'):
+        f, _, val = x.rpartition(':')
+        if f == key and val.isdigit():
+            out.append(int(val))
+    return out
+
+
+def _band_labels(_key: str, nb: int = 5) -> dict:
+    """분위 밴드 번호 → 사람 말. 0~4 를 '하위 20%' … '상위 20%' 로.
+
+    ⚠️ 팩터마다 따로 만들지 않는다 — 22개 팩터가 **전부 같은 격자**다(실측: 조건 모양 1종).
+       탐색기의 NB 를 따르고, 바뀌면 여기도 따라간다(두 곳에 숫자를 적지 않는다).
+    """
+    EX = _ex()
+    n = int(getattr(EX, 'NB', nb) or nb) if EX else nb
+    step = 100 // n
+    out = {}
+    for i in range(n):
+        lo, hi = i * step, (i + 1) * step
+        out[i] = _band_txt(lo, hi)
+    return out
+
+
+def _band_txt(lo: int, hi: int) -> str:
+    """백분위 구간 두 끝 → 사람 말. (0,20)='하위 20%' · (80,100)='상위 20%' · (20,60)='20~60%'."""
+    if lo <= 0:
+        return '하위 %d%%' % hi
+    if hi >= 100:
+        return '상위 %d%%' % (100 - lo)
+    return '%d~%d%%' % (lo, hi)
+
+
 def _run_dt(stamp) -> pd.Timestamp | None:
     """'20261216T022650' (연구 스크립트의 실행 도장) → Timestamp. 해석 못 하면 None."""
     s = str(stamp or '')
@@ -825,12 +866,55 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                 fcnt[f] += 1
     _ALL = '— 전체 —'
     _fopts = [_ALL] + [f for f, _n in sorted(fcnt.items(), key=lambda kv: (-kv[1], kv[0]))]
-    _c1, _c2 = st.columns([2, 3])
+    _c1, _c2 = st.columns([3, 2])
     with _c1:
-        fkey = st.selectbox('팩터 강조', _fopts, index=0, key='exh_sc_fac',
+        fkey = st.selectbox('팩터', _fopts, index=0, key='exh_sc_fac',
                             format_func=lambda f: f if f == _ALL else f'{_fname(f)}  ({fcnt.get(f, 0):,}칸)')
     fkey = None if fkey == _ALL else fkey
+    # 2026-12-20 차니 — "필터가 이렇게 되는 게 맞아?" / "per 이면 n1<x<n2 설정할 수 있어야 하는 거 아냐?"
+    #   맞다. 전에는 '팩터를 쓰느냐 마느냐' 뿐이라 **값의 범위**를 못 좁혔다.
+    #   ⚠️ 다만 **임의의 n1·n2 는 둘 수 없다** — 장부에는 실제로 돌린 칸만 있고,
+    #      'PER 12~17배' 처럼 돌리지 않은 구간의 성적은 없다. 지어내면 안 된다.
+    #      이 장부(p2)에 있는 건 **5분위 밴드**(하위20%…상위20%)와 단측 임계 18종뿐이고,
+    #      22개 팩터가 **전부 같은 격자**다(실측: 조건 모양 1종) — 그래서 팩터별 하드코딩이 없다.
+    #      실제 숫자 구간(PER 10~15배)은 **다른 판**(f1 정밀 격자, 8개 팩터)에 있고
+    #      🧩 팩터별 보기 → 💲 절대값 에서 본다.
+    mode, band, _bn = '강조', None, 0
+    if fkey:
+        with _c2:
+            mode = st.segmented_control('보기', ['강조', '이것만'], default='강조',
+                                        key='exh_sc_mode', label_visibility='collapsed') or '강조'
+        _bl = _band_labels(fkey)
+        if _bl:
+            band = st.select_slider(f'{_fname(fkey)} 구간 — 시장 안 백분위', options=list(_bl.values()),
+                                    value=(_bl[min(_bl)], _bl[max(_bl)]), key='exh_sc_band')
     hit = (v['facs'].map(lambda t: fkey in (t or ())) if fkey else None)
+    if fkey and band:                            # 값 범위로 좁히기 — n1 ≤ 백분위 ≤ n2
+        _inv = {lab: i for i, lab in _bl.items()}
+        _lo, _hi = sorted((_inv[band[0]], _inv[band[1]]))
+        _bn = _hi - _lo + 1
+        if (_lo, _hi) != (min(_bl), max(_bl)):
+            hit = hit & v['uid'].map(lambda u: any(_lo <= b <= _hi for b in _uid_bands(u, fkey)))
+    only = bool(fkey) and mode == '이것만'
+    _tot = len(v)                                # 거르기 전 전체 — 아래 설명문의 분모
+    _nf_all = collections.Counter(len(t or ()) for t in v['facs']) if 'facs' in v.columns else {}
+    if only:                                     # 거르기 — 고른 칸만 남긴다
+        v = v[hit]
+        hit = hit[hit]
+        front = _pareto_mk(v)                    # 파레토는 **남은 칸 안에서** 다시 센다
+        if not len(v):
+            st.info('고른 조건에 해당하는 칸이 없습니다. 구간을 넓히거나 다른 팩터를 골라 보세요.')
+            return
+    # ⚠️ 목록의 칸 수는 **서로 겹친다** — 한 칸이 팩터를 1~3개 쓰기 때문이다. 더하면 전체보다 커진다.
+    _nf = _nf_all                                # ⚠️ 거르기 **전** 기준 — 이 설명문은 '목록'(=전체)에 대한 것이다
+    st.caption(f'목록의 칸 수는 **서로 겹칩니다** — 한 칸이 팩터를 1~3개 쓰기 때문입니다'
+               f'(1개 {_nf.get(1, 0):,} · 2개 {_nf.get(2, 0):,} · 3개 {_nf.get(3, 0):,}칸). '
+               f'모두 더하면 {sum(fcnt.values()):,}으로 전체 {_tot:,}칸보다 큽니다. '
+               '**강조** = 고른 칸만 색이 남고 나머지는 회색으로 남습니다(어디에 몰려 있는지 보려고). '
+               '**이것만** = 나머지를 빼고 그 칸들로만 다시 그립니다(파레토도 그 안에서 다시 셉니다). '
+               '구간은 **시장 안 백분위 5칸**입니다 — 장부에 그렇게 돌린 칸만 있기 때문입니다. '
+               'PER 10~15배 같은 **실제 숫자 구간**은 다른 판에서 따로 돌렸고 '
+               '🧩 팩터별 보기 → 💲 절대값 에 있습니다(8개 팩터).')
 
     def _txt(s):
         return [f'{_label(u, EX)[0]}<br>CAGR {c:.1f}% · MDD {d:.1f}% · 매도 {int(sl) if np.isfinite(sl) else 0}건'
@@ -868,8 +952,12 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     for m in mkts:                                      # 자리표(출발 v1.9) · 지수
         b = _baseline(D, m)
         if b.get('CAGR') is not None and b.get('MDD') is not None:
+            # showlegend=False — 점 옆에 'v1.9' 글자가 이미 붙어 있다. 모바일(320px)에서 범례가
+            #   다섯 줄로 접히며 그림 위를 덮었다(12-20 실측). 범례를 셋으로 줄이면 한 줄에 들어간다.
             fig.add_trace(go.Scattergl(x=[b.get('CAGR')], y=[b.get('MDD')], mode='markers+text',
-                                       name=f'{MK[m]} 출발 v1.9', text=['v1.9'], textposition='top center',
+                                       name=f'{MK[m]} 출발 v1.9', showlegend=False,
+                                       text=['v1.9'], textposition='top center',
+                                       hovertemplate=f'{MK[m]} 출발 v1.9<br>CAGR %{{x:.1f}}% · MDD %{{y:.1f}}%<extra></extra>',
                                        marker=dict(size=13, color=COL[m], symbol='star', line=dict(width=1, color='#111'))))
         bm = b.get('BM_CAGR')
         if bm is not None and np.isfinite(float(bm or np.nan)):
@@ -877,13 +965,23 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                           annotation_text=f'{MK[m]} 지수 {float(bm):.1f}%',
                           annotation_position='top left' if m == 'KR' else 'top right',
                           annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color=COL[m])))
-    fig.update_layout(height=420, margin=dict(l=8, r=8, t=8, b=8),
-                      legend=dict(orientation='h', y=1.12, x=0),
+    # 범례는 **그림 아래**로 (2026-12-20). 위에 두면 320px 폭에서 항목 4~5개가 세로로 접히며
+    #   지수 점선 주석과 데이터 위를 덮었다(실측). 아래로 내리면 어느 폭에서도 그림을 가리지 않는다.
+    #   바로 아래 두 차트(분포·샤프)는 항목이 2개뿐이라 한 줄에 들어가므로 그대로 둔다.
+    fig.update_layout(height=420, margin=dict(l=8, r=8, t=28, b=8),
+                      legend=dict(orientation='h', yanchor='top', y=-0.18, x=0),
                       xaxis=dict(title='연 수익률 CAGR (%) — 오른쪽 = 많이 벌었다',
                                  zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
                       yaxis=dict(title='최대 낙폭 MDD (%) — 아래 = 많이 깨졌다'))
+    _bt = ''
+    if fkey:
+        _bt = f'**{_fname(fkey)}**'
+        if band and _bn and _bn < len(_bl):
+            _st = 100 // max(len(_bl), 1)
+            _bt += ' ' + _band_txt(_lo * _st, (_hi + 1) * _st)
     st.markdown(f'**수익 × 낙폭** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
-                + (f' · 강조 **{_fname(fkey)}** {int(hit.sum()):,}개' if fkey else ''))
+                + (f' · {_bt} 만 남김(전체 {_tot:,}칸 중)' if only
+                   else (f' · 강조 {_bt} {int(hit.sum()):,}개' if fkey else '')))
     _ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun',
                           selection_mode='points', key='exh_scatter')
     tsrc(SRC, asof=_asof(D))
