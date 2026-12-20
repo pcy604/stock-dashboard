@@ -55,7 +55,12 @@ def _ledger():
 
 def gate():
     """소속 지수 주봉 종가 vs 5주선 — 판정일(금요일) 까지만."""
-    ix = pd.read_parquet(os.path.join(ROOT, "results", "trade_idx.parquet"))
+    # 2026-12-20 — v1.9 계획표(live/plan._index_px)와 같은 원천: **더 최신인 지수 일봉**. trade_idx 만 읽다가
+    #   research-ratchet 12-19 실패로 12-11 주봉에 멈춰 '코스피 5주선 아래'로 제주항공·코스맥스를 건너뛰었다.
+    import importlib.util
+    _sp = importlib.util.spec_from_file_location("_v19plan", os.path.join(ROOT, "live", "plan.py"))
+    _m = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_m)
+    ix = _m._index_px()
     out = {}
     for b, k in (("KR", "KOSPI"), ("KQ", "KOSDAQ")):
         w = ix[k].dropna().resample("W-FRI").last().dropna()
