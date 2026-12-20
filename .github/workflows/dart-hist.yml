@@ -15,6 +15,9 @@ on:
         default: '300'
   schedule:
     - cron: '37 16 * * *'       # 매일 01:37 KST — DART 일일 한도가 새로 찬 뒤
+    # 2026-12-20 — 하루 두 번. 한 번에 약 3,600건(5시간 예산에서 끝남 — 한도 '020' 에는 한 번도 안 닿았다).
+    #   남은 3.2만 건을 10일 → 5일로(전수 탐색 p3 시작 조건). concurrency 로 겹치지 않는다.
+    - cron: '37 4 * * *'        # 매일 13:37 KST
 permissions:
   contents: write
 concurrency:
