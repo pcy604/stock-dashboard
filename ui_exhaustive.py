@@ -43,6 +43,8 @@ import quant_engine as Q
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(ROOT, 'results', 'exhaustive')
+ARCH = os.path.join(DIR, 'archive_p2')            # 2026-12-20 폐기·보관된 p2·f1 장부
+ACTIVE = DIR                                      # 지금 읽고 있는 폴더(_bind 가 정한다)
 SUMMARY = os.path.join(DIR, 'summary.json')
 TRIED = os.path.join(DIR, 'tried.jsonl')
 CAND = os.path.join(DIR, 'cand.jsonl')
@@ -79,6 +81,38 @@ def _ex():
     if '_EXM' not in st.session_state:
         st.session_state['_EXM'] = _ex_mod()
     return st.session_state['_EXM']
+
+
+def _active_dir() -> str:
+    """읽을 장부가 있는 폴더.
+
+    2026-12-20 — p3(측정 조건 고정) 로 넘어가면서 p2·f1 장부가 `archive_p2/` 로 치워졌다.
+    그런데 화면은 `results/exhaustive/` 만 보고 있어서 **탭 전체가 백지**가 됐다
+    (산점도·팩터별 보기 9탭이 통째로 사라졌다 — 12-20 실측).
+    새 측정이 끝나는 12-26 까지 아무것도 안 보이느니, 보관된 옛 측정을
+    **'비교 불가'라고 크게 붙여서** 띄운다. 숨기는 쪽이 더 나쁘다.
+    p3 가 한 줄이라도 쓰기 시작하면 이 함수는 **자동으로 새 폴더로 돌아간다**.
+    """
+    if os.path.exists(os.path.join(DIR, 'tried.jsonl')) or os.path.exists(os.path.join(DIR, 'summary.json')):
+        return DIR
+    if os.path.exists(os.path.join(ARCH, 'tried.jsonl')) or os.path.exists(os.path.join(ARCH, 'summary.json')):
+        return ARCH
+    return DIR
+
+
+def _bind(d: str | None = None) -> str:
+    """장부 경로를 한 폴더로 다시 묶는다. `render()` 가 그릴 때마다 부른다 —
+    모듈이 클라우드 메모리에 남아 있어도 p3 가 시작되면 그 판으로 바로 옮겨 가게."""
+    global ACTIVE, SUMMARY, TRIED, CAND, REPORT, FINE, FSUM, FBINS
+    ACTIVE = d or _active_dir()
+    SUMMARY = os.path.join(ACTIVE, 'summary.json')
+    TRIED = os.path.join(ACTIVE, 'tried.jsonl')
+    CAND = os.path.join(ACTIVE, 'cand.jsonl')
+    REPORT = os.path.join(ACTIVE, 'REPORT.md')
+    FINE = os.path.join(ACTIVE, 'fine.jsonl')
+    FSUM = os.path.join(ACTIVE, 'fine_summary.json')
+    FBINS = os.path.join(ACTIVE, 'fine_bins.json')
+    return ACTIVE
 
 
 def _mtimes() -> tuple:
@@ -2211,7 +2245,7 @@ def _next(D: dict, min_sell: int):
 
 
 # ── 진입 ────────────────────────────────────────────────────────────
-MANIFEST = os.path.join(DIR, 'manifest.json')
+MANIFEST = os.path.join(DIR, 'manifest.json')   # p3 전용 — 보관본에는 없다(그 사실을 화면에 적는다)
 
 
 def _conditions_banner():
@@ -2220,7 +2254,11 @@ def _conditions_banner():
     try:
         m = json.load(open(MANIFEST, encoding='utf-8'))
     except Exception:
-        st.caption('측정 조건: **고정 전** — 첫 실행이 종료일·데이터 지문을 `manifest.json` 에 적으면 여기 표시됩니다.')
+        if ACTIVE == ARCH:
+            st.caption('측정 조건: **고정되지 않은 장부입니다** — 이 보관본은 칸마다 종료일이 다릅니다'
+                       '(실행 16회 · 12-10~12-17). 새 측정(p3)은 종료일·데이터 지문을 `manifest.json` 에 고정합니다.')
+        else:
+            st.caption('측정 조건: **고정 전** — 첫 실행이 종료일·데이터 지문을 `manifest.json` 에 적으면 여기 표시됩니다.')
         return
     runs = m.get('runs') or []
     bad = [r for r in runs if not r.get('ok')]
@@ -2236,6 +2274,16 @@ def render(tsrc, market: str | None = None):
                '여기 있는 수치는 전부 과거 성적이고, 실전에 쓰는 규칙이 아닙니다. '
                '개별 종목에 대한 매수·매도 권유가 아닙니다.')
 
+    _bind()                                      # p2 장부가 치워졌으면 보관본(archive_p2)으로
+    old_run = (ACTIVE == ARCH)
+    if old_run:
+        # ⚠️ 보관본을 띄우는 이유와 그 한계를 **화면 맨 위에, 숫자보다 먼저** 적는다.
+        #    12-20 차니 — "일단 띄워두자". 백지보다 낫지만, 이 숫자들은 서로 비교할 수 없다.
+        st.warning('🗄️ **아래는 폐기·보관된 옛 측정입니다(p2·f1 · ~12-19).** 칸마다 백테스트 **종료일이 달라**'
+                   '(그 칸을 돌린 날이 끝날이었다) 서로 줄 세울 수 없습니다 — 파레토·지수 초과·순위를 '
+                   '**그대로 믿으면 안 됩니다.** 그래서 폐기했고, 같은 기간·같은 데이터로 처음부터 한 번 다시 잽니다. '
+                   '새 측정(p3)은 과거 데이터 정리가 패널에 반영된 뒤(12-26 빌드 이후) 시작하고, '
+                   '시작하면 이 화면은 **자동으로 새 측정으로 바뀝니다.** 그때까지 모양과 사용법을 보라고 띄워 둔 것입니다.')
     _conditions_banner()
     if not os.path.exists(TRIED) and not os.path.exists(SUMMARY):
         st.info('🔁 **재측정 중입니다.** 이전 결과(p2·f1)는 측정 기간이 실행일마다 달라 서로 비교할 수 없어 '
