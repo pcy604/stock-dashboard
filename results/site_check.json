@@ -1,0 +1,38 @@
+{
+ "at": "2026-12-20T23:46:55Z",
+ "now_kst": "2026-12-21 08:46",
+ "url": "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/",
+ "read_error": "ModuleNotFoundError: No module named 'build_info'",
+ "screen": {
+  "week": null,
+  "head": null,
+  "rows": {},
+  "cards": {},
+  "kr_date": null
+ },
+ "results": [
+  {
+   "item": "사이트 읽기",
+   "ok": false,
+   "why": "ModuleNotFoundError: No module named 'build_info'"
+  },
+  {
+   "item": "카나리(점검기 자체)",
+   "ok": false,
+   "why": "못 잡음: ['읽기 실패로 카나리 못 함']"
+  }
+ ],
+ "sources": {
+  "코스피": {
+   "src": "naver+yahoo",
+   "agree_max_pct": 0.0,
+   "last": "2026-12-18"
+  },
+  "코스닥": {
+   "src": "naver+yahoo",
+   "agree_max_pct": 0.0,
+   "last": "2026-12-18"
+  }
+ },
+ "ok": false
+}
