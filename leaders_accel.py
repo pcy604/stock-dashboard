@@ -264,6 +264,38 @@ def _peg(M, tt, s):
     return round(float(per) / float(g), 2)
 
 
+def _spy(index):
+    """SPY 주봉 종가. **2026-12-21 — 여기가 미국 쪽 8일 정지의 원인이었다.**
+
+    2026-10-10 에 벤치마크 원천을 `px_SPY.csv` → `market.db prices` 로 옮기면서
+    `leaders_build.bench()` 만 고치고 **이 호출부를 빠뜨렸다.** 캐시에 남아 있던 옛 CSV 로
+    1년 넘게 조용히 돌다가, 캐시가 축출되는 순간 `FileNotFoundError` 로 신호 발행이 죽었다
+    (weekly-accel run 48~55 전부 실패). 그 바람에 market.db 릴리스 백업도 만들어지지 못해
+    미국 패널이 2026-12-07 에서 멈춘 채 8일을 갔다. 원천을 옮길 때는 **호출부를 전부** 옮긴다.
+
+    원천은 prices 하나다. 옛 CSV 는 있으면 쓰되, 없다고 죽지 않는다.
+    """
+    try:
+        import price_store
+        d = price_store.get("SPY", "US")
+        if d is not None and len(d):
+            return d["Close"].reindex(index).ffill()
+    except Exception as e:
+        print(f"[spy] prices 조회 실패: {type(e).__name__}: {e}", flush=True)
+    p = os.path.join(BASE, "data", "leaders_cache", "px_SPY.csv")
+    if os.path.exists(p):
+        print("[spy] prices 에 SPY 가 없다 — 옛 px_SPY.csv 를 쓴다", flush=True)
+        return pd.read_csv(p, index_col=0, parse_dates=True).Close.reindex(index).ffill()
+    try:
+        import leaders_build
+        print("[spy] prices·CSV 둘 다 없다 — leaders_build.bench() 로 받아 온다", flush=True)
+        return leaders_build.bench().reindex(index).ffill()
+    except Exception as e:
+        raise RuntimeError(
+            f"SPY 주봉을 얻지 못했다 — 벤치마크 없이는 알파를 못 낸다 ({type(e).__name__}: {e}). "
+            "`python leaders_build.py update` 로 prices 에 SPY 를 채울 것") from e
+
+
 def build():
     d = load()
     COLS = ["close", "marcap", "adv_20d", "ret_1w", "dist_52w", "mdd_52w", "rs_4w",
@@ -290,8 +322,7 @@ def build():
     ordy = g.groupby(_yr).cumsum().where(g)
     fwd = {h: (px.shift(-h) / px - 1) for h in (1, 4, 13, 26, 52, 104)}
 
-    spy_p = os.path.join(BASE, "data", "leaders_cache", "px_SPY.csv")
-    spy = pd.read_csv(spy_p, index_col=0, parse_dates=True).Close.reindex(px.index).ffill()
+    spy = _spy(px.index)
     sfw = {h: (spy.shift(-h) / spy - 1) for h in (13, 52)}
 
     nm = d.drop_duplicates("sym").set_index("sym")["name"].to_dict()
