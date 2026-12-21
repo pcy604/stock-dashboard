@@ -1206,5 +1206,42 @@ def _():
                 + ('' if ok else ' · ⚠️ 매 회차가 타임아웃에 걸리는 중으로 보인다. --budget 을 줄여라'))
 
 
+# ── 2026-12-21 패널 이월 감시 — 8일간 아무도 못 본 사고 ──────────────────────
+#   quant-panel 이 market.db 를 못 찾으면 **미국 패널을 직전 릴리스 그대로 이어 쓴다**.
+#   그게 `::warning` 이라 빌드는 ✅ 로 끝나고, 패널 행 수·종목 수도 정상으로 보인다.
+#   실제로는 2026-12-07 에서 멈춘 판이 12-21 까지 '최신'으로 쓰였다(weekly-accel 이
+#   12-13 이후 전부 실패 → leaders_cache·market.db 캐시 축출 → 되살릴 Release 백업도 없었다).
+#   CLAUDE.md: "행 수가 정상이어도 구멍이 날 수 있다" · "0건 저장을 ✅ 로 찍지 말 것".
+@check('퀀트 패널', '미국 패널이 직전 판을 이어 쓰고 있지 않은가 (2026-12-21 — market.db 축출로 12-07 에서 멈춰 있었다)')
+def _(msgs=None):
+    i = _j('results/quant_panel_info.json')
+    us = i.get('US') or {}
+    seam = us.get('seam') or {}
+    if not us:
+        return False, '미국 패널 정보 없음'
+    if seam.get('carried'):
+        return False, (f"미국 패널이 이월 중 — {seam.get('end')} 에서 멈춤 "
+                       f"({seam.get('note') or ''}) · 복구는 weekly-accel backfill=true "
+                       f"(leaders_cache·market.db 를 다시 쌓는다)")
+    return True, f"미국 패널 자체 빌드 · 마지막 주 {us.get('end')}"
+
+
+@check('퀀트 패널', 'market.db 백업이 Release 에 있는가 (캐시가 축출돼도 되살릴 수 있는가)')
+def _(msgs=None):
+    """왜 — 2026-12-21: 캐시가 축출되자 `leaders_cache/px_SPY.csv` 가 없어 weekly-accel 이
+    FileNotFoundError 로 죽었고, 되살릴 백업도 없었다(백업 단계는 12-20 에 생겼는데 그 뒤
+    신호 발행이 한 번도 성공하지 못해 Release 가 만들어진 적이 없다). 미국 쪽 전부가 멈췄다."""
+    import subprocess
+    try:
+        r = subprocess.run(['gh', 'api', 'repos/pcy604/stock-dashboard/releases/tags/market-db',
+                            '--jq', '.assets[].name'], capture_output=True, text=True, timeout=60)
+    except Exception as e:
+        return None, f'확인 불가({type(e).__name__})'
+    if r.returncode or 'market.db.gz' not in (r.stdout or ''):
+        return False, ("Release 'market-db' 에 market.db.gz 가 없다 — 캐시가 축출되면 "
+                       "weekly-accel 이 처음부터 쌓아야 한다(backfill 수 시간)")
+    return True, "Release 'market-db' 백업 있음"
+
+
 if __name__ == '__main__':
     main()
