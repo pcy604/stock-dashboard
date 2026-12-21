@@ -319,11 +319,134 @@ def scored(r: dict) -> float | None:
 #   ② 구간을 **전 기간 풀의 절대값**으로 잘랐다. 'PER 6.6~11.2' 는 2018년과 2026년에 다른
 #      자리라, 조건이 아니라 **시기**를 고른다(12-07: 고정값 PSR 23.65% → 분위로 9.45%).
 #      엔진의 `pct_between`(그 주 유니버스 내 분위)을 쓴다 — 시장·시간에 중립.
+#      ⚠️ 2026-12-21(p3) — 이 결정을 **부분적으로 뒤집었다.** 위 근거는 여전히 맞지만,
+#      '하위 20%' 로만 답할 수 있는 연구는 "PER 15 이하가 되느냐"는 질문에 답하지 못한다.
+#      p3 는 지표별 눈금(GRID)을 쓴다 — 자세한 근거와 남는 위험은 GRID 위 주석에.
 #   ③ 선별 기준에서 단일 점수(최소 레짐 Calmar)를 뺐다. 그 점수는 저변동만 고른다.
 #      대신 **지배**(자리표보다 CAGR 도 높고 MDD 도 얕다)로 추린다 — 어느 한쪽을 깎아
 #      다른 쪽을 올린 칸은 통과하지 못한다.
-PCT_BINS = [(round(i / NB, 3), round((i + 1) / NB, 3)) for i in range(NB)]   # 5분위 띠
+PCT_BINS = [(round(i / NB, 3), round((i + 1) / NB, 3)) for i in range(NB)]   # 5분위 띠 — **p2 판의 눈금**
 PCT_CUTS = [round(x, 2) for x in np.arange(0.1, 0.95, 0.1)]                  # 단측 임계 9점
+
+# ── 지표별 눈금 (2026-12-21 차니 확정) ──────────────────────────────────────
+#   왜 지표마다 다른가: 22개 팩터를 전부 5분위 균일로 썰고 있었다. 지표마다 성질이 다르다 —
+#   RSI 는 정의상 0~100 인데 백분위로 자르고, PER 은 무한대인데 5칸으로 잘랐다.
+#
+#   ⚠️⚠️ 이 파일은 12-07 에 **절대값으로 자르지 말라**고 적었다. 그 근거는 진짜다:
+#      'PSR 1.681 이하' 는 2018년과 2026년에 유니버스의 다른 자리라, 조건이 아니라 **시기**를
+#      고른다(실측: 고정값 PSR 23.65% → 분위로 9.45%). 그런데도 절대 눈금을 쓰는 이유:
+#      ① 사람은 절대값으로 투자한다. "PER 15 이하"를 묻는데 "하위 20%"로만 답할 수 있으면
+#         연구가 질문에 답하지 못한다. 그게 차니가 같은 요청을 세 번 한 이유다.
+#      ② 경계가 있는 지표(RSI·RS·영업이익률·ROE)는 애초에 표류하지 않는다. 오히려 백분위로
+#         썰면 뜻이 사라진다.
+#      ③ 밸류에이션(PER·PSR·PBR)은 표류한다 — 그래서 좁은 창이 아니라 **전 구간을 덮게**
+#         잘랐다(PER 0~100 을 5단위로 20칸). 특정 구간을 고르는 게 아니라 전 구간의 지도다.
+#      그래도 한 칸이 '시기'를 고를 수 있다는 사실은 남는다. 숨기지 않고 **잰다** —
+#      grid_share() 가 칸마다 연도별 유니버스 점유율을 내고, 출렁이면 화면에 적는다.
+#      1c(단측 임계)는 **그대로 백분위**다 — 절대 눈금과 백분위를 같은 판에서 둘 다 본다.
+#
+#   칸의 모양:
+#     ('pct', lo, hi)   그 주 유니버스 내 백분위 구간 [lo, hi]  (엔진 pct_between)
+#     ('abs', lo, hi)   절대값 [lo, hi) — **위끝은 열려 있다**(경계값이 두 칸에 겹치지 않게).
+#                       lo=None 이면 하한 없음 · hi=None 이면 상한 없음.
+#     ('flag', col)     플래그 열 == 1 (적자 ni_neg · 자본잠식 eq_neg — 2026-12-21 패널 수리)
+GRID_VER = 'g1'          # 눈금을 바꾸면 올린다(PLAN_VER 도 같이 올려야 장부가 섞이지 않는다)
+
+
+def _steps(lo, hi, step):
+    """[lo, hi) 를 step 간격 절대값 칸으로. 위끝이 열려 있어 경계값이 두 칸에 안 들어간다."""
+    n = int(round((hi - lo) / step))
+    return [('abs', round(lo + i * step, 6), round(lo + (i + 1) * step, 6)) for i in range(n)]
+
+
+P10 = [('pct', round(i / 10, 3), round((i + 1) / 10, 3)) for i in range(10)]   # 기본 10분위
+
+GRID = {
+    # 가치 — 절대값. 사람이 쓰는 단위다. 상단은 한 칸으로 묶는다(차니 확정 22칸).
+    #   ⚠️ PER 100 이상은 쓰레기가 아니다 — KR 6.88% · US 6.15% 가 거기 있고 대부분 진짜
+    #      고성장주다. 진짜 쓰레기는 1,000 초과(KR 0.66% · US 0.54%)뿐이라 한 칸에 같이 둔다.
+    #      섞이는 게 싫어지면 상단을 쪼개면 된다(100~150·150~200·200~300·300~500·500~1000·1000+ = 27칸).
+    'per': [('flag', 'ni_neg')] + _steps(0, 100, 5) + [('abs', 100, None)],          # 22
+    'psr': _steps(0, 20, 2) + [('abs', 20, None)],                                   # 11
+    'pbr': [('flag', 'eq_neg')] + _steps(0, 10, 2) + [('abs', 10, None)],            #  7
+    # 질 — 0 미만은 한 칸(적자). 정확히 0(손익분기)은 첫 양수 칸에 들어간다.
+    'opm': [('abs', None, 0)] + _steps(0, 100, 5),                                   # 21
+    'roe': [('abs', None, 0)] + _steps(0, 100, 10) + [('abs', 100, None)],           # 12
+    # 정의상 0~100 인 지표 — 백분위로 썰면 뜻이 사라진다.
+    'rsi:14': _steps(0, 100, 10),                                                    # 10
+    'rs': _steps(0, 100, 10),                                                        # 10  (이미 시장 내 백분위다)
+}
+#   나머지 15개(증감률 5종 · 모멘텀/거래량/위험 9종 · 부채비율)는 10분위.
+#   부채비율은 상한이 없다(실측 p95 KR 325% · US 1,018%) — 절대 눈금을 주면 꼬리가 한 칸을 먹는다.
+#   52주 고점 대비도 10분위다(차니: "우선 10분위로 하자").
+
+
+def bins_of(field: str, plan: str | None = None) -> list[tuple]:
+    """그 판(PLAN_VER)의 그 팩터 눈금.
+
+    ⚠️ 판마다 다르다. p2 의 `per:3` 은 5분위 중 4번째, p3 의 `per:3` 은 절대값 10~15 다.
+       보관본(archive_p2)을 읽을 때 p3 눈금을 씌우면 **없는 성적을 지어내게 된다.**
+       그래서 uid 의 첫 조각으로 판을 보고 눈금을 고른다.
+    """
+    if (plan or PLAN_VER) != 'p3':
+        return [('pct', lo, hi) for lo, hi in PCT_BINS]
+    return GRID.get(field) or P10
+
+
+_FLAG_NAME = {'ni_neg': '적자', 'eq_neg': '자본잠식'}
+
+
+def _num(x):
+    """12.0 -> '12' · 0.5 -> '0.5' (칸 이름에 '.0' 을 달지 않는다)"""
+    f = float(x)
+    return str(int(f)) if f == int(f) else f'{f:g}'
+
+
+def bin_range(field: str, i: int, plan: str | None = None) -> str:
+    """칸 번호 → 구간만(팩터 이름 없이). 화면이 제 이름(`_fname`)을 앞에 붙여 쓴다.
+
+    ⚠️ 화면과 보고서가 **이 함수 하나**를 쓴다. 두 곳에 눈금을 적으면 반드시 어긋난다
+       (12-16 실측: 같은 전략인데 상위 전략 표와 결선 표가 다르게 보였다).
+    """
+    bs = bins_of(field, plan)
+    if not (0 <= i < len(bs)):
+        return f'[{i + 1}/{len(bs)}]'
+    b = bs[i]
+    if b[0] == 'flag':
+        return _FLAG_NAME.get(b[1], b[1])
+    lo, hi = b[1], b[2]
+    if b[0] == 'abs':
+        if lo is None:
+            return f'{_num(hi)} 미만'
+        if hi is None:
+            return f'{_num(lo)} 이상'
+        return f'{_num(lo)}~{_num(hi)}'
+    a, z = int(round(lo * 100)), int(round(hi * 100))
+    if a <= 0:
+        return f'하위 {z}%'
+    if z >= 100:
+        return f'상위 {100 - a}%'
+    return f'{a}~{z}%'
+
+
+def bin_short(field: str, i: int, plan: str | None = None) -> str:
+    """구간을 **폭이 같은 짧은 라벨**로. 슬라이더 눈금용.
+
+    '하위 10%'·'상위 10%' 는 양 끝에서 두 줄로 접히며 손잡이 값과 겹친다(1440px 실측).
+    그래서 슬라이더는 이 함수를, 제목 줄은 bin_range 를 쓴다.
+    """
+    bs = bins_of(field, plan)
+    if not (0 <= i < len(bs)):
+        return f'{i + 1}'
+    b = bs[i]
+    if b[0] == 'pct':
+        return f'{int(round(b[1] * 100))}~{int(round(b[2] * 100))}%'
+    return bin_range(field, i, plan)
+
+
+def bin_label(field: str, i: int, plan: str | None = None) -> str:
+    """칸 번호 → '팩터 구간'. 보고서·uid 이름용(팩터 키를 그대로 쓴다)."""
+    return f'{field} {bin_range(field, i, plan)}'
 S2_MAX_PAIRS_FOR_TRIPLE = 150     # 3팩터로 넘길 생존 쌍
 S3_BASES = 5                      # 이산 필터·포트폴리오를 얹을 생존 전략 수
 
@@ -549,10 +672,14 @@ def pareto(rows: list[dict], keys=('CAGR', 'MDD')) -> list[dict]:
 
 
 def _s1_uids(market: str) -> list[str]:
-    """1단계 — 필드마다 ① 5분위 띠 5칸 ② 단측 임계 18칸(양방향 9점). 전부 분위."""
+    """1단계 — 필드마다 ① **지표별 눈금** 띠(GRID · 7~22칸) ② 단측 임계 18칸(양방향 9점).
+
+    띠는 지표마다 칸 수가 다르다(Σ243). 임계는 **그대로 백분위**다 —
+    절대 눈금과 백분위를 같은 판에서 둘 다 본다(어느 쪽이 맞는지는 결과가 말한다).
+    """
     out = []
     for _g, f in FIELDS:
-        out += [f'{PLAN_VER}|1b|{market}|{f}:{i}' for i in range(len(PCT_BINS))]
+        out += [f'{PLAN_VER}|1b|{market}|{f}:{i}' for i in range(len(bins_of(f)))]
         out += [f'{PLAN_VER}|1c|{market}|{f}:{op}{c}' for c in PCT_CUTS for op in ('pct<=', 'pct>=')]
     return out
 
@@ -565,7 +692,7 @@ def _s2_pair_uids(market: str) -> list[str]:
     fs = [f for _g, f in FIELDS]
     return [f'{PLAN_VER}|2a|{market}|{a}:{i}+{b}:{j}'
             for a, b in itertools.combinations(fs, 2)
-            for i in range(len(PCT_BINS)) for j in range(len(PCT_BINS))]
+            for i in range(len(bins_of(a))) for j in range(len(bins_of(b)))]
 
 
 def _s2_triple_uids(market: str, done: dict) -> list[str]:
@@ -588,7 +715,7 @@ def _s2_triple_uids(market: str, done: dict) -> list[str]:
         for c in fs:
             if c in (r.get('팩터') or []):
                 continue
-            for k in range(len(PCT_BINS)):
+            for k in range(len(bins_of(c))):
                 parts = sorted(r['몸통'].split('+') + [f'{c}:{k}'], key=lambda x: x.split(':')[0])
                 out.append(f'{PLAN_VER}|2b|{market}|' + '+'.join(parts))
     return list(dict.fromkeys(out))
@@ -710,6 +837,7 @@ def _uid_meta(uid: str) -> dict:
     out = dict(uid=uid, market=mk, stage=st, tag=tag, 몸통=body)
     if tag == '0':
         return dict(out, 종류='자리표', 이름='출발 v1.9')
+    plan = p[0]                      # ⚠️ 판마다 눈금이 다르다 — 보관본에 p3 눈금을 씌우지 않는다
     layers = body.split('~')
     fs, bins, nm = [], [], []
     for x in layers[0].split('+'):
@@ -717,7 +845,7 @@ def _uid_meta(uid: str) -> dict:
         fs.append(f)
         if v.isdigit():
             bins.append(int(v))
-            nm.append(f'{f}[{int(v) + 1}/{NB}]')
+            nm.append(bin_label(f, int(v), plan))
         else:
             op = 'pct<=' if v.startswith('pct<=') else 'pct>='
             c = float(v[len(op):])
@@ -728,7 +856,12 @@ def _uid_meta(uid: str) -> dict:
     # 1c 에서 None 으로 덮인다 — 둘을 한 열쇠로 쓰면 임계 칸의 명세가 깨진다(12-10 실측 396칸 전멸).
     out.update(필드=fs[0], 팩터=fs, 조건=bins, 구간=bins, 이름='+'.join(nm))
     if tag == '1b':
-        out.update(종류='띠', 구간=bins[0], 구간수=NB, 하한=PCT_BINS[bins[0]][0], 상한=PCT_BINS[bins[0]][1])
+        _bs = bins_of(fs[0], plan)
+        _b = _bs[bins[0]] if 0 <= bins[0] < len(_bs) else ('pct', None, None)
+        out.update(종류='띠', 구간=bins[0], 구간수=len(_bs), 눈금=_b[0],
+                   하한=(_b[1] if _b[0] != 'flag' else None),
+                   상한=(_b[2] if _b[0] != 'flag' else None),
+                   플래그=(_b[1] if _b[0] == 'flag' else None))
     elif tag == '1c':
         out.update(종류='임계', 구간=None)
     elif tag == '2a':
@@ -748,13 +881,163 @@ def _uid_meta(uid: str) -> dict:
     return out
 
 
-def _cond_of(f: str, v) -> dict:
-    """몸통의 한 조각 → 조건 하나. 전부 분위(pct_*)다 — 절대값은 쓰지 않는다."""
+def _uid_flags(uid: str) -> set:
+    """이 칸이 **플래그 열**(ni_neg·eq_neg)을 필요로 하면 그 열 이름들."""
+    m = _uid_meta(uid)
+    if not m:
+        return set()
+    plan_ = uid.split('|')[0]
+    out = set()
+    for f, v in zip(m.get('팩터') or [], m.get('조건') or []):
+        if isinstance(v, int):
+            bs = bins_of(f, plan_)
+            if 0 <= v < len(bs) and bs[v][0] == 'flag':
+                out.add(bs[v][1])
+    return out
+
+
+def missing_flags(P) -> set:
+    """패널이 아직 들고 있지 않은 플래그 열. 통째로 빈칸이면 '없는 것'으로 센다.
+
+    ⚠️ 왜 필요한가: `ni_neg` 가 없으면 '적자' 칸의 조건이 아무 종목도 맞히지 못해
+       **CAGR 0.0 · 매도 없음**으로 조용히 기록된다. 실측으로 확인했다(2026-12-21).
+       그건 '성적이 0'이 아니라 '아직 못 쟀다'다. 0 을 성적으로 적으면 장부가 거짓이 된다
+       (CLAUDE.md: 0건 저장을 ✅ 로 찍지 말 것 · 없는 데이터를 있는 척하지 않는다).
+       그래서 못 재는 칸은 **계획표에 남겨 둔다** — 패널이 갱신되면 그때 잰다.
+    """
+    bad = set()
+    for c in ('ni_neg', 'eq_neg'):
+        try:
+            M = P.get(c)
+        except Exception:
+            bad.add(c)
+            continue
+        if M is None or not bool(M.notna().any().any()):
+            bad.add(c)
+    return bad
+
+
+SHARE = os.path.join(OUT, 'grid_share.json')     # 칸마다 연도별 유니버스 점유율
+
+
+def _bin_mask(P, field: str, b: tuple):
+    """칸 하나의 마스크와 모수(그 칸이 적용될 수 있는 종목). 둘 다 (주 × 종목) bool."""
+    #   패널에 없는 열이면 KeyError 다(옛 판에는 ni_neg·eq_neg 이 없다) — 재지 않고 넘어간다.
+    try:
+        M = P.get(b[1] if b[0] == 'flag' else field)
+    except KeyError:
+        return None, None
+    if M is None:
+        return None, None
+    if b[0] == 'flag':
+        den = M.notna()
+        return (M == 1) & den, den
+    den = M.notna()
+    if b[0] == 'pct':
+        return None, den                       # 분위 칸은 정의상 점유율이 일정하다 — 재지 않는다
+    lo, hi = b[1], b[2]
+    num = den.copy()
+    if lo is not None:
+        num &= (M >= float(lo))
+    if hi is not None:
+        num &= (M < float(hi))
+    return num, den
+
+
+def grid_share(panels: dict) -> dict:
+    """칸마다 **연도별 유니버스 점유율**을 잰다.
+
+    왜: 절대값 칸은 해마다 유니버스를 다른 비율로 집을 수 있다. 'PER 10~15' 가 2018년엔
+    유니버스의 12%, 2026년엔 2% 라면 그 칸의 성적은 조건이 아니라 **시기**를 고른 결과다
+    (12-07 함정). 숨기지 않고 재서 적는다 — 화면이 이 숫자를 보고 경고를 붙인다.
+    분위 칸은 정의상 일정하므로 재지 않는다(그게 분위를 쓰는 이유다).
+
+    결과: {market: {field: {'bins': [{'i', '이름', '연도별': {년: 점유율%}, '최소', '최대', '진폭'}]}}}
+    진폭(최대 − 최소, %p)이 크면 그 칸은 시기를 고른다.
+    """
+    out: dict = {}
+    for mk, P in sorted(panels.items()):
+        fm = {}
+        for _g, f in FIELDS:
+            bs = bins_of(f)
+            rows = []
+            for i, b in enumerate(bs):
+                num, den = _bin_mask(P, f, b)
+                if num is None:
+                    continue
+                yr = pd.Series(P.dates.year, index=P.dates)
+                n_ = num.sum(axis=1).groupby(yr).sum()
+                d_ = den.sum(axis=1).groupby(yr).sum()
+                sh = (n_ / d_.where(d_ > 0) * 100).dropna()
+                if sh.empty:
+                    continue
+                rows.append(dict(i=i, 이름=bin_label(f, i),
+                                 연도별={int(k): round(float(v), 2) for k, v in sh.items()},
+                                 최소=round(float(sh.min()), 2), 최대=round(float(sh.max()), 2),
+                                 진폭=round(float(sh.max() - sh.min()), 2)))
+            if rows:
+                fm[f] = dict(눈금=bs[0][0] if len(set(x[0] for x in bs)) == 1 else '혼합', bins=rows)
+        if fm:
+            out[mk] = fm
+    return out
+
+
+def ensure_grid_share(panels: dict) -> None:
+    """패널 지문이 같으면 다시 재지 않는다(한 번 재면 바뀌지 않는 값이다)."""
+    try:
+        fp = {mk: data_fp(P, str(P.dates[-1].date())) for mk, P in sorted(panels.items())}
+    except Exception:
+        return
+    try:
+        old = json.load(open(SHARE, encoding='utf-8'))
+        if old.get('지문') == fp and old.get('눈금판') == GRID_VER:
+            return
+    except Exception:
+        pass
+    try:
+        d = dict(눈금판=GRID_VER, 지문=fp, asof=time.strftime('%Y-%m-%d %H:%M'),
+                 왜='절대값 칸이 해마다 유니버스를 다른 비율로 집으면 그 칸은 조건이 아니라 시기를 고른다(12-07 함정).',
+                 시장=grid_share(panels))
+        os.makedirs(OUT, exist_ok=True)
+        #   'asof' 한 줄만 바뀐 파일을 매번 커밋하지 않는다(CLAUDE.md 경량화)
+        _write_if_changed(SHARE, json.dumps(d, ensure_ascii=False, indent=1),
+                          lambda ln: ln.strip().startswith('"asof"'))
+        worst = sorted(((b['진폭'], f'{mk} {b["이름"]}')
+                        for mk, fm in d['시장'].items() for _f, x in fm.items() for b in x['bins']),
+                       reverse=True)[:5]
+        print('📐 칸별 연도 점유율 진폭 상위: ' + ' · '.join(f'{n} {v:.1f}%p' for v, n in worst), flush=True)
+    except Exception as e:
+        print(f'⚠️ 점유율 측정 실패({type(e).__name__}: {e}) — 계속 간다', flush=True)
+
+
+def _cond_of(f: str, v, plan: str | None = None) -> list[dict]:
+    """몸통의 한 조각 → 조건 **목록**(절대값 칸은 하한·상한 두 조건이 된다).
+
+    ⚠️ 왜 `between` 한 개가 아닌가: 엔진의 `between` 은 양끝을 **둘 다 포함**한다
+       (quant_engine._cond). 그러면 0~5 와 5~10 에 '정확히 5' 가 둘 다 들어가 칸이 겹친다.
+       `>= lo` 와 `< hi` 두 조건으로 쪼개면 겹치지 않는다. 조건은 전부 AND 라(logic='')
+       개수가 늘어도 뜻은 같고, 값 조건은 분위 조건의 모수로 먼저 풀린다(엔진 428행).
+    """
     if isinstance(v, int):
-        lo, hi = PCT_BINS[v]
-        return dict(field=f, op='pct_between', value=[lo, hi])
+        bs = bins_of(f, plan)
+        if not (0 <= v < len(bs)):
+            raise ValueError(f'{f}:{v} — 이 판({plan or PLAN_VER})의 눈금은 {len(bs)}칸이다')
+        b = bs[v]
+        if b[0] == 'flag':
+            return [dict(field=b[1], op='==', value=1)]
+        lo, hi = b[1], b[2]
+        if b[0] == 'pct':
+            return [dict(field=f, op='pct_between', value=[lo, hi])]
+        out = []
+        if lo is not None:
+            out.append(dict(field=f, op='>=', value=float(lo)))
+        if hi is not None:
+            out.append(dict(field=f, op='<', value=float(hi)))
+        if not out:
+            raise ValueError(f'{f}:{v} — 위아래가 둘 다 없는 절대값 칸은 조건이 아니다')
+        return out
     op = 'pct<=' if str(v).startswith('pct<=') else 'pct>='
-    return dict(field=f, op=op, value=float(str(v)[len(op):]))
+    return [dict(field=f, op=op, value=float(str(v)[len(op):]))]
 
 
 def spec_of(uid: str, base: dict):
@@ -766,8 +1049,9 @@ def spec_of(uid: str, base: dict):
         return copy.deepcopy(base)
     FS = _mod('factor_search')
     s = copy.deepcopy(base)
-    s['filters'] = FS._liq_filter(base) + [_cond_of(f, v)
-                                           for f, v in zip(m['팩터'], m['조건'])]
+    s['filters'] = FS._liq_filter(base) + [c
+                                           for f, v in zip(m['팩터'], m['조건'])
+                                           for c in _cond_of(f, v, uid.split('|')[0])]
     s['logic'] = ''
     if m.get('필터'):
         D = {d[0]: d for d in DIGITAL}
@@ -1007,8 +1291,11 @@ def report(done: dict, val: dict, prog: dict) -> str:
       f"`cand.jsonl`(후보·월간곡선)")
     A('')
     A('> 줄 세우는 기준은 **CAGR·MDD 두 축의 지배**다(단일 점수 아님 — 12-10 차니 지적). 매도 '
-      f'{MIN_SELL}건 미만은 성적으로 세지 않는다. 1·2단계 조건은 **매주 유니버스 안의 분위**(pct_between/'
-      'pct<=·pct>=)이지 전 기간 절대값이 아니다 — 절대값으로 자르면 종목이 아니라 **시기**를 고른다(12-07 함정). '
+      f'{MIN_SELL}건 미만은 성적으로 세지 않는다. '
+      f'**눈금은 지표마다 다르다**({GRID_VER} · Σ{sum(len(bins_of(f)) for _g, f in FIELDS)}칸/시장) — '
+      'PER·PSR·PBR·영업이익률·ROE·RSI·RS 는 **절대값**(사람이 쓰는 단위), 나머지 15개는 **10분위**, '
+      '1c 단측 임계는 전부 분위다. ⚠️ 절대값 칸은 해마다 유니버스를 다른 비율로 집을 수 있다 — '
+      '그러면 조건이 아니라 **시기**를 고른 것이다(12-07 함정). 그래서 칸마다 연도별 점유율을 같이 잰다. '
       '1·2단계는 시총 하한만 남기고 그 조건으로 **갈아치운** 성적이고, 3·4단계는 앞 단계 생존자 위에 '
       '**더한** 성적이다 — 섞어 읽으면 틀린다.')
     A('')
@@ -1186,6 +1473,7 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
         try:
             UQ, _QS = _uq()
             panels[mk] = UQ._panel(mk)
+            ensure_grid_share(panels)       # 지문이 같으면 즉시 반환 — 한 번만 잰다
         except Exception as e:
             print(f'⚠️  {mk} 패널을 못 읽었다: {type(e).__name__}: {e}', flush=True)
             continue
@@ -1193,6 +1481,14 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
         if 'end' not in FROZEN or mk not in ((_manifest().get('data') or {})):
             ensure_manifest({k: v for k, v in panels.items()}, run_id)
         sigs = {r.get('sig'): u for u, r in done.items() if r.get('sig') and r.get('market') == mk}
+        #   패널에 아직 없는 플래그 열을 쓰는 칸은 **돌리지 않는다**(0 을 성적으로 적지 않는다).
+        _noflag = missing_flags(P)
+        if _noflag:
+            print(f"⏭  {mk}: 패널에 {'·'.join(sorted(_noflag))} 이(가) 없다 — 그 열을 쓰는 칸은 "
+                  f'계획표에 남겨 둔다(0 을 성적으로 적지 않는다). 패널이 갱신되면 그때 잰다.', flush=True)
+            if os.environ.get('GITHUB_ACTIONS'):
+                print(f"::warning title=플래그 열 없음::{mk} {'·'.join(sorted(_noflag))} — "
+                      f'적자·자본잠식 칸을 아직 못 잰다(quant-panel 재빌드 필요)', flush=True)
         t_mk = time.time()
         # 한 단계가 예산 중간에 끝나면 **다시 계획표를 받아** 다음 단계를 이어 돌린다.
         #   2026-12-10 첫 CI 실행: US 0단계(자리표 1칸)만 22초에 끝내고 18분 예산을 버렸다 —
@@ -1218,6 +1514,8 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
                     break
                 t1 = time.time()
                 m = _uid_meta(uid)
+                if _noflag and (_uid_flags(uid) & _noflag):
+                    continue        # 못 재는 칸 — done 에 넣지도, 남은 칸을 줄이지도 않는다
                 spec = None
                 try:
                     spec = spec_of(uid, base_spec_mk)      # 명세는 저장하지 않고 uid 로 다시 만든다
