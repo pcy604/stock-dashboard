@@ -14,6 +14,8 @@
            (2026-12-07 차니 — "최대비중 종목이 2~3개 있고 나머지는 더 낮은 비중") (종목 상한 X — 넘으면 리밸런싱 때 덜어냄 = 익절)
   trim     'cap'(기본, 상한까지만 덜기) | 'target'(그 종목 목표 비중까지 덜기) | 'none'(덜지 않음)   (2026-11-07 v1.8 후보 검증)
   max_new  리밸런싱 한 번에 새로 사는 종목 수 상한(기본 없음 = 빈자리 전부)                        (2026-11-07 v1.8 후보 검증)
+  evict    칸이 다 찼는데 후보가 기다릴 때, 아직 불타기 못 한 맛보기 자리를 **오래된 순서로**
+           한 주에 최대 몇 자리까지 비울 것인가(기본 0 = 안 비움)                               (2026-12-21 차니 '퇴출용 정원사')
   exposure {'base':1.0, 'index':'SPX', 'ma':40, 'below':0.3, 'months':[1..12], 'mode':'scale'|'entry', 'daily':False}
            (요구 1 — 주식 비중; 이평 아래·달력 밖이면 줄임. mode='entry' 면 줄이지 않고 신규·불타기만 막는다 = 실전 규칙.
            daily=True + index_px_daily 주면 ma 를 '일봉 n일선'으로(2026-11-06, '지수 5일선 이탈여부'). 평소엔 '주')
@@ -32,7 +34,12 @@
             max_w 와 다른 것: max_w 는 주가가 올라 저절로 커진 비중을 **덜어내는** 상한(익절)이고,
             cap 은 **능동적으로 사서** 올릴 수 있는 상한이다. cap ≤ max_w 로 쓴다.
             cap × max_pos > 100% 면 현금이 모자라 뒤 순위가 못 채워진다 — 사실상 종목 수를 줄이는 효과)
-  exit     {'stop':15, 'trail':[[0,25],[50,20],[100,15]], 'min_hold':0, 'cooldown':4, 'max_idle':0, 'idle_scope':'probe',
+  exit     {'stop':15, 'trail':[[0,25],[50,20],[100,15]], 'trail_mode':'ratchet'|'band', 'min_hold':0, 'cooldown':4,
+            'max_idle':0, 'idle_scope':'probe',
+            trail_mode 'ratchet'(기본) = 맞는 문턱 전부 + max → **조이기만** 한다.
+                       'band' = 맞는 문턱 중 가장 높은 것 하나만 → 수익 구간이 오르면 **풀어 준다**
+                       (2026-12-21 차니 — 초반 -10~15%로 원금 손실폭을 줄이고, 시세 나면 -20%로 완화.
+                        exit.stop 이 바닥이라 그 아래로는 안 풀린다),
             max_idle n주 — 마지막 매수 후 n주가 지나도록 불타기가 없으면 매도(0 = 끄기).
             idle_scope 'probe'(기본) = 한 번도 불타기 못 한 종목만 / 'all' = 누구든.
             (2026-12-21 차니 — 맛보기로 판을 벌리되 신호가 안 오는 자리는 비운다),
@@ -485,9 +492,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
             p['peak'] = max(p['peak'], float(row['Close']))
             g = p['peak'] / p['entry'] - 1
             if t - p['t0'] >= int(S['exit'].get('min_hold', 0)):
-                for th, trl in tr_l:
-                    if g * 100 >= th:
-                        p['stop'] = max(p['stop'], p['peak'] * (1 - trl / 100))
+                _trail_stop(p, g)
             if p.get('tight'):
                 p['stop'] = max(p['stop'], p['peak'] * (1 - p['tight'] / 100))
             if p['stop'] and pd.notna(row['Low']) and row['Low'] <= p['stop']:
@@ -541,6 +546,28 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
 
     cost = float(S['cost'])
     tr_l = sorted([tuple(map(float, x)) for x in (S['exit'].get('trail') or [])])
+    tr_band = str(S['exit'].get('trail_mode', 'ratchet')) == 'band'
+
+    def _trail_stop(p, g):
+        """고점 대비 손절선을 수익 구간(g = 고점의 진입가 대비 상승률)에 따라 옮긴다.
+
+        'ratchet'(기본) — 맞는 문턱을 전부 적용하고 max. **조이기만 한다.**
+            trail=[[0,25],[50,20],[100,15]] 처럼 오를수록 좁히는 쓰임.
+        'band'(2026-12-21 차니) — 맞는 문턱 중 **가장 높은 것 하나**만 적용하고, 구간이
+            올라가면 손절선을 **풀어 준다**: "초반 될성부른 떡잎인지 모를 땐 -10%로 원금
+            손실폭을 줄이고, 시세 내며 오르면 이미 수익이 난 상태니 -20%로 완화".
+            푸는 쪽이므로 진입가 기준 고정 손절(exit.stop)이 바닥(floor)으로 남는다.
+        """
+        if not tr_l:
+            return
+        if tr_band:
+            hit = [trl for th, trl in tr_l if g * 100 >= th]
+            if hit:
+                p['stop'] = max(p.get('floor', 0.0), p['peak'] * (1 - hit[-1] / 100))
+        else:
+            for th, trl in tr_l:
+                if g * 100 >= th:
+                    p['stop'] = max(p['stop'], p['peak'] * (1 - trl / 100))
     pyr = sorted([tuple(map(float, x)) for x in (S['entry'].get('pyramid') or [])])
     init = float(S['entry'].get('init', 1.0))
     ecap = float(S['entry'].get('cap') or 0) or None       # 매수로 도달 가능한 상한(없으면 목표 비중)
@@ -640,7 +667,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                                   last_buy=px, rs0=(float(rsm[t, j]) if rsm is not None and np.isfinite(rsm[t, j]) else -1e9),
                                   iw=amt / E / max(expo[t - 1], 1e-9))     # iw = 노출 100% 일 때의 의도 비중
                     if S['exit'].get('stop'):
-                        pos[j]['stop'] = px * (1 - float(S['exit']['stop']) / 100)
+                        pos[j]['stop'] = pos[j]['floor'] = px * (1 - float(S['exit']['stop']) / 100)
                 log(t, j, '매수' if kind == 'buy' else '불타기', px, amt / E, why)
         pend = []
         # ①' 재진입 매수 스탑(2026-11-10): 지난주 이전에 스탑으로 판 종목이 이번 주 고가로 '판 가격 × (1+k%)'를 회복하면
@@ -665,7 +692,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                     pos[j] = dict(u=amt / px, avg=px, entry=px, peak=px, t0=t, adds=r_['adds'], stop=0.0, last=px, tw=r_['tw'],
                                   iw=amt / Ev / max(expo[t - 1], 1e-9))
                     if S['exit'].get('stop'):
-                        pos[j]['stop'] = px * (1 - float(S['exit']['stop']) / 100)
+                        pos[j]['stop'] = pos[j]['floor'] = px * (1 - float(S['exit']['stop']) / 100)
                     fresh.add(j)
                     log(t, j, '재매수', px, amt / Ev, f"손절가 회복 재진입(+{float(rent.get('k', 1.0)):.0f}%)")
         # ② 주중 스탑(손절·래칫) — 일봉 있으면 날짜별로 고점까지 다시 쫓는다(_daily_walk), 없으면 주봉 근사
@@ -693,9 +720,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 p['last'] = C[t, j]; p['peak'] = max(p['peak'], C[t, j])
                 g = p['peak'] / p['entry'] - 1
                 if t - p['t0'] >= int(S['exit'].get('min_hold', 0)):
-                    for th, trl in tr_l:
-                        if g * 100 >= th:
-                            p['stop'] = max(p['stop'], p['peak'] * (1 - trl / 100))
+                    _trail_stop(p, g)
                 if p.get('tight'):
                     p['stop'] = max(p['stop'], p['peak'] * (1 - p['tight'] / 100))
             elif t + 1 < len(dates) and not np.isfinite(C[t + 1:min(t + 5, len(dates)), j]).any():
@@ -837,6 +862,20 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 if want > 0.2 * p['iw'] * tgt_e:
                     pend.append(('add', j, want, '노출 복원'))
             free = max_pos - (len(pos) - len(sold))
+            #  evict — '퇴출용 정원사'(2026-12-21 차니). 칸이 다 찼는데 후보가 기다리면, 아직
+            #    한 번도 불타기 못 한 **맛보기 자리를 오래된 순서로** 비워 새 후보에 넘긴다
+            #    (차니: "오래된 걸 더 먼저 보는 걸로"). 불타기를 한 종목은 건드리지 않는다 —
+            #    자리를 비우는 것이지 승자를 자르는 게 아니다. 값 = 한 주에 최대 몇 자리까지.
+            ev = int(S.get('evict', 0) or 0)
+            if ev and free <= 0:
+                waiting = [j for j in order if j not in pos and cool.get(j, -1) <= t
+                           and not (entry_block is not None and entry_block[t, j])]
+                if waiting:
+                    probes = sorted((j for j, q in pos.items() if j not in sold and q['adds'] == 0),
+                                    key=lambda j: pos[j]['t0'])
+                    for j in probes[:min(ev, len(waiting))]:
+                        pend.append(('sell', j, None, '자리 양보(오래된 맛보기 → 새 후보)')); sold.add(j)
+                    free = max_pos - (len(pos) - len(sold))
             if rsig:
                 W_ = int(rsig.get('weeks', 26))
                 pri = [j for j in order if j in rsig_t and t - rsig_t[j] <= W_]
