@@ -1,0 +1,72 @@
+# 실사이트 값 검증 (2026-12-21) — 배포된 사이트가 화면에 그린 숫자 ↔ 거래소 원자료(네이버·야후) 직접 비교.
+#   12-21 사고: 파일은 맞았는데 서버 메모리의 옛 계획표가 화면에 떠 있었다. 파일 검증으로는 원리상 못 잡는다.
+#   결과는 app-health 브랜치 results/site_check.json (화면 카드 밑 '실사이트 검증' 줄이 이걸 읽는다 — main 에 커밋하면 매시간 재배포라 분리).
+#   텔레그램은 **상태가 바뀔 때만**(통과→실패, 실패 항목이 달라짐, 실패→복구) — 같은 실패로 매시간 울리지 않게.
+name: site-check
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 * * * *'            # 매시 41분
+permissions:
+  contents: write
+concurrency:
+  group: site-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pandas requests playwright && python -m playwright install --with-deps chromium
+      - name: 이전 결과(상태 변화 판단용)
+        run: |
+          git fetch -q origin +refs/heads/app-health:refs/remotes/origin/app-health || true
+          git show origin/app-health:results/site_check.json > /tmp/prev.json 2>/dev/null || echo '{}' > /tmp/prev.json
+      - name: 실사이트 값 검증
+        id: chk
+        run: python tools/site_check.py
+        continue-on-error: true
+      - name: 결과를 app-health 브랜치로
+        if: always()
+        run: |
+          [ -f results/site_check.json ] || exit 0
+          cp results/site_check.json /tmp/site_check.json
+          rm -f results/site_check.json
+          git config user.name github-actions; git config user.email actions@github.com
+          git checkout -q -B app-health origin/app-health 2>/dev/null || git checkout -q --orphan app-health
+          git rm -rq --cached . 2>/dev/null || true
+          mkdir -p results && cp /tmp/site_check.json results/site_check.json
+          git add -f results/site_check.json
+          git commit -qm "site-check $(date -u +%FT%TZ)" && (git push -q origin app-health || (git pull -q --rebase origin app-health && git push -q origin app-health))
+      - name: 상태가 바뀌면 텔레그램
+        if: always()
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          [ -n "$TELEGRAM_TOKEN" ] && [ -f /tmp/site_check.json ] || exit 0
+          MSG=$(python - <<'EOF'
+          import json
+          a = json.load(open('/tmp/prev.json')); b = json.load(open('/tmp/site_check.json'))
+          bad = lambda d: sorted(r['item'] for r in d.get('results', []) if not r['ok'])
+          pa, pb = bad(a), bad(b)
+          if pa == pb and a.get('ok') == b.get('ok'):
+              raise SystemExit(0)
+          if b.get('ok'):
+              print('🟢 실사이트 검증 복구 — 화면 숫자가 거래소 원자료와 다시 일치합니다.')
+          else:
+              lines = [f"❌ {r['item']}: {r['why']}" for r in b['results'] if not r['ok']][:8]
+              print('🔴 실사이트 검증 실패 — 사이트 화면 숫자가 원자료와 다릅니다\n' + '\n'.join(lines))
+          EOF
+          )
+          [ -n "$MSG" ] || exit 0
+          curl -s "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" \
+            --data-urlencode text="$MSG
+          결과: https://github.com/${{ github.repository }}/blob/app-health/results/site_check.json" >/dev/null
+      - name: 실패면 빨간불
+        if: steps.chk.outcome == 'failure'
+        run: exit 1

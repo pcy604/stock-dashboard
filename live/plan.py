@@ -65,7 +65,25 @@ def _index_px():
             pass
     if not cands:
         raise FileNotFoundError('지수 일봉 없음')
-    return max(cands, key=lambda d: min(d[c].dropna().index.max() for c in d.columns))
+    best = max(cands, key=lambda d: min(d[c].dropna().index.max() for c in d.columns)).copy()
+    return _official_kr(best)
+
+
+def _official_kr(d):
+    """2026-12-21 — macro_long_px 가 **장중(14:34 KST)에 받은 값**을 그날 종가로 들고 있었다(12-18 코스피 5,160.37,
+    실제 종가 5,150.48). 시황 리포트(한국 장 마감 15:50 KST 실행, 네이버 일봉)의 종가로 같은 날짜 칸을 덮는다.
+    리포트에 없는 날짜·지수는 건드리지 않는다."""
+    try:
+        rep = json.load(open(os.path.join(ROOT, 'results', 'market_report.json'), encoding='utf-8'))
+    except Exception:
+        return d
+    names = {'코스피': 'KOSPI', '코스닥': 'KOSDAQ'}
+    for k in ('latest_kr', 'latest_daily'):
+        for x in (((rep.get(k) or {}).get('facts') or {}).get('indices') or []):
+            col, dt_, c = names.get(x.get('name')), x.get('date'), x.get('close')
+            if col in d.columns and dt_ and c:
+                d.loc[pd.Timestamp(dt_), col] = float(c)
+    return d.sort_index()
 
 
 def index_stale(out: dict, today=None) -> list:

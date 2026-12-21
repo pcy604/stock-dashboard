@@ -870,7 +870,7 @@ try:
     import importlib                            # 처음 본 프로세스인데 옛 모듈인 경우(위 시각 비교가 못 잡음)
     if getattr(_dc, 'API_VERSION', 0) < 4:
         _dc = importlib.reload(_dc)
-    if getattr(_ec, 'API_VERSION', 0) < 6:      # 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
+    if getattr(_ec, 'API_VERSION', 0) < 7:      # 7: companyfacts 메모 만료 · 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
         _ec = importlib.reload(_ec)
     _dc.set_interactive(True)
     _ec.set_interactive(True)
@@ -9706,6 +9706,7 @@ def _home_top(V):
         if _re:
             _live += "<span>재개선(이번 주 5주선) — " + ' · '.join(_re) + "</span>"
     _UH.hero(gt, line, ldate, chips, _live)
+    _site_check_line()
     _UH.dates_strip(_UH.date_items(pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None), _asof0,
                                    (idx.get('S&P500') or {}).get('date'), gt.get('made')))
     # 기간 — 글로벌 마켓·상승 비율·오늘의 시장 전부(2026-11-15). 오닐 판정은 일봉 개념이라 그대로.
@@ -9925,6 +9926,39 @@ def _home_account():
         st.caption("손절가 = 보유 중 고점(종가) −20%, 올라가기만 함 · 손절 여유 = 지금 가격에서 손절가까지 남은 하락폭(고점이면 20.0) · "
                    "불타기 = +10%·+20%에서 25%씩 · 성과는 코스피와 같은 기간으로 비교 · 11-13까지 오버라이드 주는 성과 판정에서 분리")
 
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _site_check():
+    """실사이트 값 검증 결과(app-health 브랜치) — tools/site_check.py 가 매시 41분 실제 사이트를 열어
+    화면 숫자를 거래소 원자료와 맞춘 기록. main 에 두면 매시간 재배포라 브랜치에서 읽는다(2026-12-21)."""
+    import requests
+    try:
+        r = requests.get('https://raw.githubusercontent.com/pcy604/stock-dashboard/app-health/results/site_check.json', timeout=4)
+        return r.json() if r.ok else {}
+    except Exception:
+        return {}
+
+
+def _site_check_line():
+    """종합 카드 밑 한 줄 — 제(Claude)가 맞다고 말하는 것과 무관하게 화면만 보고 검증 상태를 알 수 있게."""
+    d = _site_check() or {}
+    try:
+        at = pd.Timestamp(d['at']).tz_localize('UTC').tz_convert('Asia/Seoul').tz_localize(None)
+    except Exception:
+        at = None
+    now = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None)
+    if at is None or (now - at) > pd.Timedelta(hours=2, minutes=30):
+        st.caption("⚪ **실사이트 검증 기록 없음/2시간 넘게 멈춤** — 점검기가 멈췄을 수 있습니다. 이 카드 숫자는 확인되지 않은 상태입니다.")
+        return
+    bad = [r for r in d.get('results', []) if not r.get('ok')]
+    hm = at.strftime('%m-%d %H:%M')
+    if not bad:
+        st.caption(f"🔎 실사이트 검증 {hm} KST ✅ — 배포된 이 화면의 지수·주봉·판정 숫자를 거래소 원자료(네이버·야후 일봉)와 직접 대조해 일치. "
+                   "점검기가 일부러 틀린 값도 잡는지 매번 함께 시험합니다.")
+    else:
+        st.caption(f"🔴 **실사이트 검증 {hm} KST — 불일치 {len(bad)}건**: " +
+                   ' · '.join(f"{r['item']}({r.get('why', '')})" for r in bad[:4]) + (' …' if len(bad) > 4 else ''))
 
 def _home_todo(V, owner=False):
     """② 이번 주 할 일 — 실전 봇의 주간 순서. 2026-11-11 진단 반영: 표 → 체크리스트(종합 카드와 같은 디자인),

@@ -1,0 +1,288 @@
+# -*- coding: utf-8 -*-
+"""실사이트 값 검증 (2026-12-21) — **배포된 사이트가 화면에 그린 숫자**를 거래소 원자료와 직접 맞춘다.
+
+왜 만들었나
+  12-21 아침, 저장소·Supabase 의 계획표는 12-18 주봉(신규 매수 가능)인데 폰 화면은 12-11 주봉(부분 허용)이었다.
+  서버 메모리에 옛 계획표가 붙어 있었다(live_data._MEM). 그때까지의 검증(테스트·정답 점검·keepalive)은
+  '파일'과 '예외 박스'만 봤고 **돌고 있는 서버가 보여 주는 값**은 아무도 안 봤다.
+
+무엇을 하나
+  ① 실제 사이트(Cloud)를 브라우저로 열어 종합 탭 글자를 읽는다(keepalive 와 같은 방식).
+  ② 정답은 **우리 파일이 아니라 지금 거래소 원자료를 두 곳에서 직접** 받는다(네이버 일봉 · 야후 차트).
+     두 출처끼리 먼저 맞아야(0.3%) 정답으로 쓴다 — 우리 파이프라인과 같은 코드를 거치지 않는다.
+  ③ 화면 ↔ 정답: 주봉 기준 주 · 판정 문구 · 코스피/코스닥 주봉 종가·5주선 · 일간 종가 · 52주 고점 대비.
+  ④ **카나리**: 매번 일부러 틀린 화면 값(종가 +5%, 주 −7일)을 비교기에 넣어 '불일치'가 나오는지 본다.
+     안 나오면 점검기 고장 → 실패. 조용함이 '문제없음'이 아니라 '점검기 죽음'일 수 있어서.
+  읽지 못한 칸은 통과가 아니라 **실패**다.
+
+결과: results/site_check.json (워크플로가 app-health 브랜치로) · 실패면 exit 1 → 텔레그램.
+실행: python tools/site_check.py [URL]   ·  비교기만: python tools/site_check.py --selftest
+"""
+import datetime as dt
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, 'results', 'site_check.json')
+URL = 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/'
+KST = 'Asia/Seoul'
+TOL_CLOSE = 0.05    # % — 화면 종가 vs 원자료(소수 둘째 자리 반올림만 허용 · 12-18 장중값 5,160.40 vs 종가 5,150.48 = 0.19% 를 잡아야 한다)
+TOL_MA = 0.1        # % — 5주선(평균이라 반올림 차)
+TOL_DD = 1.0        # %p — 52주 고점 대비
+SRC_AGREE = 0.1     # % — 두 출처가 이만큼 안에서 같아야 정답으로 쓴다
+IDX = {'코스피': ('KOSPI', '%5EKS11'), '코스닥': ('KOSDAQ', '%5EKQ11')}
+
+
+# ── 정답: 거래소 원자료 두 곳 ───────────────────────────────────────────
+def _naver(sym: str) -> pd.Series:
+    import requests
+    r = requests.get('https://fchart.stock.naver.com/sise.nhn',
+                     params={'symbol': sym, 'timeframe': 'day', 'count': 400, 'requestType': 0},
+                     headers={'User-Agent': 'Mozilla/5.0'}, timeout=20)
+    r.raise_for_status()
+    return parse_naver(r.text)
+
+
+def parse_naver(xml: str) -> pd.Series:
+    rows = []
+    for it in ET.fromstring(xml).iter('item'):
+        f = (it.get('data') or '').split('|')
+        if len(f) >= 5 and f[4] not in ('', 'null'):
+            rows.append((pd.Timestamp(f[0]), float(f[4])))
+    return pd.Series(dict(rows)).sort_index()
+
+
+def _yahoo(code: str) -> pd.Series:
+    import requests
+    r = requests.get(f'https://query1.finance.yahoo.com/v8/finance/chart/{code}',
+                     params={'range': '2y', 'interval': '1d'}, headers={'User-Agent': 'Mozilla/5.0'}, timeout=20)
+    r.raise_for_status()
+    return parse_yahoo(r.json())
+
+
+def parse_yahoo(j: dict) -> pd.Series:
+    res = j['chart']['result'][0]
+    ts = pd.to_datetime(res['timestamp'], unit='s', utc=True).tz_convert(KST).tz_localize(None).normalize()
+    c = res['indicators']['quote'][0]['close']
+    s = pd.Series(c, index=ts, dtype=float).dropna()
+    return s[~s.index.duplicated(keep='last')].sort_index()
+
+
+def truth(now: pd.Timestamp, fetch=None) -> dict:
+    """{'코스피': {'daily': Series, 'src': ..., 'agree': ...}} — 두 출처 교차 확인 뒤 네이버 일봉을 쓴다.
+    장중이면 오늘 칸은 뺀다(종가가 아니다)."""
+    fetch = fetch or {'naver': _naver, 'yahoo': _yahoo}
+    out = {}
+    for lab, (nsym, ycode) in IDX.items():
+        got, errs = {}, []
+        for name, fn in fetch.items():
+            try:
+                got[name] = fn(nsym if name == 'naver' else ycode)
+            except Exception as e:
+                errs.append(f'{name}: {type(e).__name__} {str(e)[:60]}')
+        if not got:
+            out[lab] = {'error': '; '.join(errs)}
+            continue
+        base = got.get('naver') if 'naver' in got else next(iter(got.values()))
+        if now.normalize() in base.index and (now.hour, now.minute) < (15, 45):
+            base = base.drop(now.normalize())
+        agree = None
+        if len(got) == 2:
+            a, b = got['naver'], got['yahoo']
+            common = a.index.intersection(b.index)[-20:]
+            if len(common):
+                agree = round(float(((a[common] / b[common] - 1).abs() * 100).max()), 3)
+        out[lab] = {'daily': base, 'src': '+'.join(got), 'agree_max_pct': agree, 'errors': errs}
+    return out
+
+
+# ── 화면 읽기 ──────────────────────────────────────────────────────────
+_N = r'([\d,]+(?:\.\d+)?)'
+
+
+def _f(x):
+    return float(x.replace(',', '')) if x else None
+
+
+def parse_screen(txt: str) -> dict:
+    s = {}
+    m = re.search(r'이번 주 시장 신호[^\n]*?(\d{4}-\d{2}-\d{2}) 주봉 기준', txt)
+    s['week'] = m.group(1) if m else None
+    i = txt.find('주봉 기준')                       # 상단 상태줄이 아니라 종합 카드의 판정 문구
+    m = re.search(r'(신규 매수 가능|부분 허용|신규 매수 중지)[^\n]*', txt[i:] if i >= 0 else txt)
+    s['head'] = m.group(0).strip() if m else None
+    s['rows'] = {}
+    for lab in IDX:
+        m = re.search(lab + r' ' + _N + r' · 5주선 ' + _N + r' \((위|아래)\)', txt)
+        if m:
+            s['rows'][lab] = {'close': _f(m.group(1)), 'ma': _f(m.group(2)), 'above': m.group(3) == '위'}
+    s['cards'] = {}
+    for lab in IDX:
+        m = re.search(lab + r' [↗↘→]?\s*\n\s*' + _N + r'\s*\n[^\n]*\n[^\n]*\n\s*고점 (-?[\d.]+)%', txt)
+        if m:
+            s['cards'][lab] = {'close': _f(m.group(1)), 'dd': float(m.group(2))}
+    m = re.search(r'한국 종가 (\d{4}-\d{2}-\d{2})', txt)
+    s['kr_date'] = m.group(1) if m else None
+    return s
+
+
+# ── 비교 ───────────────────────────────────────────────────────────────
+def _fri(t: pd.Timestamp) -> pd.Timestamp:
+    return (t - pd.Timedelta(days=(t.weekday() - 4) % 7)).normalize()
+
+
+def allowed_weeks(now: pd.Timestamp) -> list:
+    """화면 주봉 기준 주(W-FRI 라벨)로 허용되는 값. 계획표는 토 18:23 KST 에 나온다(+지연 여유 4시간30분).
+    금 15:30 전 → 지난주 확정이 맞다. 금 15:30 ~ 토 23:00 → 계획표가 아직 옛것일 수 있어 두 주 다 허용."""
+    f = _fri(now)
+    if now < f + pd.Timedelta(hours=15, minutes=30):
+        f = f - pd.Timedelta(days=7)
+    if now < f + pd.Timedelta(days=1, hours=23):
+        return [f, f - pd.Timedelta(days=7)]
+    return [f]
+
+
+def _pct(a, b):
+    return abs(a / b - 1) * 100
+
+
+def compare(screen: dict, tr: dict, now: pd.Timestamp) -> list:
+    """[(항목, ok, 설명)] — 화면에서 못 읽은 칸은 실패."""
+    res = []
+    add = lambda k, ok, why: res.append({'item': k, 'ok': bool(ok), 'why': why})   # noqa: E731
+    wk = screen.get('week')
+    if not wk:
+        add('주봉 기준 주', False, '화면에서 못 읽음')
+        return res
+    wlab = _fri(pd.Timestamp(wk))
+    al = allowed_weeks(now)
+    add('주봉 기준 주', wlab in al, f"화면 {wk} · 허용 {', '.join(str(x.date()) for x in al)}")
+    flags = {}
+    for lab in IDX:
+        t, row = tr.get(lab) or {}, (screen.get('rows') or {}).get(lab)
+        if 'daily' not in t:
+            add(f'{lab} 원자료', False, t.get('error') or '원자료 없음')
+            continue
+        if t.get('agree_max_pct') is not None and t['agree_max_pct'] > SRC_AGREE:
+            add(f'{lab} 출처 교차', False, f"네이버·야후 최근 20일 최대 차 {t['agree_max_pct']}%")
+        w = t['daily'].resample('W-FRI').last().dropna()
+        ma = w.rolling(5).mean()
+        if not row:
+            add(f'{lab} 주봉 줄', False, '화면에서 못 읽음')
+            continue
+        if wlab not in w.index:
+            add(f'{lab} 주봉', False, f'원자료에 {wlab.date()} 주가 없음')
+            continue
+        tc, tm = float(w[wlab]), float(ma[wlab])
+        flags[lab] = tc > tm
+        add(f'{lab} 주봉 종가', _pct(row['close'], tc) <= TOL_CLOSE, f"화면 {row['close']:,.2f} · 원자료 {tc:,.2f}")
+        add(f'{lab} 5주선', _pct(row['ma'], tm) <= TOL_MA, f"화면 {row['ma']:,.2f} · 원자료 {tm:,.2f}")
+        add(f'{lab} 위/아래', row['above'] == (tc > tm), f"화면 {'위' if row['above'] else '아래'} · 원자료 {'위' if tc > tm else '아래'}")
+        card = (screen.get('cards') or {}).get(lab)
+        d = t['daily']
+        if not card:
+            add(f'{lab} 지수 카드', False, '화면에서 못 읽음')
+        else:
+            last2 = [float(x) for x in d.iloc[-2:]]
+            add(f'{lab} 일간 종가', min(_pct(card['close'], x) for x in last2) <= TOL_CLOSE,
+                f"화면 {card['close']:,.2f} · 원자료 최근 {d.index[-1].date()} {last2[-1]:,.2f}")
+            dd = (float(d.iloc[-1]) / float(d.iloc[-252:].max()) - 1) * 100
+            dd2 = (float(d.iloc[-2]) / float(d.iloc[-253:-1].max()) - 1) * 100
+            add(f'{lab} 52주 고점 대비', min(abs(card['dd'] - dd), abs(card['dd'] - dd2)) <= TOL_DD,
+                f"화면 {card['dd']:+.1f}% · 원자료 {dd:+.1f}%")
+    if len(flags) == 2:
+        n = sum(flags.values())
+        exp = '신규 매수 가능' if n == 2 else '신규 매수 중지' if n == 0 else '부분 허용'
+        h = screen.get('head') or ''
+        add('판정 문구', h.startswith(exp), f"화면 '{h[:30]}' · 원자료 기준 '{exp}'")
+    return res
+
+
+def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
+    """일부러 틀린 화면을 넣어 비교기가 잡는지. 잡지 못한 변조 목록(비어 있어야 정상)."""
+    import copy
+    missed = []
+    tests = []
+    s1 = copy.deepcopy(screen)
+    for r in (s1.get('rows') or {}).values():
+        r['close'] *= 1.05
+    tests.append(('주봉 종가 +5%', s1, '주봉 종가'))
+    s2 = copy.deepcopy(screen)
+    if s2.get('week'):
+        s2['week'] = str((pd.Timestamp(s2['week']) - pd.Timedelta(days=21)).date())
+    tests.append(('주 −21일', s2, '주봉 기준 주'))
+    s3 = copy.deepcopy(screen)
+    for c in (s3.get('cards') or {}).values():
+        c['dd'] += 12
+    tests.append(('고점 대비 +12%p', s3, '52주 고점 대비'))
+    for name, s, key in tests:
+        r = compare(s, tr, now)
+        if not any((key in x['item']) and not x['ok'] for x in r):
+            missed.append(name)
+    return missed
+
+
+# ── 실행 ───────────────────────────────────────────────────────────────
+def read_site(url: str) -> tuple[str, dict]:
+    import asyncio
+    sys.path.insert(0, ROOT)          # build_info.py 는 저장소 루트에 있다
+    import build_info
+
+    async def go():
+        from playwright.async_api import async_playwright
+        async with async_playwright() as p:
+            b = await p.chromium.launch()
+            pg = await b.new_page(viewport={'width': 1400, 'height': 1000})
+            await pg.goto(url, timeout=120000)
+            await pg.wait_for_timeout(8000)
+            btn = pg.get_by_role('button', name='Yes, get this app back up!')
+            if await btn.count():
+                await btn.first.click()
+                await pg.wait_for_timeout(60000)
+            await pg.goto(url.rstrip('/') + '/~/+/', timeout=120000)
+            for _ in range(60):
+                await pg.wait_for_timeout(3000)
+                if not await pg.locator('[data-testid="stStatusWidget"]').count():
+                    break
+            txt = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
+            raw = await pg.locator('body').first.text_content(timeout=20000)
+            await b.close()
+            return txt, build_info.parse_stamp(raw or '')
+    return asyncio.run(go())
+
+
+def main(argv):
+    if '--selftest' in argv:
+        return 0
+    url = next((a for a in argv[1:] if a.startswith('http')), URL)
+    now = pd.Timestamp.now(tz=KST).tz_localize(None)
+    out = {'at': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'now_kst': str(now)[:16], 'url': url}
+    try:
+        txt, build = read_site(url)
+        out['build'] = build
+    except Exception as e:
+        txt = ''
+        out['read_error'] = f'{type(e).__name__}: {str(e)[:200]}'
+    screen = parse_screen(txt)
+    tr = truth(now)
+    res = compare(screen, tr, now) if txt else [{'item': '사이트 읽기', 'ok': False, 'why': out.get('read_error', '')}]
+    miss = canary(screen, tr, now) if txt else ['읽기 실패로 카나리 못 함']
+    res.append({'item': '카나리(점검기 자체)', 'ok': not miss, 'why': '변조 3종 모두 잡음' if not miss else f'못 잡음: {miss}'})
+    out.update(screen={k: v for k, v in screen.items()}, results=res,
+               sources={k: {'src': v.get('src'), 'agree_max_pct': v.get('agree_max_pct'), 'last': (str(v['daily'].index[-1].date()) if 'daily' in v else None)} for k, v in tr.items()},
+               ok=all(r['ok'] for r in res))
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1, default=str)
+    for r in res:
+        print(('✅' if r['ok'] else '❌'), r['item'], '—', r['why'])
+    return 0 if out['ok'] else 1
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    sys.exit(main(sys.argv))

@@ -4,7 +4,7 @@ name: macro-long
 on:
   workflow_dispatch:
   schedule:
-    - cron: '53 22 * * 0-4'     # 월~금 07:53 KST — 4계절 v2(macro_season)·당일 경보 폴백이 이 파일을 쓴다(2026-11-06 매일로)
+    - cron: '53 22 * * 0-5'     # 월~토 07:53 KST (12-21 토 추가 — 금 종가가 토 18:23 계획표 전에 들어오게. 전엔 금 장중 값이 월요일까지 남았다) — 4계절 v2(macro_season)·당일 경보 폴백이 이 파일을 쓴다(2026-11-06 매일로)
   push:
     branches: ['macro-*']
     paths: ['tools/fetch_macro_long.py', '.github/workflows/macro-long.yml']

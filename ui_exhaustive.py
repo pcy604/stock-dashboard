@@ -864,47 +864,100 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
         for t in v['facs']:
             for f in (t or ()):
                 fcnt[f] += 1
-    _ALL = '— 전체 —'
-    _fopts = [_ALL] + [f for f, _n in sorted(fcnt.items(), key=lambda kv: (-kv[1], kv[0]))]
-    _c1, _c2 = st.columns([3, 2])
-    with _c1:
-        fkey = st.selectbox('팩터', _fopts, index=0, key='exh_sc_fac',
-                            format_func=lambda f: f if f == _ALL else f'{_fname(f)}  ({fcnt.get(f, 0):,}칸)')
-    fkey = None if fkey == _ALL else fkey
-    # 2026-12-20 차니 — "필터가 이렇게 되는 게 맞아?" / "per 이면 n1<x<n2 설정할 수 있어야 하는 거 아냐?"
-    #   맞다. 전에는 '팩터를 쓰느냐 마느냐' 뿐이라 **값의 범위**를 못 좁혔다.
-    #   ⚠️ 다만 **임의의 n1·n2 는 둘 수 없다** — 장부에는 실제로 돌린 칸만 있고,
-    #      'PER 12~17배' 처럼 돌리지 않은 구간의 성적은 없다. 지어내면 안 된다.
-    #      이 장부(p2)에 있는 건 **5분위 밴드**(하위20%…상위20%)와 단측 임계 18종뿐이고,
-    #      22개 팩터가 **전부 같은 격자**다(실측: 조건 모양 1종) — 그래서 팩터별 하드코딩이 없다.
+    # 2026-12-21 차니 — "필터가 너무 안 이뻐 · or 이랑 and 조건으로 걸기 너무 불편한 구조야 ·
+    #                     괄호 안에 숫자 빼고 콤팩트하게"
+    #   ① 팩터를 **여러 개** 고르고 **AND/OR** 로 묶는다(전에는 한 개만 골라졌다).
+    #   ② 고르는 칸의 라벨에서 '(4,367칸)' 을 뺐다 — 칸 수는 아래 제목·설명에 한 번만 적는다.
+    #   ③ 고른 게 없으면 한 줄 전체가 팩터 칸이다(오른쪽 흰 공백을 없앴다). 구간은 접은 칸 안으로.
+    #   ⚠️ **임의의 n1·n2 는 둘 수 없다** — 장부에는 실제로 돌린 칸만 있고, 'PER 12~17배' 처럼
+    #      돌리지 않은 구간의 성적은 없다. 지어내면 안 된다. 이 장부(p2)에 있는 건 **5분위 밴드**와
+    #      단측 임계 18종뿐이고, 22개 팩터가 **전부 같은 격자**다(실측: 조건 모양 1종).
     #      실제 숫자 구간(PER 10~15배)은 **다른 판**(f1 정밀 격자, 8개 팩터)에 있고
     #      🧩 팩터별 보기 → 💲 절대값 에서 본다.
-    mode, band, _bn = '강조', None, 0
-    if fkey:
-        with _c2:
+    _fopts = [f for f, _n in sorted(fcnt.items(), key=lambda kv: (-kv[1], kv[0]))]
+    # 위젯을 만들기 **전에** 지난 실행의 선택을 읽어 한 줄의 칸 수를 정한다(위젯이 바뀌면
+    # 스트림릿이 다시 돌면서 session_state 가 먼저 갱신되므로 이 값이 곧 이번 선택이다).
+    _pre = [f for f in (st.session_state.get('exh_sc_facs') or []) if f in fcnt]
+    _cw = ([5, 2, 2] if len(_pre) >= 2 else [6, 3]) if _pre else None
+    _cs = st.columns(_cw, vertical_alignment='center') if _cw else [st.container()]
+    with _cs[0]:
+        fsel = st.multiselect('팩터', _fopts, key='exh_sc_facs', format_func=_fname,
+                              placeholder='팩터로 거르기 — 여러 개 고르면 AND/OR 로 묶입니다',
+                              label_visibility='collapsed')
+    fsel = [f for f in fsel if f in fcnt]
+    logic = 'AND'
+    if len(fsel) >= 2 and len(_cs) >= 3:
+        with _cs[1]:
+            logic = st.segmented_control('묶기', ['AND', 'OR'], default='AND',
+                                         key='exh_sc_logic', label_visibility='collapsed') or 'AND'
+    mode = '강조'
+    if fsel:
+        with _cs[-1]:
             mode = st.segmented_control('보기', ['강조', '이것만'], default='강조',
                                         key='exh_sc_mode', label_visibility='collapsed') or '강조'
-        _bl = _band_labels(fkey)
-        if _bl:
-            band = st.select_slider(f'{_fname(fkey)} 구간 — 시장 안 백분위', options=list(_bl.values()),
-                                    value=(_bl[min(_bl)], _bl[max(_bl)]), key='exh_sc_band')
-    hit = (v['facs'].map(lambda t: fkey in (t or ())) if fkey else None)
-    if fkey and band:                            # 값 범위로 좁히기 — n1 ≤ 백분위 ≤ n2
-        _inv = {lab: i for i, lab in _bl.items()}
-        _lo, _hi = sorted((_inv[band[0]], _inv[band[1]]))
-        _bn = _hi - _lo + 1
-        if (_lo, _hi) != (min(_bl), max(_bl)):
-            hit = hit & v['uid'].map(lambda u: any(_lo <= b <= _hi for b in _uid_bands(u, fkey)))
-    only = bool(fkey) and mode == '이것만'
+    _bl = _band_labels(fsel[0]) if fsel else {}
+    _full = (min(_bl), max(_bl)) if _bl else None
+    _st1 = 100 // max(len(_bl), 1) if _bl else 20
+    bands = {}
+    if fsel and _bl:
+        # 슬라이더 눈금은 **폭이 같은 숫자 라벨**로 둔다 — '하위 20%'/'상위 20%' 는 양 끝에서
+        # 두 줄로 접히면서 손잡이 값과 겹쳤다(실측 1440px). 사람 말(하위/상위)은 제목 줄에서 쓴다.
+        _eo = ['%d~%d%%' % (i * _st1, (i + 1) * _st1) for i in range(len(_bl))]
+        _inv = {lab: i for i, lab in enumerate(_eo)}
+        with st.expander('구간 좁히기 — 시장 안 백분위 (기본값: 전체)', expanded=False):
+            st.caption('숫자는 **그 시장 안에서의 백분위**입니다 — `0~20%` = 값이 낮은 쪽 20%. '
+                       '장부에 5칸으로 돌린 것만 있어 눈금도 5칸입니다.')
+            _bc = st.columns(min(len(fsel), 3))
+            for _i, _f in enumerate(fsel):
+                _k = 'exh_sc_band_%s' % _f
+                _sv = st.session_state.get(_k)
+                if _sv is not None and not all(x in _eo for x in (_sv if isinstance(_sv, (list, tuple)) else [_sv])):
+                    del st.session_state[_k]     # 옛 눈금 이름이 세션에 남아 있으면 버린다(예외 방지)
+                with _bc[_i % len(_bc)]:
+                    _r = st.select_slider(_fname(_f), options=_eo, value=(_eo[0], _eo[-1]), key=_k)
+                bands[_f] = tuple(sorted((_inv[_r[0]], _inv[_r[1]])))
+    hit = None
+    if fsel:                                     # 팩터마다 '쓴 칸' 판정 → AND/OR 로 묶는다
+        _parts = []
+        for _f in fsel:
+            _m = v['facs'].map(lambda t, _k=_f: _k in (t or ()))
+            _b = bands.get(_f)
+            if _b and _full and _b != _full:     # 값 범위로 좁히기 — n1 ≤ 백분위 ≤ n2
+                _m = _m & v['uid'].map(
+                    lambda u, _k=_f, _l=_b[0], _h=_b[1]: any(_l <= x <= _h for x in _uid_bands(u, _k)))
+            _parts.append(_m)
+        hit = _parts[0]
+        for _m in _parts[1:]:
+            hit = (hit & _m) if logic == 'AND' else (hit | _m)
+
+    def _cond_txt():
+        """고른 조건을 사람 말로. `**PER** 상위 20% AND **PSR** 하위 20%`."""
+        out = []
+        for _f in fsel:
+            s = '**%s**' % _fname(_f)
+            _b = bands.get(_f)
+            if _b and _full and _b != _full:
+                # ⚠️ '20~60%' 의 `~` 두 개가 만나면 GFM 이 **취소선**으로 먹는다(실측) — 반드시 escape.
+                s += ' ' + _band_txt(_b[0] * _st1, (_b[1] + 1) * _st1).replace('~', '\\~')
+            out.append(s)
+        return (' %s ' % logic).join(out)
+
+    only = bool(fsel) and mode == '이것만'
     _tot = len(v)                                # 거르기 전 전체 — 아래 설명문의 분모
     _nf_all = collections.Counter(len(t or ()) for t in v['facs']) if 'facs' in v.columns else {}
+    _nhit = int(hit.sum()) if hit is not None else 0
+    if fsel and not _nhit:
+        # ⚠️ '해당 칸 0개' 는 **성적이 나쁘다**가 아니라 **그렇게 돌린 적이 없다**는 뜻이다. 지어내지 않는다.
+        st.info('고른 조건에 해당하는 칸이 없습니다 — 그렇게 **돌린 적이 없다**는 뜻입니다(성적이 나쁜 게 아닙니다). '
+                + ('한 칸은 팩터를 **최대 3개**까지 씁니다 — AND 로 %d개를 묶으면 해당하는 칸이 없습니다. '
+                   % len(fsel) if logic == 'AND' and len(fsel) > 3 else '')
+                + '구간을 넓히거나, 팩터 수를 줄이거나, **OR**(셋 중 하나라도)로 바꿔 보세요.')
+        if only:
+            return
     if only:                                     # 거르기 — 고른 칸만 남긴다
         v = v[hit]
         hit = hit[hit]
         front = _pareto_mk(v)                    # 파레토는 **남은 칸 안에서** 다시 센다
-        if not len(v):
-            st.info('고른 조건에 해당하는 칸이 없습니다. 구간을 넓히거나 다른 팩터를 골라 보세요.')
-            return
     # ⚠️ 목록의 칸 수는 **서로 겹친다** — 한 칸이 팩터를 1~3개 쓰기 때문이다. 더하면 전체보다 커진다.
     _nf = _nf_all                                # ⚠️ 거르기 **전** 기준 — 이 설명문은 '목록'(=전체)에 대한 것이다
     st.caption(f'목록의 칸 수는 **서로 겹칩니다** — 한 칸이 팩터를 1~3개 쓰기 때문입니다'
@@ -912,6 +965,8 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                f'모두 더하면 {sum(fcnt.values()):,}으로 전체 {_tot:,}칸보다 큽니다. '
                '**강조** = 고른 칸만 색이 남고 나머지는 회색으로 남습니다(어디에 몰려 있는지 보려고). '
                '**이것만** = 나머지를 빼고 그 칸들로만 다시 그립니다(파레토도 그 안에서 다시 셉니다). '
+               '팩터를 둘 이상 고르면 **AND**(모두 쓴 칸) · **OR**(하나라도 쓴 칸)로 묶입니다 — '
+               '한 칸이 쓰는 팩터는 **최대 3개**라 AND 로 4개 이상을 묶으면 해당하는 칸이 없습니다. '
                '구간은 **시장 안 백분위 5칸**입니다 — 장부에 그렇게 돌린 칸만 있기 때문입니다. '
                'PER 10~15배 같은 **실제 숫자 구간**은 다른 판에서 따로 돌렸고 '
                '🧩 팩터별 보기 → 💲 절대값 에 있습니다(8개 팩터).')
@@ -921,20 +976,20 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                 for u, c, d, sl in zip(s['uid'], s['CAGR'], s['MDD'], s['매도'].fillna(0))]
 
     fig = go.Figure()
-    if fkey:                                            # 고르지 않은 칸은 회색으로 깔아 둔다
+    if fsel:                                            # 고르지 않은 칸은 회색으로 깔아 둔다
         rest = v[~hit]
         if len(rest):
             fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers',
                                        name=f'나머지 {len(rest):,}', hoverinfo='skip',
                                        marker=dict(size=3, color='#C7CDD6', opacity=0.22)))
     for m in mkts:
-        s = v[(v['market'] == m) & hit] if fkey else v[v['market'] == m]
+        s = v[(v['market'] == m) & hit] if fsel else v[v['market'] == m]
         if not len(s):
             continue
         fig.add_trace(go.Scattergl(x=s['CAGR'], y=s['MDD'], mode='markers',
-                                   name=f'{MK[m]} {len(s):,}' if fkey else MK[m],
-                                   marker=dict(size=6 if fkey else 4, color=COL[m],
-                                               opacity=0.75 if fkey else 0.35),
+                                   name=f'{MK[m]} {len(s):,}' if fsel else MK[m],
+                                   marker=dict(size=6 if fsel else 4, color=COL[m],
+                                               opacity=0.75 if fsel else 0.35),
                                    customdata=s['uid'], text=_txt(s),
                                    hovertemplate='%{text}<extra></extra>'))
     if len(front):
@@ -973,15 +1028,10 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                       xaxis=dict(title='연 수익률 CAGR (%) — 오른쪽 = 많이 벌었다',
                                  zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
                       yaxis=dict(title='최대 낙폭 MDD (%) — 아래 = 많이 깨졌다'))
-    _bt = ''
-    if fkey:
-        _bt = f'**{_fname(fkey)}**'
-        if band and _bn and _bn < len(_bl):
-            _st = 100 // max(len(_bl), 1)
-            _bt += ' ' + _band_txt(_lo * _st, (_hi + 1) * _st)
+    _bt = _cond_txt() if fsel else ''
     st.markdown(f'**수익 × 낙폭** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
                 + (f' · {_bt} 만 남김(전체 {_tot:,}칸 중)' if only
-                   else (f' · 강조 {_bt} {int(hit.sum()):,}개' if fkey else '')))
+                   else (f' · 강조 {_bt} {_nhit:,}개' if fsel else '')))
     _ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun',
                           selection_mode='points', key='exh_scatter')
     tsrc(SRC, asof=_asof(D))

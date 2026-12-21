@@ -20,7 +20,7 @@ from pathlib import Path
 DATA = Path('data')
 _CIK_CACHE = DATA / 'edgar_cik.json'
 # 대시보드가 이 값으로 '옛 모듈이 메모리에 남았는지' 판단해 다시 읽는다(코드만 바뀐 배포 대비). 동작을 바꾸면 올릴 것.
-API_VERSION = 6   # 6: 연락처를 설정에서 읽음(2026-11-22) · 5: filings() 에 8-K items · 4: earnings_release_quarter
+API_VERSION = 7   # 7: companyfacts 메모 6시간 만료(2026-12-21) · 6: 연락처를 설정에서 읽음(2026-11-22) · 5: filings() 에 8-K items · 4: earnings_release_quarter
 
 # SEC는 연락처 포함 User-Agent 요구 (없으면 403). 주소를 코드에 박지 않는다(2026-11-22 백로그 #4).
 #   찾는 순서: 환경변수 SEC_CONTACT → st.secrets['sec']['contact'] → .streamlit/secrets.toml [sec] contact
@@ -100,12 +100,17 @@ def _get(url, tries=None):
 _FACTS_MEMO = {}
 
 
+FACTS_TTL = 6 * 3600   # 2026-12-21 — 만료가 없어 클라우드 앱이 며칠 켜져 있으면 새 분기 실적이 화면에 안 들어왔다(live_data 계획표 사고와 같은 꼴)
+
+
 def _companyfacts(cik):
-    if cik not in _FACTS_MEMO:
-        _FACTS_MEMO[cik] = _get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json").json()
+    hit = _FACTS_MEMO.get(cik)
+    if hit is None or time.time() - hit[0] >= FACTS_TTL:
+        _FACTS_MEMO.pop(cik, None)
+        _FACTS_MEMO[cik] = (time.time(), _get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json").json())
         if len(_FACTS_MEMO) > 12:                       # 메모리 보호
             _FACTS_MEMO.pop(next(iter(_FACTS_MEMO)))
-    return _FACTS_MEMO[cik]
+    return _FACTS_MEMO[cik][1]
 
 
 def cik_map(refresh=False):
