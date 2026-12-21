@@ -1,0 +1,2103 @@
+{
+ "run": "2026-12-21",
+ "window": [
+  "2021-11-22",
+  "2026-11-16"
+ ],
+ "gates": {
+  "현행 문(흑자전환)": {
+   "summary": {
+    "n": 103,
+    "문_통과": 46,
+    "문_미통과": 57,
+    "통과종목_중_10위안_든적있음": 37,
+    "통과종목_중_20위안_든적있음": 45,
+    "통과종목_중_40위안_든적있음": 46,
+    "통과주_중앙": 10.0,
+    "10위안_주수_중앙": 4.5
+   },
+   "rows": [
+    {
+     "sym": "298040",
+     "name": "효성중공업",
+     "total": 2487.1,
+     "weeks_ok": 11,
+     "best": 2.0,
+     "wk_top10": 8,
+     "wk_top20": 11,
+     "wk_top40": 11
+    },
+    {
+     "sym": "277810",
+     "name": "레인보우로보틱스",
+     "total": 2070.2,
+     "weeks_ok": 28,
+     "best": 1.0,
+     "wk_top10": 26,
+     "wk_top20": 28,
+     "wk_top40": 28
+    },
+    {
+     "sym": "267260",
+     "name": "HD현대일렉트릭",
+     "total": 1527.4,
+     "weeks_ok": 4,
+     "best": 4.0,
+     "wk_top10": 3,
+     "wk_top20": 4,
+     "wk_top40": 4
+    },
+    {
+     "sym": "003230",
+     "name": "삼양식품",
+     "total": 1376.6,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "007660",
+     "name": "이수페타시스",
+     "total": 1350.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "012450",
+     "name": "한화에어로스페이스",
+     "total": 1305.3,
+     "weeks_ok": 4,
+     "best": 4.0,
+     "wk_top10": 4,
+     "wk_top20": 4,
+     "wk_top40": 4
+    },
+    {
+     "sym": "103590",
+     "name": "일진전기",
+     "total": 928.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "010120",
+     "name": "LS ELECTRIC",
+     "total": 893.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "031980",
+     "name": "피에스케이홀딩스",
+     "total": 891.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "000660",
+     "name": "SK하이닉스",
+     "total": 863.6,
+     "weeks_ok": 27,
+     "best": 4.0,
+     "wk_top10": 15,
+     "wk_top20": 26,
+     "wk_top40": 27
+    },
+    {
+     "sym": "042700",
+     "name": "한미반도체",
+     "total": 808.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "036930",
+     "name": "주성엔지니어링",
+     "total": 768.9,
+     "weeks_ok": 1,
+     "best": 13.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 1
+    },
+    {
+     "sym": "083650",
+     "name": "비에이치아이",
+     "total": 743.8,
+     "weeks_ok": 22,
+     "best": 1.0,
+     "wk_top10": 13,
+     "wk_top20": 20,
+     "wk_top40": 22
+    },
+    {
+     "sym": "080220",
+     "name": "제주반도체",
+     "total": 700.0,
+     "weeks_ok": 3,
+     "best": 1.0,
+     "wk_top10": 3,
+     "wk_top20": 3,
+     "wk_top40": 3
+    },
+    {
+     "sym": "058610",
+     "name": "에스피지",
+     "total": 634.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "257720",
+     "name": "실리콘투",
+     "total": 594.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "071970",
+     "name": "HD현대마린엔진",
+     "total": 581.0,
+     "weeks_ok": 21,
+     "best": 1.0,
+     "wk_top10": 20,
+     "wk_top20": 20,
+     "wk_top40": 21
+    },
+    {
+     "sym": "030530",
+     "name": "원익홀딩스",
+     "total": 555.8,
+     "weeks_ok": 10,
+     "best": 4.0,
+     "wk_top10": 9,
+     "wk_top20": 10,
+     "wk_top40": 10
+    },
+    {
+     "sym": "079550",
+     "name": "LIG디펜스앤에어로스페이스",
+     "total": 524.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "010170",
+     "name": "대한광통신",
+     "total": 446.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "356860",
+     "name": "티엘비",
+     "total": 362.4,
+     "weeks_ok": 16,
+     "best": 2.0,
+     "wk_top10": 14,
+     "wk_top20": 16,
+     "wk_top40": 16
+    },
+    {
+     "sym": "095340",
+     "name": "ISC",
+     "total": 358.8,
+     "weeks_ok": 4,
+     "best": 8.0,
+     "wk_top10": 1,
+     "wk_top20": 4,
+     "wk_top40": 4
+    },
+    {
+     "sym": "009150",
+     "name": "삼성전기",
+     "total": 354.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "180640",
+     "name": "한진칼",
+     "total": 353.0,
+     "weeks_ok": 1,
+     "best": 2.0,
+     "wk_top10": 1,
+     "wk_top20": 1,
+     "wk_top40": 1
+    },
+    {
+     "sym": "006340",
+     "name": "대원전선",
+     "total": 348.8,
+     "weeks_ok": 9,
+     "best": 1.0,
+     "wk_top10": 7,
+     "wk_top20": 9,
+     "wk_top40": 9
+    },
+    {
+     "sym": "032820",
+     "name": "우리기술",
+     "total": 344.5,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "000150",
+     "name": "두산",
+     "total": 337.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "007810",
+     "name": "코리아써키트",
+     "total": 296.5,
+     "weeks_ok": 33,
+     "best": 1.0,
+     "wk_top10": 26,
+     "wk_top20": 32,
+     "wk_top40": 33
+    },
+    {
+     "sym": "196170",
+     "name": "알테오젠",
+     "total": 286.5,
+     "weeks_ok": 20,
+     "best": 1.0,
+     "wk_top10": 20,
+     "wk_top20": 20,
+     "wk_top40": 20
+    },
+    {
+     "sym": "032830",
+     "name": "삼성생명",
+     "total": 277.6,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "093520",
+     "name": "매커스",
+     "total": 275.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "079940",
+     "name": "가비아",
+     "total": 266.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "319660",
+     "name": "피에스케이",
+     "total": 252.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "138040",
+     "name": "메리츠금융지주",
+     "total": 248.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "214450",
+     "name": "파마리서치",
+     "total": 248.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "159010",
+     "name": "아스플로",
+     "total": 241.6,
+     "weeks_ok": 15,
+     "best": 1.0,
+     "wk_top10": 15,
+     "wk_top20": 15,
+     "wk_top40": 15
+    },
+    {
+     "sym": "353200",
+     "name": "대덕전자",
+     "total": 241.3,
+     "weeks_ok": 10,
+     "best": 1.0,
+     "wk_top10": 10,
+     "wk_top20": 10,
+     "wk_top40": 10
+    },
+    {
+     "sym": "047810",
+     "name": "한국항공우주",
+     "total": 239.2,
+     "weeks_ok": 2,
+     "best": 20.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 2
+    },
+    {
+     "sym": "281820",
+     "name": "케이씨텍",
+     "total": 237.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "022100",
+     "name": "포스코DX",
+     "total": 236.0,
+     "weeks_ok": 12,
+     "best": 7.0,
+     "wk_top10": 1,
+     "wk_top20": 8,
+     "wk_top40": 12
+    },
+    {
+     "sym": "089030",
+     "name": "테크윙",
+     "total": 230.5,
+     "weeks_ok": 6,
+     "best": 4.0,
+     "wk_top10": 6,
+     "wk_top20": 6,
+     "wk_top40": 6
+    },
+    {
+     "sym": "000250",
+     "name": "삼천당제약",
+     "total": 226.2,
+     "weeks_ok": 30,
+     "best": 2.0,
+     "wk_top10": 18,
+     "wk_top20": 25,
+     "wk_top40": 30
+    },
+    {
+     "sym": "082740",
+     "name": "한화엔진",
+     "total": 221.5,
+     "weeks_ok": 10,
+     "best": 7.0,
+     "wk_top10": 4,
+     "wk_top20": 7,
+     "wk_top40": 10
+    },
+    {
+     "sym": "003160",
+     "name": "디아이",
+     "total": 214.6,
+     "weeks_ok": 12,
+     "best": 14.0,
+     "wk_top10": 0,
+     "wk_top20": 4,
+     "wk_top40": 12
+    },
+    {
+     "sym": "093320",
+     "name": "케이아이엔엑스",
+     "total": 214.5,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "006260",
+     "name": "LS",
+     "total": 212.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "272210",
+     "name": "한화시스템",
+     "total": 207.9,
+     "weeks_ok": 4,
+     "best": 11.0,
+     "wk_top10": 0,
+     "wk_top20": 4,
+     "wk_top40": 4
+    },
+    {
+     "sym": "175330",
+     "name": "JB금융지주",
+     "total": 207.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "005830",
+     "name": "DB손해보험",
+     "total": 206.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "064350",
+     "name": "현대로템",
+     "total": 203.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "089890",
+     "name": "코세스",
+     "total": 198.8,
+     "weeks_ok": 13,
+     "best": 8.0,
+     "wk_top10": 3,
+     "wk_top20": 11,
+     "wk_top40": 13
+    },
+    {
+     "sym": "131290",
+     "name": "티에스이",
+     "total": 196.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "086790",
+     "name": "하나금융지주",
+     "total": 196.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "007340",
+     "name": "DN오토모티브",
+     "total": 195.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "095610",
+     "name": "테스",
+     "total": 194.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "192820",
+     "name": "코스맥스",
+     "total": 193.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "161890",
+     "name": "한국콜마",
+     "total": 192.6,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "010620",
+     "name": "HD현대미포",
+     "total": 191.9,
+     "weeks_ok": 29,
+     "best": 1.0,
+     "wk_top10": 25,
+     "wk_top20": 29,
+     "wk_top40": 29
+    },
+    {
+     "sym": "083450",
+     "name": "GST",
+     "total": 185.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "009155",
+     "name": "삼성전기우",
+     "total": 185.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "090360",
+     "name": "로보스타",
+     "total": 179.3,
+     "weeks_ok": 6,
+     "best": 6.0,
+     "wk_top10": 1,
+     "wk_top20": 4,
+     "wk_top40": 6
+    },
+    {
+     "sym": "010140",
+     "name": "삼성중공업",
+     "total": 179.0,
+     "weeks_ok": 24,
+     "best": 6.0,
+     "wk_top10": 10,
+     "wk_top20": 24,
+     "wk_top40": 24
+    },
+    {
+     "sym": "082920",
+     "name": "비츠로셀",
+     "total": 178.6,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "028050",
+     "name": "삼성E&A",
+     "total": 174.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "105560",
+     "name": "KB금융",
+     "total": 173.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "039030",
+     "name": "이오테크닉스",
+     "total": 167.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "086280",
+     "name": "현대글로비스",
+     "total": 166.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "009420",
+     "name": "한올바이오파마",
+     "total": 166.3,
+     "weeks_ok": 13,
+     "best": 4.0,
+     "wk_top10": 4,
+     "wk_top20": 11,
+     "wk_top40": 13
+    },
+    {
+     "sym": "307950",
+     "name": "현대오토에버",
+     "total": 162.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "053610",
+     "name": "프로텍",
+     "total": 159.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "232140",
+     "name": "와이씨",
+     "total": 156.1,
+     "weeks_ok": 10,
+     "best": 2.0,
+     "wk_top10": 3,
+     "wk_top20": 3,
+     "wk_top40": 10
+    },
+    {
+     "sym": "005930",
+     "name": "삼성전자",
+     "total": 153.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "171090",
+     "name": "선익시스템",
+     "total": 149.3,
+     "weeks_ok": 24,
+     "best": 2.0,
+     "wk_top10": 15,
+     "wk_top20": 22,
+     "wk_top40": 24
+    },
+    {
+     "sym": "086520",
+     "name": "에코프로",
+     "total": 148.3,
+     "weeks_ok": 6,
+     "best": 1.0,
+     "wk_top10": 6,
+     "wk_top20": 6,
+     "wk_top40": 6
+    },
+    {
+     "sym": "085370",
+     "name": "루트로닉",
+     "total": 148.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "000810",
+     "name": "삼성화재",
+     "total": 147.5,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "316140",
+     "name": "우리금융지주",
+     "total": 145.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "222800",
+     "name": "심텍",
+     "total": 144.7,
+     "weeks_ok": 14,
+     "best": 2.0,
+     "wk_top10": 10,
+     "wk_top20": 13,
+     "wk_top40": 14
+    },
+    {
+     "sym": "009540",
+     "name": "HD한국조선해양",
+     "total": 138.2,
+     "weeks_ok": 15,
+     "best": 5.0,
+     "wk_top10": 5,
+     "wk_top20": 14,
+     "wk_top40": 15
+    },
+    {
+     "sym": "094170",
+     "name": "동운아나텍",
+     "total": 137.7,
+     "weeks_ok": 19,
+     "best": 1.0,
+     "wk_top10": 12,
+     "wk_top20": 17,
+     "wk_top40": 19
+    },
+    {
+     "sym": "055550",
+     "name": "신한지주",
+     "total": 134.9,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "012030",
+     "name": "DB",
+     "total": 133.5,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "028260",
+     "name": "삼성물산",
+     "total": 132.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "047050",
+     "name": "포스코인터내셔널",
+     "total": 129.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "252990",
+     "name": "샘씨엔에스",
+     "total": 127.5,
+     "weeks_ok": 4,
+     "best": 30.0,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 3
+    },
+    {
+     "sym": "089970",
+     "name": "브이엠",
+     "total": 127.1,
+     "weeks_ok": 20,
+     "best": 5.0,
+     "wk_top10": 11,
+     "wk_top20": 20,
+     "wk_top40": 20
+    },
+    {
+     "sym": "290550",
+     "name": "디케이티",
+     "total": 124.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "329180",
+     "name": "HD현대중공업",
+     "total": 121.5,
+     "weeks_ok": 9,
+     "best": 5.0,
+     "wk_top10": 4,
+     "wk_top20": 7,
+     "wk_top40": 9
+    },
+    {
+     "sym": "281740",
+     "name": "레이크머티리얼즈",
+     "total": 121.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "005935",
+     "name": "삼성전자우",
+     "total": 116.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "033780",
+     "name": "KT&G",
+     "total": 116.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "051360",
+     "name": "토비스",
+     "total": 111.8,
+     "weeks_ok": 16,
+     "best": 1.0,
+     "wk_top10": 6,
+     "wk_top20": 8,
+     "wk_top40": 16
+    },
+    {
+     "sym": "006800",
+     "name": "미래에셋증권",
+     "total": 110.4,
+     "weeks_ok": 5,
+     "best": 5.0,
+     "wk_top10": 3,
+     "wk_top20": 5,
+     "wk_top40": 5
+    },
+    {
+     "sym": "287410",
+     "name": "제이시스메디칼",
+     "total": 107.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "161580",
+     "name": "필옵틱스",
+     "total": 107.5,
+     "weeks_ok": 9,
+     "best": 14.0,
+     "wk_top10": 0,
+     "wk_top20": 5,
+     "wk_top40": 9
+    },
+    {
+     "sym": "003690",
+     "name": "코리안리",
+     "total": 107.3,
+     "weeks_ok": 1,
+     "best": 13.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 1
+    },
+    {
+     "sym": "017900",
+     "name": "광전자",
+     "total": 106.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "000815",
+     "name": "삼성화재우",
+     "total": 106.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "003610",
+     "name": "방림",
+     "total": 105.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "005440",
+     "name": "현대지에프홀딩스",
+     "total": 105.2,
+     "weeks_ok": 7,
+     "best": 16.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 7
+    },
+    {
+     "sym": "267250",
+     "name": "HD현대",
+     "total": 105.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "029460",
+     "name": "케이씨",
+     "total": 102.3,
+     "weeks_ok": 3,
+     "best": 20.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 2
+    },
+    {
+     "sym": "267270",
+     "name": "HD건설기계",
+     "total": 101.5,
+     "weeks_ok": 4,
+     "best": 7.0,
+     "wk_top10": 2,
+     "wk_top20": 3,
+     "wk_top40": 4
+    }
+   ]
+  },
+  "넓힌 문(흑자전환 OR 이익개선 10%p)": {
+   "summary": {
+    "n": 103,
+    "문_통과": 64,
+    "문_미통과": 39,
+    "통과종목_중_10위안_든적있음": 48,
+    "통과종목_중_20위안_든적있음": 58,
+    "통과종목_중_40위안_든적있음": 64,
+    "통과주_중앙": 17.0,
+    "10위안_주수_중앙": 4.5,
+    "미통과_걸린_다리": {
+     "시총 1,000억+": 0,
+     "RS 80+": 0,
+     "5주선 위": 0,
+     "이익(흑전 or 개선 10%p)": 38
+    }
+   },
+   "rows": [
+    {
+     "sym": "298040",
+     "name": "효성중공업",
+     "total": 2487.1,
+     "weeks_ok": 11,
+     "best": 3.0,
+     "wk_top10": 6,
+     "wk_top20": 9,
+     "wk_top40": 11
+    },
+    {
+     "sym": "277810",
+     "name": "레인보우로보틱스",
+     "total": 2070.2,
+     "weeks_ok": 32,
+     "best": 1.0,
+     "wk_top10": 24,
+     "wk_top20": 31,
+     "wk_top40": 32
+    },
+    {
+     "sym": "267260",
+     "name": "HD현대일렉트릭",
+     "total": 1527.4,
+     "weeks_ok": 21,
+     "best": 2.0,
+     "wk_top10": 20,
+     "wk_top20": 21,
+     "wk_top40": 21
+    },
+    {
+     "sym": "003230",
+     "name": "삼양식품",
+     "total": 1376.6,
+     "weeks_ok": 30,
+     "best": 3.0,
+     "wk_top10": 23,
+     "wk_top20": 26,
+     "wk_top40": 30
+    },
+    {
+     "sym": "007660",
+     "name": "이수페타시스",
+     "total": 1350.0,
+     "weeks_ok": 21,
+     "best": 2.0,
+     "wk_top10": 4,
+     "wk_top20": 12,
+     "wk_top40": 18
+    },
+    {
+     "sym": "012450",
+     "name": "한화에어로스페이스",
+     "total": 1305.3,
+     "weeks_ok": 32,
+     "best": 1.0,
+     "wk_top10": 29,
+     "wk_top20": 32,
+     "wk_top40": 32
+    },
+    {
+     "sym": "103590",
+     "name": "일진전기",
+     "total": 928.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "010120",
+     "name": "LS ELECTRIC",
+     "total": 893.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "031980",
+     "name": "피에스케이홀딩스",
+     "total": 891.7,
+     "weeks_ok": 60,
+     "best": 1.0,
+     "wk_top10": 31,
+     "wk_top20": 46,
+     "wk_top40": 57
+    },
+    {
+     "sym": "000660",
+     "name": "SK하이닉스",
+     "total": 863.6,
+     "weeks_ok": 68,
+     "best": 2.0,
+     "wk_top10": 16,
+     "wk_top20": 40,
+     "wk_top40": 65
+    },
+    {
+     "sym": "042700",
+     "name": "한미반도체",
+     "total": 808.8,
+     "weeks_ok": 16,
+     "best": 6.0,
+     "wk_top10": 6,
+     "wk_top20": 8,
+     "wk_top40": 15
+    },
+    {
+     "sym": "036930",
+     "name": "주성엔지니어링",
+     "total": 768.9,
+     "weeks_ok": 7,
+     "best": 6.0,
+     "wk_top10": 2,
+     "wk_top20": 2,
+     "wk_top40": 6
+    },
+    {
+     "sym": "083650",
+     "name": "비에이치아이",
+     "total": 743.8,
+     "weeks_ok": 22,
+     "best": 2.0,
+     "wk_top10": 11,
+     "wk_top20": 15,
+     "wk_top40": 21
+    },
+    {
+     "sym": "080220",
+     "name": "제주반도체",
+     "total": 700.0,
+     "weeks_ok": 15,
+     "best": 1.0,
+     "wk_top10": 4,
+     "wk_top20": 11,
+     "wk_top40": 14
+    },
+    {
+     "sym": "058610",
+     "name": "에스피지",
+     "total": 634.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "257720",
+     "name": "실리콘투",
+     "total": 594.3,
+     "weeks_ok": 44,
+     "best": 1.0,
+     "wk_top10": 38,
+     "wk_top20": 38,
+     "wk_top40": 43
+    },
+    {
+     "sym": "071970",
+     "name": "HD현대마린엔진",
+     "total": 581.0,
+     "weeks_ok": 30,
+     "best": 1.0,
+     "wk_top10": 16,
+     "wk_top20": 24,
+     "wk_top40": 26
+    },
+    {
+     "sym": "030530",
+     "name": "원익홀딩스",
+     "total": 555.8,
+     "weeks_ok": 10,
+     "best": 11.0,
+     "wk_top10": 0,
+     "wk_top20": 8,
+     "wk_top40": 10
+    },
+    {
+     "sym": "079550",
+     "name": "LIG디펜스앤에어로스페이스",
+     "total": 524.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "010170",
+     "name": "대한광통신",
+     "total": 446.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "356860",
+     "name": "티엘비",
+     "total": 362.4,
+     "weeks_ok": 17,
+     "best": 2.0,
+     "wk_top10": 10,
+     "wk_top20": 14,
+     "wk_top40": 17
+    },
+    {
+     "sym": "095340",
+     "name": "ISC",
+     "total": 358.8,
+     "weeks_ok": 42,
+     "best": 6.0,
+     "wk_top10": 4,
+     "wk_top20": 13,
+     "wk_top40": 36
+    },
+    {
+     "sym": "009150",
+     "name": "삼성전기",
+     "total": 354.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "180640",
+     "name": "한진칼",
+     "total": 353.0,
+     "weeks_ok": 4,
+     "best": 3.0,
+     "wk_top10": 1,
+     "wk_top20": 1,
+     "wk_top40": 3
+    },
+    {
+     "sym": "006340",
+     "name": "대원전선",
+     "total": 348.8,
+     "weeks_ok": 9,
+     "best": 2.0,
+     "wk_top10": 7,
+     "wk_top20": 7,
+     "wk_top40": 9
+    },
+    {
+     "sym": "032820",
+     "name": "우리기술",
+     "total": 344.5,
+     "weeks_ok": 7,
+     "best": 5.0,
+     "wk_top10": 3,
+     "wk_top20": 7,
+     "wk_top40": 7
+    },
+    {
+     "sym": "000150",
+     "name": "두산",
+     "total": 337.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "007810",
+     "name": "코리아써키트",
+     "total": 296.5,
+     "weeks_ok": 33,
+     "best": 1.0,
+     "wk_top10": 24,
+     "wk_top20": 25,
+     "wk_top40": 33
+    },
+    {
+     "sym": "196170",
+     "name": "알테오젠",
+     "total": 286.5,
+     "weeks_ok": 30,
+     "best": 2.0,
+     "wk_top10": 20,
+     "wk_top20": 23,
+     "wk_top40": 29
+    },
+    {
+     "sym": "032830",
+     "name": "삼성생명",
+     "total": 277.6,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "093520",
+     "name": "매커스",
+     "total": 275.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "079940",
+     "name": "가비아",
+     "total": 266.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "319660",
+     "name": "피에스케이",
+     "total": 252.0,
+     "weeks_ok": 17,
+     "best": 1.0,
+     "wk_top10": 7,
+     "wk_top20": 10,
+     "wk_top40": 17
+    },
+    {
+     "sym": "138040",
+     "name": "메리츠금융지주",
+     "total": 248.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "214450",
+     "name": "파마리서치",
+     "total": 248.1,
+     "weeks_ok": 20,
+     "best": 4.0,
+     "wk_top10": 11,
+     "wk_top20": 15,
+     "wk_top40": 20
+    },
+    {
+     "sym": "159010",
+     "name": "아스플로",
+     "total": 241.6,
+     "weeks_ok": 15,
+     "best": 1.0,
+     "wk_top10": 14,
+     "wk_top20": 15,
+     "wk_top40": 15
+    },
+    {
+     "sym": "353200",
+     "name": "대덕전자",
+     "total": 241.3,
+     "weeks_ok": 10,
+     "best": 1.0,
+     "wk_top10": 7,
+     "wk_top20": 10,
+     "wk_top40": 10
+    },
+    {
+     "sym": "047810",
+     "name": "한국항공우주",
+     "total": 239.2,
+     "weeks_ok": 2,
+     "best": 32.0,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 2
+    },
+    {
+     "sym": "281820",
+     "name": "케이씨텍",
+     "total": 237.4,
+     "weeks_ok": 17,
+     "best": 6.0,
+     "wk_top10": 3,
+     "wk_top20": 6,
+     "wk_top40": 14
+    },
+    {
+     "sym": "022100",
+     "name": "포스코DX",
+     "total": 236.0,
+     "weeks_ok": 12,
+     "best": 18.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 10
+    },
+    {
+     "sym": "089030",
+     "name": "테크윙",
+     "total": 230.5,
+     "weeks_ok": 15,
+     "best": 1.0,
+     "wk_top10": 15,
+     "wk_top20": 15,
+     "wk_top40": 15
+    },
+    {
+     "sym": "000250",
+     "name": "삼천당제약",
+     "total": 226.2,
+     "weeks_ok": 30,
+     "best": 4.0,
+     "wk_top10": 14,
+     "wk_top20": 23,
+     "wk_top40": 27
+    },
+    {
+     "sym": "082740",
+     "name": "한화엔진",
+     "total": 221.5,
+     "weeks_ok": 10,
+     "best": 13.0,
+     "wk_top10": 0,
+     "wk_top20": 4,
+     "wk_top40": 9
+    },
+    {
+     "sym": "003160",
+     "name": "디아이",
+     "total": 214.6,
+     "weeks_ok": 17,
+     "best": 21.0,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 15
+    },
+    {
+     "sym": "093320",
+     "name": "케이아이엔엑스",
+     "total": 214.5,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "006260",
+     "name": "LS",
+     "total": 212.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "272210",
+     "name": "한화시스템",
+     "total": 207.9,
+     "weeks_ok": 4,
+     "best": 17.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 4
+    },
+    {
+     "sym": "175330",
+     "name": "JB금융지주",
+     "total": 207.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "005830",
+     "name": "DB손해보험",
+     "total": 206.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "064350",
+     "name": "현대로템",
+     "total": 203.4,
+     "weeks_ok": 16,
+     "best": 3.0,
+     "wk_top10": 15,
+     "wk_top20": 16,
+     "wk_top40": 16
+    },
+    {
+     "sym": "089890",
+     "name": "코세스",
+     "total": 198.8,
+     "weeks_ok": 24,
+     "best": 2.0,
+     "wk_top10": 9,
+     "wk_top20": 15,
+     "wk_top40": 24
+    },
+    {
+     "sym": "131290",
+     "name": "티에스이",
+     "total": 196.8,
+     "weeks_ok": 18,
+     "best": 3.0,
+     "wk_top10": 15,
+     "wk_top20": 17,
+     "wk_top40": 18
+    },
+    {
+     "sym": "086790",
+     "name": "하나금융지주",
+     "total": 196.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "007340",
+     "name": "DN오토모티브",
+     "total": 195.2,
+     "weeks_ok": 1,
+     "best": 33.0,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 1
+    },
+    {
+     "sym": "095610",
+     "name": "테스",
+     "total": 194.0,
+     "weeks_ok": 15,
+     "best": 9.0,
+     "wk_top10": 2,
+     "wk_top20": 6,
+     "wk_top40": 13
+    },
+    {
+     "sym": "192820",
+     "name": "코스맥스",
+     "total": 193.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "161890",
+     "name": "한국콜마",
+     "total": 192.6,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "010620",
+     "name": "HD현대미포",
+     "total": 191.9,
+     "weeks_ok": 29,
+     "best": 3.0,
+     "wk_top10": 11,
+     "wk_top20": 21,
+     "wk_top40": 29
+    },
+    {
+     "sym": "083450",
+     "name": "GST",
+     "total": 185.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "009155",
+     "name": "삼성전기우",
+     "total": 185.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "090360",
+     "name": "로보스타",
+     "total": 179.3,
+     "weeks_ok": 6,
+     "best": 12.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 4
+    },
+    {
+     "sym": "010140",
+     "name": "삼성중공업",
+     "total": 179.0,
+     "weeks_ok": 24,
+     "best": 11.0,
+     "wk_top10": 0,
+     "wk_top20": 13,
+     "wk_top40": 24
+    },
+    {
+     "sym": "082920",
+     "name": "비츠로셀",
+     "total": 178.6,
+     "weeks_ok": 31,
+     "best": 10.0,
+     "wk_top10": 2,
+     "wk_top20": 21,
+     "wk_top40": 31
+    },
+    {
+     "sym": "028050",
+     "name": "삼성E&A",
+     "total": 174.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "105560",
+     "name": "KB금융",
+     "total": 173.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "039030",
+     "name": "이오테크닉스",
+     "total": 167.2,
+     "weeks_ok": 35,
+     "best": 18.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 28
+    },
+    {
+     "sym": "086280",
+     "name": "현대글로비스",
+     "total": 166.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "009420",
+     "name": "한올바이오파마",
+     "total": 166.3,
+     "weeks_ok": 24,
+     "best": 2.0,
+     "wk_top10": 6,
+     "wk_top20": 11,
+     "wk_top40": 23
+    },
+    {
+     "sym": "307950",
+     "name": "현대오토에버",
+     "total": 162.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "053610",
+     "name": "프로텍",
+     "total": 159.2,
+     "weeks_ok": 16,
+     "best": 30.0,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 10
+    },
+    {
+     "sym": "232140",
+     "name": "와이씨",
+     "total": 156.1,
+     "weeks_ok": 10,
+     "best": 5.0,
+     "wk_top10": 3,
+     "wk_top20": 3,
+     "wk_top40": 4
+    },
+    {
+     "sym": "005930",
+     "name": "삼성전자",
+     "total": 153.3,
+     "weeks_ok": 5,
+     "best": 10.0,
+     "wk_top10": 1,
+     "wk_top20": 4,
+     "wk_top40": 5
+    },
+    {
+     "sym": "171090",
+     "name": "선익시스템",
+     "total": 149.3,
+     "weeks_ok": 24,
+     "best": 3.0,
+     "wk_top10": 5,
+     "wk_top20": 20,
+     "wk_top40": 23
+    },
+    {
+     "sym": "086520",
+     "name": "에코프로",
+     "total": 148.3,
+     "weeks_ok": 16,
+     "best": 1.0,
+     "wk_top10": 13,
+     "wk_top20": 14,
+     "wk_top40": 16
+    },
+    {
+     "sym": "085370",
+     "name": "루트로닉",
+     "total": 148.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "000810",
+     "name": "삼성화재",
+     "total": 147.5,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "316140",
+     "name": "우리금융지주",
+     "total": 145.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "222800",
+     "name": "심텍",
+     "total": 144.7,
+     "weeks_ok": 22,
+     "best": 8.0,
+     "wk_top10": 4,
+     "wk_top20": 18,
+     "wk_top40": 22
+    },
+    {
+     "sym": "009540",
+     "name": "HD한국조선해양",
+     "total": 138.2,
+     "weeks_ok": 25,
+     "best": 7.0,
+     "wk_top10": 1,
+     "wk_top20": 12,
+     "wk_top40": 23
+    },
+    {
+     "sym": "094170",
+     "name": "동운아나텍",
+     "total": 137.7,
+     "weeks_ok": 22,
+     "best": 1.0,
+     "wk_top10": 15,
+     "wk_top20": 15,
+     "wk_top40": 21
+    },
+    {
+     "sym": "055550",
+     "name": "신한지주",
+     "total": 134.9,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "012030",
+     "name": "DB",
+     "total": 133.5,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "028260",
+     "name": "삼성물산",
+     "total": 132.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "047050",
+     "name": "포스코인터내셔널",
+     "total": 129.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "252990",
+     "name": "샘씨엔에스",
+     "total": 127.5,
+     "weeks_ok": 25,
+     "best": 6.0,
+     "wk_top10": 3,
+     "wk_top20": 5,
+     "wk_top40": 16
+    },
+    {
+     "sym": "089970",
+     "name": "브이엠",
+     "total": 127.1,
+     "weeks_ok": 41,
+     "best": 2.0,
+     "wk_top10": 15,
+     "wk_top20": 32,
+     "wk_top40": 40
+    },
+    {
+     "sym": "290550",
+     "name": "디케이티",
+     "total": 124.8,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "329180",
+     "name": "HD현대중공업",
+     "total": 121.5,
+     "weeks_ok": 19,
+     "best": 8.0,
+     "wk_top10": 2,
+     "wk_top20": 12,
+     "wk_top40": 17
+    },
+    {
+     "sym": "281740",
+     "name": "레이크머티리얼즈",
+     "total": 121.0,
+     "weeks_ok": 13,
+     "best": 2.0,
+     "wk_top10": 8,
+     "wk_top20": 10,
+     "wk_top40": 12
+    },
+    {
+     "sym": "005935",
+     "name": "삼성전자우",
+     "total": 116.3,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "033780",
+     "name": "KT&G",
+     "total": 116.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "051360",
+     "name": "토비스",
+     "total": 111.8,
+     "weeks_ok": 22,
+     "best": 3.0,
+     "wk_top10": 5,
+     "wk_top20": 10,
+     "wk_top40": 18
+    },
+    {
+     "sym": "006800",
+     "name": "미래에셋증권",
+     "total": 110.4,
+     "weeks_ok": 5,
+     "best": 9.0,
+     "wk_top10": 1,
+     "wk_top20": 4,
+     "wk_top40": 5
+    },
+    {
+     "sym": "287410",
+     "name": "제이시스메디칼",
+     "total": 107.7,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "161580",
+     "name": "필옵틱스",
+     "total": 107.5,
+     "weeks_ok": 9,
+     "best": 23.0,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 7
+    },
+    {
+     "sym": "003690",
+     "name": "코리안리",
+     "total": 107.3,
+     "weeks_ok": 1,
+     "best": 18.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 1
+    },
+    {
+     "sym": "017900",
+     "name": "광전자",
+     "total": 106.2,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "000815",
+     "name": "삼성화재우",
+     "total": 106.0,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "003610",
+     "name": "방림",
+     "total": 105.4,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "005440",
+     "name": "현대지에프홀딩스",
+     "total": 105.2,
+     "weeks_ok": 7,
+     "best": 20.0,
+     "wk_top10": 0,
+     "wk_top20": 1,
+     "wk_top40": 2
+    },
+    {
+     "sym": "267250",
+     "name": "HD현대",
+     "total": 105.1,
+     "weeks_ok": 0,
+     "best": NaN,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 0
+    },
+    {
+     "sym": "029460",
+     "name": "케이씨",
+     "total": 102.3,
+     "weeks_ok": 3,
+     "best": 39.0,
+     "wk_top10": 0,
+     "wk_top20": 0,
+     "wk_top40": 1
+    },
+    {
+     "sym": "267270",
+     "name": "HD건설기계",
+     "total": 101.5,
+     "weeks_ok": 4,
+     "best": 12.0,
+     "wk_top10": 0,
+     "wk_top20": 2,
+     "wk_top40": 3
+    }
+   ]
+  }
+ }
+}
