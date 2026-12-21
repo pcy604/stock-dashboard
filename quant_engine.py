@@ -32,7 +32,10 @@
             max_w 와 다른 것: max_w 는 주가가 올라 저절로 커진 비중을 **덜어내는** 상한(익절)이고,
             cap 은 **능동적으로 사서** 올릴 수 있는 상한이다. cap ≤ max_w 로 쓴다.
             cap × max_pos > 100% 면 현금이 모자라 뒤 순위가 못 채워진다 — 사실상 종목 수를 줄이는 효과)
-  exit     {'stop':15, 'trail':[[0,25],[50,20],[100,15]], 'min_hold':0, 'cooldown':4,
+  exit     {'stop':15, 'trail':[[0,25],[50,20],[100,15]], 'min_hold':0, 'cooldown':4, 'max_idle':0, 'idle_scope':'probe',
+            max_idle n주 — 마지막 매수 후 n주가 지나도록 불타기가 없으면 매도(0 = 끄기).
+            idle_scope 'probe'(기본) = 한 번도 불타기 못 한 종목만 / 'all' = 누구든.
+            (2026-12-21 차니 — 맛보기로 판을 벌리되 신호가 안 오는 자리는 비운다),
             'signals':[{'type':'ma_break','n':5}, {'type':'rsi_down','n':14,'level':70}, ...],
             'daily':False}   (요구 4·5. daily=True — 매수·리밸런싱·순위는 그대로 주봉, **보유 종목의 고점·래칫·
             손절과 ma_break 신호만** 그 종목 일봉으로(2026-11-06, '5일선이랑 고점대비 하락폭'): 고점을 그 주
@@ -631,8 +634,9 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                     if kind == 'add' and '노출 복원' not in why and '재배치' not in why:
                         p['adds'] += 1; p['iw'] += amt / E / max(expo[t - 1], 1e-9)
                         p['last_buy'] = px            # entry.on='last' — 다음 불타기는 이 가격 기준
+                        p['t_buy'] = t                # exit.max_idle — 불타기를 했으니 시계를 되감는다
                 else:
-                    pos[j] = dict(u=amt / px, avg=px, entry=px, peak=px, t0=t, adds=0, stop=0.0, last=px, tw=tws.get(j, max_w),
+                    pos[j] = dict(u=amt / px, avg=px, entry=px, peak=px, t0=t, t_buy=t, adds=0, stop=0.0, last=px, tw=tws.get(j, max_w),
                                   last_buy=px, rs0=(float(rsm[t, j]) if rsm is not None and np.isfinite(rsm[t, j]) else -1e9),
                                   iw=amt / E / max(expo[t - 1], 1e-9))     # iw = 노출 100% 일 때의 의도 비중
                     if S['exit'].get('stop'):
@@ -712,7 +716,21 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
             break
         # ④ 다음 주 주문 결정
         sold = set()
+        #  exit.max_idle — '맛보기로 사 두고 불타기 신호가 안 오면 자리를 비운다' (2026-12-21 차니:
+        #    "최근 4주 내 신호 종목만 보유하고자 하는 의지" · "수익 저조·손실 종목을 리프레시").
+        #    idle_scope='probe'(기본) = 아직 한 번도 불타기 못 한 종목만 / 'all' = 마지막 매수 후 n주면 누구든.
+        #    불타기를 하면 t_buy 가 갱신되므로 시계는 '마지막 매수로부터' 다시 센다.
+        mi = int(S['exit'].get('max_idle', 0) or 0)
+        if mi:
+            probe_only = str(S['exit'].get('idle_scope', 'probe')) == 'probe'
+            for j, p in pos.items():
+                if probe_only and p['adds'] > 0:
+                    continue
+                if t - int(p.get('t_buy', p['t0'])) >= mi:
+                    pend.append(('sell', j, None, f"{mi}주 무신호(불타기 없음)")); sold.add(j)
         for j, p in pos.items():                                     # 청산 신호(요구 5)
+            if j in sold:
+                continue
             if t - p['t0'] < int(S['exit'].get('min_hold', 0)):
                 continue
             if sig_rb and (t - t0) % int(S['rebalance']) != 0:
