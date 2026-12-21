@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """실전 시범 — 다음 주 매매 계획표 (live/PREREG_2026-11.md 규칙 그대로)
 
-입력: 교집합 후보(대시보드와 같은 정의: common_metrics RS ≥ 80 × [미국 이익가속 or 흑자전환 / 한국 흑자전환·시총 1,000억+])
+입력: 교집합 후보(common_metrics RS ≥ 80 × [미국 이익가속 or 흑자전환 / 한국 흑자전환 or 이익개선폭 ≥ 10%p · 시총 1,000억+])
       · 현재가 perf_latest.json(금요일 종가) · 지수 200일선 results/trade_idx.parquet · 원장 live/ledger.json
 출력: live/plan_latest.json · live/plan_latest.md (+ 텔레그램, TELEGRAM_TOKEN/CHAT_ID 가 있으면)
 주문은 하지 않는다 — 계획표만 만든다. 실제 주문은 차니(첫 3~4주) → 이후 차니가 켜는 토스 봉.
@@ -21,7 +21,14 @@ OUT_J = os.path.join(ROOT, 'live', 'plan_latest.json')
 OUT_M = os.path.join(ROOT, 'live', 'plan_latest.md')
 
 RULE = dict(slots=10, first=0.50, add_steps=[[0.10, 0.25], [0.20, 0.25]], rs_exit=70, cap=0.30, stop=0.20, kr_min_mc=1e11, us_min_mc=3e8, rs_min=80, kr_ix_weeks=5,
-            ma_days=50, ma_weeks=5)   # v1.9(2026-11-08): 보유 10 · 첫 50% → +10%·+20%에 25%씩 · RS 70 아래로 떨어지면 매도 / v1.3(2026-11-01): 주봉 종가 > 5주선 — 10주(50일)선은 4개 검증 중 2개에서 악화, 5주선만 4/4 낙폭 개선(live/CHANGES.md)
+            ma_days=50, ma_weeks=5, kr_oi_g_min=10.0)   # v1.9(2026-11-08): 보유 10 · 첫 50% → +10%·+20%에 25%씩 · RS 70 아래로 떨어지면 매도 / v1.3(2026-11-01): 주봉 종가 > 5주선 — 10주(50일)선은 4개 검증 중 2개에서 악화, 5주선만 4/4 낙폭 개선(live/CHANGES.md)
+#  kr_oi_g_min — v1.10(2026-12-21 차니 승인) **문 넓히기**: 한국 이익 조건을 `흑자전환` 에서
+#    `흑자전환 OR 이익개선폭 ≥ 10%p` 로 넓힌다. 사전 등록 research/live_v20_prereg_2026-12-21.md 의
+#    합격 기준 4개를 결과 보기 전에 고정했고 전부 통과했다(results/live_v20_test_2026-12-21.json):
+#    CAGR 20.5→22.8% · MDD −31.6→−29.7% · Calmar 0.649→0.768 · 대박주 포착 24/103→34/103.
+#    ⚠️ **이익개선폭은 '영업이익 증가율' 이 아니다** — (영업익 − 전년 같은 분기 영업익) ÷ |매출| × 100 (%p).
+#    적자 축소·흑자전환·이익 증가를 한 자로 재려고 분모를 매출로 둔 값이다(research/quant_panel.kr_oi_g).
+#    백테스트와 같은 함수를 그대로 부른다 — 화면·계획표에서 다시 정의하지 말 것.
 START = {'US': 0, 'KR': 300_000}                  # v1.7(2026-11-04): 한국 단독 — 첫 입금 30만 · 2026-12부터 매달 100만 전부 한국
 SLEEVES = ('KR',)                                  # v1.7: 미국 슬리브 중단(환전·세금 단순화). 다시 열면 ('US', 'KR')
 
@@ -138,6 +145,28 @@ def kr_board():
 RS_ALL = {}
 
 
+def kr_oi_g_now():
+    """한국 종목별 **최신 분기 이익개선폭(%p)** — 백테스트와 같은 함수(research/quant_panel)를 그대로 쓴다.
+    q=4 는 연간 합계라 kr_quarterize 로 분기로 되돌린 뒤 kr_oi_g 를 건다(CLAUDE.md 2026-11-16).
+    빠지거나 실패하면 빈 dict — 그러면 문이 저절로 옛 규칙(흑자전환만)으로 좁아진다."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'research'))
+        import pandas as _pd
+        import quant_panel as _qp
+        src = os.path.join(ROOT, 'data', 'kr_fund_unified.parquet')
+        if not os.path.exists(src):
+            src = os.path.join(ROOT, 'data', 'kr_fundamentals_q.parquet')
+        q = _pd.read_parquet(src)
+        q['sym'] = q.sym.astype(str).str.zfill(6)
+        q = _qp.kr_quarterize(q.sort_values(['sym', 'year', 'q']))
+        q['oi_g'] = _qp.kr_oi_g(q)
+        last = q[q._orig & q.oi_g.notna()].groupby('sym').tail(1)
+        return {str(r.sym): float(r.oi_g) for r in last.itertuples()}, os.path.basename(src)
+    except Exception as e:                                   # 재무 파일이 없어도 계획표는 나와야 한다
+        print(f'  ⚠️ 이익개선폭 계산 실패 — 흑자전환만으로 간다: {e}', file=sys.stderr)
+        return {}, '-'
+
+
 def candidates(fx):
     import common_metrics as cm
     cmb, _ = cm.build(fx)
@@ -146,10 +175,12 @@ def candidates(fx):
     acc = {r['sym'] for r in (_j('results/leaders_accel.json').get('acc_now') or [])}
     ta = {r['sym'] for r in (_j('results/turnaround_latest.json').get('stocks') or []) if r.get('status') == '흑자전환완료'}
     perf = {str(r['sym']): r for r in (_j('results/perf_latest.json').get('stocks') or [])}
+    oig, oig_src = kr_oi_g_now()                              # v1.10 문 넓히기(2026-12-21)
     out = {'US': [], 'KR': []}
     for sym, r in cmb[cmb.RS >= RULE['rs_min']].iterrows():
         m = r['시장']
-        why = [w for w, ok in (('이익가속', sym in acc and m == 'US'), ('흑자전환', sym in ta)) if ok]
+        why = [w for w, ok in (('이익가속', sym in acc and m == 'US'), ('흑자전환', sym in ta),
+                               ('이익개선', m == 'KR' and oig.get(str(sym), -9e9) >= RULE['kr_oi_g_min'])) if ok]
         if not why or m not in out:
             continue
         if not (r.get('_mc_local') or 0) >= RULE['kr_min_mc' if m == 'KR' else 'us_min_mc']:   # v1.4: 미국도 시총 $3억↑(백테스트와 동일)
@@ -157,11 +188,14 @@ def candidates(fx):
         px = (perf.get(sym) or {}).get('curr_price')
         if not px:
             continue
+        #  n = 정렬 가중치. **한국은 1 로 고정** — 백테스트의 문은 `흑자전환 OR 이익개선` 이고
+        #  순위는 RS 하나뿐이다. 이유가 둘이라고 앞으로 당기면 측정한 적 없는 규칙이 된다(v1.10).
         out[m].append(dict(sym=sym, name=r['종목'], rs=float(r['RS']), why='+'.join(why), price=float(px),
-                           n=len(why), dist52=(perf.get(sym) or {}).get('dist52')))
+                           n=len(why) if m == 'US' else 1, dist52=(perf.get(sym) or {}).get('dist52')))
     for m in out:
         out[m].sort(key=lambda x: (-x['n'], -x['rs'], x['sym']))   # 12-20 동점은 종목코드 순(입력 순서 의존 제거)
         out[m] = trend_ok(out[m][:40], m)
+    print(f'  후보 문: 흑자전환 OR 이익개선폭 ≥ {RULE["kr_oi_g_min"]:.0f}%p (원천 {oig_src} · {len(oig):,}종)', flush=True)
     return out
 
 
