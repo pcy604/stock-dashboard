@@ -1,15 +1,13 @@
 #cloud-config
-# Oracle 인스턴스 만들 때 '초기화 스크립트'에 통째로 붙여 넣는다 (server/README.md 3단계).
-# ▼ 아래 6줄의 '여기에_…' 만 실제 값으로 바꾼다. 따옴표·공백 없이 = 바로 뒤에.
 write_files:
   - path: /etc/buza/bot.env
     permissions: '0600'
     content: |
-      TOSS_CLIENT_ID=여기에_토스_클라이언트_ID
-      TOSS_CLIENT_SECRET=여기에_토스_클라이언트_시크릿
+      TOSS_CLIENT_ID=PUT_TOSS_CLIENT_ID
+      TOSS_CLIENT_SECRET=PUT_TOSS_CLIENT_SECRET
       SUPABASE_URL=https://hkmfcdfhkxxqwssanrkk.supabase.co
-      SUPABASE_KEY=여기에_sb_secret_키
-      TELEGRAM_TOKEN=여기에_텔레그램_봇_토큰
-      TELEGRAM_CHAT_ID=여기에_텔레그램_채팅_ID
+      SUPABASE_KEY=PUT_SB_SECRET_KEY
+      TELEGRAM_TOKEN=PUT_TELEGRAM_TOKEN
+      TELEGRAM_CHAT_ID=PUT_TELEGRAM_CHAT_ID
 runcmd:
   - [bash, -c, "curl -fsSL https://raw.githubusercontent.com/pcy604/stock-dashboard/main/server/install.sh | bash > /var/log/buza-install.log 2>&1"]
