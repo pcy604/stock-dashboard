@@ -479,6 +479,167 @@ def _run_dt(stamp) -> pd.Timestamp | None:
     return None
 
 
+# ── 정밀 격자(f1) 칸을 산점도에서 쓰기 위한 다리 ──────────────────────
+#   2026-12-21 차니 — "이거 왜 5분위만 돼있음? 내가 직접 per 고르는거는?"
+#   원인은 장부가 아니라 **화면**이었다. 산점도가 p2 장부(5분위 밴드)만 읽고 있었고,
+#   10·20분위와 **실제 숫자 구간**은 같은 폴더의 다른 장부(f1 · research/factor_fine.py)에
+#   실제로 들어 있었다(실측: 10분위 440칸 · 20분위 880 · 절대값 128 · 상한 80 · 하한 62).
+#   ⚠️ 두 장부를 **섞어 그리지 않는다** — p2 의 `per:3` 은 5분위 중 4번째, f1 의 `per:3` 은
+#      10·20분위 중 4번째다. 눈금을 고르면 그 장부 **하나만** 그린다(칸 수도 따로 센다).
+def _nnum(x):
+    """NaN·None → None. 그 밖에는 float. (pandas 가 None 을 NaN 으로 바꿔 놓기 때문)"""
+    try:
+        f = float(x)
+    except (TypeError, ValueError):
+        return None
+    return f if np.isfinite(f) else None
+
+
+def _nfmt(x) -> str:
+    """12.0 → '12' · 0.5 → '0.5'. 단위는 붙이지 않는다(팩터마다 다르고 장부에 안 적혀 있다)."""
+    f = _nnum(x)
+    if f is None:
+        return '-'
+    return ('%d' % f) if abs(f - round(f)) < 1e-9 else ('%g' % f)
+
+
+def _f1_rng(r) -> tuple:
+    """그 칸이 덮는 **실제 값 범위** (하한, 상한). None = 제한 없음. 분위 칸은 (None, None)."""
+    k = r.get('kind')
+    if k == 'abs':
+        return (_nnum(r.get('lo')), _nnum(r.get('hi')))
+    if k == 'cap':
+        return (None, _nnum(r.get('cap')))
+    if k == 'flr':
+        return (_nnum(r.get('cap')), None)
+    return (None, None)
+
+
+def _f1_name(r) -> str:
+    """f1 칸 한 줄 → 사람 말. `PER 10~15` · `PER 15 이하` · `ROE 10 이상` · `PER 35~40%`."""
+    nm = _fname(str(r.get('field') or ''))
+    k, (a, b) = r.get('kind'), _f1_rng(r)
+    if k in ('abs', 'cap', 'flr'):
+        if a is not None and b is not None:
+            return '%s %s~%s' % (nm, _nfmt(a), _nfmt(b))
+        if a is not None:
+            return '%s %s 이상' % (nm, _nfmt(a))
+        if b is not None:
+            return '%s %s 이하' % (nm, _nfmt(b))
+        return '%s 제한 없음' % nm
+    nb, bn = _nnum(r.get('nb')), _nnum(r.get('bin'))
+    if nb and bn is not None:
+        st1 = 100.0 / nb
+        return '%s %s' % (nm, _band_txt(int(round(bn * st1)), int(round((bn + 1) * st1))))
+    return nm
+
+
+def _f1_scatter(F: dict, kind: str) -> pd.DataFrame:
+    """f1 장부에서 한 눈금(q10·q20·num=절대값+상/하한)을 산점도가 쓰는 모양으로. 없으면 빈 틀.
+
+    ⚠️ 성적을 여기서 다시 계산하지 않는다 — fine.jsonl 에 적힌 값을 모양만 바꿔 넘긴다.
+    """
+    cols = ['uid', 'market', 'kind', 'field', 'bin', 'nb', 'lo', 'hi', 'cap', 'tag', 'stage',
+            'CAGR', 'MDD', 'Sharpe', '승률', '매도', 'BM_CAGR', '장세_상승', '장세_횡보', '장세_하락',
+            'facs', 'name']
+    d = (F or {}).get('fine')
+    want = ['abs', 'cap', 'flr'] if kind == 'num' else [kind]
+    if d is None or not len(d):
+        return pd.DataFrame({c: pd.Series(dtype='object' if c in (
+            'uid', 'market', 'kind', 'field', 'tag', 'facs', 'name') else 'float64') for c in cols})
+    x = d[d['kind'].isin(want) & d['오류'].isna()].copy()
+    if not len(x):
+        return x.reindex(columns=cols)
+    x['tag'] = 'f1|' + x['kind'].astype(str)
+    x['stage'] = 1.0            # _valid 는 '자리표(0) 제외' 로 stage 를 쓴다 — f1 자리표는 kind='0' 이라 여기 없다
+    x['facs'] = [(f,) if isinstance(f, str) and f else () for f in x['field']]
+    x['name'] = [_f1_name(r) for _i, r in x.iterrows()]
+    return x
+
+
+def _f1_edges(d: pd.DataFrame, field: str) -> list:
+    """그 팩터의 **장부 눈금** — 절대값 칸들의 경계값을 작은 수부터. 없으면 빈 목록."""
+    x = d[(d['field'] == field) & (d['kind'] == 'abs')]
+    e = set()
+    for _i, r in x.iterrows():
+        a, b = _f1_rng(r)
+        for q in (a, b):
+            if q is not None:
+                e.add(q)
+    return sorted(e)
+
+
+# ── 포트폴리오 규칙 축 (2026-12-21 차니) ────────────────────────────
+#   "여기에 포트폴리오 축도 추가해 — 종목 최대 비중 · 최대 편입 종목 수 · 매수 단위 ·
+#    월·분기 단위 리밸런싱 · 자동매도 조건"
+#   장부(p2 4단계)에 **이미 돌려 둔 축**이다(실측 834칸). uid 꼬리에 `~max_pos=10,trail=20` 처럼 적힌다.
+#   ⚠️ 여기 값은 **장부에 실제로 있는 값만** 보여 준다 — 없는 값을 칸으로 만들어 주지 않는다.
+#      리밸런싱 주기는 **주 단위**다(4주 ≈ 한 달 · 13주 ≈ 한 분기).
+AXES = {
+    'max_pos':   ('📦 담기', '최대 보유 종목 수', '%s종목', ''),
+    'max_w':     ('📦 담기', '종목당 최대 비중', None, ''),
+    'weight':    ('📦 담기', '비중 정하는 법', None, ''),
+    'max_new':   ('📦 담기', '한 주에 새로 담는 최대 종목', '%s종목', '0 = 제한 없음'),
+    'init':      ('📦 담기', '처음 투입 비중', None, ''),
+    'trim':      ('📦 담기', '비중이 넘치면', None, ''),
+    'rebalance': ('🔁 주기', '다시 고르는 주기', '%s주', '1주 = 매주 · 4주 ≈ 한 달 · 13주 ≈ 한 분기'),
+    'trail':     ('🚪 내보내기', '고점 대비 트레일 손절', '-%s%%', '0 = 안 씀'),
+    'min_hold':  ('🚪 내보내기', '최소 보유', '%s주', '0 = 제한 없음'),
+    'cooldown':  ('🚪 내보내기', '판 뒤 재매수 금지', '%s주', '0 = 바로 가능'),
+    'rank_out':  ('🚪 내보내기', '순위 밖이면 매도', '%s위 밖', '0 = 안 씀'),
+    'index_ma':  ('🚪 내보내기', '지수 n주선 아래면 비우기', '%s주선', '0 = 안 씀'),
+    'ma_entry':  ('🚪 내보내기', 'n주선 위에서만 진입', '%s주선', '0 = 안 씀'),
+}
+AXV = {'weight': {'equal': '균등', 'inv_vol': '변동성 역수', 'mcap': '시가총액', 'rank': '순위'},
+       'trim': {'target': '목표 비중까지 줄임', 'cap': '상한까지 줄임', 'none': '그대로 둠'}}
+
+
+def _uid_axes(uid: str) -> dict:
+    """uid 꼬리의 포트폴리오 축. `p2|4b|US|…~5주선 위~rank_out=40,rebalance=4` → {'rank_out':'40', 'rebalance':'4'}.
+
+    ⚠️ 꼬리에는 이산 필터 조각(`5주선 위`)도 섞여 있다 — `=` 가 있는 조각만 축이다.
+    """
+    p = uid.split('|') if isinstance(uid, str) else []
+    if len(p) < 4:
+        return {}
+    out = {}
+    for seg in '|'.join(p[3:]).split('~')[1:]:
+        if '=' not in seg:
+            continue
+        for kv in seg.split(','):
+            k, _, val = kv.partition('=')
+            if k in AXES:
+                out[k] = val
+    return out
+
+
+def _ax_label(k: str, val: str) -> str:
+    """축 값 → 사람 말. 장부에 적힌 값만 옮긴다(없는 값을 만들지 않는다)."""
+    _h = AXES.get(k, (None, None, None, ''))[3]
+    if val == '0' and _h.startswith('0 = '):
+        return _h[4:]                            # '-0%'·'0주선' 이 아니라 '안 씀'·'제한 없음' 으로
+    if k in AXV:
+        return AXV[k].get(val, val)
+    if k == 'max_w':
+        try:
+            return '%g%%' % (float(val) * 100)
+        except ValueError:
+            return val
+    if k == 'init':
+        try:
+            return '%g%%' % (float(val) * 100)
+        except ValueError:
+            return val
+    fmt = AXES.get(k, (None, None, None, ''))[2]
+    return (fmt % val) if fmt else val
+
+
+def _ax_sort(k: str, val: str):
+    try:
+        return (0, float(val))
+    except ValueError:
+        return (1, val)
+
 def _asof(D: dict) -> str:
     """표 밑 '마지막 갱신' 에 넣을 문자열.
 
@@ -783,8 +944,10 @@ def _stage_pbo(D: dict, tsrc):
                '무작위 표본 · `월 수` = CSCV 가 16조각으로 자른 달 수.')
 
 
-def _picked(ev, D: dict, EX, tsrc):
+def _picked(ev, D: dict, EX, tsrc, src: pd.DataFrame | None = None, fasof: str = '미상'):
     """산점도에서 **누른 점** 하나를 아래에 펼친다(2026-12-18).
+
+    `src` 를 주면 그 표에서 찾는다 — 정밀 격자(f1) 눈금으로 그릴 때 쓴다(uid 가 p2 장부에 없다).
 
     전에는 점을 눌러도 아무 일이 없어서, 구름 속 한 칸이 무슨 조건인지 보려면
     hover 로 읽고 '🏆 상위 전략' 표에서 손으로 찾아야 했다.
@@ -804,14 +967,15 @@ def _picked(ev, D: dict, EX, tsrc):
             break
     if not uid:
         return
-    T = D['tried']
+    T = D['tried'] if src is None else src
     r = T[T['uid'] == uid]
     if not len(r):
         st.caption(f'`{uid}` — 장부에서 찾지 못했습니다.')
         return
     r = r.iloc[0]
     m = r['market']
-    short, human = _label(uid, EX)
+    _f1 = isinstance(uid, str) and uid.startswith('f1|')
+    short, human = (str(r.get('name') or uid), str(r.get('name') or uid)) if _f1 else _label(uid, EX)
     st.markdown('---')
     # ⚠️ `~` 를 그대로 쓰면 markdown(GFM)이 **취소선**으로 먹는다 — '60~80분위 + PBR 80~100분위' 가
     #    화면에서 '6080분위 … 80100분위' 로 나왔다(2026-12-18 실측). 제목에서는 escape 한다.
@@ -836,6 +1000,12 @@ def _picked(ev, D: dict, EX, tsrc):
         inf = uid in set(_pareto_mk(_vm[_vm['market'] == m])['uid'])
     except Exception:
         inf = None
+    if _f1:                                  # 정밀 격자 칸 — 단계·PBO 는 p2 계획표의 것이라 여기에 없다
+        st.caption(('🏅 **파레토 앞면** — 이 시장 안에서 두 축 모두 더 나은 칸이 없다. ' if inf else '')
+                   + '정밀 격자(f1) 칸이다 — 팩터 **하나**만 걸고 돌린 칸이라 p2 계획표의 단계·PBO 가 없다. '
+                   + '백테스트 끝날이 돌린 날이라 칸마다 측정창이 다르다(R1).')
+        tsrc(SRC_F, asof=fasof)
+        return
     # 측정일 — tried.jsonl 은 run 을 적지 않는다(R1). cand.jsonl 에 같은 uid 가 있으면 거기서 가져온다.
     when = None
     C = D.get('cand')
@@ -864,7 +1034,7 @@ def _picked(ev, D: dict, EX, tsrc):
 
 
 # ── 구역 3. 성과 분포 (차트) ────────────────────────────────────────
-def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
+def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None = None):
     T = D['tried']
     if not len(T):
         st.info('아직 읽을 장부가 없습니다. `research/exhaustive_search.py` 가 한 번도 돌지 않았거나 결과가 비어 있습니다.')
@@ -878,7 +1048,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
         return
 
     EX = _ex()
-    front = _pareto_mk(v)
+    # (파레토 앞면은 눈금·필터가 정해진 뒤 아래에서 구한다 — 여기서 미리 구하면 f1 눈금에서 어긋난다)
 
     # ── ① 수익 × 낙폭 산점도 ──────────────────────────────────────────
     # 2026-12-18 차니 — 축을 뒤집었다. 전에는 x=MDD 라 축 제목에 '오른쪽일수록 덜 아프다' 를
@@ -930,8 +1100,39 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     _grp = _fgroups(_fopts)
     _ck = lambda k: 'exh_sc_ck|%s' % k
     fsel = [f for f in _fopts if st.session_state.get(_ck(f))]
-    _cw = ([5, 2, 2] if len(fsel) >= 2 else [6, 3]) if fsel else None
-    _cs = st.columns(_cw, vertical_alignment='center') if _cw else [st.container()]
+    # 2026-12-21 차니 — "이거 왜 5분위만 돼있음? 내가 직접 per 고르는거는?"
+    #   **눈금을 고르게 한다.** 5분위 = p2 장부, 10·20분위 / 숫자(실제 값) = f1 정밀 격자 장부.
+    #   위젯을 만들기 **전에** session_state 에서 읽는다 — 한 줄의 칸 수가 눈금에 따라 달라진다.
+    _HAVE = {'10분위': 'q10', '20분위': 'q20', '숫자(실제 값)': 'num'}
+    _gopt = ['5분위'] + [g for g, k in _HAVE.items() if len(_f1_scatter(F, k))]
+    gran = st.session_state.get('exh_sc_gran') or '5분위'
+    if gran not in _gopt:
+        gran = '5분위'
+    _p2 = (gran == '5분위')
+    # 포트폴리오 규칙 축 — 장부 4단계에 실제로 있는 축·값만(2026-12-21 차니).
+    _axv = collections.defaultdict(collections.Counter)
+    if _p2:
+        for _u in v['uid']:
+            for _k, _val in _uid_axes(_u).items():
+                _axv[_k][_val] += 1
+    _akey = lambda k: 'exh_sc_ax|%s' % k
+    asel = {k: [x for x in (st.session_state.get(_akey(k)) or []) if x in _axv[k]]
+            for k in _axv if st.session_state.get(_akey(k))}
+    asel = {k: x for k, x in asel.items() if x}
+    anysel = bool(fsel) or bool(asel)
+    _cw = [3.4]
+    if _p2 and _axv:
+        _cw.append(2.8)
+    if len(_gopt) > 1:
+        _cw.append(2.3)
+    if _p2 and (len(fsel) + len(asel)) >= 2:
+        _cw.append(1.3)
+    if _p2 and anysel:
+        _cw.append(1.4)
+    if len(_cw) == 1:
+        _cw = [8.0]
+    _cs = st.columns(_cw, vertical_alignment='center')
+    _ci = 1                                      # 다음에 쓸 칸 번호 — 칸 수가 상황마다 달라서 손으로 세지 않는다
     with _cs[0]:
         _pl = ' · '.join(_fname(f) for f in fsel[:3]) + (' 외 %d' % (len(fsel) - 3) if len(fsel) > 3 else '')
         with st.popover('🧩 팩터 고르기' if not fsel else '🧩 팩터 %d개 — %s' % (len(fsel), _pl),
@@ -946,28 +1147,74 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                 for _k in fsel:
                     st.session_state[_ck(_k)] = False
                 st.rerun()
+    if _p2 and _axv:
+        with _cs[_ci]:
+            _ap = ' · '.join('%s %s' % (AXES[k][1], '/'.join(_ax_label(k, x) for x in xs))
+                             for k, xs in list(asel.items())[:2])
+            with st.popover('⚙️ 포트폴리오 규칙' if not asel else '⚙️ %s%s' % (
+                    _ap[:38], ' 외 %d' % (len(asel) - 2) if len(asel) > 2 else ''),
+                    use_container_width=True):
+                st.caption('장부 **4단계**에서 규칙 하나씩 바꿔 돌려 본 칸입니다 — 담는 법(종목 수·비중)과 '
+                           '**다시 고르는 주기**, **자동 매도** 조건. 여기 보이는 값이 **실제로 돌려 본 값 전부**입니다.')
+                _gk = {}
+                for _k in _axv:
+                    _gk.setdefault(AXES[_k][0], []).append(_k)
+                for _g in ('📦 담기', '🔁 주기', '🚪 내보내기'):
+                    if _g not in _gk:
+                        continue
+                    st.markdown('**%s**' % _g)
+                    for _k in sorted(_gk[_g], key=lambda x: -sum(_axv[x].values())):
+                        _ov = sorted(_axv[_k], key=lambda x, _kk=_k: _ax_sort(_kk, x))
+                        _hint = AXES[_k][3]
+                        st.pills(AXES[_k][1] + (' — %s' % _hint if _hint else ''), _ov,
+                                 selection_mode='multi', key=_akey(_k),
+                                 format_func=lambda x, _kk=_k: _ax_label(_kk, x))
+                if asel and st.button('규칙 전체 해제', key='exh_sc_axclr'):
+                    for _k in list(asel):
+                        st.session_state[_akey(_k)] = []
+                    st.rerun()
+        _ci += 1
+    if len(_gopt) > 1:
+        with _cs[_ci]:
+            gran = st.segmented_control('눈금', _gopt, default='5분위', key='exh_sc_gran',
+                                        label_visibility='collapsed',
+                                        help='5분위 = 계획표(p2) 장부 · 10·20분위와 숫자(실제 값) = 정밀 격자(f1) 장부. '
+                                             '두 장부는 섞지 않습니다 — 고른 눈금의 칸만 그립니다.') or '5분위'
+            _p2 = (gran == '5분위')
+        _ci += 1
     logic = 'AND'
-    if len(fsel) >= 2 and len(_cs) >= 3:
-        with _cs[1]:
+    if _p2 and (len(fsel) + len(asel)) >= 2 and _ci < len(_cs):
+        with _cs[_ci]:
             logic = st.segmented_control('묶기', ['AND', 'OR'], default='AND',
                                          key='exh_sc_logic', label_visibility='collapsed') or 'AND'
+        _ci += 1
     mode = '강조'
-    if fsel:
+    if _p2 and anysel:
         with _cs[-1]:
             mode = st.segmented_control('보기', ['강조', '이것만'], default='강조',
                                         key='exh_sc_mode', label_visibility='collapsed') or '강조'
-    _bl = _band_labels(fsel[0]) if fsel else {}
+    # ── 눈금이 5분위가 아니면 **f1 장부로 갈아탄다**(섞지 않는다) ──────────
+    _fkind = _HAVE.get(gran)
+    if not _p2:
+        v = _valid(_f1_scatter(F, _fkind), min_sell)
+        v = v[v['market'].isin(mkts)]
+    _tot = len(v)                                # 거르기 전 전체 — 아래 설명문의 분모
+    _ffld = sorted(set(v['field'].dropna())) if ('field' in v.columns and len(v)) else []
+    _miss = [f for f in fsel if f not in _ffld] if not _p2 else []
+
+    _bl = _band_labels(fsel[0]) if (_p2 and fsel) else {}
     _full = (min(_bl), max(_bl)) if _bl else None
     _st1 = 100 // max(len(_bl), 1) if _bl else 20
-    bands = {}
-    if fsel and _bl:
+    bands, nums = {}, {}
+    if _p2 and fsel and _bl:
         # 슬라이더 눈금은 **폭이 같은 숫자 라벨**로 둔다 — '하위 20%'/'상위 20%' 는 양 끝에서
         # 두 줄로 접히면서 손잡이 값과 겹쳤다(실측 1440px). 사람 말(하위/상위)은 제목 줄에서 쓴다.
         _eo = ['%d~%d%%' % (i * _st1, (i + 1) * _st1) for i in range(len(_bl))]
         _inv = {lab: i for i, lab in enumerate(_eo)}
         with st.expander('구간 좁히기 — 시장 안 백분위 (기본값: 전체)', expanded=False):
             st.caption('숫자는 **그 시장 안에서의 백분위**입니다 — `0~20%` = 값이 낮은 쪽 20%. '
-                       '장부에 5칸으로 돌린 것만 있어 눈금도 5칸입니다.')
+                       '더 잘게(10·20분위) 보거나 **PER 10~15배처럼 실제 숫자**로 고르려면 '
+                       '위의 **눈금**을 바꾸세요.')
             _bc = st.columns(min(len(fsel), 3))
             for _i, _f in enumerate(fsel):
                 _k = 'exh_sc_band_%s' % _f
@@ -977,9 +1224,56 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                 with _bc[_i % len(_bc)]:
                     _r = st.select_slider(_fname(_f), options=_eo, value=(_eo[0], _eo[-1]), key=_k)
                 bands[_f] = tuple(sorted((_inv[_r[0]], _inv[_r[1]])))
+    elif not _p2 and fsel and _fkind != 'num':
+        # 10·20분위 — 띠 번호로 좁히기. 칸 수는 장부가 적어 둔 `nb` 를 따른다(여기서 쪼개지 않는다).
+        _nbv = v[v['field'].isin(fsel)]['nb'].dropna()
+        _nb = int(_nbv.iloc[0]) if len(_nbv) else (10 if _fkind == 'q10' else 20)
+        _s2 = 100.0 / _nb
+        _eo = ['%d~%d%%' % (round(i * _s2), round((i + 1) * _s2)) for i in range(_nb)]
+        _inv = {lab: i for i, lab in enumerate(_eo)}
+        _full = (0, _nb - 1)                     # 전체 범위면 제목에 '하위 100%' 를 적지 않는다
+        with st.expander(f'구간 좁히기 — 시장 안 백분위 {_nb}칸 (기본값: 전체)', expanded=False):
+            st.caption(f'정밀 격자(f1) 장부에는 이 팩터를 **{_nb}칸**으로 쪼개 돌린 칸이 있습니다. '
+                       '5분위를 쪼개서 흉내 낸 게 아니라 칸마다 따로 돌린 백테스트입니다.')
+            _bc = st.columns(min(len(fsel), 3))
+            for _i, _f in enumerate(fsel):
+                _k = 'exh_sc_qb_%s_%s' % (_fkind, _f)
+                _sv = st.session_state.get(_k)
+                if _sv is not None and not all(x in _eo for x in (_sv if isinstance(_sv, (list, tuple)) else [_sv])):
+                    del st.session_state[_k]
+                with _bc[_i % len(_bc)]:
+                    _r = st.select_slider(_fname(_f), options=_eo, value=(_eo[0], _eo[-1]), key=_k)
+                bands[_f] = tuple(sorted((_inv[_r[0]], _inv[_r[1]])))
+    elif not _p2:
+        # 숫자(실제 값) — **직접 넣는다**. 2026-12-21 차니 요청의 핵심.
+        #   ⚠️ 아무 숫자나 넣을 수는 있어도 **돌린 적 없는 구간의 성적은 없다.** 지어내지 않는다 —
+        #      해당하는 칸이 없으면 "그렇게 돌린 적 없음" 이라고 말하고 🧪 직접 돌리기로 보낸다.
+        with st.expander('구간 좁히기 — **실제 숫자로** (기본값: 전체)', expanded=bool(fsel)):
+            st.caption('빈칸 = 제한 없음. 장부에 **그 구간을 통째로 포함하는 칸**만 남깁니다 — '
+                       '예: `이상 10 · 이하 20` → `PER 10~15`·`PER 15~20` 칸. '
+                       '단위는 그 팩터의 원래 단위입니다(PER·PBR·PSR = 배 · ROE·영업이익률·증감률 = % · 부채비율 = %).')
+            _tg = [f for f in (fsel or _ffld)]
+            _bc = st.columns(min(max(len(_tg), 1), 3))
+            for _i, _f in enumerate(_tg):
+                _e = _f1_edges(v, _f)
+                with _bc[_i % len(_bc)]:
+                    if not _e:
+                        st.caption('**%s** — 숫자 칸 없음(확인 불가)' % _fname(_f))
+                        continue
+                    _n1, _n2 = st.columns(2)
+                    _lo = _n1.number_input('%s 이상' % _fname(_f), value=None, step=1.0,
+                                           key='exh_sc_nlo_%s' % _f, placeholder='제한 없음')
+                    _hi = _n2.number_input('%s 이하' % _fname(_f), value=None, step=1.0,
+                                           key='exh_sc_nhi_%s' % _f, placeholder='제한 없음')
+                    if _lo is not None or _hi is not None:
+                        nums[_f] = (_nnum(_lo), _nnum(_hi))
+                    st.caption('장부 눈금: ' + ' · '.join(_nfmt(x) for x in _e))
+
     hit = None
-    if fsel:                                     # 팩터마다 '쓴 칸' 판정 → AND/OR 로 묶는다
+    if _p2 and anysel:                           # 조건마다 '쓴 칸' 판정 → AND/OR 로 묶는다
         _parts = []
+        for _k, _xs in asel.items():             # 포트폴리오 규칙 — 그 축을 **그 값으로** 돌린 칸
+            _parts.append(v['uid'].map(lambda u, _kk=_k, _ss=set(_xs): _uid_axes(u).get(_kk) in _ss))
         for _f in fsel:
             _m = v['facs'].map(lambda t, _k=_f: _k in (t or ()))
             _b = bands.get(_f)
@@ -990,67 +1284,122 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
         hit = _parts[0]
         for _m in _parts[1:]:
             hit = (hit & _m) if logic == 'AND' else (hit | _m)
+    elif not _p2:
+        # f1 칸은 **팩터를 하나만** 쓴다 → AND 는 뜻이 없다(여러 개 고르면 자동으로 OR).
+        if fsel:
+            v = v[v['field'].isin(fsel)]
+        for _f, _b in bands.items():             # 10·20분위 띠 좁히기
+            _bn = pd.to_numeric(v['bin'], errors='coerce')
+            v = v[(v['field'] != _f) | _bn.between(_b[0], _b[1])]
+        for _f, (_ulo, _uhi) in nums.items():    # 숫자 좁히기 — 칸의 범위가 요청 범위 **안에** 들어야 한다
+            _keep = []
+            for _ix, _r in v.iterrows():
+                if _r.get('field') != _f:
+                    _keep.append(True)
+                    continue
+                _a, _b2 = _f1_rng(_r)
+                _keep.append(bool((_ulo is None or (_a is not None and _a >= _ulo))
+                                  and (_uhi is None or (_b2 is not None and _b2 <= _uhi))))
+            v = v[pd.Series(_keep, index=v.index)]
+        hit = pd.Series(True, index=v.index) if fsel else None
 
     def _cond_txt():
-        """고른 조건을 사람 말로. `**PER** 상위 20% AND **PSR** 하위 20%`."""
+        """고른 조건을 사람 말로. `**PER** 상위 20% AND **PSR** 하위 20%` · `**PER** 10\\~20`."""
+        _nb2 = 0
+        if not _p2 and len(v) and v['nb'].notna().any():
+            _nb2 = int(pd.to_numeric(v['nb'], errors='coerce').dropna().iloc[0])
         out = []
         for _f in fsel:
-            s = '**%s**' % _fname(_f)
-            _b = bands.get(_f)
-            if _b and _full and _b != _full:
-                # ⚠️ '20~60%' 의 `~` 두 개가 만나면 GFM 이 **취소선**으로 먹는다(실측) — 반드시 escape.
-                s += ' ' + _band_txt(_b[0] * _st1, (_b[1] + 1) * _st1).replace('~', '\\~')
-            out.append(s)
-        return (' %s ' % logic).join(out)
+            t = '**%s**' % _fname(_f)
+            _b, _n = bands.get(_f), nums.get(_f)
+            if _b is not None and _full and _b != _full:
+                _w = _st1 if _p2 else (100.0 / _nb2 if _nb2 else 0)
+                if _w:
+                    # ⚠️ '20~60%' 의 `~` 두 개가 만나면 GFM 이 **취소선**으로 먹는다(실측) — escape 한다.
+                    t += ' ' + _band_txt(round(_b[0] * _w), round((_b[1] + 1) * _w)).replace('~', '\\~')
+            if _n:
+                t += ' ' + (('%s\\~%s' % (_nfmt(_n[0]), _nfmt(_n[1]))) if _n[0] is not None and _n[1] is not None
+                            else ('%s 이상' % _nfmt(_n[0]) if _n[0] is not None else '%s 이하' % _nfmt(_n[1])))
+            out.append(t)
+        for _k, _xs in (asel.items() if _p2 else ()):
+            out.append('**%s** %s' % (AXES[_k][1],
+                                      ' 또는 '.join(_ax_label(_k, x) for x in _xs)))
+        return (' %s ' % (logic if _p2 else 'OR')).join(out)
 
-    only = bool(fsel) and mode == '이것만'
-    _tot = len(v)                                # 거르기 전 전체 — 아래 설명문의 분모
+    only = (bool(anysel) if _p2 else bool(fsel)) and (mode == '이것만' or not _p2)
     _nf_all = collections.Counter(len(t or ()) for t in v['facs']) if 'facs' in v.columns else {}
     _nhit = int(hit.sum()) if hit is not None else 0
-    if fsel and not _nhit:
+    if (anysel if _p2 else fsel) and not _nhit:
         # ⚠️ '해당 칸 0개' 는 **성적이 나쁘다**가 아니라 **그렇게 돌린 적이 없다**는 뜻이다. 지어내지 않는다.
-        st.info('고른 조건에 해당하는 칸이 없습니다 — 그렇게 **돌린 적이 없다**는 뜻입니다(성적이 나쁜 게 아닙니다). '
-                + ('한 칸은 팩터를 **최대 3개**까지 씁니다 — AND 로 %d개를 묶으면 해당하는 칸이 없습니다. '
-                   % len(fsel) if logic == 'AND' and len(fsel) > 3 else '')
-                + '구간을 넓히거나, 팩터 수를 줄이거나, **OR**(셋 중 하나라도)로 바꿔 보세요.')
+        if _p2:
+            st.info('고른 조건에 해당하는 칸이 없습니다 — 그렇게 **돌린 적이 없다**는 뜻입니다(성적이 나쁜 게 아닙니다). '
+                    + ('한 칸은 팩터를 **최대 3개**까지 씁니다 — AND 로 %d개를 묶으면 해당하는 칸이 없습니다. '
+                       % len(fsel) if logic == 'AND' and len(fsel) > 3 else '')
+                    + ('포트폴리오 규칙은 한 칸이 **1~3개**만 바꿔 돌렸습니다 — 여러 축을 AND 로 묶으면 해당하는 칸이 '
+                       '거의 없습니다. **OR** 로 바꿔 보세요. ' if asel and logic == 'AND' and (len(fsel) + len(asel)) > 1 else '')
+                    + '구간을 넓히거나, 조건 수를 줄이거나, **OR**(여럿 중 하나라도)로 바꿔 보세요.')
+            if not only:                         # 강조 모드면 전체를 회색으로라도 계속 그린다
+                hit = v['uid'].map(lambda _u: False)
+        else:
+            _hintf = (fsel or _ffld)[:1]
+            _he = _f1_edges(_valid(_f1_scatter(F, _fkind), 0), _hintf[0]) if _hintf else []
+            st.info('고른 숫자 구간으로 **돌린 적이 없습니다**(성적이 나쁜 게 아닙니다). '
+                    + ('이 장부의 눈금은 ' + ' · '.join(_nfmt(x) for x in _he) + ' 입니다 — 그 사이를 통째로 덮는 칸만 있습니다. '
+                       if _he else '')
+                    + ('고른 팩터 중 ' + ' · '.join(_fname(f) for f in _miss) + ' 은(는) 이 눈금에 칸이 없습니다. '
+                       if _miss else '')
+                    + '눈금에 맞춰 넓히거나, **🧪 직접 돌리기**에서 원하는 숫자를 넣어 그 자리에서 재세요 — 거기는 제한이 없습니다.')
         if only:
             return
-    if only:                                     # 거르기 — 고른 칸만 남긴다
+    if only and _p2:                             # 거르기 — 고른 칸만 남긴다
         v = v[hit]
         hit = hit[hit]
-        front = _pareto_mk(v)                    # 파레토는 **남은 칸 안에서** 다시 센다
-    # ⚠️ 목록의 칸 수는 **서로 겹친다** — 한 칸이 팩터를 1~3개 쓰기 때문이다. 더하면 전체보다 커진다.
-    _nf = _nf_all                                # ⚠️ 거르기 **전** 기준 — 이 설명문은 '목록'(=전체)에 대한 것이다
-    st.caption(f'목록의 칸 수는 **서로 겹칩니다** — 한 칸이 팩터를 1~3개 쓰기 때문입니다'
-               f'(1개 {_nf.get(1, 0):,} · 2개 {_nf.get(2, 0):,} · 3개 {_nf.get(3, 0):,}칸). '
-               f'모두 더하면 {sum(fcnt.values()):,}으로 전체 {_tot:,}칸보다 큽니다. '
-               '**강조** = 고른 칸만 색이 남고 나머지는 회색으로 남습니다(어디에 몰려 있는지 보려고). '
-               '**이것만** = 나머지를 빼고 그 칸들로만 다시 그립니다(파레토도 그 안에서 다시 셉니다). '
-               '팩터를 둘 이상 고르면 **AND**(모두 쓴 칸) · **OR**(하나라도 쓴 칸)로 묶입니다 — '
-               '한 칸이 쓰는 팩터는 **최대 3개**라 AND 로 4개 이상을 묶으면 해당하는 칸이 없습니다. '
-               '구간은 **시장 안 백분위 5칸**입니다 — 장부에 그렇게 돌린 칸만 있기 때문입니다. '
-               'PER 10~15배 같은 **실제 숫자 구간**은 다른 판에서 따로 돌렸고 '
-               '🧩 팩터별 보기 → 💲 절대값 에 있습니다(8개 팩터).')
+    front = _pareto_mk(v)                        # 파레토는 **남은 칸 안에서** 다시 센다
+    if _p2:
+        # ⚠️ 목록의 칸 수는 **서로 겹친다** — 한 칸이 팩터를 1~3개 쓰기 때문이다. 더하면 전체보다 커진다.
+        _nf = _nf_all
+        st.caption(f'목록의 칸 수는 **서로 겹칩니다** — 한 칸이 팩터를 1~3개 쓰기 때문입니다'
+                   f'(1개 {_nf.get(1, 0):,} · 2개 {_nf.get(2, 0):,} · 3개 {_nf.get(3, 0):,}칸). '
+                   f'모두 더하면 {sum(fcnt.values()):,}으로 전체 {_tot:,}칸보다 큽니다. '
+                   '**강조** = 고른 칸만 색이 남고 나머지는 회색으로 남습니다(어디에 몰려 있는지 보려고). '
+                   '**이것만** = 나머지를 빼고 그 칸들로만 다시 그립니다(파레토도 그 안에서 다시 셉니다). '
+                   '팩터를 둘 이상 고르면 **AND**(모두 쓴 칸) · **OR**(하나라도 쓴 칸)로 묶입니다 — '
+                   '한 칸이 쓰는 팩터는 **최대 3개**라 AND 로 4개 이상을 묶으면 해당하는 칸이 없습니다. '
+                   '여기 눈금은 **시장 안 백분위 5칸**입니다 — 계획표(p2) 장부가 그렇게 돌렸기 때문입니다. '
+                   '더 잘게(10·20분위) 보거나 **PER 10~15배처럼 실제 숫자**로 고르려면 위의 **눈금**을 바꾸세요.')
+    else:
+        st.caption('지금 보는 것은 **정밀 격자(f1) 장부**입니다 — 계획표(p2)와 **다른 판**이라 칸 수도 따로 셉니다'
+                   f'(이 눈금 전체 {_tot:,}칸). 여기 한 칸은 팩터를 **하나만** 걸고 돌린 칸이라 '
+                   'AND(여러 팩터를 동시에)는 이 눈금에 없습니다 — 여러 개를 고르면 **각각의 칸**이 함께 보입니다. '
+                   '여러 팩터를 동시에 거는 조건은 **5분위** 눈금(p2)이나 **🧪 직접 돌리기**에 있습니다. '
+                   + ('고른 팩터 중 ' + ' · '.join(_fname(f) for f in _miss) + ' 은(는) 이 눈금에 칸이 없습니다. '
+                      if _miss else ''))
+
+    def _nm(d):
+        """점 이름 — p2 는 uid 해석기, f1 은 장부가 적어 둔 `name`. 두 문법을 섞어 읽지 않는다."""
+        if 'name' in d.columns:
+            return [str(x) for x in d['name']]
+        return [_label(u, EX)[0] for u in d['uid']]
 
     def _txt(s):
-        return [f'{_label(u, EX)[0]}<br>CAGR {c:.1f}% · MDD {d:.1f}% · 매도 {int(sl) if np.isfinite(sl) else 0}건'
-                for u, c, d, sl in zip(s['uid'], s['CAGR'], s['MDD'], s['매도'].fillna(0))]
+        return [f'{n}<br>CAGR {c:.1f}% · MDD {d:.1f}% · 매도 {int(sl) if np.isfinite(sl) else 0}건'
+                for n, c, d, sl in zip(_nm(s), s['CAGR'], s['MDD'], s['매도'].fillna(0))]
 
     fig = go.Figure()
-    if fsel:                                            # 고르지 않은 칸은 회색으로 깔아 둔다
+    if hit is not None:                                 # 고르지 않은 칸은 회색으로 깔아 둔다
         rest = v[~hit]
         if len(rest):
             fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers',
                                        name=f'나머지 {len(rest):,}', hoverinfo='skip',
                                        marker=dict(size=3, color='#C7CDD6', opacity=0.22)))
     for m in mkts:
-        s = v[(v['market'] == m) & hit] if fsel else v[v['market'] == m]
+        s = v[(v['market'] == m) & hit] if hit is not None else v[v['market'] == m]
         if not len(s):
             continue
         fig.add_trace(go.Scattergl(x=s['CAGR'], y=s['MDD'], mode='markers',
-                                   name=f'{MK[m]} {len(s):,}' if fsel else MK[m],
-                                   marker=dict(size=6 if fsel else 4, color=COL[m],
-                                               opacity=0.75 if fsel else 0.35),
+                                   name=f'{MK[m]} {len(s):,}' if hit is not None else MK[m],
+                                   marker=dict(size=6 if hit is not None else 4, color=COL[m],
+                                               opacity=0.75 if hit is not None else 0.35),
                                    customdata=s['uid'], text=_txt(s),
                                    hovertemplate='%{text}<extra></extra>'))
     if len(front):
@@ -1062,8 +1411,8 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
         fig.add_trace(go.Scattergl(x=front['CAGR'], y=front['MDD'], mode='markers', name='파레토 앞면',
                                    marker=dict(size=_sz, color='#F59E0B', line=dict(width=1, color='#92400E')),
                                    customdata=front['uid'],
-                                   text=[f'{_label(u, EX)[0]}<br>매도 {int(x) if np.isfinite(x) else 0}건'
-                                         for u, x in zip(front['uid'], front['매도'].fillna(0))],
+                                   text=[f'{n}<br>매도 {int(x) if np.isfinite(x) else 0}건'
+                                         for n, x in zip(_nm(front), front['매도'].fillna(0))],
                                    hovertemplate='%{text}<br>CAGR %{x:.1f}% · MDD %{y:.1f}%<extra></extra>'))
     for m in mkts:                                      # 자리표(출발 v1.9) · 지수
         b = _baseline(D, m)
@@ -1089,20 +1438,21 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                       xaxis=dict(title='연 수익률 CAGR (%) — 오른쪽 = 많이 벌었다',
                                  zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
                       yaxis=dict(title='최대 낙폭 MDD (%) — 아래 = 많이 깨졌다'))
-    _bt = _cond_txt() if fsel else ''
+    _bt = _cond_txt() if (anysel if _p2 else fsel) else ''
     st.markdown(f'**수익 × 낙폭** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
                 + (f' · {_bt} 만 남김(전체 {_tot:,}칸 중)' if only
-                   else (f' · 강조 {_bt} {_nhit:,}개' if fsel else '')))
+                   else (f' · 강조 {_bt} {_nhit:,}개' if _bt else '')))
     _ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun',
                           selection_mode='points', key='exh_scatter')
-    tsrc(SRC, asof=_asof(D))
+    _fas = _fasof(F) if (F and not _p2) else '미상'
+    tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
     st.caption('**오른쪽 위**로 갈수록 좋다 — 오른쪽 = 많이 벌었다, 위 = 덜 깨졌다. '
                '세로 점선 = 그 시장 지수의 같은 기간 연 수익률(그 **오른쪽** 이 지수 초과). '
                '★ = 출발점(실전 규칙 v1.9). 노란 점 = 두 축 모두에서 더 나은 칸이 없는 조합이고, '
                '**점 크기 = 매도 건수**다 — 맨 위(MDD 0 근처)에 붙은 작은 노란 점은 '
                '"거의 거래하지 않아 안 깨진 칸" 이지 좋은 전략이 아니다. '
                '위 칸에서 팩터를 고르면 그 팩터를 쓴 칸만 색이 남는다. **점을 누르면** 아래에 그 칸이 펼쳐진다.')
-    _picked(_ev, D, EX, tsrc)
+    _picked(_ev, D, EX, tsrc, src=None if _p2 else v, fasof=_fas)
 
     # ② CAGR 분포
     fig2 = go.Figure()
@@ -1121,7 +1471,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     med = {m: v[v['market'] == m]['CAGR'].median() for m in mkts if len(v[v['market'] == m])}
     st.markdown('**수익률 분포** — ' + ' · '.join(f'{MK[m]} 중앙 {x:.1f}%' for m, x in med.items()))
     st.plotly_chart(fig2, use_container_width=True)
-    tsrc(SRC, asof=_asof(D))
+    tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
     st.caption('분포의 **가운데**가 점선(지수)보다 왼쪽이면, 탐색된 전략 대부분은 그냥 지수를 사는 것보다 못했다는 뜻이다. '
                '오른쪽 꼬리(아주 좋은 칸)만 보고 판단하면 안 되는 이유가 이 그림에 있다.')
 
@@ -1133,7 +1483,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
             continue
         fig3.add_trace(go.Scattergl(x=s['매도'], y=s['Sharpe'], mode='markers', name=MK[m],
                                     marker=dict(size=4, color=COL[m], opacity=0.3),
-                                    text=[_label(u, EX)[0] for u in s['uid']],
+                                    text=_nm(s),
                                     hovertemplate='%{text}<br>샤프 %{y:.2f} · 매도 %{x:,.0f}건<extra></extra>'))
     fig3.add_vline(x=min_sell, line=dict(color='#888', width=1, dash='dash'),
                    annotation_text=f'매도 {min_sell}건', annotation_position='top right')
@@ -1141,7 +1491,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
                        xaxis=dict(title='매도 건수 (표본 수)'), yaxis=dict(title='샤프'))
     st.markdown('**표본 수 × 샤프** — 왼쪽(거래가 적은 칸)의 높은 샤프는 우연일 가능성이 크다')
     st.plotly_chart(fig3, use_container_width=True)
-    tsrc(SRC, asof=_asof(D))
+    tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
 
 
 # ── 구역 4. 상위 전략 표 ────────────────────────────────────────────
@@ -1150,11 +1500,17 @@ _TOPS = {'📈 수익률(CAGR) 최고': ('CAGR', False), '🛡️ 낙폭(MDD) �
          '🏅 파레토 앞면': ('_front', False)}
 
 
-def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
+def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None = None):
+    """산점도 **바로 아래** 전략 목록. 위에서 고른 **눈금**(5분위 / 10·20분위 / 숫자)을 따라간다 —
+    그림과 표가 다른 장부를 보여 주면 거짓말이 된다(2026-12-21)."""
     T, EX = D['tried'], _ex()
+    _gr = st.session_state.get('exh_sc_gran') or '5분위'
+    _p2 = (_gr == '5분위')
+    if not _p2:
+        T = _f1_scatter(F, {'10분위': 'q10', '20분위': 'q20'}.get(_gr, 'num'))
     v = _valid(T, min_sell)
     v = v[v['market'].isin(mkts)]
-    if stages:
+    if stages and _p2:
         v = v[v['stage'].isin(stages)]
     if not len(v):
         st.info('고른 조건에 해당하는 칸이 없습니다.')
@@ -1175,7 +1531,7 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     x = x.head(30)
     # 조건 순서만 다른 쌍둥이 표시 — 똑같아 보이는 행이 둘씩 뜨는 이유를 적어 둔다
     twin = set()
-    if 'canon' in T:
+    if 'canon' in T and _p2:
         vc = T['canon'].value_counts()
         twin = set(vc[vc > 1].index)
 
@@ -1184,7 +1540,8 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     rows = []
     for _, r in x.iterrows():
         m = r['market']
-        short, human = _label(r['uid'], EX)
+        short, human = ((str(r.get('name') or r['uid']), str(r.get('name') or r['uid']))
+                        if not _p2 else _label(r['uid'], EX))
         bm = bmc.get(m)
         # 열 순서 = 왼쪽부터 '판단에 쓰는 것'. 14열이라 가로 스크롤이 생기므로, 맨 오른쪽에 두면 안 보인다
         #   (2026-12-16 실측: '쌍둥이'와 장세초과 3열이 화면 밖이었다 — 성적이 똑같은 행이 왜 둘인지 알 수 없었다).
@@ -1202,11 +1559,14 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
             '지수대비(%p)': round(float(r['CAGR']) - float(bm), 2) if bm is not None and np.isfinite(float(bm or np.nan)) else None,
             'v1.9대비(%p)': round(float(r['CAGR']) - float(base.get(m, {}).get('CAGR') or np.nan), 2)
                             if base.get(m, {}).get('CAGR') is not None else None,
-            '단계': STAGE_TXT.get(int(r['stage']) if np.isfinite(r['stage']) else -1, '-'),
+            '단계': (STAGE_TXT.get(int(r['stage']) if np.isfinite(r['stage']) else -1, '-') if _p2
+                    else {'abs': '숫자 구간', 'cap': '상한', 'flr': '하한',
+                          'q10': '10분위', 'q20': '20분위'}.get(str(r.get('kind')), '정밀 격자')),
             '조합 키': short,
         })
     df = pd.DataFrame(rows)
-    tsrc(SRC + ' · 상위 30칸 · 단위 %/%p/건', asof=_asof(D))
+    tsrc((SRC if _p2 else SRC_F) + ' · 상위 30칸 · 단위 %/%p/건',
+         asof=_asof(D) if _p2 else (_fasof(F) if F else '미상'))
     st.dataframe(df, hide_index=True, height=min(640, 60 + 30 * len(df)),
                  column_config={c: _num(c) for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')})
     if (df['쌍둥이'] == '↔').any():
@@ -2557,9 +2917,9 @@ def render(tsrc, market: str | None = None, section: str = 'map'):
     #   같은 장부를 여섯 번 나눠 설명하던 것을 **한 줄 흐름**으로 세운다:
     #   ② 산점도(전체를 한눈에 — "산점도 무조건 있어야 된다") → ③ 바로 아래 전략 목록 표
     #   → ④ 읽어낸 것·신뢰도·다음 방향은 접은 보고 카드. 팩터별 보기는 옆 탭(section='factor').
-    _charts(D, mkts, stages, int(mins), tsrc)    # ② 산점도
+    _charts(D, mkts, stages, int(mins), tsrc, F)  # ② 산점도 — F = 정밀 격자(10·20분위·숫자 눈금)
     st.divider()
-    _tops(D, mkts, stages, int(mins), tsrc)      # ③ 전략 목록 표 — 산점도 바로 아래
+    _tops(D, mkts, stages, int(mins), tsrc, F)      # ③ 전략 목록 표 — 산점도 바로 아래
     st.divider()
     _findings_block(D, F, MIN_SELL)              # ④ 보고 카드
     with st.expander('⚠️ 신뢰도 점검 — 이 숫자를 얼마나 믿어도 되나'):
