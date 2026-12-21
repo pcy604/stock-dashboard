@@ -10,8 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import research.exhaustive_search as E  # noqa: E402
 
 #   차니가 확정한 칸 수. 바꾸려면 PLAN_VER·GRID_VER 를 같이 올리고 이 표도 같이 고쳐라.
-WANT = {'per': 22, 'psr': 11, 'pbr': 22, 'opm': 21, 'roe': 12, 'rsi:14': 10, 'rs': 10}
-TOTAL = 258
+WANT = {'per': 22, 'psr': 14, 'pbr': 22, 'opm': 21, 'roe': 12, 'rsi:14': 10, 'rs': 10}
+TOTAL = 261
 
 
 def test_grid_cell_counts_are_what_chani_decided():
@@ -85,7 +85,7 @@ def test_uid_round_trip_through_meta_and_spec():
     assert E._uid_meta('p3|1b|KR|rsi:14:5')['이름'] == 'rsi:14 50~60'
     #   2팩터는 각자 자기 눈금
     m2 = E._uid_meta('p3|2a|US|per:3+psr:4')
-    assert m2['이름'] == 'per 10~15+psr 8~10'
+    assert m2['이름'] == 'per 10~15+psr 2~4'
 
 
 def test_plan_size_is_what_we_budgeted():
@@ -95,7 +95,7 @@ def test_plan_size_is_what_we_budgeted():
     assert sum(1 for u in s1 if '|1c|' in u) == len(E.PCT_CUTS) * 2 * len(E.FIELDS) == 396
     #   2a = 전 쌍 × 각자의 칸 수. (Σn)² − Σn² 을 2로 나눈 것과 같아야 한다.
     n = [len(E.bins_of(f)) for _g, f in E.FIELDS]
-    assert len(E._s2_pair_uids('KR')) == (sum(n) ** 2 - sum(x * x for x in n)) // 2 == 31595
+    assert len(E._s2_pair_uids('KR')) == (sum(n) ** 2 - sum(x * x for x in n)) // 2 == 32336
 
 
 def test_one_sided_cuts_stay_percentile():

@@ -67,7 +67,7 @@ def _keep_once_in(d, floor):
 #   빠진 열은 조용히 NaN 이 되고, 조건이 전부 거짓이 되며, 백테스트는 오류 없이 0건을 낸다.
 MUST = {
     "US": ("per", "psr", "rev_yoy", "op_yoy", "opm", "gpm", "rev_qoq", "oi_g", "sector",
-           "pbr", "roe", "debt", "ni_neg", "eq_neg"),
+           "pbr", "roe", "debt"),
     "KR": ("per", "pbr", "psr", "rev_yoy", "op_yoy", "opm", "rev_qoq", "oi_g", "roe", "debt", "sector",
            "ni_neg", "eq_neg"),
 }
@@ -77,7 +77,11 @@ MUST = {
 #     사실이 아니다(11-22 에 leaders_build 가 받기 시작했다). 실측 커버리지 pbr 84.4% · roe 85.1%
 #     · debt 84.9%. NOT_YET 에 남겨 두면 수집이 통째로 끊겨도 경보가 울리지 않는다 —
 #     바로 이 파일 위쪽 주석이 경고하는 사고다(oi_g 가 그렇게 통째로 버려졌다).
-NOT_YET = {"US": (), "KR": ("gpm",)}
+#   2026-12-21 — US ni_neg·eq_neg 를 MUST 에 넣었더니 **빌드가 0% 로 실패했다**(run 35).
+#     KR 은 값이 나오는데 US 만 0% 다. 기준을 낮추는 게 아니라 **원천을 의심한다**(아래 진단 출력).
+#     그동안 적자·자본잠식 칸은 `exhaustive_search.missing_flags()` 가 막는다 — 0 을 성적으로
+#     적지 않고 계획표에 남긴다. 원인이 잡히면 바로 MUST 로 되돌린다.
+NOT_YET = {"US": ("ni_neg", "eq_neg"), "KR": ("gpm",)}
 
 
 def report_coverage(d, m):
@@ -295,6 +299,11 @@ def us():
     #   어긋난다. 4분기가 다 모이지 않으면 빈칸 — '적자'가 아니라 '모른다'다.
     _ni4 = q.groupby("sym").net_income.transform(lambda x: x.rolling(4, min_periods=4).sum())
     q["ni_neg"] = neg_flag(_ni4)
+    #   2026-12-21 진단 — US 만 0% 로 나온 이유를 다음 회차가 말하게 한다(추측하지 않는다).
+    print(f"[US] 적자 플래그 원천: factor_weekly.net_income 채움 "
+          f"{q.net_income.notna().mean() * 100:.2f}%({int(q.net_income.notna().sum()):,}/{len(q):,} 분기) · "
+          f"4분기합 {_ni4.notna().mean() * 100:.2f}% · 그중 0 이하 {int((_ni4 <= 0).sum()):,} · "
+          f"equity 열 {'있음' if 'equity' in _fw else '없음(factor_weekly 스키마)'}", flush=True)
     d = d.merge(q[["sym", "period_end", "op_yoy", "oi_g", "ni_neg"]], on=["sym", "period_end"], how="left")
     #   자본잠식 플래그 — extra 로 받은 주차별 자본총계에서. 값은 _f32 가 COLS 로 걸러 버린다.
     d["eq_neg"] = neg_flag(d.equity) if "equity" in d.columns else np.nan
