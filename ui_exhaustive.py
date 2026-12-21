@@ -250,6 +250,29 @@ def _fname(key: str) -> str:
     return nm
 
 
+def _fgroups(keys: list) -> dict:
+    """팩터를 관점별(밸류에이션·펀더멘털·시장)로 묶는다 — 체크박스 고르기 판에 쓴다.
+    ⚠️ 분류 목록은 `ui_quant._GROUPS` **한 곳**에서만 가져온다(화면 두 곳에 같은 분류를 적지 않는다).
+       못 읽으면 한 덩어리로 보여 준다 — 틀린 분류를 지어내지 않는다.
+    """
+    _b = lambda k: k.split(':')[0]
+    try:
+        import ui_quant as _uq
+        G = _uq._GROUPS
+    except Exception:
+        return {'📊 팩터': list(keys)}
+    out, seen = {}, set()
+    for g, bs in G.items():
+        v = [k for k in keys if _b(k) in bs]
+        seen |= set(v)
+        if v:
+            out[g] = v
+    rest = [k for k in keys if k not in seen]
+    if rest:
+        out.setdefault('📈 시장 (가격·수급·업종)', []).extend(rest)
+    return out
+
+
 def _human(meta: dict, nb: int = 5) -> str:
     """uid 메타 → '사람이 읽는 조건 문장'. 예: 'PSR 상위 40%~60% + 영업이익률 하위 20%'."""
     if not meta:
@@ -875,16 +898,29 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc):
     #      실제 숫자 구간(PER 10~15배)은 **다른 판**(f1 정밀 격자, 8개 팩터)에 있고
     #      🧩 팩터별 보기 → 💲 절대값 에서 본다.
     _fopts = [f for f, _n in sorted(fcnt.items(), key=lambda kv: (-kv[1], kv[0]))]
-    # 위젯을 만들기 **전에** 지난 실행의 선택을 읽어 한 줄의 칸 수를 정한다(위젯이 바뀌면
-    # 스트림릿이 다시 돌면서 session_state 가 먼저 갱신되므로 이 값이 곧 이번 선택이다).
-    _pre = [f for f in (st.session_state.get('exh_sc_facs') or []) if f in fcnt]
-    _cw = ([5, 2, 2] if len(_pre) >= 2 else [6, 3]) if _pre else None
+    # 2026-12-21 차니 — "필터는 첫번째 이미지처럼 각 항목에 대해 **체크박스** 형태로".
+    #   드롭다운(multiselect)은 펼치면 목록이 그래프를 덮는다(12-20 폰·12-21 PC 실측).
+    #   🔬 연구실 '➕ 지표 고르기'(ui_quant._filter_bar)와 **같은 모양**: popover 안에 관점별 체크박스.
+    #   체크 상태는 session_state 에 있으니 위젯을 만들기 전에 읽어 한 줄의 칸 수를 먼저 정한다.
+    _grp = _fgroups(_fopts)
+    _ck = lambda k: 'exh_sc_ck|%s' % k
+    fsel = [f for f in _fopts if st.session_state.get(_ck(f))]
+    _cw = ([5, 2, 2] if len(fsel) >= 2 else [6, 3]) if fsel else None
     _cs = st.columns(_cw, vertical_alignment='center') if _cw else [st.container()]
     with _cs[0]:
-        fsel = st.multiselect('팩터', _fopts, key='exh_sc_facs', format_func=_fname,
-                              placeholder='팩터로 거르기 — 여러 개 고르면 AND/OR 로 묶입니다',
-                              label_visibility='collapsed')
-    fsel = [f for f in fsel if f in fcnt]
+        _pl = ' · '.join(_fname(f) for f in fsel[:3]) + (' 외 %d' % (len(fsel) - 3) if len(fsel) > 3 else '')
+        with st.popover('🧩 팩터 고르기' if not fsel else '🧩 팩터 %d개 — %s' % (len(fsel), _pl),
+                        use_container_width=True):
+            st.caption('고른 팩터를 **쓴 칸**만 남깁니다. 여러 개 고르면 AND/OR 로 묶입니다.')
+            _gc = st.columns(len(_grp))
+            for _col, (_g, _ks) in zip(_gc, _grp.items()):
+                _col.markdown('**%s**' % _g)
+                for _k in _ks:
+                    _col.checkbox(_fname(_k), key=_ck(_k))
+            if fsel and st.button('전체 해제', key='exh_sc_clr'):
+                for _k in fsel:
+                    st.session_state[_ck(_k)] = False
+                st.rerun()
     logic = 'AND'
     if len(fsel) >= 2 and len(_cs) >= 3:
         with _cs[1]:
