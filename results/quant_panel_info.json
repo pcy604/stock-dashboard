@@ -46,10 +46,45 @@
    "op_yoy": 0,
    "oi_g": 0
   },
+  "stuck_per": [
+   {
+    "sym": "NOW",
+    "name": "ServiceNow, Inc.",
+    "weeks": 28,
+    "last": "2020-02-17"
+   },
+   {
+    "sym": "WDAY",
+    "name": "Workday, Inc.",
+    "weeks": 27,
+    "last": "2022-05-23"
+   },
+   {
+    "sym": "EOG",
+    "name": "EOG RESOURCES INC",
+    "weeks": 17,
+    "last": "2018-02-26"
+   },
+   {
+    "sym": "CRM",
+    "name": "Salesforce, Inc.",
+    "weeks": 15,
+    "last": "2018-03-05"
+   },
+   {
+    "sym": "CRWD",
+    "name": "CrowdStrike Holdings, Inc.",
+    "weeks": 15,
+    "last": "2026-12-07"
+   }
+  ],
   "hi": {
    "opm_over_1000": 3448,
    "psr_over_10000": 1302,
-   "per_over_1000": 4568
+   "per_over_1000": 4568,
+   "opm_syms": 65,
+   "psr_syms": 35,
+   "per_syms": 278
   },
   "first_week": {
    "NVDA": "2016-05-09",
@@ -82,7 +117,7 @@
    "op_yoy": 52.45,
    "op_turn": 100.0,
    "acc": 100.0,
-   "sector": 80.92,
+   "sector": 80.87,
    "opm": 60.84,
    "gpm": 0.0,
    "rev_qoq": 70.66,
@@ -109,10 +144,45 @@
    "op_yoy": 0,
    "oi_g": 0
   },
+  "stuck_per": [
+   {
+    "sym": "241560",
+    "name": "두산밥캣",
+    "weeks": 139,
+    "last": "2026-11-09"
+   },
+   {
+    "sym": "016360",
+    "name": "삼성증권",
+    "weeks": 61,
+    "last": "2017-05-29"
+   },
+   {
+    "sym": "084990",
+    "name": "헬릭스미스",
+    "weeks": 40,
+    "last": "2016-08-15"
+   },
+   {
+    "sym": "019170",
+    "name": "신풍제약",
+    "weeks": 21,
+    "last": "2021-01-11"
+   },
+   {
+    "sym": "009540",
+    "name": "HD한국조선해양",
+    "weeks": 20,
+    "last": "2014-03-31"
+   }
+  ],
   "hi": {
    "opm_over_1000": 688,
    "psr_over_10000": 1232,
-   "per_over_1000": 6166
+   "per_over_1000": 6166,
+   "opm_syms": 51,
+   "psr_syms": 104,
+   "per_syms": 422
   },
   "first_week": {
    "005930": "2000-01-03",
