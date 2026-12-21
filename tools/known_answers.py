@@ -1118,5 +1118,93 @@ def _():
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
 
 
+# ── 2026-12-21 측정 처리량(C) ──────────────────────────────────────────────
+#   실측으로 안 것: 회차당 처리량은 멀쩡했고(예산을 다 쓴다), **회차 자체가 안 돌았다.**
+#   12-11~12-16 은 하루 4번을 요청했는데 15~24시간에 한 번만 떴다(cron 워크플로 25개 ·
+#   GitHub 스케줄러가 이벤트를 늦추거나 떨어뜨린다). cron 을 올려도 보장이 안 되므로
+#   **실제 처리량**을 숫자로 감시한다. 0건 저장을 ✅ 로 찍지 않는다(CLAUDE.md 과거 사고).
+
+_EX_DIR = 'results/exhaustive'
+
+
+def _ex_path(name):
+    import os as _os
+    for d in (_EX_DIR, _EX_DIR + '/archive_p2'):
+        p_ = _os.path.join(BASE, d, name)
+        if _os.path.exists(p_):
+            return p_, d
+    return None, None
+
+
+@check('퀀트 백테스트', '전수 탐색이 멈추지 않았는가 — 장부가 최근 2일 안에 자랐나 (2026-12-21)')
+def _():
+    """왜 — 워크플로는 성공(초록)인데 **아무것도 안 재고 있을 수 있다.** 실제로 12-18~12-21
+    의 회차는 전부 1~3분 만에 끝났다(게이트가 p3 를 막고 있어 측정할 칸이 없었다).
+    성공 여부가 아니라 **장부가 자랐는지**를 본다.
+    ⚠️ 시작 게이트(start_gate.json)가 일부러 막고 있는 동안은 안 자라는 게 정상이다."""
+    import os as _os
+    import datetime as _dt
+    g = {}
+    gp = _os.path.join(BASE, _EX_DIR, 'start_gate.json')
+    if _os.path.exists(gp):
+        try:
+            g = json.load(open(gp, encoding='utf-8'))
+        except Exception:
+            g = {}
+    p_, where = _ex_path('tried.jsonl')
+    if not p_:
+        return False, '장부(tried.jsonl)가 없다 — results/exhaustive 확인'
+    n = sum(1 for _ in open(p_, encoding='utf-8', errors='replace'))
+    age_h = (_dt.datetime.now() - _dt.datetime.fromtimestamp(_os.path.getmtime(p_))).total_seconds() / 3600
+    gated = (g.get('data_final') is False) or bool(g.get('panel_asof_min'))
+    why = f"{where} {n:,}칸 · 마지막 기록 {age_h:.0f}시간 전"
+    if gated:
+        return True, why + f" · 시작 게이트가 막는 중(data_final={g.get('data_final')} · 패널 기준일 {g.get('panel_asof_min')}) — 안 자라는 게 정상"
+    return age_h <= 48, why + ('' if age_h <= 48 else ' — 측정이 멈췄다(research-exhaustive 워크플로 확인)')
+
+
+@check('퀀트 백테스트', '같은 칸을 두 번 센 적이 없는가 — tried.jsonl 의 uid 중복 (2026-12-21)')
+def _():
+    """왜 — 3시간마다로 올리면 회차가 겹칠 여지가 커진다. 중복 행이 생기면 '끝낸 칸'이
+    부풀고 PBO·DSR 표본 수도 틀어진다. 그 셋을 같은 뜻으로 취급하지 말라는 게 차니 지시다.
+    장부에는 **순서만 다른 중복** 976칸이 따로 있는데(서로 다른 uid, 같은 명세),
+    그건 alias.jsonl 이 잡는 다른 문제다 — 여기서 보는 건 같은 uid 가 두 줄인 경우다."""
+    p_, where = _ex_path('tried.jsonl')
+    if not p_:
+        return False, '장부(tried.jsonl)가 없다'
+    seen, dup = set(), []
+    for line in open(p_, encoding='utf-8', errors='replace'):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            u = json.loads(line).get('uid')
+        except Exception:
+            continue                      # 손상된 줄은 다른 검사가 본다
+        if u in seen:
+            dup.append(u)
+        seen.add(u)
+    return not dup, (f"{where} 고유 {len(seen):,}칸 · 중복 0" if not dup
+                     else f"중복 {len(dup)}줄 — 예: {dup[:3]}")
+
+
+@check('퀀트 백테스트', '측정 저널이 쌓인 채 방치되지 않았는가 — tried.part.jsonl (2026-12-21)')
+def _():
+    """왜 — 저널은 타임아웃 회차의 측정을 다음 회차로 물려주는 임시 파일이다.
+    정상 종료하면 save_all 이 지운다. **남아 있다면** 직전 회차가 끝까지 못 갔다는 뜻이고,
+    계속 남아 있으면 매 회차가 타임아웃에 걸리고 있다는 뜻이다(예산을 줄여야 한다)."""
+    import os as _os
+    import datetime as _dt
+    p_ = _os.path.join(BASE, _EX_DIR, 'tried.part.jsonl')
+    if not _os.path.exists(p_):
+        return True, '저널 없음 — 직전 회차가 정상 종료했다'
+    n = sum(1 for _ in open(p_, encoding='utf-8', errors='replace'))
+    age_h = (_dt.datetime.now() - _dt.datetime.fromtimestamp(_os.path.getmtime(p_))).total_seconds() / 3600
+    #   한 회차 분량(예산 3600초 ÷ 칸당 0.94초 ≈ 3,800칸)이 넘게 쌓였거나 하루 넘게 묵었으면 이상.
+    ok = n <= 4200 and age_h <= 24
+    return ok, (f"저널 {n:,}칸 · {age_h:.0f}시간 전 — 직전 회차가 타임아웃으로 끝났다(다음 회차가 이어 받는다)"
+                + ('' if ok else ' · ⚠️ 매 회차가 타임아웃에 걸리는 중으로 보인다. --budget 을 줄여라'))
+
+
 if __name__ == '__main__':
     main()

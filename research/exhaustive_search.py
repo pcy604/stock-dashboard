@@ -67,6 +67,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'results', 'exhaustive')
 TRIALS = os.path.join(OUT, 'trials.jsonl')      # p1 장부(동결) — p2 는 아래 둘로 나눈다
 TRIED = os.path.join(OUT, 'tried.jsonl')        # 전 칸, 얇은 줄(uid + 숫자만, 95B)
+#   2026-12-21 — **덧붙임 저널**. tried.jsonl 은 save_all() 이 맨 끝에 통째로 다시 쓴다.
+#   그래서 전엔 타임아웃·크래시 한 번에 **그 회차 측정이 전부 날아갔다**(예산 30분 = 1,900칸).
+#   예산을 키우려면 먼저 이걸 고쳐야 한다 — 칸을 끝낼 때마다 한 줄씩 덧붙이고,
+#   다음 실행의 load() 가 같이 읽는다. save_all() 이 성공하면 지운다.
+JOURNAL = os.path.join(OUT, 'tried.part.jsonl')
 CAND = os.path.join(OUT, 'cand.jsonl')          # 후보만, 두꺼운 줄(월간곡선·레짐·반분할)
 SUMMARY = os.path.join(OUT, 'summary.json')
 REPORT = os.path.join(OUT, 'REPORT.md')
@@ -828,6 +833,9 @@ def load() -> dict:
     for o in _readl(TRIED):
         if o.get('uid', '').startswith(pre):     # 12-20: 다른 판의 줄은 절대 섞지 않는다
             done[o['uid']] = _unslim(o)
+    for o in _readl(JOURNAL):                    # 저널 — 지난 실행이 끝까지 못 간 칸
+        if o.get('uid', '').startswith(pre):
+            done.setdefault(o['uid'], _unslim(o))
     for r in _readl(CAND):                       # 두꺼운 줄이 이긴다(월간곡선·반분할을 들고 있다)
         if r.get('uid', '').startswith(pre):
             done[r['uid']] = dict(done.get(r['uid']) or {}, **r)
@@ -869,6 +877,12 @@ def save_all(done: dict):
                 f.write(json.dumps({k: v for k, v in r.items() if k != 'spec'},
                                    ensure_ascii=False, default=float) + '\n')
     os.replace(tmp, CAND)
+    #   정본이 온전히 쓰였다 → 저널은 할 일을 다 했다. 지운다(저장소를 불리지 않는다).
+    try:
+        if os.path.exists(JOURNAL):
+            os.remove(JOURNAL)
+    except OSError:
+        pass
 
 
 def compact(done: dict) -> int:
@@ -1223,6 +1237,11 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
                 times.append(time.time() - t1)
                 r['uid'] = uid
                 done[uid] = r
+                try:                              # 저널 — 여기서 죽어도 이 칸은 살아남는다
+                    with open(JOURNAL, 'a', encoding='utf-8') as _jf:
+                        _jf.write(json.dumps(_slim(r), ensure_ascii=False, default=float) + '\n')
+                except OSError as _je:
+                    print(f'  ⚠️ 저널 기록 실패({_je}) — 계속 간다', flush=True)
                 prog[k]['done'] += 1
                 prog[k]['left'] -= 1
                 fresh.setdefault(k, []).append(r)
@@ -1286,7 +1305,7 @@ def main():
     a = ap.parse_args()
     if a.restart:
         st = time.strftime('%Y%m%dT%H%M%S')
-        for f in (TRIED, CAND):
+        for f in (TRIED, CAND, JOURNAL):
             if os.path.exists(f):
                 os.replace(f, f'{f}.{st}.bak')
         print('계획표를 처음부터 — 옛 장부는 .bak 으로(p1 trials.jsonl 은 건드리지 않는다)')
