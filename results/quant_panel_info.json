@@ -25,7 +25,31 @@
    "rev_qoq": 91.45,
    "roe": 85.09,
    "debt": 84.92,
-   "oi_g": 63.89
+   "oi_g": 63.89,
+   "ni_neg": 0.0,
+   "eq_neg": 0.0
+  },
+  "neg": {
+   "ni_neg": 0,
+   "eq_neg": 0
+  },
+  "inf_cells": {
+   "per": 0,
+   "pbr": 0,
+   "psr": 0,
+   "roe": 0,
+   "debt": 0,
+   "opm": 13812,
+   "gpm": 1272,
+   "rev_yoy": 5416,
+   "rev_qoq": 2428,
+   "op_yoy": 0,
+   "oi_g": 0
+  },
+  "hi": {
+   "opm_over_1000": 3448,
+   "psr_over_10000": 1302,
+   "per_over_1000": 4568
   },
   "first_week": {
    "NVDA": "2016-05-09",
@@ -51,20 +75,44 @@
    "close": 100.0,
    "volume": 100.0,
    "marcap": 100.0,
-   "per": 37.61,
+   "per": 40.08,
    "pbr": 86.42,
-   "psr": 57.1,
-   "rev_yoy": 60.3,
-   "op_yoy": 44.02,
+   "psr": 61.01,
+   "rev_yoy": 69.84,
+   "op_yoy": 52.45,
    "op_turn": 100.0,
    "acc": 100.0,
    "sector": 80.92,
-   "opm": 56.95,
+   "opm": 60.84,
    "gpm": 0.0,
-   "rev_qoq": 62.67,
+   "rev_qoq": 70.66,
    "roe": 43.74,
    "debt": 46.33,
-   "oi_g": 48.37
+   "oi_g": 55.78,
+   "ni_neg": 60.12,
+   "eq_neg": 46.49
+  },
+  "neg": {
+   "ni_neg": 491254,
+   "eq_neg": 3858
+  },
+  "inf_cells": {
+   "per": 0,
+   "pbr": 0,
+   "psr": 0,
+   "roe": 0,
+   "debt": 0,
+   "opm": 0,
+   "gpm": 0,
+   "rev_yoy": 0,
+   "rev_qoq": 0,
+   "op_yoy": 0,
+   "oi_g": 0
+  },
+  "hi": {
+   "opm_over_1000": 688,
+   "psr_over_10000": 1232,
+   "per_over_1000": 6166
   },
   "first_week": {
    "005930": "2000-01-03",
@@ -72,5 +120,5 @@
    "247540": "2019-03-04"
   }
  },
- "asof": "2026-12-20"
+ "asof": "2026-12-21"
 }
