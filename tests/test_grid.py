@@ -10,8 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import research.exhaustive_search as E  # noqa: E402
 
 #   차니가 확정한 칸 수. 바꾸려면 PLAN_VER·GRID_VER 를 같이 올리고 이 표도 같이 고쳐라.
-WANT = {'per': 22, 'psr': 11, 'pbr': 7, 'opm': 21, 'roe': 12, 'rsi:14': 10, 'rs': 10}
-TOTAL = 243
+WANT = {'per': 22, 'psr': 11, 'pbr': 22, 'opm': 21, 'roe': 12, 'rsi:14': 10, 'rs': 10}
+TOTAL = 258
 
 
 def test_grid_cell_counts_are_what_chani_decided():
@@ -95,7 +95,7 @@ def test_plan_size_is_what_we_budgeted():
     assert sum(1 for u in s1 if '|1c|' in u) == len(E.PCT_CUTS) * 2 * len(E.FIELDS) == 396
     #   2a = 전 쌍 × 각자의 칸 수. (Σn)² − Σn² 을 2로 나눈 것과 같아야 한다.
     n = [len(E.bins_of(f)) for _g, f in E.FIELDS]
-    assert len(E._s2_pair_uids('KR')) == (sum(n) ** 2 - sum(x * x for x in n)) // 2 == 28055
+    assert len(E._s2_pair_uids('KR')) == (sum(n) ** 2 - sum(x * x for x in n)) // 2 == 31595
 
 
 def test_one_sided_cuts_stay_percentile():
@@ -171,3 +171,36 @@ def test_플래그_열이_없으면_그_칸은_재지_않는다():
     i = src.index('if _noflag and (_uid_flags(uid) & _noflag):')
     tail = src[i:i + 300]
     assert 'continue' in tail and 'left' not in tail.split('continue')[0]
+
+
+def test_점유율은_백테스트하는_구간만_잰다():
+    """`grid_share` 가 패널 전체를 재면 **한 번도 백테스트하지 않는 해**가 진폭을 부풀린다.
+
+    2026-12-21 실측: KR pbr 0~0.5 의 진폭이 패널 전체(2002~)로는 44.26%p 였는데
+    41~50% 는 전부 2002~2004 였고, 실제 측정 구간(2017-06-01~)에서는 8.93~28.92%(20.00%p).
+    없는 위험을 적지 않는다.
+    """
+    import pandas as pd
+
+    assert E.bt_start('KR') >= '2017-06-01'
+    assert E.bt_start('US') >= '2014-03-01'
+
+    class _P:
+        def __init__(self, df):
+            self.df = df
+            self.dates = df.index
+
+        def get(self, f):
+            if f != 'pbr':
+                raise KeyError(f)
+            return self.df
+
+    #   2010 년엔 전부 1 미만, 2020 년엔 전부 5 — 구간을 안 자르면 진폭 100%p 가 나온다
+    idx = pd.to_datetime(['2010-01-08', '2010-01-15', '2020-01-10', '2020-01-17'])
+    df = pd.DataFrame([[0.4, 0.4], [0.4, 0.4], [5.0, 5.0], [5.0, 5.0]],
+                      index=idx, columns=['A', 'B'])
+    sh = E.grid_share({'US': _P(df)})['US']['pbr']
+    assert sh['시작'] == E.bt_start('US')
+    b0 = next(b for b in sh['bins'] if b['i'] == 1)          # 0~0.5 칸
+    assert set(b0['연도별']) == {2020}, b0['연도별']          # 2010 은 구간 밖이라 빠진다
+    assert b0['진폭'] == 0.0

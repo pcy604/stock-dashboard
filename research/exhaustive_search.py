@@ -368,7 +368,10 @@ GRID = {
     #      섞이는 게 싫어지면 상단을 쪼개면 된다(100~150·150~200·200~300·300~500·500~1000·1000+ = 27칸).
     'per': [('flag', 'ni_neg')] + _steps(0, 100, 5) + [('abs', 100, None)],          # 22
     'psr': _steps(0, 20, 2) + [('abs', 20, None)],                                   # 11
-    'pbr': [('flag', 'eq_neg')] + _steps(0, 10, 2) + [('abs', 10, None)],            #  7
+    #   PBR 만 0.5 단위다(2026-12-21 차니 — grid_share 실측 뒤 재결정).
+    #   2단위였을 때 KR 의 0~2 한 칸이 유니버스의 59.40~92.82% 를 먹었다(진폭 33.42%p) — 그 칸은
+    #   필터가 아니라 '시장 전체'였고, 나머지 5칸이 10~40% 를 나눠 가졌다(KR PBR p5~p95 = 0.30~6.7).
+    'pbr': [('flag', 'eq_neg')] + _steps(0, 10, 0.5) + [('abs', 10, None)],         # 22
     # 질 — 0 미만은 한 칸(적자). 정확히 0(손익분기)은 첫 양수 칸에 들어간다.
     'opm': [('abs', None, 0)] + _steps(0, 100, 5),                                   # 21
     'roe': [('abs', None, 0)] + _steps(0, 100, 10) + [('abs', 100, None)],           # 12
@@ -944,6 +947,17 @@ def _bin_mask(P, field: str, b: tuple):
     return num, den
 
 
+def bt_start(market: str) -> str:
+    """그 시장의 **백테스트 시작일**. grid_share 는 이 뒤만 재야 한다.
+
+    2026-12-21 — 처음엔 패널 전체(KR 2002~)를 쟀는데, 그러면 **한 번도 백테스트하지 않는 해**가
+    진폭을 부풀린다. 실측: KR pbr 0~0.5 의 진폭이 패널 전체로는 44.26%p 인데 그 중 41~50% 는
+    전부 2002~2004 이고, 실제 측정 구간(2017-06-01~)에서는 9~29% 다. 없는 위험을 적지 않는다.
+    """
+    return (FROZEN.get('start') or (_manifest().get('start') or {})).get(market) \
+        or ('2017-06-01' if market == 'KR' else '2014-03-01')
+
+
 def grid_share(panels: dict) -> dict:
     """칸마다 **연도별 유니버스 점유율**을 잰다.
 
@@ -958,6 +972,7 @@ def grid_share(panels: dict) -> dict:
     out: dict = {}
     for mk, P in sorted(panels.items()):
         fm = {}
+        _st0 = pd.Timestamp(bt_start(mk))      # 백테스트하지 않는 해는 빼고 잰다
         for _g, f in FIELDS:
             bs = bins_of(f)
             rows = []
@@ -965,7 +980,8 @@ def grid_share(panels: dict) -> dict:
                 num, den = _bin_mask(P, f, b)
                 if num is None:
                     continue
-                yr = pd.Series(P.dates.year, index=P.dates)
+                num, den = num.loc[num.index >= _st0], den.loc[den.index >= _st0]
+                yr = pd.Series(num.index.year, index=num.index)
                 n_ = num.sum(axis=1).groupby(yr).sum()
                 d_ = den.sum(axis=1).groupby(yr).sum()
                 sh = (n_ / d_.where(d_ > 0) * 100).dropna()
@@ -976,7 +992,8 @@ def grid_share(panels: dict) -> dict:
                                  최소=round(float(sh.min()), 2), 최대=round(float(sh.max()), 2),
                                  진폭=round(float(sh.max() - sh.min()), 2)))
             if rows:
-                fm[f] = dict(눈금=bs[0][0] if len(set(x[0] for x in bs)) == 1 else '혼합', bins=rows)
+                fm[f] = dict(눈금=bs[0][0] if len(set(x[0] for x in bs)) == 1 else '혼합',
+                             시작=str(_st0.date()), bins=rows)
         if fm:
             out[mk] = fm
     return out
