@@ -1,0 +1,575 @@
+{
+ "made": "2026-12-21",
+ "prereg": "research/live_v22_prereg_2026-12-21.md",
+ "baseline": {
+  "cagr": 22.8,
+  "mdd": -29.7,
+  "p1": 8.8,
+  "p2": 34.3,
+  "calmar": 0.768
+ },
+ "c4_max": 120.0,
+ "c5_min": 0.7,
+ "results": {
+  "E": {
+   "cagr": 22.8,
+   "mdd": -29.7,
+   "p1": 8.8,
+   "p1_mdd": -28.7,
+   "p2": 34.3,
+   "p2_mdd": -29.7,
+   "calmar": 0.768,
+   "trades": 1155,
+   "pool": 35.49551569506726,
+   "has_E": true,
+   "c": {
+    "c1": true,
+    "c2": true,
+    "c3": true,
+    "c4": true,
+    "c5": true
+   },
+   "c5_detail": {}
+  },
+  "N": {
+   "cagr": 1.5,
+   "mdd": -47.3,
+   "p1": -5.5,
+   "p1_mdd": -41.9,
+   "p2": 7.3,
+   "p2_mdd": -47.3,
+   "calmar": 0.032,
+   "trades": 1394,
+   "pool": 59.97533632286996,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "V": {
+   "cagr": -8.8,
+   "mdd": -71.9,
+   "p1": -15.3,
+   "p1_mdd": -48.9,
+   "p2": -3.6,
+   "p2_mdd": -49.3,
+   "calmar": -0.122,
+   "trades": 1393,
+   "pool": 40.97757847533632,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "A": {
+   "cagr": 0.3,
+   "mdd": -55.4,
+   "p1": -11.1,
+   "p1_mdd": -48.2,
+   "p2": 9.9,
+   "p2_mdd": -55.4,
+   "calmar": 0.005,
+   "trades": 1472,
+   "pool": 145.50448430493273,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "G": {
+   "cagr": 18.5,
+   "mdd": -42.9,
+   "p1": 4.3,
+   "p1_mdd": -35.0,
+   "p2": 30.3,
+   "p2_mdd": -34.7,
+   "calmar": 0.431,
+   "trades": 1233,
+   "pool": 65.98654708520179,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "E+N": {
+   "cagr": 9.3,
+   "mdd": -41.6,
+   "p1": -6.6,
+   "p1_mdd": -41.6,
+   "p2": 23.0,
+   "p2_mdd": -33.1,
+   "calmar": 0.224,
+   "trades": 1386,
+   "pool": 83.76008968609865,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "E+V": {
+   "cagr": 9.9,
+   "mdd": -38.7,
+   "p1": -9.1,
+   "p1_mdd": -38.7,
+   "p2": 26.4,
+   "p2_mdd": -35.5,
+   "calmar": 0.256,
+   "trades": 1359,
+   "pool": 69.40582959641256,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "E+A": {
+   "cagr": 0.1,
+   "mdd": -53.8,
+   "p1": -7.8,
+   "p1_mdd": -51.2,
+   "p2": 6.5,
+   "p2_mdd": -53.8,
+   "calmar": 0.002,
+   "trades": 1517,
+   "pool": 154.89910313901345,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+G": {
+   "cagr": 15.4,
+   "mdd": -33.3,
+   "p1": -0.6,
+   "p1_mdd": -33.3,
+   "p2": 28.9,
+   "p2_mdd": -29.9,
+   "calmar": 0.462,
+   "trades": 1296,
+   "pool": 76.92152466367713,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "N+V": {
+   "cagr": -4.3,
+   "mdd": -61.4,
+   "p1": -10.9,
+   "p1_mdd": -52.0,
+   "p2": 1.6,
+   "p2_mdd": -52.1,
+   "calmar": -0.07,
+   "trades": 1445,
+   "pool": 81.39013452914799,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "N+A": {
+   "cagr": -2.2,
+   "mdd": -50.6,
+   "p1": -12.5,
+   "p1_mdd": -48.6,
+   "p2": 6.3,
+   "p2_mdd": -50.6,
+   "calmar": -0.043,
+   "trades": 1510,
+   "pool": 152.56726457399103,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "N+G": {
+   "cagr": 1.9,
+   "mdd": -53.0,
+   "p1": -4.8,
+   "p1_mdd": -42.1,
+   "p2": 7.4,
+   "p2_mdd": -53.0,
+   "calmar": 0.036,
+   "trades": 1446,
+   "pool": 105.80941704035874,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "V+A": {
+   "cagr": -4.6,
+   "mdd": -56.5,
+   "p1": -11.2,
+   "p1_mdd": -51.4,
+   "p2": 0.7,
+   "p2_mdd": -54.3,
+   "calmar": -0.081,
+   "trades": 1518,
+   "pool": 154.18609865470853,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "V+G": {
+   "cagr": 3.2,
+   "mdd": -47.3,
+   "p1": -10.0,
+   "p1_mdd": -44.3,
+   "p2": 14.5,
+   "p2_mdd": -33.5,
+   "calmar": 0.068,
+   "trades": 1431,
+   "pool": 93.66143497757848,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "A+G": {
+   "cagr": 0.3,
+   "mdd": -55.2,
+   "p1": -10.4,
+   "p1_mdd": -55.2,
+   "p2": 9.1,
+   "p2_mdd": -55.1,
+   "calmar": 0.005,
+   "trades": 1503,
+   "pool": 163.48878923766816,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+N+V": {
+   "cagr": -3.6,
+   "mdd": -73.8,
+   "p1": -16.2,
+   "p1_mdd": -56.9,
+   "p2": 7.1,
+   "p2_mdd": -61.6,
+   "calmar": -0.049,
+   "trades": 1461,
+   "pool": 101.80717488789237,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "E+N+A": {
+   "cagr": -1.3,
+   "mdd": -52.2,
+   "p1": -10.3,
+   "p1_mdd": -52.2,
+   "p2": 6.2,
+   "p2_mdd": -50.5,
+   "calmar": -0.025,
+   "trades": 1529,
+   "pool": 160.46412556053812,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+N+G": {
+   "cagr": 0.6,
+   "mdd": -56.2,
+   "p1": -8.1,
+   "p1_mdd": -44.7,
+   "p2": 7.9,
+   "p2_mdd": -55.0,
+   "calmar": 0.011,
+   "trades": 1464,
+   "pool": 112.95291479820628,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "E+V+A": {
+   "cagr": -2.6,
+   "mdd": -57.6,
+   "p1": -12.0,
+   "p1_mdd": -53.7,
+   "p2": 5.1,
+   "p2_mdd": -53.8,
+   "calmar": -0.045,
+   "trades": 1547,
+   "pool": 161.98878923766816,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+V+G": {
+   "cagr": 0.7,
+   "mdd": -46.0,
+   "p1": -9.0,
+   "p1_mdd": -46.0,
+   "p2": 8.8,
+   "p2_mdd": -44.0,
+   "calmar": 0.015,
+   "trades": 1407,
+   "pool": 102.24663677130044,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": true
+   }
+  },
+  "E+A+G": {
+   "cagr": 0.6,
+   "mdd": -57.6,
+   "p1": -7.8,
+   "p1_mdd": -55.4,
+   "p2": 7.5,
+   "p2_mdd": -57.6,
+   "calmar": 0.01,
+   "trades": 1521,
+   "pool": 165.92376681614348,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "N+V+A": {
+   "cagr": -3.4,
+   "mdd": -56.4,
+   "p1": -8.8,
+   "p1_mdd": -49.9,
+   "p2": 1.0,
+   "p2_mdd": -56.4,
+   "calmar": -0.06,
+   "trades": 1531,
+   "pool": 159.07399103139014,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "N+V+G": {
+   "cagr": -4.6,
+   "mdd": -68.6,
+   "p1": -18.4,
+   "p1_mdd": -61.0,
+   "p2": 7.1,
+   "p2_mdd": -56.5,
+   "calmar": -0.067,
+   "trades": 1490,
+   "pool": 120.16143497757848,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "N+A+G": {
+   "cagr": -2.1,
+   "mdd": -53.0,
+   "p1": -10.3,
+   "p1_mdd": -50.0,
+   "p2": 4.6,
+   "p2_mdd": -53.0,
+   "calmar": -0.04,
+   "trades": 1535,
+   "pool": 167.92152466367713,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "V+A+G": {
+   "cagr": -4.8,
+   "mdd": -61.5,
+   "p1": -11.4,
+   "p1_mdd": -53.2,
+   "p2": 0.6,
+   "p2_mdd": -57.2,
+   "calmar": -0.078,
+   "trades": 1542,
+   "pool": 169.09865470852017,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+N+V+A": {
+   "cagr": -4.7,
+   "mdd": -58.6,
+   "p1": -10.6,
+   "p1_mdd": -52.5,
+   "p2": 0.1,
+   "p2_mdd": -54.3,
+   "calmar": -0.08,
+   "trades": 1542,
+   "pool": 165.8251121076233,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+N+V+G": {
+   "cagr": -4.4,
+   "mdd": -69.8,
+   "p1": -18.0,
+   "p1_mdd": -60.2,
+   "p2": 7.2,
+   "p2_mdd": -55.6,
+   "calmar": -0.063,
+   "trades": 1499,
+   "pool": 126.22197309417041,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+N+A+G": {
+   "cagr": -2.6,
+   "mdd": -52.9,
+   "p1": -10.7,
+   "p1_mdd": -52.1,
+   "p2": 4.0,
+   "p2_mdd": -51.4,
+   "calmar": -0.049,
+   "trades": 1536,
+   "pool": 169.94170403587444,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+V+A+G": {
+   "cagr": -5.0,
+   "mdd": -64.1,
+   "p1": -11.2,
+   "p1_mdd": -54.8,
+   "p2": 0.2,
+   "p2_mdd": -59.8,
+   "calmar": -0.078,
+   "trades": 1527,
+   "pool": 171.06726457399103,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "N+V+A+G": {
+   "cagr": -4.0,
+   "mdd": -58.6,
+   "p1": -10.4,
+   "p1_mdd": -50.2,
+   "p2": 1.3,
+   "p2_mdd": -56.9,
+   "calmar": -0.068,
+   "trades": 1542,
+   "pool": 172.16367713004485,
+   "has_E": false,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  },
+  "E+N+V+A+G": {
+   "cagr": -6.0,
+   "mdd": -61.6,
+   "p1": -10.3,
+   "p1_mdd": -51.3,
+   "p2": -2.4,
+   "p2_mdd": -58.4,
+   "calmar": -0.097,
+   "trades": 1538,
+   "pool": 173.83856502242153,
+   "has_E": true,
+   "c": {
+    "c1": false,
+    "c2": false,
+    "c3": false,
+    "c4": false
+   }
+  }
+ }
+}
