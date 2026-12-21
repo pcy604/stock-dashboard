@@ -179,7 +179,8 @@ def _load(_key: tuple) -> dict:
         if p.shape[1] >= 4:
             d['market'] = d.get('market', p[2]).fillna(p[2]) if 'market' in d else p[2]
             d['tag'] = d.get('tag', p[1]).fillna(p[1]) if 'tag' in d else p[1]
-        d['stage'] = d['tag'].map({'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3, '4a': 4, '4b': 4})
+        d['stage'] = d['tag'].map({'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3,
+                                   '4a': 4, '4b': 4, '4c': 4})
         for c in ('CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수', 'Calmar', 'BM_CAGR'):
             d[c] = pd.to_numeric(d[c], errors='coerce') if c in d else np.nan
         # 장세3 = [상승, 횡보, 하락] 벤치마크 대비 초과수익(%p). cand 는 dict(장세) 로 적는다.
@@ -2637,10 +2638,11 @@ def _spectrum(D: dict, tsrc):
          '격자': f'이산 조건 {len(getattr(EX, "DIGITAL", []))}개의 1~3개 조합 × 생존 전략 {getattr(EX, "S3_BASES", "-")}개',
          '필드당 칸': None, '실측 칸': tag_n.get('3', 0),
          '질문': '흑자전환·이익가속·신고가 같은 0/1 조건을 더하면?'},
-        {'단계': '4단계 포트폴리오 규칙', '방식': '축별 전수 + 난수 표본',
-         '격자': f'축 {len(getattr(EX, "AX_ORDER", []))}개 하나씩 전수(민감도) + 움직인 축만 난수 {getattr(EX, "S4_RANDOM", "-")}개',
-         '필드당 칸': None, '실측 칸': tag_n.get('4a', 0) + tag_n.get('4b', 0),
-         '질문': '같은 종목을 골라도 손절·비중·리밸런싱을 바꾸면?'},
+        {'단계': '4단계 포트폴리오 규칙', '방식': '축별 전수 + 난수 + 핵심 4축 전 조합',
+         '격자': (f'축 {len(getattr(EX, "AX_ORDER", []))}개 하나씩 전수(민감도) + 움직인 축만 난수 '
+                f'{getattr(EX, "S4_RANDOM", "-")}개 + ' + ' × '.join(getattr(EX, 'S4_GRID', [])) + ' 전 조합'),
+         '필드당 칸': None, '실측 칸': tag_n.get('4a', 0) + tag_n.get('4b', 0) + tag_n.get('4c', 0),
+         '질문': '같은 종목을 골라도 손절·비중·리밸런싱을 바꾸면? 그 넷을 **동시에** 정하면?'},
     ]
     # '질문' 은 표의 마지막 열로 두면 폭이 넘쳐 오른쪽이 잘렸다(2026-12-16 실측 1440px).
     #   숫자는 표에, 문장은 표 위 목록으로 나눈다.
