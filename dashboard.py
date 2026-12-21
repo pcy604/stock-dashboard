@@ -1421,23 +1421,27 @@ except Exception:
 # 2026-12-16 차니 — 🔭 전수 탐색 결과를 **방문자에게도 연다**. 소유자 전용(🔬 연구실)에서 꺼내 메인 탭으로 올린다.
 #   근거: 이 화면이 보여 주는 것은 '성과 자랑'이 아니라 **성과와 한계**(중앙 CAGR 이 지수에 진다 · PBO·DSR)다.
 #   정직성이 제품의 차별화라는 11-22 결정과 같은 방향이고, 개별 종목 매수·매도 권유 문구는 그대로 쓰지 않는다.
-_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오", "🔭 전수 탐색"]
-              + (["🔬 연구실", "🏛️ 경영실"] if _IS_LAB else ["💬 VOC"]))
-if st.session_state.get('main_tab') == '🔎 종목 발굴':          # 2026-11-16 아이콘 변경 — 세션에 남은 옛 이름
-    st.session_state['main_tab'] = '🧭 종목 발굴'
+# 2026-12-21 차니 — 🔭 전수 탐색(공개)과 🔬 연구실(소유자)을 **'🔬 연구실' 하나로** 합치고 전부 공개한다.
+#   이유: 둘은 같은 일의 두 쪽이다(이미 돌린 3만 칸의 카탈로그 ↔ 내가 조건을 짜서 직접 돌리는 엔진).
+#   따로 두니 같은 설명이 두 번 나왔고, 사용자가 자기 기능을 못 찾았다(1~4·9번 요청이 전부 이미 구현돼 있었다).
+#   공개 범위는 11-22 '실전 원장 전부 공개' 와 같은 방향 — 개별 종목 매수·매도 권유 문구만 그대로 금지.
+_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오", "🔬 연구실"]
+              + (["🏛️ 경영실"] if _IS_LAB else ["💬 VOC"]))
+_OLD_TAB = {'🔎 종목 발굴': '🧭 종목 발굴', '🔭 전수 탐색': '🔬 연구실'}   # 세션에 남은 옛 탭 이름 → 새 이름
+if st.session_state.get('main_tab') in _OLD_TAB:
+    st.session_state['main_tab'] = _OLD_TAB[st.session_state['main_tab']]
 _mt = st.tabs(key='main_tab', on_change='rerun', tabs=_MAIN_TABS)
-tab_home, tab4, tab_screen, tab7, tab_pf, tab_exh = _mt[:6]
-tab_lab = _mt[6] if _IS_LAB else None
-tab_gov = _mt[7] if _IS_LAB else None
+tab_home, tab4, tab_screen, tab7, tab_pf, tab_lab = _mt[:6]
+tab_gov = _mt[6] if _IS_LAB else None
 tab_voc = None if _IS_LAB else _mt[6]
-if _IS_LAB:
-    with tab_lab:
-        st.caption("🔬 **연구실 — 소유자만 보입니다.** 검증 중이거나 기각된 연구 · 퀀트 백테스트. 결론이 난 것만 다른 탭으로 옮깁니다.")
-        # 2026-11-08 차니 정리: 🗂 발굴 도구 → 🧭 종목 발굴 아래 '재료 목록'(소유자만) · 🔭 대박주 역분석 → 퀀트 백테스트 안
-        #   '🔬 개별 종목 심층 분석'(옛 '종목 하나 전략')으로 · 📈 사이클 비교 → 🔍 종목 분석 탭(검색한 종목 그대로).
-        t_lab, t_old = st.tabs(["🧪 퀀트 백테스트", "📚 지난 연구"])
-else:
-    t_lab = t_old = None
+with tab_lab:
+    st.caption("🔬 **연구실** — 규칙 조합을 기계적으로 돌려 본 **연구 기록**과, 직접 조건을 짜서 돌리는 백테스트. "
+               "전부 과거 성적이고, 개별 종목에 대한 매수·매도 권유가 아닙니다.")
+    # 안쪽 탭도 on_change='rerun' — 열린 탭만 계산한다(_lazy). 같은 위젯 키를 두 번 만들지 않기 위해서도 필요하다.
+    _SECS = ["🗺️ 결과 지도", "🧩 팩터별 보기", "🧪 직접 돌리기", "🔬 종목 심층 분석"] + (["📚 지난 연구"] if _IS_LAB else [])
+    _rt = st.tabs(key='lab_sec', on_change='rerun', tabs=_SECS)
+    tab_exh, tab_fac, t_lab, t_sym = _rt[:4]
+    t_old = _rt[4] if _IS_LAB else None
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
 
@@ -1451,6 +1455,7 @@ def _lab_enter(tab):
     if not _IS_LAB:
         raise _LazySkip
     _lazy(tab_lab)
+    _lazy(tab)                                   # 2026-12-21 안쪽 탭도 on_change='rerun' — 닫혀 있으면 계산하지 않는다
 tab_rep = tab_home
 try:
     import access as _acc0
@@ -3082,37 +3087,42 @@ if _LEAD_KR and _show_rej:
 # ── 💎 가치 발굴 — 기본적 분석 기준 (뭘 살까) ──
 # ── 🧪 전략 실험실 (2026-11-01) — 🪜 익절 래칫 + 🎮 매매 실험실 통합(차니: 너무 복잡). 코드 ui_lab.py · 엔진 quant_lab.py ─────
 #   엔진(stock_rules·trade_rules)은 연구 스크립트가 쓰므로 남겨 둔다. 옛 화면 모듈 ui_ratchet·ui_trade 는 참조 0 이라 2026-11-22 삭제(D2).
-with (t_lab or st.empty()), guard('전략 실험실'):
-    _lab_enter(t_lab)
-    # 2026-11-01 차니 요구 1~8 — 포트폴리오 단위 퀀트 백테스트(ui_quant · quant_engine)가 기본, 종목 하나 실험은 옆 칸
-    # 2026-11-08 — '종목 하나 전략' → '🔬 개별 종목 심층 분석'(전략 시험 + 대박주 역분석). 사이클 비교는 🔍 종목 분석 탭으로.
-    _lab_mode = st.segmented_control('', ['📊 포트폴리오 백테스트', '🔬 개별 종목 심층 분석'],
-                                     default='📊 포트폴리오 백테스트', key='lab_mode2', label_visibility='collapsed') or '📊 포트폴리오 백테스트'
-    if _lab_mode.startswith('📊'):
-        import ui_quant as _uiq
-        _uiq = _fresh_module(_uiq)
-        _uiq.render(_GMKT, _tsrc)
+# 2026-12-21 — 모드 택1(segmented_control) 두 겹을 **탭 두 개**로 폈다. 한 번 더 누르게 하면 안 보이는 것과 같다.
+with t_lab, guard('연구실 — 직접 돌리기'):
+    _lazy(t_lab)
+    st.caption('조건을 직접 짜서 **그 자리에서 돌립니다** — 🗺️ 결과 지도의 장부에 없는 조건도 여기서는 잴 수 있습니다.')
+    import ui_quant as _uiq
+    _uiq = _fresh_module(_uiq)
+    _uiq.render(_GMKT, _tsrc)
+
+with t_sym, guard('연구실 — 종목 심층 분석'):
+    _lazy(t_sym)
+    _deep = st.segmented_control('', ['🔭 대박주 역분석', '🎯 전략 시험 (대박주 vs 평범한 종목)'], default='🔭 대박주 역분석',
+                                 key='lab_deep', label_visibility='collapsed') or '🔭 대박주 역분석'
+    if _deep.startswith('🔭'):
+        import ui_winners as _uiw
+        _uiw = _fresh_module(_uiw)
+        _uiw.render(_GMKT, _tsrc, name_of=lambda c: (_CMB['종목'].get(c) if '종목' in _CMB else None))
     else:
-        _deep = st.segmented_control('', ['🔭 대박주 역분석', '🎯 전략 시험 (대박주 vs 평범한 종목)'], default='🔭 대박주 역분석',
-                                     key='lab_deep', label_visibility='collapsed') or '🔭 대박주 역분석'
-        if _deep.startswith('🔭'):
-            import ui_winners as _uiw
-            _uiw = _fresh_module(_uiw)
-            _uiw.render(_GMKT, _tsrc, name_of=lambda c: (_CMB['종목'].get(c) if '종목' in _CMB else None))
-        else:
-            import ui_lab as _uil
-            _uil = _fresh_module(_uil)
-            _uil.render(_GMKT, _tsrc)
+        import ui_lab as _uil
+        _uil = _fresh_module(_uil)
+        _uil.render(_GMKT, _tsrc)
 
 
 # ── 🔭 전수 탐색 (2026-12-16) — results/exhaustive/ 장부 조회 전용. 엔진·결과를 건드리지 않는다 ──
 # 메인 탭(방문자 포함). 퀀트 백테스트(🔬 연구실 — 내가 직접 조합해 돌리는 것)와는 다른 화면이다:
 #   이쪽은 무인 탐색기가 쌓아 둔 장부를 **읽기만** 한다.
-with tab_exh, guard('전수 탐색'):
+with tab_exh, guard('연구실 — 결과 지도'):
     _lazy(tab_exh)
     import ui_exhaustive as _uix
     _uix = _fresh_module(_uix)
-    _uix.render(_tsrc, _GMKT)
+    _uix.render(_tsrc, _GMKT, section='map')
+
+with tab_fac, guard('연구실 — 팩터별 보기'):
+    _lazy(tab_fac)
+    import ui_exhaustive as _uix
+    _uix = _fresh_module(_uix)
+    _uix.render(_tsrc, _GMKT, section='factor')
 
 
 # ── 📈 52주 신고가 (2026-10-14 · 2026-10-19 주간 그래프·연속 경신·AI 공통점) ─────────────
