@@ -117,6 +117,15 @@ DIGITAL = [
 AX_ORDER = ['max_pos', 'max_w', 'trail', 'cooldown', 'min_hold', 'rebalance',
             'init', 'index_ma', 'max_new', 'weight', 'trim', 'rank_out', 'ma_entry']
 S4_RANDOM = 150          # 민감도에서 움직인 축만 난수 조합
+# 4c — 실전에서 **동시에** 정해야 하는 축들의 전수 격자 (2026-12-21 차니).
+#   4a 는 한 축씩, 4b 는 난수라 "종목 40개 + 종목당 15% + 월간 리밸런싱 + 트레일 -20%" 처럼
+#   **쓰려는 조합 그대로**는 장부에 없었다(실측: max_pos=40 AND rebalance=4 → 0칸).
+#   ⚠️ 여기에 축을 더 넣으면 칸 수가 **곱으로** 뛴다. 측정 속도 하루 4,362칸 기준:
+#        4축  4,928 × 2시장 = 9,856칸 → 2.3일   ← 지금 이것
+#        5축(+index_ma) 78,848칸 → 18일 · 6축(+weight) 315,392칸 → 72일
+#        13축 전 조합 389억 × 2 = 778억칸 → **48,900년**.
+#   그러니 '전수' 는 **여기 고른 축 안에서만** 참이다. 화면·보고서에 그렇게 적는다.
+S4_GRID = ['max_pos', 'max_w', 'rebalance', 'trail']
 
 
 # ── 모듈 적재 ────────────────────────────────────────────────────────
@@ -620,13 +629,23 @@ def _s4_uids(market: str, done: dict, rng) -> list[str]:
         return out
     body = base[0]['몸통']
     moved = moved_axes(done, market)
+    b4 = []
     for _n in range(S4_RANDOM):
         if len(moved) < 2:
             break
         ks = rng.sample(moved, rng.randint(2, min(4, len(moved))))
         combo = {k: rng.choice(S.SENS[k]) for k in ks}
-        out.append(f'{PLAN_VER}|4b|{market}|{body}~'
-                   + ','.join(f'{k}={combo[k]}' for k in sorted(combo)))
+        b4.append(f'{PLAN_VER}|4b|{market}|{body}~'
+                  + ','.join(f'{k}={combo[k]}' for k in sorted(combo)))
+    out += b4
+    if [u for u in b4 if u not in done]:          # 4b 가 다 끝나야 4c 를 연다(같은 관문)
+        return out
+    # 4c — S4_GRID 축을 **동시에** 건 전수. 키를 정렬해 적는다(_uid_meta 가 그대로 되읽는다).
+    ax = [k for k in S4_GRID if k in QS.AXES and S.SENS.get(k)]
+    for vals in itertools.product(*[S.SENS[k] for k in ax]):
+        c = dict(zip(ax, vals))
+        out.append(f'{PLAN_VER}|4c|{market}|{body}~'
+                   + ','.join(f'{k}={c[k]}' for k in sorted(c)))
     return out
 
 
@@ -682,7 +701,7 @@ def _uid_meta(uid: str) -> dict:
     if len(p) < 4:
         return {}
     tag, mk, body = p[1], p[2], '|'.join(p[3:])
-    st = {'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3, '4a': 4, '4b': 4}.get(tag)
+    st = {'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3, '4a': 4, '4b': 4, '4c': 4}.get(tag)
     out = dict(uid=uid, market=mk, stage=st, tag=tag, 몸통=body)
     if tag == '0':
         return dict(out, 종류='자리표', 이름='출발 v1.9')

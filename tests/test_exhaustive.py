@@ -246,7 +246,9 @@ def test_uid_하나로_명세를_되만든다():
             'p2|2b|KR|per:0+psr:3+rs:4',
             'p2|3|KR|per:0+psr:3~흑자전환+이익가속',
             'p2|4a|KR|per:0+psr:3~흑자전환+이익가속~max_pos=15',
-            'p2|4b|KR|per:0+psr:3~흑자전환+이익가속~cooldown=4,max_pos=15']
+            'p2|4b|KR|per:0+psr:3~흑자전환+이익가속~cooldown=4,max_pos=15',
+            # 4c — 핵심 4축을 **동시에** 건 전수 격자(2026-12-21). 키는 정렬해 적는다.
+            'p2|4c|KR|per:0+psr:3~흑자전환+이익가속~max_pos=40,max_w=0.15,rebalance=4,trail=20']
     for u in uids:
         m = E._uid_meta(u)
         assert m and m['stage'] is not None, u
@@ -356,3 +358,27 @@ def test_데이터가_최종이_아니면_고정하지_않는다(tmp_path, monke
         E.ensure_manifest({'KR': _FakePanel(10)}, 'r1')
     assert ei.value.code == 0, '대기는 실패가 아니다(빨간불 금지)'
     assert not (tmp_path / 'manifest.json').exists()
+
+
+def test_s4_grid_applies_every_axis_at_once():
+    """4c 는 S4_GRID 축을 **전부 동시에** 건다 — 하나라도 빠지면 '그 조합을 돌렸다'가 거짓이 된다.
+
+    ⚠️ 손절은 **고점 대비**다(CLAUDE.md) — `exit.trail` 에 들어가야 하고 `exit.stop` 이면 안 된다.
+    """
+    E = _ex()
+    S = E._mod('sweep')
+    assert E.S4_GRID == ['max_pos', 'max_w', 'rebalance', 'trail'], E.S4_GRID
+    n = 1
+    for k in E.S4_GRID:
+        assert S.SENS.get(k), f'{k} 의 눈금이 sweep.SENS 에 없다'
+        n *= len(S.SENS[k])
+    assert n == 4928, n                      # 8×8×7×11 — 늘리면 측정 기간이 곱으로 뛴다
+    base = E.base_spec('KR', preset='v19', start='2017-06-01', end='2026-12-05')
+    u = 'p2|4c|KR|per:0+psr:3~흑자전환+이익가속~max_pos=40,max_w=0.15,rebalance=4,trail=20'
+    m = E._uid_meta(u)
+    assert m['stage'] == 4 and m['조합'] == {
+        'max_pos': '40', 'max_w': '0.15', 'rebalance': '4', 'trail': '20'}, m
+    s = E.spec_of(u, base)
+    assert s['max_pos'] == 40 and s['max_w'] == 0.15 and s['rebalance'] == 4, s
+    assert (s.get('exit') or {}).get('trail') == [[0, 20.0]], s.get('exit')
+    assert not (s.get('exit') or {}).get('stop'), '손절은 고점 대비여야 한다(진입가 대비 금지)'
