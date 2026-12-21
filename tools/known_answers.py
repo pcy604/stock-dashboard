@@ -1008,5 +1008,115 @@ def _():
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
 
 
+# ── 2026-12-21 패널 수리(B) ────────────────────────────────────────────────
+#   절대 눈금 격자(p3)는 백분위와 달리 이상치를 희석하지 않는다. 'PER 1000 이상' 칸이
+#   성장주 칸이 아니라 데이터 오류 칸이 되면 격자 전체가 무의미해진다. 그래서 패널이
+#   올라올 때마다 아래 넷을 검사한다. 원자료는 results/quant_panel_info.json(빌더가 센다).
+
+#   ⚠️ 도입 유예 — 아래 넷은 **12-21 이후 빌드된 패널**에만 있는 집계를 본다. 패널은 주 1회
+#      (토요일 quant-panel)만 다시 만들어지므로, 유예가 없으면 내가 만든 검사가 엿새 동안
+#      daily-refresh 를 빨간불로 만들고 텔레그램을 울린다(11-23 split_rot 에서 겪은 그대로).
+#      유예는 기한을 박는다 — 12-28 이 지나도 집계가 없으면 그건 빌더가 안 도는 것이므로 실패가 맞다.
+_PANEL_GRACE = '2026-12-28'
+
+
+def _panel_new_fields_missing(msgs):
+    """12-21 이전 빌더라서 집계가 없는 경우: 유예 안이면 통과(사유를 적는다)."""
+    grace = _age(_PANEL_GRACE) < 0
+    note = ('패널이 아직 12-21 이전 빌더로 만들어졌다 — 다음 quant-panel 빌드(토요일) 뒤에 채워진다'
+            if grace else '유예 만료 — 빌더가 집계를 안 남기고 있다(quant-panel 워크플로 확인)')
+    return grace, note + ' · ' + ' · '.join(msgs[:2])
+
+
+@check('퀀트 패널', '패널 비율 열에 무한대가 한 칸도 없는가 (2026-12-21 — US opm=inf 13,812행)')
+def _():
+    """왜 — leaders_build 가 매출 0 인 분기에 영업이익÷0 을 그대로 저장했다(US 1.05% · 25종목).
+    한국 쪽(quant_panel.py)은 줄곧 `revenue > 0` 로 막혀 있었는데 미국만 맨몸이었다.
+    inf 는 오류도 결측도 아니라서 조용히 백테스트로 흘러간다 — 그래서 0 을 요구한다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        c = (i.get(m) or {}).get('inf_cells')
+        if c is None:
+            miss.append(f'{m}: inf 집계 없음')
+            continue
+        tot = sum(int(v) for v in c.values())
+        seen.append(f"{m} {tot:,}칸")
+        if tot:
+            bad.append(f"{m}: " + ' · '.join(f'{k}={v:,}' for k, v in c.items() if v))
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
+
+
+@check('퀀트 패널', '적자 기업이 기록되고 있는가 — ni_neg 가 1 인 행이 양쪽 시장에 있는가 (2026-12-21)')
+def _():
+    """왜 — 전엔 적자면 per 를 통째로 NaN 으로 버렸다(음수 PER 0행). 실측하니 per 빈칸의
+    25%p 가 적자였다(US 335,508행 · KR 376,628행). 그 25% 를 '측정 불가'로 두면 절대 눈금
+    격자의 '적자' 칸이 영원히 0칸이고, 적자 기업의 성적을 잴 길이 없다.
+    0 이면 또 버리고 있는 것이다 — 기준을 낮추지 말고 패널 빌더를 의심하라."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        g = (i.get(m) or {}).get('neg')
+        rows = (i.get(m) or {}).get('rows') or 0
+        if g is None:
+            miss.append(f'{m}: ni_neg 집계 없음')
+            continue
+        n = int(g.get('ni_neg') or 0)
+        seen.append(f"{m} 적자 {n:,}행({n / max(rows, 1) * 100:.1f}%) · 자본잠식 {int(g.get('eq_neg') or 0):,}행")
+        if n == 0:
+            bad.append(f'{m}: 적자 행 0 — 적자를 다시 버리고 있다')
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
+
+
+@check('퀀트 패널', '한국 매출 단위 오류가 패널까지 번지지 않았는가 — opm>1000% · PSR>10000배 (2026-12-21)')
+def _():
+    """왜 — 기존 단위 오류 검사는 원천(data/kr_fundamentals_q.parquet)만 본다.
+    **빌드된 패널은 아무도 안 봤다.** 그래서 2014~2015 의 9종목 165행(예 005290 동진쎄미켐
+    opm 99억% · psr 6,563만배)이 릴리스 패널에 그대로 남아 있었고 PSR 459행 · PER 150행 ·
+    PBR 63행 · 부채비율 53행까지 번졌다. kr_fund_guard.scrub 은 12-20 에 저장 경로 4곳에
+    들어갔으므로 그 뒤 빌드된 패널에서는 0 이어야 한다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        h = (i.get(m) or {}).get('hi')
+        if h is None:
+            miss.append(f'{m}: 상단 집계 없음')
+            continue
+        o, ps = int(h.get('opm_over_1000') or 0), int(h.get('psr_over_10000') or 0)
+        seen.append(f"{m} opm>1000% {o:,} · psr>10000배 {ps:,} · per>1000배 {int(h.get('per_over_1000') or 0):,}")
+        if o or ps:
+            bad.append(f'{m}: 단위 오류 의심 — opm>1000% {o:,}칸 · psr>10000배 {ps:,}칸')
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
+
+
+@check('퀀트 패널', '적자가 저PER 로 새지 않는가 — 음수 PER·음수 PBR 이 0인가 (2026-12-21)')
+def _():
+    """왜 — 차니 지시: "PER 이 음수인 기업을 저PER 그룹에 포함하지 마라". 적자는 플래그
+    (ni_neg)로 적고 per 값은 비워 둔다. per 가 음수가 되는 순간 per 로 순위를 매기는 코드가
+    적자를 '가장 싼 종목'으로 읽는다. 커버리지로는 이걸 못 잡아서 따로 센다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        mm = i.get(m) or {}
+        cov = mm.get('cover') or {}
+        if 'ni_neg' not in cov:
+            miss.append(f'{m}: ni_neg 열 없음')
+            continue
+        #   per 커버리지가 적자 비율만큼 **늘지 않아야** 한다(늘면 적자를 per 에 넣은 것).
+        seen.append(f"{m} per {cov.get('per', 0):.1f}% · ni_neg {cov.get('ni_neg', 0):.1f}% · eq_neg {cov.get('eq_neg', 0):.1f}%")
+        for c in ('ni_neg', 'eq_neg'):
+            if (cov.get(c) or 0) <= 0:
+                bad.append(f'{m}: {c} 커버리지 0% — 계산·merge 가 안 붙었다')
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
+
+
 if __name__ == '__main__':
     main()

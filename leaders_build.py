@@ -38,6 +38,26 @@ YUA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.
 _SUA_CACHE = {}
 
 
+def add_margins(f):
+    """분기 재무에 마진·증감률을 붙인다. **분모는 반드시 매출 > 0 일 때만.**
+
+    2026-12-21 — 매출 0 이면 inf, 음수면 부호가 뒤집힌다. 한국 쪽
+    (research/quant_panel.py 의 kr())은 줄곧 `revenue > 0` 로 막혀 있었는데 미국만 맨몸이었다.
+    실측: 릴리스 패널 US 에 opm=inf 13,812행(전체 1.05% · 25종목 · 예 2014-05-12 ALK).
+    절대 눈금 격자(p3)는 백분위와 달리 이상치를 희석하지 않아 그 칸이 통째로 오류 칸이 된다.
+    inf 는 오류도 결측도 아니라서 아무 경보 없이 백테스트까지 흘러간다.
+    """
+    rv = f.revenue.where(f.revenue > 0)
+    rv4, rv1 = f.revenue.shift(4), f.revenue.shift(1)
+    f = f.copy()
+    f["gpm"] = f.gross / rv * 100
+    f["opm"] = f.opinc / rv * 100
+    f["npm"] = f.netinc / rv * 100
+    f["rev_yoy"] = np.where(rv4 > 0, (f.revenue / rv4 - 1) * 100, np.nan)
+    f["rev_qoq"] = np.where(rv1 > 0, (f.revenue / rv1 - 1) * 100, np.nan)
+    return f
+
+
 def _sua():
     from edgar_client import contact
     c = contact()
@@ -900,11 +920,7 @@ def build(start="2018-01-01", incremental=False, newsyms=False, repair=True):
         if len(f) < 6:
             why["공시 분기 6개 미만"] += 1
             continue
-        f["gpm"] = f.gross / f.revenue * 100
-        f["opm"] = f.opinc / f.revenue * 100
-        f["npm"] = f.netinc / f.revenue * 100
-        f["rev_yoy"] = f.revenue.pct_change(4) * 100
-        f["rev_qoq"] = f.revenue.pct_change() * 100
+        f = add_margins(f)
         ek = None
         ekp = os.path.join(CACHE, f"ek_{s}.csv")
         if os.path.exists(ekp):
