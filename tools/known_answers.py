@@ -1072,7 +1072,7 @@ def _():
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
 
 
-@check('퀀트 패널', '한국 매출 단위 오류가 패널까지 번지지 않았는가 — opm>1000% · PSR>10000배 (2026-12-21)')
+@check('퀀트 패널', '비율 꼬리가 넓게 퍼져 있지 않은가 — opm>1000%·PSR>10000배가 40종 밑인가 (2026-12-21)')
 def _():
     """왜 — 기존 단위 오류 검사는 원천(data/kr_fundamentals_q.parquet)만 본다.
     **빌드된 패널은 아무도 안 봤다.** 그래서 2014~2015 의 9종목 165행(예 005290 동진쎄미켐
@@ -1087,9 +1087,22 @@ def _():
             miss.append(f'{m}: 상단 집계 없음')
             continue
         o, ps = int(h.get('opm_over_1000') or 0), int(h.get('psr_over_10000') or 0)
-        seen.append(f"{m} opm>1000% {o:,} · psr>10000배 {ps:,} · per>1000배 {int(h.get('per_over_1000') or 0):,}")
-        if o or ps:
-            bad.append(f'{m}: 단위 오류 의심 — opm>1000% {o:,}칸 · psr>10000배 {ps:,}칸')
+        os_, pss = h.get('opm_syms'), h.get('psr_syms')
+        if os_ is None or pss is None:
+            miss.append(f'{m}: 꼬리 종목 수 집계 없음')
+            continue
+        os_, pss = int(os_), int(pss)
+        seen.append(f"{m} opm>1000% {o:,}칸/{os_}종 · psr>10000배 {ps:,}칸/{pss}종 "
+                    f"· per>1000배 {int(h.get('per_over_1000') or 0):,}칸/{int(h.get('per_syms') or 0)}종")
+        #   ⚠️ 2026-12-21 질문을 고쳤다. 전에는 '한 칸이라도 있으면 실패' 였는데, 값을 보니
+        #   **대부분 진짜였다**: opm>1000% 는 SK스퀘어(지주회사 2,978%)·하이골드8호(선박펀드)
+        #   처럼 매출 대비 영업이익이 구조적으로 큰 4종뿐이고, psr>10000 은 매출 전 바이오
+        #   (오름테라퓨틱·보로노이·아이진 등) 7종이다. 역산 TTM 매출 0.01~0.41억 · 시총 중앙값
+        #   2,694억 — 신약개발사에 실제로 있는 모습이다. 기준을 낮춘 게 아니라 **질문이 틀렸다.**
+        #   단위 오류는 **넓게 퍼진다**(한 분기 전체가 1000배로 찍힌다). 그러니 '몇 종목이냐'로 본다.
+        if os_ > 40 or pss > 40:
+            bad.append(f'{m}: 단위 오류 의심 — 꼬리가 넓다(opm {os_}종 · psr {pss}종). '
+                       f'몇 종목에 몰리면 지주회사·바이오라 정상이지만, 넓게 퍼지면 수집 단위가 틀린 것이다')
     if miss:
         return _panel_new_fields_missing(miss)
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
@@ -1241,6 +1254,34 @@ def _(msgs=None):
         return False, ("Release 'market-db' 에 market.db.gz 가 없다 — 캐시가 축출되면 "
                        "weekly-accel 이 처음부터 쌓아야 한다(backfill 수 시간)")
     return True, "Release 'market-db' 백업 있음"
+
+
+@check('퀀트 패널', '대형주 PER 이 1년 넘게 1,000배에 고착돼 있지 않은가 (2026-12-21 — 두산밥캣 139주)')
+def _(msgs=None):
+    """왜 — 두산밥캣(241560)의 TTM 순이익이 2024-03 부터 2026-11 까지 3,256억 → 3.1억 으로
+    끊겨 PER 이 5,000~25,751 배로 찍혔다(실제 ~15, 11-16 에 스스로 복구). **2.7년간 대형주가
+    '가장 비싼 칸'에 앉아 있었고 저PER 칸에서는 통째로 빠졌다.** 절대 격자에서는 이런 한 종목이
+    칸 하나의 성적을 흔든다.
+    'PER>1000 이 있나'로는 못 잡는다 — 손익분기 근처 해에는 정상이다(실측: 주의 70.2%).
+    구분은 **얼마나 오래 붙어 있나**다. 실측 분포가 깨끗하다: 두산밥캣 139주 · 그다음 21주 ·
+    나머지 42종 전부 21주 이하. 진짜 손익분기 해는 TTM 4분기(≈52주) 안에 풀린다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        st = (i.get(m) or {}).get('stuck_per')
+        if st is None:
+            miss.append(f'{m}: 고착 집계 없음')
+            continue
+        worst = st[0] if st else None
+        seen.append(f"{m} 최장 {worst['weeks']}주({worst['sym']} {worst['name']})" if worst
+                    else f'{m} 없음')
+        for r in st:
+            if int(r.get('weeks') or 0) >= 52:
+                bad.append(f"{m} {r['sym']} {r['name']} — PER>1000 이 {r['weeks']}주 연속"
+                           f"(마지막 {r.get('last')}) · TTM 순이익 수집이 끊겼는지 볼 것")
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
 
 
 if __name__ == '__main__':

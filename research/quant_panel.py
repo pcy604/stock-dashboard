@@ -84,6 +84,44 @@ MUST = {
 NOT_YET = {"US": ("ni_neg", "eq_neg"), "KR": ("gpm",)}
 
 
+def long_high_per(d, top=200, thr=1000.0, keep=5):
+    """시총 상위 `top` 안에서 `per > thr` 가 **연속된 최장 주차**를 종목별로 센다.
+
+    왜 — 2026-12-21: 두산밥캣(241560)의 역산 TTM 순이익이 2024-03 부터 2026-11 까지
+    3,256억 → 3.1억 으로 끊겨 PER 이 5,000~25,751 배로 찍혔다(실제 PER ~15, 11-16 에 스스로
+    복구됐다). **2.7년간 대형주 하나가 '가장 비싼 칸'에 앉아 있었고 저PER 칸에서는 통째로
+    빠졌다.** 절대 격자를 깔면 이런 한 종목이 칸 하나의 성적을 흔든다.
+
+    'PER>1000 이 있나'로는 못 잡는다 — 손익분기 근처 해에는 정상으로 그렇게 된다
+    (실측: 2017-06~ 주의 **70.2%** 에 상위 200 중 한 종목 이상이 걸린다). 구분은
+    **얼마나 오래 붙어 있나**다. 실측 분포가 깨끗하게 갈린다:
+        두산밥캣 139주 · 그다음 신풍제약 21주 · 나머지 42종 전부 21주 이하.
+    진짜 손익분기 해는 TTM 4분기(≈52주) 안에 풀린다. 그보다 오래면 수집이 끊긴 것이다.
+    """
+    if not len(d) or 'per' not in d:
+        return []
+    x = d[['sym', 'name', 'date', 'marcap', 'per']].copy()
+    cut = x.groupby('date').marcap.transform(lambda s: s.nlargest(top).min())
+    x = x[x.marcap >= cut].sort_values(['sym', 'date'])
+    x['hi'] = (x.per > thr).fillna(False)
+    out = []
+    for s, g in x.groupby('sym'):
+        run = best = 0
+        last = None
+        for t, h in zip(g.date.values, g.hi.values):
+            if h:
+                run += 1
+                if run >= best:
+                    best, last = run, t
+            else:
+                run = 0
+        if best:
+            out.append(dict(sym=s, name=str(g.name.iloc[0]), weeks=int(best),
+                            last=str(pd.Timestamp(last).date())))
+    out.sort(key=lambda r: -r['weeks'])
+    return out[:keep]
+
+
 def report_coverage(d, m):
     """열별 값 있는 비율·첫 값 날짜를 찍고, MUST 열이 비면 SystemExit."""
     rows, dead = [], []
@@ -573,9 +611,16 @@ def main(markets=("US", "KR")):
                            neg={c: int((d[c] == 1).sum()) for c in ("ni_neg", "eq_neg")},
                            inf_cells={c: int(np.isinf(d[c].to_numpy(dtype="float64", na_value=0.0)).sum())
                                       for c in _rat if c in d},
+                           stuck_per=long_high_per(d),
+                           #   꼬리는 '있나'가 아니라 '몇 종목에 퍼져 있나'로 본다 — 단위 오류는
+                           #   넓게 퍼지고, 지주회사(SK스퀘어 opm 2,978%)·선박펀드·매출 전 바이오는
+                           #   몇 종목에 몰린다(2026-12-21 실측 판정).
                            hi={"opm_over_1000": int((d["opm"] > 1000).sum()) if "opm" in d else None,
                                "psr_over_10000": int((d["psr"] > 10000).sum()) if "psr" in d else None,
-                               "per_over_1000": int((d["per"] > 1000).sum()) if "per" in d else None},
+                               "per_over_1000": int((d["per"] > 1000).sum()) if "per" in d else None,
+                               "opm_syms": int(d.loc[d["opm"] > 1000, "sym"].nunique()) if "opm" in d else None,
+                               "psr_syms": int(d.loc[d["psr"] > 10000, "sym"].nunique()) if "psr" in d else None,
+                               "per_syms": int(d.loc[d["per"] > 1000, "sym"].nunique()) if "per" in d else None},
                            first_week=coverage(d, ("NVDA", "PLTR", "TSLA") if m == "US" else ("005930", "086520", "247540")))
             if m == "US" and SEAM:
                 info[m]["seam"] = dict(SEAM)
