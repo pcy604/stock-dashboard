@@ -88,9 +88,10 @@ def truth(now: pd.Timestamp, fetch=None) -> dict:
         if not got:
             out[lab] = {'error': '; '.join(errs)}
             continue
+        # 장중이면 오늘 칸은 두 출처 모두에서 뺀다 — 장중 값은 조회 시각마다 달라 교차 비교가 거짓 실패한다(12-21 15:17 0.24%).
+        if (now.hour, now.minute) < (15, 45):
+            got = {k: v.drop(now.normalize()) if now.normalize() in v.index else v for k, v in got.items()}
         base = got.get('naver') if 'naver' in got else next(iter(got.values()))
-        if now.normalize() in base.index and (now.hour, now.minute) < (15, 45):
-            base = base.drop(now.normalize())
         agree = None
         if len(got) == 2:
             a, b = got['naver'], got['yahoo']

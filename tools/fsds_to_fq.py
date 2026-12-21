@@ -32,7 +32,7 @@ TOL = pd.Timedelta(days=15)
 def overlay(fq: pd.DataFrame | None, fs: pd.DataFrame) -> pd.DataFrame:
     """fq(companyfacts 한 종목) 위에 fs(FSDS 한 회사)를 덮는다. 둘 다 period_end/ddate 오름차순일 필요 없음."""
     fs = fs.rename(columns=MAP).rename(columns={'ddate': '_fd'})
-    fs['_fd'] = pd.to_datetime(fs['_fd'])
+    fs['_fd'] = pd.to_datetime(fs['_fd']).astype('datetime64[ns]')   # 해상도 통일(ns/us 섞이면 merge_asof MergeError · 12-20)
     fs = fs.sort_values('_fd')
     cols = list(MAP.values())
     if fq is None or fq.empty:
@@ -40,7 +40,7 @@ def overlay(fq: pd.DataFrame | None, fs: pd.DataFrame) -> pd.DataFrame:
                         filed_at=pd.to_datetime(fs['known']).dt.strftime('%Y-%m-%d'))
         return out[['period_end', 'filed_at'] + cols]
     fq = fq.copy()
-    fq['_pe'] = pd.to_datetime(fq['period_end'])
+    fq['_pe'] = pd.to_datetime(fq['period_end']).astype('datetime64[ns]')
     fq = fq.sort_values('_pe')
     m = pd.merge_asof(fq, fs[['_fd', 'known'] + cols].rename(columns={c: f'_s_{c}' for c in cols}),
                       left_on='_pe', right_on='_fd', direction='nearest', tolerance=TOL)

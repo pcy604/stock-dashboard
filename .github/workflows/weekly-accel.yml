@@ -357,6 +357,10 @@ jobs:
 
       - name: 정답 점검 — 결과 기록 (판정은 daily-refresh 가 한다)
         if: steps.due.outputs.skip != 'true' && steps.wk.outputs.incomplete != 'true'
+        # 12-21 — 자격 없이 돌면 '비공개 원장을 읽지 못함' 실패가 결과 파일을 덮는다(daily-refresh 와 같은 읽기 자격)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: python tools/known_answers.py
         continue-on-error: true
 
