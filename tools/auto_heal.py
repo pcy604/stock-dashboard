@@ -23,7 +23,9 @@ WF_DIR = ROOT / '.github/workflows'
 REPO = os.environ.get('GITHUB_REPOSITORY', 'pcy604/stock-dashboard')
 MAX_PER_RUN = 3
 COOLDOWN_H = 20
-NEVER = {'platform-watch'}                      # 자기 자신
+NEVER = {'platform-watch',                      # 자기 자신
+         'live-plan'}                           # 2026-12-22 — 주중 재실행이 토요일(금요일 종가) 계획표를 월요일 종가로 덮어써
+                                                #   규칙에 없는 주중 매수·매도가 생겼다. 실주문 입력은 사람이 다시 만든다.
 EXPENSIVE = re.compile(r'^research-')           # 사람이 고르는 무거운 재계산
 INPUTS = {'daily-refresh': {'force_monday': 'true'}}   # 놓친 월요일 단계까지 같이 복구
 
