@@ -177,16 +177,16 @@ SOURCES = [
          getter=_key('generated')),
     # ★ 2026-08-13 추가 — 여기 없어서 18일 정지를 놓쳤다
     dict(path='results/returns.json', label='기간 수익률 (1주~1년·YTD)',
-         cycle='주 1회 (일 08:00)', max_age=9, producer='screen_precompute.py',
-         job='weekly-profile', used_by='🔥 상승 상위 (상승률 전체)',
+         cycle='주 2회 (토 06:41 · 월 07:00)', max_age=9, producer='screen_precompute.py',
+         job='rs-refresh · weekly-profile', used_by='🔥 상승 상위 (상승률 전체)',
          getter=_key('date')),
     dict(path='results/seasonality.json', label='계절성 (월별 승률)',
-         cycle='주 1회 (일 08:00)', max_age=9, producer='screen_precompute.py',
-         job='weekly-profile', used_by='🔥 상승 상위 (계절성 열·타이밍 필터)',
+         cycle='주 2회 (토 06:41 · 월 07:00)', max_age=9, producer='screen_precompute.py',
+         job='rs-refresh · weekly-profile', used_by='🔥 상승 상위 (계절성 열·타이밍 필터)',
          getter=_key('date')),
     dict(path='results/mdd.json', label='고점대비 낙폭 (MDD)',
-         cycle='주 1회 (일 08:00)', max_age=9, producer='screen_precompute.py',
-         job='weekly-profile', used_by='전 서브탭 (고점대비% 열)',
+         cycle='주 2회 (토 06:41 · 월 07:00)', max_age=9, producer='screen_precompute.py',
+         job='rs-refresh · weekly-profile', used_by='전 서브탭 (고점대비% 열)',
          getter=_key('date')),
     # ★ 2026-08-18 — 주도주 주력 신호가 규칙⑥ → L/S 로 교체됐다.
     # ★ 2026-08-23 신설 — 이익 가속 신호. 주도주 탭의 첫 화면이라 밀리면 바로 보인다.

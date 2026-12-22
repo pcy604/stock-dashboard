@@ -1,0 +1,103 @@
+# 토요일 매매 계획(live-plan 18:23 KST) 직전 RS 갱신 (2026-12-22 차니 승인)
+#
+# RS 원천 results/returns.json 은 weekly-profile(월 07:00 KST)만 만들었다. 그래서 토요일 계획은 늘
+# 한 주 전 순위로 종목을 골랐다. 금요일 종가(미국은 토 06:00 KST 마감)로 다시 계산해 계획 앞에 놓는다.
+#
+# · GitHub 예약은 몇 시간씩 늦게 돈다(weekly-profile 실측 최대 약 12시간) → 아침에 한 번, 낮에 예비로 한 번 더.
+#   예비 실행은 이미 오늘 자로 정상이면 바로 끝난다.
+# · 계획표·원장·주문은 건드리지 않는다. 파일 세 개만 커밋한다.
+name: rs-refresh
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 21 * * 5'      # 토 06:41 KST
+    - cron: '11 3 * * 6'       # 토 12:11 KST (예비)
+
+permissions:
+  contents: write
+  actions: read
+  checks: read
+
+concurrency:
+  group: rs-refresh
+  cancel-in-progress: false
+
+jobs:
+  rs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PYTHONIOENCODING: utf-8
+      TZ: Asia/Seoul           # 'date'(계산일)와 '오늘' 비교를 한국 날짜로 — 06:41 KST 는 UTC 로 아직 금요일이다
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+
+      - name: 오늘 이미 갱신됐는지 확인
+        id: need
+        run: echo "run=$(python tools/check_rs_fresh.py --need)" >> "$GITHUB_OUTPUT"
+
+      - name: 장기 종가 캐시 복원
+        if: steps.need.outputs.run == 'yes'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/longcache
+          key: longcache-${{ github.run_id }}
+          restore-keys: |
+            longcache-
+
+      - name: 기간수익률·RS 재계산
+        if: steps.need.outputs.run == 'yes'
+        run: python screen_precompute.py
+
+      - name: 산출물 계약 검사 (위반분 되돌림)
+        if: steps.need.outputs.run == 'yes'
+        run: python output_contracts.py --guard
+        continue-on-error: true
+
+      - name: 가격 기준일 점검 — 낡은 시세면 커밋하지 않고 실패
+        run: python tools/check_rs_fresh.py
+
+      - name: 커밋
+        if: steps.need.outputs.run == 'yes'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          for f in results/returns.json results/seasonality.json results/mdd.json; do
+            [ -f "$f" ] && git add "$f"
+          done
+          git diff --cached --quiet && exit 0
+          git commit -m "auto: RS 갱신(매매 계획 직전) $(date +%F)"
+          for i in 1 2 3; do
+            git pull --rebase --autostash -X theirs origin main && git push && exit 0
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 5))
+          done
+          echo "::error::푸시 3회 실패 — RS 갱신이 반영되지 않았다"
+          exit 1
+
+      - name: 산출물 신선도 검증
+        if: always()
+        run: python tools/check_freshness_ci.py --job rs-refresh
+
+      - name: 캐시 저장 — data/longcache
+        if: always() && steps.need.outputs.run == 'yes'
+        uses: actions/cache/save@v4
+        with:
+          path: data/longcache
+          key: longcache-${{ github.run_id }}
+        continue-on-error: true
+
+      - name: 실패 시 텔레그램
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python tools/notify_ci_failure.py
+        continue-on-error: true
