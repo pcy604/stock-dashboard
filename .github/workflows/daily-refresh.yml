@@ -249,6 +249,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          GH_TOKEN: ${{ github.token }}      # market.db 백업 확인(gh api) — 없으면 있어도 "없다"로 실패한다
         run: python tools/known_answers.py
         continue-on-error: true
 
@@ -383,6 +384,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          GH_TOKEN: ${{ github.token }}      # market.db 백업 확인(gh api) — 없으면 있어도 "없다"로 실패한다
         run: python tools/known_answers.py --strict --no-write
 
       # 2026-10-03 신설 — 감시견 3개가 전부 않도록 채 17일이 갔다.
