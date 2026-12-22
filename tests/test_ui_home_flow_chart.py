@@ -9,6 +9,7 @@
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ui_home as U                                    # noqa: E402
@@ -36,7 +37,7 @@ def test_the_three_strips_share_one_scale():
     bars = {}
     for row in re.findall(r"<div class='hm-flow'>.*?</div>", h, re.S):
         who = re.search(r"class='w'>(.*?)<", row).group(1)
-        bars[who] = [float(x) for x in re.findall(r"height='([\d.]+)'", row)]
+        bars[who] = [float(x) for x in re.findall(r"height='([\d.]+)'", unquote(row))]   # 막대는 data URI 안에 있다
     # 마지막 날: 외국인 -27,500 · 기관 +8,250 · 개인 +19,250 → 막대 길이도 같은 비로
     f, g, p = bars['외국인'][-1], bars['기관'][-1], bars['개인'][-1]
     assert abs(g / f - 8250 / 27500) < 0.02, (f, g)
