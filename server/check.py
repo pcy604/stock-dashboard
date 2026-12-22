@@ -6,6 +6,7 @@
      (12-16: 텔레그램이 안 와서 서버가 살았는지 죽었는지 아무도 몰랐다 — 그 사각을 없앤다)
   ② 텔레그램 — 처음 한 번 + 토스가 처음 연결됐을 때 한 번. 보낸 결과(성공/HTTP 코드)도 ①에 남긴다.
 """
+import json
 import os
 import socket
 import sys
@@ -43,6 +44,32 @@ def report(lines) -> str:
         return f'{type(e).__name__}: {str(e)[:120]}'
 
 
+def unsettled(ledger, now) -> list:
+    """오늘 낸 주문인데 09:10 체결 확인이 끝나지 않은 종목. 09:20 전·15:30 뒤·주말은 보지 않는다.
+    2026-12-22 — 08:40 주문 4건이 체결됐는데 09:10 실행이 없었고, 밤까지 아무 경보도 없었다."""
+    if now.weekday() >= 5 or not (9, 20) <= (now.hour, now.minute) <= (15, 30):
+        return []
+    day = now.strftime('%Y-%m-%d')
+    return [str((p.get('o') or {}).get('name') or cid) for cid, p in ((ledger or {}).get('pending') or {}).items()
+            if p.get('at') == day]
+
+
+def settle_alert(S, now) -> str:
+    """하루 한 번만 텔레그램. 점검일 뿐 주문·원장은 건드리지 않는다."""
+    try:
+        names = unsettled(json.loads(S._remote(S._sb(), ['live/ledger.json']).get('live/ledger.json') or '{}'), now)
+    except Exception as e:
+        return f'확인 실패({type(e).__name__})'
+    if not names:
+        return '이상 없음'
+    mark, day = Path.home() / '.settle_alert', now.strftime('%Y-%m-%d')
+    if not (mark.exists() and mark.read_text().strip() == day):
+        if tg(f"⚠️ [서버] 오늘 주문 {len(names)}건의 체결 확인이 끝나지 않았습니다: {', '.join(names)}\n"
+              "09:10 실행 누락 또는 미체결 가능성") == 'ok':
+            mark.write_text(day)
+    return f"미확인 {len(names)}건: {', '.join(names)}"
+
+
 def main(first=False):
     now = datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')
     try:
@@ -77,7 +104,10 @@ def main(first=False):
     lines = [f'점검 {now} · 호스트 {socket.gethostname()}', f'공인 IP: {ip}', f'Supabase: {sb}', f'토스: {toss}',
              f'텔레그램 발송: {sent}',
              f"cron run_bot 줄: {os.popen('crontab -l 2>/dev/null | grep -c run_bot').read().strip()}",
-             f"시간대: {os.popen('cat /etc/timezone 2>/dev/null').read().strip()}"]
+             'cron 시각: ' + ' / '.join(' '.join(x.split()[:5]) for x in os.popen('crontab -l 2>/dev/null').read().splitlines()
+                                       if 'run_bot' in x and not x.lstrip().startswith('#')),
+             f"시간대: {os.popen('date +%Z%z').read().strip()}",
+             f'체결 확인: {settle_alert(S, datetime.now(KST))}']
     lines.append('보고: ' + report(lines))
     print('\n'.join(lines))
     return 0
