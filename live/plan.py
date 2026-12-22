@@ -86,14 +86,34 @@ def _official_kr(d):
     return d.sort_index()
 
 
-def index_stale(out: dict, today=None) -> list:
-    """주봉 판정의 기준일이 직전 금요일보다 앞이면 그 시장 이름 — 계획표에 경고로 싣는다(있는 척하지 않는다)."""
-    t = pd.Timestamp(today or date.today())
-    fri = t - pd.Timedelta(days=(t.weekday() - 4) % 7)
+def _now_kst():
+    return pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None)
+
+
+def last_week(now=None, m='KR'):
+    """이미 끝난 주 중 가장 최근 것의 W-FRI 라벨(금요일). now = KST 시각(시간대 없이).
+    경계 = 그 시장의 금요일 정규장 마감: 한국 15:30 KST(verdict.weekly_gate · tools/site_check.allowed_weeks 와 같음) · 미국 16:00 뉴욕."""
+    t, close = pd.Timestamp(now) if now is not None else _now_kst(), pd.Timedelta(hours=15, minutes=30)
+    if m == 'US':
+        t, close = t.tz_localize('Asia/Seoul').tz_convert('America/New_York').tz_localize(None), pd.Timedelta(hours=16)
+    fri = (t - pd.Timedelta(days=(t.weekday() - 4) % 7)).normalize()
+    return fri if t >= fri + close else fri - pd.Timedelta(days=7)
+
+
+def weekly_close(s, now=None, m='KR'):
+    """일봉 → **끝난 주만** 남긴 주봉 종가(W-FRI). 2026-12-22 — 평일(화)에 계획표가 다시 만들어지자 진행 중인 주의
+    월요일 종가가 '12-25 주봉'으로 지수 게이트·종목 5주선에 들어갔다. 규칙(PREREG)은 금요일 종가다."""
+    w = s.resample('W-FRI').last().dropna()
+    return w[w.index.tz_localize(None) <= last_week(now, m)]
+
+
+def index_stale(out: dict, now=None) -> list:
+    """주봉 판정의 기준일이 직전 끝난 주보다 앞이면 그 시장 이름 — 계획표에 경고로 싣는다(있는 척하지 않는다)."""
+    fri = last_week(now)
     return [m for m in ('KR', 'KQ') if (out.get(m) or {}).get('date') and pd.Timestamp(out[m]['date']) < fri - pd.Timedelta(days=3)]
 
 
-def index_ok():
+def index_ok(now=None):
     """S&P500·코스피가 200일선 위인가 (위면 신규 매수 가능)."""
     out = {}
     try:
@@ -104,7 +124,7 @@ def index_ok():
             if m == 'US':
                 ma, lbl = s.rolling(200).mean(), '200일선'
             else:   # v1.4(2026-11-01 차니): 한국 지수 게이트 = 주봉 5주선(백테스트 수익÷낙폭 0.58→0.67)
-                s = s.resample('W-FRI').last().dropna(); ma, lbl = s.rolling(RULE['kr_ix_weeks']).mean(), f"{RULE['kr_ix_weeks']}주선"
+                s = weekly_close(s, now); ma, lbl = s.rolling(RULE['kr_ix_weeks']).mean(), f"{RULE['kr_ix_weeks']}주선"
             out[m] = dict(ok=bool(s.iloc[-1] > ma.iloc[-1]), last=round(float(s.iloc[-1]), 1), ma200=round(float(ma.iloc[-1]), 1),
                           lbl=lbl, date=str(s.index[-1])[:10])
     except Exception as e:
@@ -177,14 +197,14 @@ def _hist(sym, m):
     return None
 
 
-def trend_ok(cands, m):
+def trend_ok(cands, m, now=None):
     """v1.3 — 최근 추세 확인: 주봉 종가 > 5주 이평(백테스트와 같은 정의). 가격을 못 받으면 '확인 불가'로 빼고 건너뜀 목록에 남긴다(있는 척하지 않는다)."""
     keep = []
     for c in cands:
         h = _hist(c['sym'], m)
         if h is None:
             c['trend'] = '확인 불가'; continue
-        w = h.resample('W-FRI').last().dropna()
+        w = weekly_close(h, now, m)
         ma = float(w.rolling(RULE['ma_weeks']).mean().iloc[-1]); last = float(w.iloc[-1])
         c['ma5w'] = round(ma, 2); c['gap50'] = round((last / ma - 1) * 100, 1)
         c['trend'] = 'OK' if last > ma else '5주선 아래'

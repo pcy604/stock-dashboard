@@ -64,8 +64,8 @@ def test_weekly_gate_matches_live_plan_index_ok(monkeypatch):
     _rp = pd.read_parquet
     monkeypatch.setattr(pd, 'read_parquet', lambda path, *a, **k: ix.copy() if str(path).endswith('trade_idx.parquet') else _rp(path, *a, **k))
     monkeypatch.setattr(plan, '_index_px', lambda: ix.copy())      # 12-20 계획표는 더 최신 원천을 고른다 — 같은 자료로 대조
-    want = plan.index_ok()
     after = ix.index.max() + pd.Timedelta(days=1)          # 계획표는 토요일에 만든다 = 끝난 주
+    want = plan.index_ok(after)
     for k, col in (('KR', 'KOSPI'), ('KQ', 'KOSDAQ')):
         g = V.weekly_gate(ix[col], 5, today=after)
         assert g['on'] == want[k]['ok'] and abs(g['ma'] - want[k]['ma200']) < 0.11 and g['week'] == want[k]['date'], (k, g, want[k])
