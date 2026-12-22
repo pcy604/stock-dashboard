@@ -65,7 +65,7 @@ def pick_numbers(rng, kr, us, fund, indices) -> list[dict]:
     for i in rng.sample(range(len(pool)), min(N_KR, len(pool))):
         r = pool.iloc[i]
         nm = f"{r['Name']}({r['Code']})"
-        add('종가', f"{nm} 종가 ({r['asof']})", r['Close'], '원', TOL['종가'])
+        add('종가', f"{nm} 정규장(15:30) 종가 ({r['asof']} · 시간외 가격 제외)", r['Close'], '원', TOL['종가'])
         add('시가총액', f"{nm} 시가총액 ({r['asof']}, 보통주)", r['Marcap'] / 1e8, '억원', TOL['시가총액'])
         q = f.loc[r['Code']]
         per = f"{int(q['year'])}년 {int(q['q'])}분기(3개월)"

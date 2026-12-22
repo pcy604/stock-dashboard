@@ -224,3 +224,15 @@ def test_transfer_fill_is_cash_and_deposit_not_position(tmp_path, monkeypatch):
     B.apply_fill(L, o, 20, 160000, 500, "2026-12-03")
     assert L["KR"]["cash_krw"] == 100000 + 3200000 - 500 and L["KR"]["positions"] == {}
     assert L["KR"]["deposits"][-1] == ["2026-12-03", 3199500] and "cooldown" not in L
+
+
+def test_pick_close_prefers_regular_session():
+    """2026-12-22 — 네이버 종가(시간외 포함)로 세종텔레콤 불타기가 나갔다. 같은 날짜면 거래소 → Yahoo 가 먼저."""
+    d = "2026-12-21"
+    assert B.pick_close((9780.0, d), (9780.0, d), (10430.0, d)) == (9780.0, d)
+    assert B.pick_close(None, (9780.0, d), (10430.0, d)) == (9780.0, d)
+    # 거래소 파일이 하루 늦으면 최신 날짜의 Yahoo
+    assert B.pick_close((9000.0, "2026-12-18"), (9780.0, d), (10430.0, d)) == (9780.0, d)
+    # 정규장 출처가 전부 늦거나 없으면 네이버라도 쓴다
+    assert B.pick_close((9000.0, "2026-12-18"), None, (10430.0, d)) == (10430.0, d)
+    assert B.pick_close(None, None, None) is None

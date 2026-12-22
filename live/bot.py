@@ -76,7 +76,7 @@ def _naver_rows(xml: str):
 
 
 def _naver_close(sym, today):
-    """네이버 일봉 — 한국 가격 1순위(2026-11-09: 노트북에서 yfinance 가 전 종목 'Expecting value' 로 실패)."""
+    """네이버 일봉 — 마지막 예비. 2026-09-14 부터 시간외(~20시) 가격이 섞인다(pick_close)."""
     import requests
     r = requests.get("https://fchart.stock.naver.com/sise.nhn",
                      params=dict(symbol=sym, timeframe="day", count=30, requestType=0),
@@ -85,31 +85,70 @@ def _naver_close(sym, today):
     return (rows[-1][1], str(rows[-1][0])) if rows else None
 
 
+def _krx_closes():
+    """거래소 공식 정규장(15:30) 종가 — data/krx_listing_last.csv(매 거래일 아침 갱신). 반환 ({코드: 종가}, 기준일)."""
+    try:
+        import pandas as pd
+        f = ROOT / "data" / "krx_listing_last.csv"
+        d = pd.read_csv(f, dtype={"Code": str}, usecols=["Code", "Close"])
+        asof = date.fromisoformat(Path(str(f) + ".asof").read_text(encoding="utf-8").strip()[:10])
+        return {c.zfill(6): float(v) for c, v in zip(d.Code, d.Close) if v > 0}, asof
+    except Exception:
+        return {}, None
+
+
+def _yahoo_rows(j):
+    """Yahoo 차트 JSON → [(date, close)] — 정규장 종가, 배당 미조정."""
+    r = j["chart"]["result"][0]
+    return [(datetime.fromtimestamp(t, KST).date(), float(c))
+            for t, c in zip(r["timestamp"], r["indicators"]["quote"][0]["close"]) if c]
+
+
+def _yahoo_close(sym, today, mkt=None):
+    import requests
+    for t in {"KR": (".KS",), "KQ": (".KQ",)}.get(mkt, (".KS", ".KQ")):
+        r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}{t}",
+                         params=dict(range="1mo", interval="1d"), headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        if r.status_code != 200:
+            continue
+        rows = [x for x in _yahoo_rows(r.json()) if x[0] < today]
+        if rows:
+            return rows[-1][1], str(rows[-1][0])
+    return None
+
+
+def pick_close(krx, yahoo, naver):
+    """(종가, 날짜) 후보에서 하나 — 가장 최근 날짜, 같은 날짜면 거래소 → Yahoo → 네이버.
+
+    2026-12-22 외부 감사 — 거래소 애프터마켓(2026-09-14 개장) 뒤 네이버 일봉 종가에는 20시까지의 가격이 들어온다.
+    백테스트·계획표는 정규장(15:30) 종가라 봇만 다른 값으로 손절·불타기를 정하고 있었다
+    (세종텔레콤 12-21 정규장 9,780 · 네이버 10,430 → 조건 미달인 불타기가 나갔다)."""
+    have = [(v[1], -i, v) for i, v in enumerate((krx, yahoo, naver)) if v]
+    return max(have, key=lambda x: x[:2])[2] if have else None
+
+
 def last_closes(syms):
-    """확정된 마지막 일봉 종가(오늘 진행 중 봉 제외, KST). 네이버 → yfinance 순. 못 받으면 그 종목은 빠진다 — 있는 척하지 않는다."""
+    """확정된 마지막 **정규장** 종가(오늘 진행 중 봉 제외, KST). 고르는 순서는 pick_close.
+    못 받으면 그 종목은 빠진다 — 있는 척하지 않는다."""
     out = {}
     if not syms:
         return out
     today = datetime.now(KST).date()
+    kc, kd = _krx_closes()
+    mk = board()
     for s in syms:
-        try:
-            v = _naver_close(s, today)
-            if v:
-                out[s] = v; continue
-        except Exception:
-            pass
-        try:
-            import yfinance as yf
-        except Exception:
-            continue
-        for t in (f"{s}.KS", f"{s}.KQ"):
+        krx = (kc[s], str(kd)) if s in kc and kd and kd < today else None
+        got = []
+        for fn in (lambda: _yahoo_close(s, today, mk.get(s)), lambda: _naver_close(s, today)):
             try:
-                h = yf.Ticker(t).history(period="1mo", auto_adjust=False)["Close"].dropna()
-                h = h[[d.date() < today for d in h.index]]
-                if len(h):
-                    out[s] = (float(h.iloc[-1]), str(h.index[-1])[:10]); break
+                got.append(fn())
             except Exception:
-                pass
+                got.append(None)
+        v = pick_close(krx, *got)
+        if v:
+            out[s] = v
+            if v == got[1] and v not in (krx, got[0]):
+                print(f"  [시세] {s} 정규장 종가를 못 받아 네이버 값 사용(시간외 가격일 수 있음) {v[1]} {v[0]:,.0f}")
     return out
 
 

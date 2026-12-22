@@ -1,0 +1,210 @@
+{
+ "id": "20261222",
+ "auditor": "커넥터 (Pickle AI)",
+ "numbers": [
+  {
+   "no": 1,
+   "q": "코스피 지수 종가 (2026-12-21)",
+   "unit": "포인트",
+   "ours": 5290.34,
+   "value": 5290.34,
+   "source": "https://m.stock.naver.com/api/index/KOSPI/price?pageSize=5&page=1",
+   "status": "일치"
+  },
+  {
+   "no": 2,
+   "q": "코스피 52주 고점 대비 하락률 (2026-12-21 종가 · 고점은 직전 52주 일별 종가 중 최고)",
+   "unit": "%",
+   "ours": -41.96,
+   "value": -41.96,
+   "source": "https://finance.yahoo.com/quote/^KS11/history/",
+   "status": "일치"
+  },
+  {
+   "no": 3,
+   "q": "코스닥 52주 고점 대비 하락률 (2026-12-21 종가 · 고점은 직전 52주 일별 종가 중 최고)",
+   "unit": "%",
+   "ours": -38.08,
+   "value": -38.08,
+   "source": "https://finance.yahoo.com/quote/^KQ11/history/",
+   "status": "일치"
+  },
+  {
+   "no": 4,
+   "q": "S&P500 지수 종가 (2026-12-21)",
+   "unit": "포인트",
+   "ours": 7349.16,
+   "value": 7349.16,
+   "source": "https://finance.yahoo.com/quote/^GSPC/history/",
+   "status": "일치"
+  },
+  {
+   "no": 5,
+   "q": "S&P500 52주 고점 대비 하락률 (2026-12-21 종가 · 고점은 직전 52주 일별 종가 중 최고)",
+   "unit": "%",
+   "ours": -6.01,
+   "value": -6.01,
+   "source": "https://finance.yahoo.com/quote/^GSPC/history/",
+   "status": "일치"
+  },
+  {
+   "no": 6,
+   "q": "티에프이(425420) 종가 (2026-12-21)",
+   "unit": "원",
+   "ours": 62000.0,
+   "value": 62600.0,
+   "source": "https://m.stock.naver.com/api/stock/425420/price?pageSize=5&page=1",
+   "status": "불일치"
+  },
+  {
+   "no": 7,
+   "q": "티에프이(425420) 시가총액 (2026-12-21, 보통주)",
+   "unit": "억원",
+   "ours": 7655.25222,
+   "value": 7729.0,
+   "source": "https://m.stock.naver.com/api/stock/425420/integration",
+   "status": "일치"
+  },
+  {
+   "no": 8,
+   "q": "티에프이(425420) 2026년 3분기(3개월) 매출액, 연결 기준(연결이 없으면 별도)",
+   "unit": "억원",
+   "ours": 541.90051886,
+   "value": 541.9,
+   "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261111000033",
+   "status": "일치"
+  },
+  {
+   "no": 9,
+   "q": "티에프이(425420) 2026년 3분기(3개월) 영업이익, 연결 기준(연결이 없으면 별도)",
+   "unit": "억원",
+   "ours": 150.43528075,
+   "value": 150.4,
+   "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261111000033",
+   "status": "일치"
+  },
+  {
+   "no": 10,
+   "q": "농심홀딩스(072710) 종가 (2026-12-21)",
+   "unit": "원",
+   "ours": 91300.0,
+   "value": 91200.0,
+   "source": "https://m.stock.naver.com/api/stock/072710/price?pageSize=5&page=1",
+   "status": "일치"
+  },
+  {
+   "no": 11,
+   "q": "농심홀딩스(072710) 시가총액 (2026-12-21, 보통주)",
+   "unit": "억원",
+   "ours": 4234.30227,
+   "value": 4230.0,
+   "source": "https://m.stock.naver.com/api/stock/072710/integration",
+   "status": "일치"
+  },
+  {
+   "no": 12,
+   "q": "농심홀딩스(072710) 2026년 3분기(3개월) 매출액, 연결 기준(연결이 없으면 별도)",
+   "unit": "억원",
+   "ours": 2674.52320187,
+   "value": 2674.5,
+   "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001654",
+   "status": "일치"
+  },
+  {
+   "no": 13,
+   "q": "농심홀딩스(072710) 2026년 3분기(3개월) 영업이익, 연결 기준(연결이 없으면 별도)",
+   "unit": "억원",
+   "ours": 179.98330912,
+   "value": 180.0,
+   "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116001654",
+   "status": "일치"
+  },
+  {
+   "no": 14,
+   "q": "갤럭시아머니트리(094480) 종가 (2026-12-21)",
+   "unit": "원",
+   "ours": 5410.0,
+   "value": 5430.0,
+   "source": "https://m.stock.naver.com/api/stock/094480/price?pageSize=5&page=1",
+   "status": "일치"
+  },
+  {
+   "no": 15,
+   "q": "갤럭시아머니트리(094480) 시가총액 (2026-12-21, 보통주)",
+   "unit": "억원",
+   "ours": 2122.3342358,
+   "value": 2130.0,
+   "source": "https://m.stock.naver.com/api/stock/094480/integration",
+   "status": "일치"
+  },
+  {
+   "no": 16,
+   "q": "갤럭시아머니트리(094480) 2026년 3분기(3개월) 매출액, 연결 기준(연결이 없으면 별도)",
+   "unit": "억원",
+   "ours": 359.83985636,
+   "value": 359.8,
+   "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000695",
+   "status": "일치"
+  },
+  {
+   "no": 17,
+   "q": "갤럭시아머니트리(094480) 2026년 3분기(3개월) 영업이익, 연결 기준(연결이 없으면 별도)",
+   "unit": "억원",
+   "ours": 47.55119283,
+   "value": 47.6,
+   "source": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20261116000695",
+   "status": "일치"
+  },
+  {
+   "no": 18,
+   "q": "Schrodinger, Inc.(SDGR) 종가 (미국 2026-12-21)",
+   "unit": "달러",
+   "ours": 26.71999931335449,
+   "value": 26.72,
+   "source": "https://finance.yahoo.com/quote/SDGR/history/",
+   "status": "일치"
+  },
+  {
+   "no": 19,
+   "q": "Schrodinger, Inc.(SDGR) 시가총액 (미국 2026-12-21)",
+   "unit": "십억 달러",
+   "ours": 2.000404077873993,
+   "value": 2.01,
+   "source": "https://stockanalysis.com/stocks/sdgr/statistics/",
+   "status": "일치"
+  },
+  {
+   "no": 20,
+   "q": "RBC Bearings INC(RBC) 종가 (미국 2026-12-21)",
+   "unit": "달러",
+   "ours": 529.3800048828125,
+   "value": 529.38,
+   "source": "https://finance.yahoo.com/quote/RBC/history/",
+   "status": "일치"
+  },
+  {
+   "no": 21,
+   "q": "RBC Bearings INC(RBC) 시가총액 (미국 2026-12-21)",
+   "unit": "십억 달러",
+   "ours": 17.346472015117676,
+   "value": 16.71,
+   "source": "https://stockanalysis.com/stocks/rbc/statistics/",
+   "status": "불일치"
+  }
+ ],
+ "caught": 4,
+ "planted": 4,
+ "missed": [],
+ "other_flags": [],
+ "ops": [
+  "폐지 예정·미사용으로 남은 ui_gov.py는 삭제해도 됩니다",
+  "research-consensus 워크플로는 이미 대체됐으므로 정리 대상입니다",
+  "docs/현황.md에 완료된 11월 작업 절이 누적돼 있어 archive로 분리해야 합니다",
+  "외부 감사지 응답 수집·이슈 등록을 자동 회수로 전환해야 합니다",
+  "kr_snapshot.json의 52주 고점 대비 산출 기간과 returns.json 갱신 시각 불일치를 자동 검증으로 묶어야 합니다",
+  "오라클 서버의 체결 확인 실행 누락은 예약 시각·미확인 체결 경보로 자동 검증해야 합니다",
+  "D8 반대 1: v1.9 장기 실측 낙폭(−43%)보다 타이트해 정상 하락장에서도 잦은 중단을 유발할 수 있습니다",
+  "D8 반대 2: 중단 횟수와 재개 조건이 미검증인 상태에서 한도만 먼저 확정했습니다",
+  "D8 반대 3: 개별 손절·시장 게이트 위에 계좌 −20% 중단까지 겹치면 저점 이탈·고점 재진입 비용이 커질 수 있습니다"
+ ]
+}

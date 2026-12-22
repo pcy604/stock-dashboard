@@ -460,6 +460,26 @@ def load_shares_series():
             for s, g in a.groupby("sym", sort=False)}
 
 
+# 분기말 값이 자사주를 포함한 '발행주식'이라 표지 값이 맞는 회사(에버레스트: 발행 7,450만 · 유통 3,704만).
+COVER_OK = {"EG"}
+
+
+def latest_shares(d, sym="") -> float:
+    """오늘 시총에 쓸 주식수 = **기준일(end)이 가장 늦은** 행.
+
+    2026-12-22 외부 감사 — RBC 시총이 3.5% 높았다. 10-Q 표지의 실제 유통주식(기준 10-23 · 제출 10-30)보다
+    frames 의 분기말 값(기준 09-26 · 제출일은 '분기말+60일' 추정 = 11-25)이 나중에 제출된 것처럼 줄을 섰다.
+    frames 값에는 자사주 포함 발행주식·가중평균이 섞여 있어 DIS 는 11% 높고 LLY 는 5% 낮았다.
+
+    예외 — 표지 값이 분기말 값보다 25% 넘게 적으면 종류주식 중 **한 종류만** 적힌 것일 수 있어
+    (MBLY 표지 2.5억 = A주만 · 전체 8.2억) 예전대로 제출일이 가장 늦은 행을 쓴다."""
+    new = float(d.sort_values(["end", "filed"]).shares.iloc[-1])
+    old = float(d.shares.iloc[-1])
+    if sym not in COVER_OK and new < old * 0.75:
+        return old
+    return new
+
+
 def split_factors():
     """{sym: DataFrame(date, ratio)} — 그 날짜 '이전' 주식수에 곱해야 오늘 기준이 된다."""
     if not os.path.exists(SPLITS):
@@ -774,7 +794,7 @@ def cmd_build(net_price=False):
         px, pxd = _LC.get(sym, (None, None))
         if px is None:
             px, pxd = prices.get(sym, (None, None))
-        latest = float(d.shares.iloc[-1])
+        latest = latest_shares(d, sym)
 
         # ── 과거 주식수를 '오늘 기준'으로 환산 (분할 보정) ──
         # 가격 캐시는 소급 분할조정돼 있는데 SEC 주식수는 그때 그대로다.
