@@ -35,12 +35,21 @@ on:
       - '.github/workflows/research-exhaustive.yml'
 permissions:
   contents: write
-concurrency:
-  group: research-exhaustive
-  cancel-in-progress: false
 jobs:
   search:
     runs-on: ubuntu-latest
+    #   ── KR/US 병렬 (2026-12-22, 차니 지시) ────────────────────────────────
+    #   시장은 서로 완전히 독립이다 — 한 회차를 반씩 나눠 쓰던 것을 두 러너가 전액 쓴다.
+    #   ⚠️ 두 job 이 같은 파일을 쓰면 **에러도 없이 한쪽이 사라진다**(아래 커밋 줄의
+    #      `-X theirs` 때문에). 그래서 엔진이 `--market KR` 일 때 tried.KR.jsonl 에만 쓰고,
+    #      합치기 job 이 뒤에 한 번 돌아 화면이 읽는 통짜 파일을 만든다.
+    strategy:
+      fail-fast: false
+      matrix:
+        market: [KR, US]
+    concurrency:
+      group: research-exhaustive-${{ matrix.market }}
+      cancel-in-progress: false
     #   2026-12-21 — 50 → 90분. 예산을 1800 → 3600초로 올렸다(회차당 1,900 → 3,800칸).
     #   공개 저장소라 Actions 분은 무제한이고, 회차가 길어도 앞뒤 간격(3시간)에 여유가 있다.
     #   ⚠️ 타임아웃에 걸리면 전엔 그 회차 측정이 **전부** 날아갔다(tried.jsonl 을 맨 끝에
@@ -91,9 +100,9 @@ jobs:
         run: |
           echo "T_READY=$(date -u +%s)" >> $GITHUB_ENV
           echo "::notice title=준비::체크아웃+의존성+패널 내려받기 $(( $(date -u +%s) - T_START ))초"
-      - name: 전수 탐색(예산 내 한 칸씩)
+      - name: 전수 탐색(${{ matrix.market }} · 예산 내 한 칸씩)
         run: |
-          ARGS="--budget ${{ github.event.inputs.budget || '9600' }} --market ${{ github.event.inputs.market || 'both' }}"
+          ARGS="--budget ${{ github.event.inputs.budget || '9600' }} --market ${{ matrix.market }}"
           if [ "${{ github.event.inputs.restart }}" = "true" ]; then ARGS="$ARGS --restart"; fi
           python research/exhaustive_search.py $ARGS
       # 12-20: 정밀격자(분위 10·20·절대값·상하한)도 **같은 측정 조건**에서 같은 워크플로가 돌린다 —
@@ -102,12 +111,6 @@ jobs:
         if: always()
         run: |
           echo "::notice title=측정::전수 탐색 $(( $(date -u +%s) - T_READY ))초 (예산 ${{ github.event.inputs.budget || '9600' }}초)"
-      - name: 정밀격자(같은 manifest)
-        run: python research/factor_fine.py --budget 600
-      # --no-write: results/known_answers.json 을 더럽히지 않는다(아래 rebase --autostash 와 충돌)
-      - name: 정답 점검(전수 백테스트 항목)
-        continue-on-error: true
-        run: python tools/known_answers.py --no-write | grep -E '전수 백테스트|정답 점검:' || true
       - name: 결과 커밋
         if: always()
         run: |
@@ -124,9 +127,81 @@ jobs:
           #     (정상 종료하면 save_all 이 덧붙임 저널 tried.part.jsonl 을 지운다).
           git add -A results/exhaustive
           git diff --cached --quiet && { echo "::notice title=변화 없음::새로 끝낸 칸이 없다(계획표 완료 또는 전부 실패)"; exit 0; }
-          git commit -m "auto: 무인 전수 백테스트 $(date -u +%F\ %H:%M)"
+          git commit -m "auto: 무인 전수 백테스트 ${{ matrix.market }} $(date -u +%F\ %H:%M)"
           for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done
       - name: 요약
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          p = 'results/exhaustive/summary.${{ matrix.market }}.json'
+          if not os.path.exists(p):
+              print('::warning title=요약 없음::summary.json 이 없다'); raise SystemExit(0)
+          d = json.load(open(p, encoding='utf-8'))
+          v = (d.get('검증') or {}).get('단계') or {}
+          pb = {k: (x.get('PBO') or {}).get('pbo') for k, x in v.items()}
+          print(f"::notice title=이번 실행::{d.get('이번칸')}칸 · 누적 {d.get('끝낸칸')}칸 · {d.get('elapsed_s')}s · 남은 {d.get('남은칸')}")
+          print(f"::notice title=PBO::{pb}")
+          PY
+
+  #   ── 합치기 (2026-12-22) ──────────────────────────────────────────────────
+  #   두 시장 job 이 각자 샤드에만 썼으니, 여기서 **합집합**으로 통짜 파일을 만든다.
+  #   덮어쓰기가 아니라 합집합이다 — 한쪽 job 이 실패해도 다른 시장의 옛 결과가 안 지워진다.
+  #   화면(ui_exhaustive)·정답 점검은 지금처럼 tried.jsonl·summary.json 만 보면 된다.
+  merge:
+    needs: search
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: research-exhaustive-merge
+      cancel-in-progress: false
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: 최신 샤드 받기
+        run: git pull --rebase origin main
+      - name: 퀀트 패널 내려받기
+        run: |
+          mkdir -p results
+          for m in KR US; do
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
+                   --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
+            if [ -n "$aid" ]; then
+              gh api -H "Accept: application/octet-stream" \
+                repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
+            fi
+          done
+      - name: 샤드 합치기
+        run: python research/exhaustive_merge.py
+      # 12-20: 정밀격자(분위 10·20·절대값·상하한)도 **같은 측정 조건**에서 같은 워크플로가 돌린다 —
+      #   따로 손으로 돌리면 종료일·데이터가 달라진다(f1 의 실수). 두 시장 job 에서 같이 돌리면
+      #   fine.jsonl 을 서로 덮으므로 여기서 **한 번만** 돌린다.
+      - name: 정밀격자(같은 manifest)
+        continue-on-error: true
+        run: python research/factor_fine.py --budget 600
+      # --no-write: results/known_answers.json 을 더럽히지 않는다(아래 rebase --autostash 와 충돌)
+      - name: 정답 점검(전수 백테스트 항목)
+        continue-on-error: true
+        run: python tools/known_answers.py --no-write | grep -E '전수 백테스트|정답 점검:' || true
+      - name: 합친 결과 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A results/exhaustive
+          git diff --cached --quiet && { echo "::notice title=변화 없음::합칠 새 칸이 없다"; exit 0; }
+          git commit -m "auto: 전수 백테스트 합치기 $(date -u +%F\ %H:%M)"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 10; done
+      - name: 합친 요약
         if: always()
         run: |
           python - <<'PY'
@@ -135,8 +210,5 @@ jobs:
           if not os.path.exists(p):
               print('::warning title=요약 없음::summary.json 이 없다'); raise SystemExit(0)
           d = json.load(open(p, encoding='utf-8'))
-          v = (d.get('검증') or {}).get('단계') or {}
-          pb = {k: (x.get('PBO') or {}).get('pbo') for k, x in v.items()}
-          print(f"::notice title=이번 실행::{d.get('이번칸')}칸 · 누적 {d.get('끝낸칸')}칸 · {d.get('elapsed_s')}s · 남은 {d.get('남은칸')}")
-          print(f"::notice title=PBO::{pb}")
+          print(f"::notice title=합계::누적 {d.get('끝낸칸')}칸 · 시장별 {d.get('시장별')} · 샤드 {d.get('샤드')}")
           PY

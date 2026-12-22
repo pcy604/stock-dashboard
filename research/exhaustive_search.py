@@ -76,6 +76,60 @@ CAND = os.path.join(OUT, 'cand.jsonl')          # 후보만, 두꺼운 줄(월�
 SUMMARY = os.path.join(OUT, 'summary.json')
 REPORT = os.path.join(OUT, 'REPORT.md')
 
+#   ── 시장별 샤드 (2026-12-22, 차니 지시 "KR/US 병렬") ─────────────────────────
+#   KR 과 US 를 **동시에** 돌리면 시간이 반이 된다(시장은 서로 완전히 독립이다).
+#   그런데 `save_all()` 은 tried.jsonl 을 **통째로 다시 쓴다** — 두 job 이 같은 파일을
+#   각자 다시 쓰면 나중 push 가 이긴다. 워크플로 재시도 줄이 `git pull --rebase -X theirs`
+#   라서 **에러도 없이 한쪽이 사라진다.** 그래서 파일을 가른다:
+#     쓰기 = tried.KR.jsonl / tried.US.jsonl …  (두 job 이 같은 파일을 안 건드린다)
+#     읽기 = 옛 tried.jsonl + 모든 샤드를 uid 로 합친다 (기존 p3 결과가 그대로 살아 있다)
+#     합치기 = research/exhaustive_merge.py 가 샤드를 읽어 tried.jsonl·REPORT 를 만든다
+#            (화면·정답 점검은 지금처럼 tried.jsonl 만 보면 된다 — 파생물이 됐을 뿐)
+SHARD = (os.environ.get('EX_SHARD') or '').strip().upper() or None
+
+
+def _shard_path(path: str, shard: str = None) -> str:
+    """results/exhaustive/tried.jsonl → tried.KR.jsonl (샤드가 없으면 그대로)."""
+    sh = shard or SHARD
+    if not sh:
+        return path
+    d, n = os.path.split(path)
+    stem, _, ext = n.partition('.')
+    return os.path.join(d, f'{stem}.{sh}.{("." + ext) if ext else ""}'.replace('..', '.'))
+
+
+def _unshard(path: str) -> str:
+    """tried.KR.jsonl → tried.jsonl. 샤드가 아니면 그대로."""
+    d, n = os.path.split(path)
+    for mk in MARKETS:
+        n = n.replace(f'.{mk}.', '.')
+    return os.path.join(d, n)
+
+
+def shard_paths(path: str) -> list[str]:
+    """그 파일의 **읽을 것 전부** — 옛 통짜 파일 + 시장별 샤드. 없는 건 빠진다.
+
+    ⚠️ 인자로 받은 경로를 기준으로 삼는다. OUT 에서 다시 만들면 시험이 갈아끼운
+       TRIED 를 무시하고 진짜 저장소 파일을 읽는다(2026-12-22 테스트가 잡았다).
+    """
+    base = _unshard(path)
+    out = [base] + [_shard_path(base, mk) for mk in MARKETS]
+    return [p for p in out if os.path.exists(p)]
+
+
+def use_shard(market: str = None) -> None:
+    """이 실행이 쓸 샤드를 정한다. 한 시장만 돌릴 때만 — 'both' 면 통짜로 쓴다."""
+    global SHARD, TRIED, JOURNAL, CAND, SUMMARY, REPORT, ALIAS
+    SHARD = (market or '').strip().upper() or None
+    if SHARD not in MARKETS:
+        SHARD = None
+    TRIED = _shard_path(os.path.join(OUT, 'tried.jsonl'))
+    JOURNAL = _shard_path(os.path.join(OUT, 'tried.part.jsonl'))
+    CAND = _shard_path(os.path.join(OUT, 'cand.jsonl'))
+    SUMMARY = _shard_path(os.path.join(OUT, 'summary.json'))
+    REPORT = _shard_path(os.path.join(OUT, 'REPORT.md'))
+    ALIAS = _shard_path(os.path.join(OUT, 'alias.jsonl'))
+
 PLAN_VER = 'p3'          # 계획표를 바꾸면 올린다 — uid 가 달라져 처음부터 다시 돈다
 # 2026-12-20 p3 — 측정 조건을 한 번 고정하고 다시 잰다(차니: "한 번 하고 진짜 안 한다").
 #   p2·f1 은 ① 종료일 = 실행일(8개 측정창 혼합) ② 데이터 버전 미기록 ③ 같은 명세가 다른 uid 로 중복(11.6%)
@@ -621,7 +675,12 @@ def spec_sig(spec: dict) -> str:
 
 
 def load_alias() -> dict:
-    return {o['uid']: o['같은'] for o in _readl(ALIAS) if o.get('uid') and o.get('같은')}
+    out = {}
+    for src in shard_paths(ALIAS):         # 통짜 + 시장별 샤드
+        for o in _readl(src):
+            if o.get('uid') and o.get('같은'):
+                out[o['uid']] = o['같은']
+    return out
 
 
 def baseline(done: dict, market: str) -> dict | None:
@@ -1230,15 +1289,20 @@ def load() -> dict:
     p1 장부(trials.jsonl)는 읽기만 한다 — PLAN_VER 가 달라 계획표에는 안 쓰이고, 보고서에서 뺀다."""
     done: dict[str, dict] = {}
     pre = f'{PLAN_VER}|'
-    for o in _readl(TRIED):
-        if o.get('uid', '').startswith(pre):     # 12-20: 다른 판의 줄은 절대 섞지 않는다
-            done[o['uid']] = _unslim(o)
-    for o in _readl(JOURNAL):                    # 저널 — 지난 실행이 끝까지 못 간 칸
-        if o.get('uid', '').startswith(pre):
-            done.setdefault(o['uid'], _unslim(o))
-    for r in _readl(CAND):                       # 두꺼운 줄이 이긴다(월간곡선·반분할을 들고 있다)
-        if r.get('uid', '').startswith(pre):
-            done[r['uid']] = dict(done.get(r['uid']) or {}, **r)
+    #   2026-12-22 — **통짜 파일 + 시장별 샤드를 전부** 읽는다(uid 가 열쇠라 겹쳐도 안전하다).
+    #   병렬로 갈라 쓰기 전의 tried.jsonl(KR 1단계 657칸)이 여기서 그대로 살아난다.
+    for src in shard_paths(TRIED):
+        for o in _readl(src):
+            if o.get('uid', '').startswith(pre):   # 12-20: 다른 판의 줄은 절대 섞지 않는다
+                done[o['uid']] = _unslim(o)
+    for src in shard_paths(JOURNAL):                 # 저널 — 못 끝낸 회차의 칸
+        for o in _readl(src):
+            if o.get('uid', '').startswith(pre):
+                done.setdefault(o['uid'], _unslim(o))
+    for src in shard_paths(CAND):          # 두꺼운 줄이 이긴다(월간곡선·반분할)
+        for r in _readl(src):
+            if r.get('uid', '').startswith(pre):
+                done[r['uid']] = dict(done.get(r['uid']) or {}, **r)
     return done
 
 
@@ -1265,6 +1329,10 @@ def save_all(done: dict):
             keep |= {r['uid'] for r in rng.sample(have, min(PBO_SAMPLE, len(have)))}
             keep |= {r['uid'] for r in rows if dominates(r, (b0 or {}).get('CAGR'), (b0 or {}).get('MDD'))}
     rows = sorted(done.values(), key=lambda x: (x.get('stage') or 0, x.get('market', ''), x.get('uid', '')))
+    if SHARD:
+        #   샤드로 돌 때는 **내 시장 줄만** 쓴다. 남의 시장 줄까지 쓰면 두 job 이 서로의
+        #   파일을 덮어쓰진 않아도 같은 칸을 두 샤드에 적어 저장소만 불린다.
+        rows = [r for r in rows if r.get('market') == SHARD]
     tmp = TRIED + '.tmp'
     with open(tmp, 'w', encoding='utf-8') as f:
         for r in rows:
@@ -1721,6 +1789,11 @@ def main():
                     help="'오류' 로 적힌 칸만 다시 돌린다(버그를 고친 뒤)")
     ap.add_argument('--restart', action='store_true', help='계획표를 처음부터(tried/cand.jsonl 을 .bak 으로 치운다)')
     a = ap.parse_args()
+    #   한 시장만 돌리면 **그 시장의 샤드에 쓴다**(KR/US 병렬 — 두 job 이 같은 파일을 안 건드린다).
+    #   'both' 면 지금까지처럼 통짜 파일에 쓴다. 읽기는 어느 쪽이든 통짜+샤드를 다 읽는다.
+    if a.market in MARKETS:
+        use_shard(a.market)
+        print(f'🧩 샤드 {a.market} — 쓰기: {os.path.basename(TRIED)} · {os.path.basename(JOURNAL)}', flush=True)
     if a.restart:
         st = time.strftime('%Y%m%dT%H%M%S')
         for f in (TRIED, CAND, JOURNAL):
