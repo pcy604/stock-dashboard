@@ -56,3 +56,14 @@ def test_meta_uses_that_days_class_and_price():
     assert P._meta_at(r, '2026-11-30', .5) == dict(r, mc=50., hm='가', th=['a'])
     assert P._meta_at(r, '2026-12-01', 1.) == r
     assert P._meta_at(r, '2025-01-02', 1.)['th'] == ['a']            # 기록 전 = 첫 기록
+
+
+def test_halted_stock_keeps_its_themes():
+    """2026-12-22 대동 — 거래정지 첫날 네이버 테마 목록에서 빠졌을 뿐인데 '테마가 없어졌다'고 적혔다."""
+    import sector_detail as D
+    old = {'000490': dict(upjong='기계', themes=['로봇']), '000010': dict(upjong='은행', themes=['금리'])}
+    kr = {'000490': dict(upjong='기계', themes=[]), '000010': dict(upjong='은행', themes=[])}
+    assert D.keep_halted(kr, old, halted=lambda s: s == '000490') == ['000490']
+    assert kr['000490']['themes'] == ['로봇'] and kr['000010']['themes'] == []
+    many = {f'{i:06d}': dict(upjong='x', themes=['t']) for i in range(300)}
+    assert D.keep_halted({}, many, halted=lambda s: True) == [], '대량 누락은 정지가 아니라 수집 실패다'

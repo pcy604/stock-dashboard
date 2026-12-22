@@ -4559,16 +4559,16 @@ def _index_valuation_block():
             if ls and ps and key in ('per', 'pbr'):          # 장기 원천이 끊긴 뒤(Shiller 실적 2023-06)는 패널 합산으로 잇는다 — 방법이 달라 색을 나눈다
                 pser = pd.Series({pd.Timestamp(x['date']): x[key] for x in ps}).sort_index()
                 pser = pser[pser.index >= idx[0]]
-                fig.add_trace(_go.Scatter(x=pd.DatetimeIndex(pser.index), y=pser.values, name='패널 합산(2018~)',
+                fig.add_trace(_go.Scatter(x=pd.DatetimeIndex(pser.index), y=pser.values, name='우리 합산(적자 포함)',
                                           line=dict(color='#F59E0B', width=1.2), hovertemplate='%{x|%Y-%m-%d} %{y:.1f}배<extra></extra>'))
-                last_txt = f" · 최근(패널) {float(pser.iloc[-1]):.1f}배"
+                last_txt += f" · 우리 합산 {float(pser.iloc[-1]):.1f}배"
             fig.update_layout(height=230, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', y=-0.15, font=dict(size=10)),
                               showlegend=bool((ls and ps and key in ('per', 'pbr')) or (key == 'per' and fp)))
             st.markdown(f"**{title}** · {_k} **{cur:.1f}배** ({main.index[-1]:%Y-%m}) · 평균 {m:.1f} (±1σ {m - sd:.1f}~{m + sd:.1f}) · "
                         f"하위 **{pct:.0f}%**" + (' — 역사 하위 20% 안' if pct <= 20 else ' — 역사 상위 20% 안' if pct >= 80 else '') + last_txt)
             st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
     st.caption("출처: S&P500 = Shiller 월별 자료(1871~, PER = 지수 ÷ 12개월 보고 이익 · CAPE = 10년 실질 이익) · "
-               "코스피·코스닥 = 한국거래소 지수 PER·PBR(로그인 설정 전에는 패널 합산 2018~) · 패널 합산 = quant_panel 시총 합 ÷ 이익 합(이익 낸 종목) · "
+               "코스피·코스닥 = 한국거래소 지수 PER·PBR(로그인 설정 전에는 우리 합산만) · 우리 합산 = 시총 합 ÷ 최근 4분기 순이익 합(적자 포함 · 거래소는 직전 사업연도 이익이라 조금 다르다) · "
                f"마지막 갱신: {d.get('made', '-')} · 회색 띠 = 평균 ±1 표준편차 · "
                "⚠️ 낮은 PER 이 곧 싸다는 뜻은 아니다 — 이익이 정점일 때 PER 은 가장 낮게 나온다")
 
