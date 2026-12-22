@@ -9373,8 +9373,8 @@ with (t_turn or st.empty()), guard('흑자전환'):
                    "이익률이 함께 오르는지, 그리고 🚀 주도주 → 교집합 후보와 겹치는지 같이 보는 것이 안전합니다.")
 
 # ── 운영자 화면(2026-10-20): 설정·정답 점검·데이터 신선도는 고객이 아니라 운영자가 보는 것 →
-#   ?diag=admin 에서만 펼친다. 평소엔 '틀린 게 있을 때만' 한 줄 경고(문제를 숨기지는 않는다).
-_ADMIN = st.query_params.get('diag') == 'admin'
+#   소유자가 ?diag=admin 으로 열 때만 펼친다. 평소엔 '틀린 게 있을 때만' 한 줄 경고(문제를 숨기지는 않는다).
+_ADMIN = st.query_params.get('diag') == 'admin' and _IS_LAB      # 소유자 로그인일 때만(로컬 점검은 LAB_OPEN=1)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
