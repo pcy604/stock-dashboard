@@ -109,14 +109,16 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add results/exhaustive/REPORT.md results/exhaustive/summary.json \
-                  results/exhaustive/tried.jsonl results/exhaustive/cand.jsonl \
-                  results/exhaustive/manifest.json results/exhaustive/alias.jsonl \
-                  results/exhaustive/fine.jsonl results/exhaustive/fine_summary.json \
-                  results/exhaustive/fine_bins.json 2>/dev/null || true
-          #   덧붙임 저널 — 타임아웃으로 정본을 못 쓴 회차의 측정을 다음 회차에 물려준다.
-          #   -A 라야 **삭제도** 스테이징된다(정상 종료하면 save_all 이 저널을 지운다).
-          git add -A results/exhaustive/tried.part.jsonl 2>/dev/null || true
+          #   🚨 2026-12-22 — 여기서 **측정 1,312칸을 통째로 잃었다**(run 37).
+          #     파일을 하나하나 나열하던 코드였는데, `git add a b c` 는 **하나라도 없으면
+          #     전부 스테이징하지 않는다**(pathspec did not match). p2 에는 alias.jsonl·
+          #     fine*.json 이 있어서 동작했지만, p3 는 빈 폴더로 시작하니 그 파일들이 없고
+          #     → git add 가 통째로 실패 → `git diff --cached --quiet` 가 참 →
+          #     "변화 없음" 으로 **성공 종료**했다. 30분을 돌고 아무것도 남기지 않았다.
+          #     `2>/dev/null || true` 가 그 실패를 가렸다.
+          #   → 폴더째 -A. 새 산출물이 생겨도 빠지지 않고, **삭제도** 스테이징된다
+          #     (정상 종료하면 save_all 이 덧붙임 저널 tried.part.jsonl 을 지운다).
+          git add -A results/exhaustive
           git diff --cached --quiet && { echo "::notice title=변화 없음::새로 끝낸 칸이 없다(계획표 완료 또는 전부 실패)"; exit 0; }
           git commit -m "auto: 무인 전수 백테스트 $(date -u +%F\ %H:%M)"
           for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done

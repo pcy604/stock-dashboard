@@ -802,6 +802,31 @@ def moved_axes(done: dict, market: str) -> list[str]:
             if k in by and len(by[k]) > 2 and (max(by[k]) - min(by[k])) > 1.0 and k in S.SENS]
 
 
+_DEFER_MEMO: dict = {}
+
+
+def deferred_uids(market: str, P, uids) -> set:
+    """지금은 **잴 수 없는** 칸 — 패널에 없는 플래그 열을 쓰는 칸.
+
+    🚨 2026-12-22 — 이걸 빼먹어서 **계획표가 2칸에서 멈췄다.** 측정 루프에서 그냥 `continue`
+       했더니 그 칸이 `done` 에 들어가지 않고, `plan()` 은 "앞 단계가 끝나야 다음 단계를 연다"
+       이므로 **1단계가 영영 안 끝나 2~4단계가 한 번도 열리지 않았다**(run 37: 1,312칸 재고
+       1,171초 만에 할 일 없음, 남은 칸 2).
+       그 2칸이 적자·자본잠식 칸이다. 그래서 계획표에서도 같이 빼 준다.
+
+    파일로 남기지 않는다 — 패널에 열이 생기면 `missing_flags` 가 빈 집합을 주고 그 순간
+    자동으로 다시 계획표에 들어온다. 보류 상태를 따로 적어 두면 그걸 지우는 걸 또 잊는다.
+    """
+    nf = _DEFER_MEMO.get((market, id(P)))
+    if nf is None:
+        nf = missing_flags(P, market)
+        _DEFER_MEMO.clear()
+        _DEFER_MEMO[(market, id(P))] = nf
+    if not nf:
+        return set()
+    return {u for u in uids if _uid_flags(u) & nf}
+
+
 def plan(market: str, P, done: dict) -> list[str]:
     """이 시장에서 **아직 안 돌린** uid 들. 단계는 앞 단계가 끝나야 열린다(관문).
     명세는 돌릴 때 `spec_of(uid, base)` 로 만든다 — 계획표는 uid 목록일 뿐이다."""
@@ -815,7 +840,8 @@ def plan(market: str, P, done: dict) -> list[str]:
                   lambda: _s3_uids(market, done),
                   lambda: _s4_uids(market, done, rng)):
         al = load_alias()
-        left = [u for u in maker() if u not in done and u not in al]
+        cand = [u for u in maker() if u not in done and u not in al]
+        left = [u for u in cand if u not in deferred_uids(market, P, cand)]
         if left:
             return left
     return []
@@ -914,23 +940,70 @@ def missing_flags(P, market: str = None) -> set:
     ⚠️ 2026-12-22 — '어딘가에 값이 있다'로는 부족하다. US 플래그는 **2018 년부터**다
        (ni_neg 첫값 2018-03-05 · 2014~2017 은 0%). 측정 구간은 2014-03-01 부터이므로,
        그대로 재면 **첫 4년을 보유 0 으로 깔고** 성적을 낸다 — 조건이 나빠서가 아니라
-       자료가 없어서 비는 건데 숫자는 '성적'으로 남는다. 그래서 시작 1년을 같이 본다.
+       자료가 없어서 비는 건데 숫자는 '성적'으로 남는다.
+
+    ⚠️ 같은 날, 두 번째 정정 — **절대 기준(시작 1년 20%)은 틀렸다.** 실측:
+         KR 시작 1년(2004-08) per 1.97% · psr 2.84% · roe 0.00% · **ni_neg 2.15%**
+         US 시작 1년(2014-03) per 34.20% · psr 43.35% · roe 41.75% · **ni_neg 0.00%**
+       KR 은 **모든 재무 열이 다 같이 얇다** — ni_neg(2.15%)는 오히려 per(1.97%)보다 낫다.
+       그런 판에서 적자 칸만 막으면, 같은 자료로 재는 per 칸들에는 적용하지 않는 잣대를
+       적자 칸에만 들이대는 셈이다. US 는 다르다 — 옆 열에는 값이 있는데 플래그만 0% 다.
+       → 기준을 **그 칸이 속한 지표와의 비교**로 바꾼다. 적자는 `per` 격자의 0번 칸이고
+         자본잠식은 `pbr` 의 0번 칸이다. 물음은 하나다: **옆 칸들은 종목을 담는데
+         이 칸만 비는가?** 같이 얇으면 그건 판 전체의 한계지 이 칸의 문제가 아니다.
     """
     bad = set()
     st = pd.Timestamp(bt_start(market)) if market else None
+
+    def _head(col):
+        """측정 시작 1년의 채움 비율. 잴 수 없으면 None."""
+        try:
+            M = P.get(col)
+        except Exception:
+            return None
+        if M is None:
+            return None
+        if st is None:
+            try:
+                return float(pd.notna(np.asarray(M, dtype='float64')).mean())
+            except Exception:
+                return None
+        try:
+            h = M.loc[(M.index >= st) & (M.index < st + pd.Timedelta(weeks=52))]
+            return float(h.notna().to_numpy().mean()) if len(h) else 0.0
+        except Exception:
+            return None
+
+    #   플래그 → 그 플래그가 0번 칸으로 들어가 있는 지표(GRID 에서 거꾸로 찾는다)
+    owner = {}
+    for f, bs in GRID.items():
+        for b in bs:
+            if b[0] == 'flag':
+                owner.setdefault(b[1], f)
+
     for c in ('ni_neg', 'eq_neg'):
         try:
             M = P.get(c)
         except Exception:
             bad.add(c)
             continue
-        if M is None or not bool(M.notna().any().any()):
+        if M is None:
             bad.add(c)
             continue
-        if st is not None:
-            head = M.loc[(M.index >= st) & (M.index < st + pd.Timedelta(weeks=52))]
-            if not len(head) or float(head.notna().to_numpy().mean()) < 0.2:
-                bad.add(c)          # 시작 1년이 비었다 — 그 구간을 0 으로 깔고 잴 수 없다
+        try:                        # 주차×종목 판이 아닐 수도 있다(시험용 가짜 등)
+            if not bool(pd.notna(np.asarray(M, dtype='float64')).any()):
+                bad.add(c)
+                continue
+        except Exception:
+            continue
+        mine = _head(c)
+        ref = _head(owner.get(c) or 'per')
+        if mine is None or ref is None:
+            continue                # 잴 수 없으면 막지 않는다(막는 쪽이 기본이 아니다)
+        if ref < 0.01:
+            continue                # 옆 칸들도 비어 있다 — 판 전체의 한계지 이 칸 탓이 아니다
+        if mine < ref * 0.5:
+            bad.add(c)              # 옆 칸은 담는데 이 칸만 빈다 — 0 을 성적으로 적게 된다
     return bad
 
 
@@ -1515,8 +1588,10 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
         #   패널에 아직 없는 플래그 열을 쓰는 칸은 **돌리지 않는다**(0 을 성적으로 적지 않는다).
         _noflag = missing_flags(P, mk)
         if _noflag:
-            print(f"⏭  {mk}: 패널에 {'·'.join(sorted(_noflag))} 이(가) 없다 — 그 열을 쓰는 칸은 "
-                  f'계획표에 남겨 둔다(0 을 성적으로 적지 않는다). 패널이 갱신되면 그때 잰다.', flush=True)
+            _nd = len(deferred_uids(mk, P, _s1_uids(mk) + _s2_pair_uids(mk)))
+            print(f"⏭  {mk}: 패널에 {'·'.join(sorted(_noflag))} 이(가) 없다 — 그 열을 쓰는 "
+                  f'{_nd}칸을 **보류**한다(0 을 성적으로 적지 않고, 계획표도 막지 않는다). '
+                  f'패널에 열이 생기면 그 회차에 저절로 다시 들어온다.', flush=True)
             if os.environ.get('GITHUB_ACTIONS'):
                 print(f"::warning title=플래그 열 없음::{mk} {'·'.join(sorted(_noflag))} — "
                       f'적자·자본잠식 칸을 아직 못 잰다(quant-panel 재빌드 필요)', flush=True)

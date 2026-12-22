@@ -206,30 +206,45 @@ def test_점유율은_백테스트하는_구간만_잰다():
     assert b0['진폭'] == 0.0
 
 
-def test_시작_구간이_빈_플래그는_못_쓰는_것으로_센다():
-    """'어딘가에 값이 있다'로는 부족하다 (2026-12-22).
+def test_옆_칸은_담는데_이_칸만_비면_못_쓰는_것으로_센다():
+    """기준은 **절대치가 아니라 옆 지표와의 비교**다 (2026-12-22, 같은 날 두 번 정정).
 
-    US 플래그는 2018 년부터다(ni_neg 첫값 2018-03-05). 측정 구간은 2014-03-01 부터라,
-    그대로 재면 **첫 4년을 보유 0 으로 깔고** 성적을 낸다 — 자료가 없어서 빈 건데
-    숫자는 '성적'으로 남는다.
+    처음엔 '시작 1년 20% 미만이면 보류'로 했다가 틀린 걸 실측으로 알았다 —
+      KR 시작 1년(2004-08): per 1.97% · psr 2.84% · roe 0.00% · **ni_neg 2.15%**
+      US 시작 1년(2014-03): per 34.20% · psr 43.35% · roe 41.75% · **ni_neg 0.00%**
+    KR 은 재무 열이 다 같이 얇다 — ni_neg 는 오히려 per 보다 낫다. 그런 판에서 적자 칸만
+    막으면 같은 자료로 재는 per 칸에는 안 쓰는 잣대를 적자 칸에만 들이대는 셈이다.
+    물음은 '옆 칸들은 담는데 이 칸만 비는가'여야 한다.
     """
     import pandas as pd
 
+    st = pd.Timestamp(E.bt_start('US'))
+    idx = pd.date_range(st, periods=260, freq='W-FRI')
+
     class _P:
-        def __init__(self, df):
-            self.df = df
+        def __init__(self, **cols):
+            self.cols = cols
 
         def get(self, f):
-            if f not in ('ni_neg', 'eq_neg'):
+            if f not in self.cols:
                 raise KeyError(f)
-            return self.df
+            return self.cols[f]
 
-    st = pd.Timestamp(E.bt_start('US'))
-    idx = pd.date_range(st, periods=260, freq='W-FRI')          # 5년치
+    full = pd.DataFrame(1.0, index=idx, columns=['A', 'B'])
     late = pd.DataFrame(float('nan'), index=idx, columns=['A', 'B'])
-    late.iloc[160:] = 1.0                                      # 3년 뒤부터만 값이 있다
-    assert E.missing_flags(_P(late)) == set()                  # 시장을 안 주면 통과해 버린다
-    assert E.missing_flags(_P(late), 'US') == {'ni_neg', 'eq_neg'}   # 시작 1년을 보면 막힌다
+    late.iloc[160:] = 1.0                       # 3년 뒤부터만 값이 있다
+    thin = pd.DataFrame(float('nan'), index=idx, columns=['A', 'B'])
+    thin.iloc[:, 0] = 1.0                       # 한 종목만 — 얇지만 시작부터 있다
 
-    early = pd.DataFrame(1.0, index=idx, columns=['A', 'B'])
-    assert E.missing_flags(_P(early), 'US') == set()
+    #   ① 옆 지표(per·pbr)엔 값이 있는데 플래그만 늦게 시작 → 보류
+    assert E.missing_flags(_P(ni_neg=late, eq_neg=late, per=full, pbr=full), 'US') == {'ni_neg', 'eq_neg'}
+
+    #   ② 플래그도 옆 지표도 똑같이 얇다 → 판 전체의 한계지 이 칸 탓이 아니다 → 잰다
+    assert E.missing_flags(_P(ni_neg=thin, eq_neg=thin, per=thin, pbr=thin), 'US') == set()
+
+    #   ③ 옆 지표가 통째로 비면 비교 자체가 뜻이 없다 → 막지 않는다
+    assert E.missing_flags(_P(ni_neg=thin, eq_neg=thin, per=late.iloc[:0], pbr=full), 'US') == set()
+
+    #   ④ 플래그가 통째로 비면 옆과 무관하게 못 쓴다
+    empty = pd.DataFrame(float('nan'), index=idx, columns=['A', 'B'])
+    assert 'ni_neg' in E.missing_flags(_P(ni_neg=empty, eq_neg=full, per=full, pbr=full), 'US')

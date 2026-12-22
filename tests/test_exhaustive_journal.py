@@ -65,9 +65,11 @@ def test_workflow_commits_the_journal_and_budget_fits_timeout():
     w = yaml.safe_load(raw)
     job = w['jobs']['search']
 
-    assert 'results/exhaustive/tried.part.jsonl' in raw, '저널이 커밋 대상에 없다'
-    #   -A 라야 삭제도 스테이징된다(정상 종료하면 저널이 사라지므로)
-    assert 'git add -A results/exhaustive/tried.part.jsonl' in raw
+    #   2026-12-22 — 파일 나열을 **폴더째 -A** 로 바꿨다(run 37 에서 없는 경로 하나 때문에
+    #   git add 가 통째로 실패해 1,312칸을 잃었다). 저널도 그 폴더에 있으므로 같이 담긴다.
+    #   -A 라야 삭제도 스테이징된다(정상 종료하면 저널이 사라지므로).
+    assert 'git add -A results/exhaustive' in raw, '저널을 담는 폴더째 add 가 없다'
+    assert 'tried.part.jsonl' in raw, '저널 이름이 워크플로 주석에서 사라졌다'
 
     #   예산 + 준비시간이 타임아웃 안에 들어가야 한다. 실측 준비시간 ≈ 409초
     #   (총 36:49 − 예산 1800초, 2026-12-10~17 의 12회차).
@@ -78,3 +80,24 @@ def test_workflow_commits_the_journal_and_budget_fits_timeout():
 
     #   스케줄러가 이벤트를 떨어뜨리므로 cron 은 요청일 뿐이다. 그래도 요청은 3시간마다여야 한다.
     assert {'cron': '17 */3 * * *'} in w[True]['schedule']
+
+
+def test_결과_커밋이_폴더째_스테이징한다():
+    """`git add a b c` 는 **하나라도 없으면 전부 실패한다** (2026-12-22 — run 37 에서 1,312칸 소실).
+
+    p2 폴더에는 alias.jsonl·fine*.json 이 있어 동작했지만 p3 는 빈 폴더로 시작한다.
+    없는 경로가 섞이면 git 이 pathspec 오류로 **아무것도 스테이징하지 않고**,
+    `git diff --cached --quiet` 가 참이 되어 "변화 없음"으로 성공 종료한다.
+    `2>/dev/null || true` 가 그 실패를 가린다 — 그래서 파일 나열 자체를 금지한다.
+    """
+    import os
+    import re
+    y = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                     '.github', 'workflows', 'research-exhaustive.yml')
+    src = open(y, encoding='utf-8').read()
+    adds = [ln.strip() for ln in src.splitlines() if re.match(r'^\s*git add\b', ln.strip())]
+    assert adds, 'git add 단계가 사라졌다'
+    for ln in adds:
+        paths = [t for t in ln.split()[2:] if t.startswith('results/')]
+        assert ln.split()[2] == '-A', f'폴더째 -A 가 아니다: {ln}'
+        assert len(paths) == 1, f'경로를 나열하면 하나만 없어도 통째로 실패한다: {ln}'
