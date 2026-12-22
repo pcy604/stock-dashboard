@@ -1,5 +1,5 @@
 {
- "at": "2026-12-22T11:23:40Z",
+ "at": "2026-12-22T19:53:24Z",
  "url": "https://stockstudian.streamlit.app/",
  "checks": [
   {
@@ -10,49 +10,73 @@
   },
   {
    "page": "🏠 종합",
-   "ok": false,
-   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🏠 종합\").first\n"
+   "ok": true,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 6370,
+   "samples": [],
+   "finished": true
   },
   {
    "page": "🌍 매크로",
-   "ok": false,
-   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🌍 매크로\").first\n"
+   "ok": true,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 7863,
+   "samples": [],
+   "finished": true
   },
   {
    "page": "🧭 종목 발굴",
-   "ok": false,
-   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🧭 종목 발굴\").first\n"
+   "ok": true,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 1247,
+   "samples": [],
+   "finished": true
   },
   {
    "page": "🔍 종목 분석",
-   "ok": false,
-   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🔍 종목 분석\").first\n"
+   "ok": true,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 213,
+   "samples": [],
+   "finished": true
   },
   {
    "page": "🛡️ 내 포트폴리오",
-   "ok": false,
-   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🛡️ 내 포트폴리오\").first\n"
+   "ok": true,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 324,
+   "samples": [],
+   "finished": true
   },
   {
    "page": "🔬 연구실",
-   "ok": false,
-   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🔬 연구실\").first\n"
+   "ok": true,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 3688,
+   "samples": [],
+   "finished": true
   },
   {
    "page": "종목 분석 ?sym=TSLA",
-   "ok": false,
+   "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 0,
+   "text_len": 9992,
    "samples": [],
    "finished": true
   },
   {
    "page": "종목 분석 ?sym=005930",
-   "ok": false,
+   "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 0,
+   "text_len": 8768,
    "samples": [],
    "finished": true
   }
