@@ -1,0 +1,61 @@
+{
+ "at": "2026-12-22T11:23:40Z",
+ "url": "https://stockstudian.streamlit.app/",
+ "checks": [
+  {
+   "page": "배포 빌드 = main",
+   "ok": false,
+   "deployed": null,
+   "why": "화면에 배포 빌드 표시가 없다"
+  },
+  {
+   "page": "🏠 종합",
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🏠 종합\").first\n"
+  },
+  {
+   "page": "🌍 매크로",
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🌍 매크로\").first\n"
+  },
+  {
+   "page": "🧭 종목 발굴",
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🧭 종목 발굴\").first\n"
+  },
+  {
+   "page": "🔍 종목 분석",
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🔍 종목 분석\").first\n"
+  },
+  {
+   "page": "🛡️ 내 포트폴리오",
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🛡️ 내 포트폴리오\").first\n"
+  },
+  {
+   "page": "🔬 연구실",
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🔬 연구실\").first\n"
+  },
+  {
+   "page": "종목 분석 ?sym=TSLA",
+   "ok": false,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 0,
+   "samples": [],
+   "finished": true
+  },
+  {
+   "page": "종목 분석 ?sym=005930",
+   "ok": false,
+   "exceptions": 0,
+   "error_words": [],
+   "text_len": 0,
+   "samples": [],
+   "finished": true
+  }
+ ],
+ "ok": false
+}
