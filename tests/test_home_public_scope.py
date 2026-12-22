@@ -25,6 +25,7 @@ def test_disclaimer_stays_public():
 
 
 def test_check_detail_is_behind_the_owner_gate():
-    fn = next(ast.get_source_segment(SRC, n) for n in TREE.body if isinstance(n, ast.FunctionDef) and n.name == '_site_check_line')
-    pub, _, own = fn.partition('if not _IS_LAB:')
-    assert '숫자 확인 중' in pub and '불일치' in own and "r['item']" not in pub
+    fn = {n.name: ast.get_source_segment(SRC, n) for n in TREE.body if isinstance(n, ast.FunctionDef)}
+    pub, _, own = fn['_site_check_line'].partition('if not _IS_LAB:')
+    assert '불일치' in own and "r['item']" not in pub
+    assert '숫자 확인 중' in fn['_site_check_word'] and "r['item']" not in fn['_site_check_word']

@@ -1213,10 +1213,20 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 2:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-22b'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-22d'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
+import ui_index as _UIX
+if getattr(_UIX, 'VERSION', None) != '2026-12-22a':
+    _UIX = _il_ld.reload(_UIX)
+# 2026-12-22 차니 — 글로벌 마켓 칸이 여는 지수 화면(?idx=KOSPI). 한 장짜리라 여기서 그리고 끝낸다(다른 탭 계산 없음).
+if st.query_params.get('idx') and st.query_params.get('diag') is None:
+    with guard('지수 차트'):
+        _UIX.render(str(st.query_params.get('idx')).upper(), _UH, fetch_fred, _dpk.period_range)
+    st.stop()
+
+
 def _plan_public(pl: dict) -> dict:
     """2026-11-14 — 계획표의 오버라이드(운영자의 이번 주 예외 결정)는 고객 화면에서 뺀다. 판정은 규칙대로(종가 > 5주선)."""
     if not globals().get('_IS_LAB'):
@@ -1374,12 +1384,39 @@ def _ops_counts():
     return ka, stl
 
 
+def _on_home() -> bool:
+    """지금 열린 메인 탭이 종합인지 — 모르면(None) 종합으로 본다."""
+    return getattr(tab_home, 'open', None) is not False
+
+
+def _gate_now():
+    """이번 주 시장 신호 — 판정은 **끝난 주** 주봉으로(2026-12-22 차니). 계획표는 대조용이다.
+    숫자 = 시황 리포트의 gate5w(verdict.weekly_gate) · 리포트에 종가·5주선이 없으면 커밋된 지수 일봉으로 같은 계산."""
+    done = {}
+    try:
+        idx = {x['name']: x for x in _UH.indices(load_json(Path('results/market_report.json')) or {})}
+        fb = None
+        for lab, sym in (('코스피', '^KS11'), ('코스닥', '^KQ11')):
+            g = (idx.get(lab) or {}).get('gate5w') or {}
+            if g.get('close') is None or g.get('ma') is None:
+                fb = _alert_px_file() if fb is None else fb
+                f = _V.weekly_gate(_V._clean(fb.get(sym))) or {}
+                g = f if str(f.get('week') or '') >= str(g.get('week') or '') else {}      # 파일이 더 옛 주면 쓰지 않는다
+            if g:
+                done[lab] = g
+    except Exception as _e:
+        print(f'주봉 판정 계산 실패 — 계획표 값으로: {type(_e).__name__}: {_e}')
+    return _UH.gate(_live_plan() or {}, done)
+
+
 def _status_bar(v):
     """모든 탭 위 한 줄 — 같은 판정을 어느 탭에서 보든 같은 값으로.
     2026-11-10 개편: 맨 앞 = 실전 규칙 v1.9(한국) 지수 게이트. 옛 '코어 ON/OFF · 50/30/20'(원칙 v1.3, 미국 SPY)은
     실전이 한국 단독(11-04)으로 바뀐 뒤 돈을 움직이지 않는 규칙인데 맨 앞에 있어 판정을 오해하게 했다 → 참고로 내림."""
     c, ph, g = v.get('core') or {}, v.get('phase') or {}, v.get('greed') or {}
-    gt = _UH.gate(_live_plan() or {})
+    if _on_home() and not _IS_LAB:      # 바로 아래 신호 카드와 같은 말이라 종합 탭에서는 뺀다(2026-12-22 차니 '공백')
+        return
+    gt = _gate_now()
     col = {'g': '#15803d', 'r': '#b91c1c', 'y': '#b45309'}.get(gt['tone'], '#6b7280')
     if gt['rows']:
         sw = (f"<b style='color:{col}'>신규 매수 {'가능' if gt['tone'] == 'g' else '중지' if gt['tone'] == 'r' else '부분'}</b> "
@@ -9594,7 +9631,7 @@ def _home_top(V):
     """종합 = 처음 온 사람이 보는 페이지. 2026-12-22 차니 순서: 신호 → 기준 날짜 → [기간][시장] → 글로벌 마켓 → 히트맵 → 시총 상위 10
     → 차트 2×2 → 오늘의 시장 4칸 → 업종 전체 → 출처. (매크로·리포트·버튼·일정은 소유자만 — 아래 호출부)"""
     rep = load_json(Path('results/market_report.json')) or {}
-    gt = _UH.gate(_live_plan() or {})
+    gt = _gate_now()
     idx = {x['name']: x for x in _UH.indices(rep)}
     _asof0 = max([str(x.get('date') or '') for x in idx.values() if x.get('name') in ('코스피', '코스닥')] or ['-'])
     krf = ((rep.get('latest_kr') or {}).get('facts') or {}).get('stocks', {}).get('KR') or {}
@@ -9611,20 +9648,21 @@ def _home_top(V):
         _now[_n] = dict(close=_x.get('close'), gap=(_x.get('gate5w') or {}).get('live_gap'))
     _UH.hero(gt, _now)
     _us0 = (idx.get('S&P500') or {}).get('date')
-    _UH.base_line(_asof0, _us0, pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None))
-    _site_check_line()
     # 기간 — 글로벌 마켓·상승 비율·오늘의 시장 전부(2026-11-15). 오닐 판정은 일봉 개념이라 그대로.
     # 2026-12-07 차니 — 기간과 시장을 **한 줄**에(공간 절약). 화면 표준: 관련 컨트롤은 st.columns 한 줄.
     #   시장 선택은 아래 '오늘의 시장'뿐 아니라 그 위 신고가·상승 비율에도 걸린다(2026-12-07 연동).
     if 'home_mkt' not in st.session_state and str(st.query_params.get('home', '')).upper() == 'US':
         st.session_state['home_mkt'] = '🇺🇸 미국'
-    _c1, _c2, _c3 = st.columns([1.3, 1.1, 3])
+    _c1, _c2, _c3 = st.columns([1.3, 1.1, 3], vertical_alignment='center')
     with _c1:
         _pk = st.segmented_control('기간', ['일간', '주간', '월간'], default='일간', key='home_per',
                                    label_visibility='collapsed') or '일간'
     with _c2:
         _mk = st.segmented_control('시장', ['🇰🇷 한국', '🇺🇸 미국'], default='🇰🇷 한국', key='home_mkt',
                                    label_visibility='collapsed') or '🇰🇷 한국'
+    with _c3:                                      # 기준 날짜는 버튼과 같은 줄 오른쪽(2026-12-22 차니 — 줄마다 여백이 컸다)
+        _UH.base_line(_asof0, _us0, pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None), _site_check_word())
+    _site_check_line()
     _per = {'일간': 'd1', '주간': 'w1', '월간': 'm1'}[_pk]
     _is_kr = _mk.startswith('🇰🇷')
     _UH.market_cards(list(idx.values()), period=_per)
@@ -9651,7 +9689,7 @@ def _home_top(V):
     # 2026-11-27 차니 '큰 것 → 작은 것' — 히트맵을 시장 선택 바로 아래(시장 전체 지도 → 폭·신고가 → 업종·종목)
     _hm = ((_m or {}).get('heatmap') or (krf.get('heatmap') if (_is_kr and _per == 'd1') else None))
     if _hm:
-        with st.expander(f"🗺️ 업종 히트맵 — 시총 상위 {len(_hm)}종 (면적 = 시총 · 색 = {_UH.PERIOD_LABEL[_per]} 등락)", expanded=True):
+        with st.expander(f"🗺️ 업종 히트맵 — 시총 상위 {len(_hm)}종", expanded=True):
             _hf = _UH.heatmap_fig(_hm, unit='조' if _is_kr else '$B')
             if _hf is not None:
                 st.plotly_chart(_hf, use_container_width=True, config={'displayModeBar': False})
@@ -9687,9 +9725,6 @@ def _home_top(V):
                 st.dataframe(pd.DataFrame(_sr), hide_index=True, filters=False,
                              column_config={'등락(%)': st.column_config.NumberColumn(format='%+.1f', help='업종 안 종목의 시총가중 등락(고른 기간)'),
                                             '종목 수': st.column_config.NumberColumn(format='%d')})
-    _UH.source_line(_asof0, _us0)
-    with st.expander('자료 출처 · 집계 기준'):
-        st.caption(_UH.source_notes(_is_kr))
 
 
 def _home_macro(V):
@@ -9851,8 +9886,8 @@ def _site_check():
         return {}
 
 
-def _site_check_line():
-    """기준 날짜 밑 — 점검 상세는 소유자만(2026-12-22 차니). 불일치·정지는 **전원에게** 짧게 알린다(틀린 숫자를 조용히 두지 않는다)."""
+def _site_check_state():
+    """(점검 시각, 멈춤 여부, 불일치 목록)"""
     d = _site_check() or {}
     try:
         at = pd.Timestamp(d['at']).tz_localize('UTC').tz_convert('Asia/Seoul').tz_localize(None)
@@ -9861,10 +9896,20 @@ def _site_check_line():
     now = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None)
     dead = at is None or (now - at) > pd.Timedelta(hours=2, minutes=30)
     bad = [r for r in d.get('results', []) if not r.get('ok')]
-    if dead or bad:
-        st.caption("⚠️ 숫자 확인 중")
+    return at, dead, bad
+
+
+def _site_check_word() -> str:
+    """불일치·정지는 **전원에게** 짧게 알린다(틀린 숫자를 조용히 두지 않는다) — 기준 날짜 줄 끝에 붙는다."""
+    _, dead, bad = _site_check_state()
+    return '⚠️ 숫자 확인 중' if dead or bad else ''
+
+
+def _site_check_line():
+    """점검 상세는 소유자만(2026-12-22 차니)."""
     if not _IS_LAB:
         return
+    at, dead, bad = _site_check_state()
     if dead:
         st.caption("🔒 ⚪ **실사이트 검증 기록 없음/2시간 넘게 멈춤** — 점검기가 멈췄을 수 있습니다.")
     elif bad:
@@ -10073,12 +10118,15 @@ DISCLAIMER_VER = 1
 st.divider()
 # 2026-11-16 — 한 줄 요약만 펼쳐 두고 전문은 접기(차니: 탭 내용보다 고지가 더 커 보였다). 문구 원문은 그대로 유지.
 # 2026-11-16 차니 — 한 줄로 줄이고 전문도 필요한 것만(투자 권유 아님 · 지연 · 목표가 출처 · 이해상충)
-with st.expander("ⓘ 정보 도구 · 투자 권유 아님 · 가격 15분+ 지연 — 이용 안내", expanded=False):
+# 2026-12-22 차니 — 종합의 '자료 출처 · 집계 기준' 접기를 여기로 합쳤다. '투자 권유 아님'은 접혀 있어도 보이게 제목에 둔다.
+with st.expander("ⓘ 이용 안내 · 자료 기준 — 투자 권유 아님", expanded=False):
   st.caption(
     "공개 데이터·정해진 규칙·AI 요약으로 만든 정보 도구이며 투자 권유가 아닙니다. 투자 판단과 책임은 이용자에게 있습니다.  \n"
     "한국 요약 = 평일 15:50(KST) 장 마감 기준 · 미국·신호 = 매일 06:00 전일 종가 기준 · 현재가는 무료 API(15분+ 지연·오류 가능).  \n"
     "목표가 = 증권사 컨센서스 · 운영자는 화면 종목을 보유할 수 있으나 모든 종목에 같은 규칙을 적용합니다."
 )
+  if _on_home():
+      st.caption(_UH.source_notes(not str(st.session_state.get('home_mkt') or '🇰🇷').startswith('🇺🇸')))
 # 2026-11-06 — 배포가 10-31 에 멈춘 채 일주일을 몰랐다. 이 줄을 keepalive 가 GitHub main 과 대조한다(build_info).
 try:
     import build_info as _bi

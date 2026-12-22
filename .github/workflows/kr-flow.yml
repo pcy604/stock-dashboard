@@ -5,12 +5,13 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '47 8 * * 1-5'      # 월~금 17:47 KST
+    - cron: '43 22 * * 0-4'     # 월~금 07:43 KST — 전날 밤·새벽에 발표된 신용잔고(2026-12-22). 늦게 돌아 장중이 되면 당일 수급은 저장하지 않는다
 permissions:
   contents: write
 jobs:
   kr-flow:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:

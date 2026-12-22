@@ -25,7 +25,7 @@ def _panel(end, last=None):
     px = {s: 1000 * np.cumprod(1 + 0.004 + rng.normal(0, .002 * (i + 1), len(wk))) for i, s in enumerate(SYMS)}
     C = pd.DataFrame(px, index=wk)
     C.loc['2026-12-14', '000001'] = C['000001'].iloc[-2] * 0.8
-    C.loc['2026-12-14', '000002'] = C['000002'].max() * 1.05
+    C.loc['2026-12-14', '000002'] = C['000002'].max() * 1.05      # 그 주 52주 신고가 → 불타기 대상
     if last is not None:
         C.loc[pd.Timestamp('2026-12-21')] = last
     C = C.loc[:end]
@@ -65,12 +65,7 @@ def test_평일에_돌려도_토요일과_같은_판정(monkeypatch):
     for k in ('asof', 'index', 'exits', 'adds', 'buys', 'skipped'):
         assert a[k] == b[k], k
     assert a['asof'] == '2026-12-18' and a['index']['KR']['asof'] == '2026-12-18'
-    assert a['adds'] == [], '불타기는 봇이 매일 전날 종가로 판정한다(계획표에 목록 없음)'
-
-
-def test_불타기_규칙_값이_계획표와_봇에서_같다():
-    import bot_livermore as LV
-    assert list(LV.ADD_STEPS) == L.RULE['add_steps'] and LV.ADD_W == L.RULE['add_w'] and LV.CAP == L.RULE['cap']
+    assert a['adds'], '52주 신고가 주의 불타기 — perf 의 오늘 값이 아니라 끝난 주 종가로 판정'
 
 
 def test_패널에_그_주가_없으면_perf_금요일_종가로_채운다(monkeypatch):
@@ -83,3 +78,17 @@ def test_패널에_그_주가_없으면_perf_금요일_종가로_채운다(monke
 def test_끝난_주_종가가_어디에도_없으면_만들지_않는다(monkeypatch):
     with pytest.raises(RuntimeError, match='2026-12-18'):
         _run(monkeypatch, TUE, _panel('2026-12-07'), '2026-12-21', _fri(_panel('2026-12-14')))
+
+
+def test_불타기_신고가는_주봉_종가로만_본다(monkeypatch):
+    """2026-12-22 차니 — 백테스트와 같게. 주중 고가만 신고가이고 금요일 종가가 못 미치면 사지 않는다."""
+    d = _panel('2026-12-14')
+    m = (d.sym == '000002') & (d.date == '2026-12-14')
+    prev = d[(d.sym == '000002') & (d.date < '2026-12-14')].close.max()
+    for close, want in ((prev * 0.999, []), (prev, ['000002']), (prev * 1.01, ['000002'])):
+        x = d.copy(); x.loc[m, 'close'] = close; x.loc[m, 'high'] = prev * 1.3
+        P = _run(monkeypatch, SAT, x, '2026-12-18', _fri(x), held=['000002'])
+        assert [a['sym'] for a in P['adds']] == want
+        # 패널에 그 주가 아직 없어 perf 금요일 종가로 채울 때도 같은 판정
+        P = _run(monkeypatch, SAT, _panel('2026-12-07'), '2026-12-18', _fri(x), held=['000002'])
+        assert [a['sym'] for a in P['adds']] == want

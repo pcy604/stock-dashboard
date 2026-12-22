@@ -16,21 +16,21 @@ import re
 
 import streamlit as st
 import brand as _BRAND
+import ui_index as _IX
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
-VERSION = '2026-12-22b'
+VERSION = '2026-12-22d'
 
 CSS = """
 <style>
   .hm { font-family:'Pretendard',-apple-system,'Malgun Gothic',system-ui,sans-serif; color:var(--ink); }
   .hm, .hm * { word-break:keep-all; overflow-wrap:anywhere; }
-  .hm-hero { position:relative; overflow:hidden; border-radius:16px; padding:20px 24px 18px; color:var(--ink);
+  .hm-hero { position:relative; overflow:hidden; border-radius:16px; padding:10px 16px; color:var(--ink);
              border:1px solid var(--line); border-left:6px solid var(--tone,#64748B);
              background:linear-gradient(120deg, color-mix(in srgb, var(--tone,#64748B) 9%, var(--surface)) 0%, var(--surface) 62%); }
-  .hm-kick { font-size:11.5px; font-weight:700; letter-spacing:.06em; color:var(--tone,#64748B); margin-bottom:6px; }
-  .hm-hero h3 { font-size:22px !important; font-weight:800 !important; letter-spacing:-.03em; margin:0 0 8px;
-             color:var(--ink) !important; line-height:1.3; }
+  .hm-kick { font-size:11.5px; font-weight:700; letter-spacing:.06em; color:var(--tone,#64748B); margin-bottom:2px; }
+  .hm-hero .hd { font-size:21px; font-weight:800; letter-spacing:-.03em; color:var(--ink); line-height:1.3; }
   .hm-hero .gl { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:12.5px; color:var(--ink-2); margin:0 0 6px;
              font-variant-numeric:tabular-nums; }
   .hm-hero .gl b { color:var(--ink); font-weight:700; }
@@ -115,6 +115,9 @@ CSS = """
   .hm-three { display:grid; gap:10px; grid-template-columns:repeat(3,minmax(0,1fr)); }
   @media (max-width:1100px) { .hm-four, .hm-three { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   @media (max-width:560px) { .hm-four, .hm-three { grid-template-columns:1fr; } .hm-mega { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .hm-rk2 { display:grid; grid-auto-flow:column; grid-template-rows:repeat(var(--rows),auto); grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 14px; }
+  .hm-rk2 .hm-row { gap:6px; min-width:0; } .hm-rk2 .hm-row > span:first-child { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @media (max-width:560px) { .hm-rk2 { display:block; } .hm-rk2 .hm-row:nth-child(n+9) { display:none; } .hm-sep + .hm-rk2 .hm-row:nth-child(n+5) { display:none; } }
   .hm-steps { border:1px solid var(--line); border-radius:10px; background:var(--surface); overflow:hidden; }
   .hm-step { display:grid; grid-template-columns:22px 118px 1fr; gap:10px; align-items:start; padding:10px 14px;
             border-bottom:1px solid var(--line-2); font-size:13px; }
@@ -165,12 +168,16 @@ CSS = """
   @media (max-width:760px) { .hm-charts { grid-template-columns:minmax(0,1fr); } }
   /* 신호 카드 — 왼쪽 결론 · 오른쪽 근거 두 칸 (2026-12-22 차니) */
   .hm-hg { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:center; }
-  .hm-hx { border:1px solid var(--line); border-radius:12px; background:var(--surface); padding:11px 14px; font-variant-numeric:tabular-nums; }
-  .hm-hx .a { font-size:13px; color:var(--ink-2); font-weight:650; } .hm-hx .a b { font-size:19px; font-weight:780; color:var(--ink); margin-left:4px; }
-  .hm-hx .b { font-size:13px; color:var(--ink-2); margin-top:2px; } .hm-hx .b b { font-size:15px; }
-  .hm-hx .c { font-size:11.5px; color:var(--ink-3); margin-top:4px; }
+  .hm-hx { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:7px 12px; font-variant-numeric:tabular-nums; }
+  .hm-hx .a { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:0 10px; font-size:13px; color:var(--ink-2); font-weight:650; }
+  .hm-warn { font-size:12px; color:var(--warn); margin-top:3px; }
+  .hm-hx .a > span:first-child b { font-size:18px; font-weight:780; color:var(--ink); margin-left:4px; }
+  .hm-hx .b { font-size:12px; font-weight:500; white-space:nowrap; } .hm-hx .b b { font-size:14px; }
+  .hm-hx .c { font-size:11.5px; color:var(--ink-3); margin-top:1px; }
   @media (max-width:900px) { .hm-hg { grid-template-columns:repeat(2,minmax(0,1fr)); } .hm-hg > .l { grid-column:1/-1; } }
   @media (max-width:560px) { .hm-hg { grid-template-columns:minmax(0,1fr); gap:8px; } }
+  .hm-date { font-size:12.5px; color:var(--ink-3); text-align:right; line-height:30px; font-variant-numeric:tabular-nums; }
+  @media (max-width:640px) { .hm-date { text-align:left; line-height:1.4; } }
   .hm-legend { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11.5px; color:var(--ink-3); margin:2px 2px 8px; }
   .hm-legend b { font-weight:650; color:var(--ink-2); padding:1px 7px; border-radius:999px; background:var(--line-2); }
   .hm a.hm-a { color:inherit; text-decoration:none; border-bottom:1px dotted var(--ink-3); cursor:pointer; }
@@ -198,7 +205,7 @@ CSS = """
 _NEUTRAL = {'VIX', '원/달러', '미국 10년물(%)', '달러인덱스', 'WTI 유가', '하이일드 스프레드'}
 # 2026-11-14 차니 순서: 윗줄 = 주가·위험자산(미국 → 한국 → 반도체 → 비트코인), 아랫줄 = 변동성·환율·금리·달러·원자재·신용
 _CARD_ORDER = ['S&P500', '나스닥', '다우', '코스피', '코스닥', '필라델피아 반도체', '비트코인',
-               'VIX', '원/달러', '미국 10년물(%)', '달러인덱스', '금', 'WTI 유가', '하이일드 스프레드']
+               'VIX', '미국 10년물(%)', '원/달러', '달러인덱스', '금', 'WTI 유가', '하이일드 스프레드']
 
 
 
@@ -244,17 +251,27 @@ def _num(v) -> str:
 
 
 # ── 데이터 조립 ──────────────────────────────────────────────────────────
-def gate(plan: dict) -> dict:
-    """실전 v1.9 지수 게이트 — 규칙상 판정(rule_ok)과 봇이 실제로 쓰는 값(ok, 오버라이드 포함)을 따로."""
-    rows = []
+def gate(plan: dict, done: dict | None = None) -> dict:
+    """실전 v1.9 지수 게이트 — 규칙상 판정(rule_ok)과 봇이 실제로 쓰는 값(ok, 오버라이드 포함)을 따로.
+
+    done = {'코스피': verdict.weekly_gate 결과, …} — **끝난 주**의 주봉. 있으면 숫자·판정은 이걸 쓴다(2026-12-22 차니:
+    '금요일 장이 끝나야 정해지는 값' — 주중에 다시 만든 계획표를 그대로 그려 진행 중인 주가 판정 근거로 보였다).
+    계획표는 대조용이다: 같은 주이거나 더 뒤의 주인데 위/아래가 다르면 conflict 에 이름을 담는다."""
+    rows, conflict = [], []
     for k, lab in (('KR', '코스피'), ('KQ', '코스닥')):
         x = ((plan or {}).get('index') or {}).get(k) or {}
-        if not x:
+        if not x and not (done or {}).get(lab):
             continue
         last, ma = x.get('last'), x.get('ma200')
         rule_ok = (last is not None and ma is not None and last > ma)
+        d, wk = (done or {}).get(lab) or {}, x.get('date')
+        if d.get('close') is not None and d.get('ma') is not None and d.get('week'):
+            if str(wk or '')[:10] >= str(d['week'])[:10] and rule_ok != (d['close'] > d['ma']):
+                conflict.append(lab)
+            last, ma, wk = d['close'], d['ma'], d['week']
+            rule_ok = last > ma
         rows.append(dict(lab=lab, last=last, ma=ma, rule_ok=rule_ok, ok=bool(x.get('ok')),
-                         date=x.get('date'), override=x.get('override')))
+                         date=wk, override=x.get('override')))
     ov = next((r['override'] for r in rows if r.get('override')), None)
     n_ok = sum(r['rule_ok'] for r in rows)
     if not rows:
@@ -266,7 +283,7 @@ def gate(plan: dict) -> dict:
     else:
         on = [r['lab'] for r in rows if r['rule_ok']]
         head, tone = f"부분 허용 — {'·'.join(on)} 소속 종목만 신규 매수", 'y'
-    return dict(rows=rows, head=head, tone=tone, override=ov, made=(plan or {}).get('made'))
+    return dict(rows=rows, head=head, tone=tone, override=ov, conflict=conflict, made=(plan or {}).get('made'))
 
 
 def one_liner(rep: dict) -> tuple[str, str]:
@@ -312,15 +329,15 @@ def hero(g: dict, now: dict | None = None, today=None):
     for r in g['rows']:
         x = (now or {}).get(r['lab']) or {}
         gap, d = x.get('gap'), str(r.get('date') or '')
-        live = (f"<div class='b'>이번 주 5주선보다 <b class='{'p' if gap > 0 else 'n'}'>{gap:+.1f}%</b></div>" if gap is not None else '')
+        live = (f"<span class='b'>이번 주 5주선보다 <b class='{'p' if gap > 0 else 'n'}'>{gap:+.1f}%</b></span>" if gap is not None else '')
         # 주 라벨은 그 주 금요일이다 — 아직 안 온 금요일을 '확정'이라 쓰지 않는다
         lab = f"진행 중 {d[5:]} 주봉" if d > today else f"확정 {d[5:] or '-'} 주봉"
-        bx.append(f"<div class='hm-hx'><div class='a'>{_e(r['lab'])} <b>{_num(x['close'] if x.get('close') is not None else r['last'])}</b></div>{live}"
+        bx.append(f"<div class='hm-hx'><div class='a'><span>{_e(r['lab'])} <b>{_num(x['close'] if x.get('close') is not None else r['last'])}</b></span>{live}</div>"
                   f"<div class='c'>{_e(lab)} {_num(r['last'])} · 5주선 {_num(r['ma'])} "
                   f"<span class='{'p' if r['rule_ok'] else 'n'}'>({'위' if r['rule_ok'] else '아래'})</span></div></div>")
     _html(CSS + f"""<div class="hm"><div class="hm-hero" style="--tone:{_TONE.get(g['tone'], '#64748B')}"><div class="hm-hg">
       <div class="l"><div class="hm-kick">이번 주 시장 신호{f' · {_e(wk)} 주봉 기준' if wk else ''}</div>
-      <h3 style="margin-bottom:2px">{_e(head)}</h3>{f'<p style="margin:0">{_e(why)}</p>' if why else ''}</div>
+      <div class="hd">{_e(head)}</div>{f'<p style="margin:0;font-size:13px;line-height:1.4">{_e(why)}</p>' if why else ''}{f'<div class="hm-warn">⚠️ 계획표 판정과 다름({_e("·".join(g["conflict"]))}) — 확인 중</div>' if g.get('conflict') else ''}</div>
       {''.join(bx)}</div></div></div>""")
 
 
@@ -367,10 +384,6 @@ def _spark(vals, color: str) -> str:
 _PKEY = {'d1': ('d1', '1일'), 'w1': ('d5', '5일'), 'm1': ('m1', '1개월')}
 
 
-_IDX_ETF = {'S&P500': 'SPY', '나스닥': 'QQQ', '다우': 'DIA', '필라델피아 반도체': 'SOXX', '코스피': '069500', '코스닥': '229200',
-            '금': 'GLD', '미국 10년물(%)': 'IEF', 'WTI 유가': 'USO'}
-
-
 def market_cards(rows: list[dict], period: str = 'd1'):
     """글로벌 마켓 — 7 × 2. 큰 등락 = 고른 기간(일·주·월), 스파크라인 = 최근 3개월. 없는 값은 '-'(지어내지 않음).
     2026-11-15: 기간 전환 연동 + 스파크라인."""
@@ -397,9 +410,9 @@ def market_cards(rows: list[dict], period: str = 'd1'):
         big = _bp(x.get(key)) if bp else _pct(x.get(key), neutral=neu)
         mv = x.get(key)
         col = '#94A3B8' if (neu or bp or mv is None) else ('#16A34A' if mv > 0 else '#DC2626')
-        _etf = _IDX_ETF.get(nm)       # 2026-11-28 지수 이름 → 대표 ETF 종목 분석(구성 비중·PER·PBR)
-        _nm = (f"<a class='hm-a' href='{LINK_BASE}?sym={_etf}' target='_blank' rel='noopener' title='대표 ETF {_etf} 분석 — 구성 종목·비중'>{_e(nm)} ↗</a>"
-               if _etf else _e(nm))
+        _ix = _IX.BY_NAME.get(nm)     # 2026-12-22 차니 — 지수 이름 → 그 지수 자체의 차트(ui_index). 전에는 대표 ETF 분석이 열렸다
+        _nm = (f"<a class='hm-a' href='{LINK_BASE}?idx={_ix}' target='_blank' rel='noopener' title='새 창에서 차트'>{_e(nm)} ↗</a>"
+               if _ix else _e(nm))
         cards.append(f"""<div class="hm-card"><div class="nm">{_nm}</div>
           <div class="px">{px}</div><div class="d1">{big} <span style='font-size:11px;color:var(--ink-3);font-weight:500'>{lab}</span></div>
           {_spark(x.get('spark'), col)}
@@ -411,11 +424,11 @@ def market_cards(rows: list[dict], period: str = 'd1'):
 LINK_BASE = ''      # dashboard 가 넣는다 — 종목 이름 링크(새 창 → 종목 분석)의 앱 주소. 2026-11-14
 
 
-def _a(name, sym=None) -> str:
+def _a(name, sym=None, tip: str = '') -> str:
     """종목 이름 → 새 창으로 종목 분석(?sym=). 코드가 없으면 글자만."""
     if not sym:
         return _e(name)
-    return f"<a class='hm-a' href='{LINK_BASE}?sym={_e(sym)}' target='_blank' rel='noopener' title='새 창에서 종목 분석'>{_e(name)}</a>"
+    return f"<a class='hm-a' href='{LINK_BASE}?sym={_e(sym)}' target='_blank' rel='noopener' title='{_e(tip) if tip else '새 창에서 종목 분석'}'>{_e(name)}</a>"
 
 
 def _lead2(s: dict) -> str:
@@ -453,15 +466,16 @@ def _sec_rows(ss: list[dict]) -> str:
     return ''.join(out) or "<div class='hm-kv'>-</div>"
 
 
-def _rank_box(title: str, rows: list[dict], tag_key: str | None = None, note: str = '') -> str:
-    return f"<div class='hm-box'><h5>{title}</h5>{_rank_rows(rows, tag_key)}{note}</div>"
-
-
-def _rank_rows(rows: list[dict], tag_key: str | None = None) -> str:
-    li = ''.join(f"<div class='hm-row'><span>{_a(x['name'], x.get('sym'))}"
-                 f"{f' <em>{_e(x.get(tag_key))}</em>' if tag_key and x.get(tag_key) else ''}"
-                 f"{' <em>상장 1년 미만</em>' if x.get('young') else ''}</span>{_pct(x.get('ret'), nd=1)}</div>" for x in rows)
-    return li or '<div class=hm-kv>해당 없음</div>'
+def _rank_two(rows: list[dict], tag_key: str | None = None) -> str:
+    """종목 2열(2026-12-22 차니) — 칸이 좁아 꼬리표(거래대금 순위·상장 1년 미만)는 마우스 설명으로. 왼쪽 열부터 세로로 읽는다.
+    폰은 1열이고 묶음마다 앞 줄만(.hm-rk2 규칙)."""
+    if not rows:
+        return '<div class=hm-kv>해당 없음</div>'
+    li = ''
+    for x in rows:
+        tip = ' · '.join(t for t in (str(x.get('name') or ''), str(x.get(tag_key) or '') if tag_key else '', '상장 1년 미만' if x.get('young') else '') if t)
+        li += f"<div class='hm-row' title='{_e(tip)}'><span>{_a(x['name'], x.get('sym'), tip)}</span>{_pct(x.get('ret'), nd=1)}</div>"
+    return f"<div class='hm-rk2' style='--rows:{-(-len(rows) // 2)}'>{li}</div>"
 
 
 def _go(text: str, go: str, mkt: str) -> str:
@@ -475,7 +489,7 @@ PERIOD_LABEL = {'d1': '1일', 'w1': '최근 5거래일', 'm1': '최근 21거래�
 
 
 def _theme_box(m: dict) -> str:
-    """테마 등락 — 강세 3 · 약세 3. **줄 서식은 업종과 같다**(`_sec_rows`).
+    """테마 등락 — 강세 4 · 약세 4(업종과 같은 줄 수). **줄 서식은 업종과 같다**(`_sec_rows`).
 
     2026-12-16 차니 A안: 전까지 강세만 큰 블록이고 약세는 꼬리에 작은 한 줄이라,
     제목이 '강세 테마' 인데 그 밑에 마이너스가 달리고 약세 쪽은 구성 종목도 못 봤다.
@@ -501,21 +515,20 @@ def _theme_box(m: dict) -> str:
         return _sec_rows(out)
 
     tt, tb = m.get('themes_top') or [], m.get('themes_bottom') or []
-    th = f"<div class='hm-sep t'>강세</div>{rows(tt[:3])}"
+    th = f"<div class='hm-sep t'>강세</div>{rows(tt[:SEC_N])}"
     if tb:
-        th += f"<div class='hm-sep'>약세</div>{rows(tb[:3])}"
-    return f"<div class='hm-box'><h5>테마 등락 {_SUB.format('(시장 테마 · 종목 단순평균)')}</h5>{th}</div>"
+        th += f"<div class='hm-sep'>약세</div>{rows(tb[:SEC_N])}"
+    return f"<div class='hm-box'><h5>테마 등락</h5>{th}</div>"
 
 
-def _movers_box(m: dict, kr: bool, extra: dict | None = None, n: int = 4) -> str:
-    """특징주 — 상승 상위 n · 하락 상위 n 을 한 상자에(2026-12-22 차니). 거래대금 순위는 꼬리표로 남는다."""
+def _movers_box(m: dict, kr: bool, extra: dict | None = None, n: int = 8) -> str:
+    """특징주 — 상승 상위 n · 하락 상위 n 을 한 상자에(2026-12-22 차니). 종목 2열 · 거래대금 순위는 마우스 설명."""
     tag = {}
     for x in (m.get('featured') or []) + (m.get('turnover_top') or []) + ((extra or {}).get('featured') or []):
         if x.get('sym') and x.get('tag'):
             tag.setdefault(x['sym'], x['tag'])
-    rows = lambda k: _rank_rows([dict(x, tag=tag.get(x.get('sym'))) for x in (m.get(k) or [])[:n]], 'tag')
-    return (f"<div class='hm-box'><h5>{_go('특징주', 'cap', 'KR' if kr else 'US')} "
-            f"{_SUB.format('(시총 1,000억+)' if kr else '(시총 $3억+)')}</h5>"
+    rows = lambda k: _rank_two([dict(x, tag=tag.get(x.get('sym'))) for x in (m.get(k) or [])[:n]], 'tag')
+    return (f"<div class='hm-box'><h5>{_go('특징주', 'cap', 'KR' if kr else 'US')}</h5>"
             f"<div class='hm-sep t'>상승</div>{rows('top')}<div class='hm-sep'>하락</div>{rows('bottom')}</div>")
 
 
@@ -523,13 +536,16 @@ def market_today(m: dict, kr: bool, asof: str, period: str = 'd1', extra: dict |
     """오늘의 시장 — 네 칸: 업종 등락 · 52주 신고가 · 테마 등락 · 특징주 (2026-12-22 차니. 한·미 × 일·주·월 같은 모양).
     ⚠️ 쇼츠·앨범이 이 <h5> 글자로 카드를 찾는다(buza-bot social/shot.py CARDS) — 이름을 바꾸면 거기도 같이."""
     sec = sorted([x for x in (m.get('sectors') or []) if x.get('ret') is not None], key=lambda x: -x['ret'])
-    sec_box = (f"<div class='hm-box'><h5>업종 등락 {_SUB.format('(산업분류 · 시총가중)')}</h5>"
+    sec_box = (f"<div class='hm-box'><h5>업종 등락</h5>"
                f"<div class='hm-sep t'>강세</div>{_sec_rows(sec[:SEC_N])}"
                f"<div class='hm-sep'>약세</div>{_sec_rows(sorted(sec[-SEC_N:], key=lambda x: x['ret']))}</div>")
     nh = m.get('new_high_52w') or {}
-    nh_t = _go(f"52주 신고가 {nh.get('n', '-')}종", 'h52', 'KR' if kr else 'US') + (
-        f" {_SUB.format(f"/ {nh['universe']:,}종")}" if isinstance(nh.get('universe'), int) else '')
-    nh_box = _rank_box(nh_t, (nh.get('top') or [])[:8])
+    nl = m.get('new_low_52w') or {}
+    cnt = lambda x: f"{x['n']:,}종" if isinstance(x.get('n'), int) else ''
+    # 신고가 8 + 신저가 8 — 옆 상자(4줄+4줄)와 줄 수가 같다(2026-12-22 차니 '아래쪽 공백'). 신저가 자료가 없으면 신고가만 16.
+    nh_box = (f"<div class='hm-box'><h5>{_go('52주 신고가 · 신저가', 'h52', 'KR' if kr else 'US')}</h5>"
+              f"<div class='hm-sep t'>신고가 {cnt(nh)}</div>{_rank_two((nh.get('top') or [])[:8 if nl.get('top') else 16])}"
+              + (f"<div class='hm-sep'>신저가 {cnt(nl)}</div>{_rank_two(nl['top'][:8])}" if nl.get('top') else '') + "</div>")
     since = f"기간 {m['since']} 종가 → {m.get('asof')} 종가" if period != 'd1' and m.get('since') else ''
     _html(CSS + f"""<div class="hm">{_date_guard(asof, kr, period)}
       <div class="hm-four">{sec_box}{nh_box}{_theme_box(m)}{_movers_box(m, kr, extra)}</div>
@@ -549,14 +565,10 @@ def mega_row(m: dict, period: str = 'd1'):
         _html(CSS + f"<div class='hm'><div class='hm-mcs' style='margin-top:0'><b>시총 상위 10</b>{''.join(chips)}</div></div>")
 
 
-def source_line(kr: str, us: str):
-    """구역 끝 출처 한 줄 — 상자마다 달던 출처를 모았다(2026-12-22 차니). 집계 기준은 맨 아래 접기(source_notes)."""
-    _html(CSS + f"<div class='hm'><div class='hm-src'>자료: Yahoo · 네이버 · FRED · 한국 {_e(str(kr)[5:10])} · 미국 {_e(str(us)[5:10])} 종가</div></div>")
-
-
 def source_notes(kr: bool) -> str:
     """자료 출처 · 집계 기준(접기 안, 마크다운)."""
-    out = ["**글로벌 마켓** 큰 숫자 = 고른 기간 등락 · 선 = 최근 3개월 · 고점 = 52주 고점 대비 · VIX·환율·금리·달러·유가·스프레드는 오르면 위험이라 색 없음 · "
+    out = ["**히트맵** 면적 = 시총 · 색 = 고른 기간 등락",
+           "**글로벌 마켓** 큰 숫자 = 고른 기간 등락 · 선 = 최근 3개월 · 고점 = 52주 고점 대비 · VIX·환율·금리·달러·유가·스프레드는 오르면 위험이라 색 없음 · "
            "bp = 0.01%p · Yahoo Finance · FRED(하이일드 스프레드 = ICE BofA US High Yield OAS)",
            ("**대상 종목** 코스피·코스닥 시총 1,000억+ (우선주 포함) 중 일봉이 오늘·1일·5일·21일 전 모두 있는 종목(상장 1개월 미만 제외) · Yahoo Finance 일봉" if kr else
             "**대상 종목** SEC 공시 미국 상장사 중 시총 $3억+ · 일봉이 오늘·1일·5일·21일 전 모두 있는 종목(상장 1개월 미만·시세 이상치 제외) · Yahoo Finance 일봉 · "
@@ -566,7 +578,7 @@ def source_notes(kr: bool) -> str:
            ("**업종** KSIC 산업분류 · 시총가중(히트맵은 네이버 업종 16묶음) · **테마** 네이버 테마 · 종목 단순평균" if kr else
             "**업종** Yahoo industry(3종 이상) · 시총가중(히트맵은 Yahoo sector 11묶음) · **테마** 직접 만든 목록(3종 이상) · 종목 단순평균")]
     if kr:
-        out.append("**수급** 코스피+코스닥 투자자별 순매수 — 주간·월간은 기간 합계 · **신용잔고** 주간·월간은 기간 마지막 값 · 네이버 금융(신용잔고는 2~3거래일 늦게 나옴)")
+        out.append("**투자자별 순매수** 코스피+코스닥 — 주간·월간은 기간 합계 · **신용잔고** 코스피+코스닥 신용융자 잔고 · 주간·월간은 기간 마지막 값 · 네이버 금융(2거래일 안팎 늦게 발표)")
     else:
         out.append(_overnight_note().strip(' ·').replace('<b>', '**').replace('</b>', '**'))
     return '  \n'.join(x for x in out if x)
@@ -830,6 +842,13 @@ def _nice(v: float) -> float:
     return next(m * b for m in (1, 2, 3, 4, 5, 6, 8, 10) if m * b >= v)
 
 
+def rate_axis(vals: list) -> tuple[int, int]:
+    """상승 비율 세로축 — 기간 최솟값·최댓값을 5단위로 바깥쪽 반올림(2026-12-22 차니). 값이 끝선에 닿으면 한 칸 더 연다."""
+    import math
+    lo, hi = math.ceil(min(vals) / 5) * 5 - 5, math.floor(max(vals) / 5) * 5 + 5
+    return max(0, lo), min(100, hi)
+
+
 def _last_i(vals) -> int | None:
     return next((i for i in range(len(vals) - 1, -1, -1) if vals[i] is not None), None)
 
@@ -887,7 +906,7 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
                      + _pline([v and v[0] for v in hv], y, C_POS, n),
                      [(y(0), '0'), (y(top / 2), f'{top / 2:,.0f}' if top > 1 else ''), (y(top), f'{top:,.0f}')],
                      [f"{_tip(ax, j)} · 신고가 {v[0]}종 · 신저가 {v[1]}종" if v else '' for j, v in enumerate(hv)])
-    out.append(_chart_card(_go('신고가 · 신저가', 'h52', mk), f"({cap}{' · ' + till(hilo_asof) if big else ''})", big, plot,
+    out.append(_chart_card(_go('신고가 · 신저가', 'h52', mk), f"({till(hilo_asof)})" if big and hilo_asof else '', big, plot,
                            "<div class='hm-lg'><i class='ln'></i><b>신고가</b><i class='ln n'></i><b>신저가</b></div>"))
     # ② 상승 종목 비율
     bb = {bucket(h['date'], P): h for h in br}
@@ -897,15 +916,17 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
     big = plot = foot = ''
     if i is not None:
         h, rs = bv[i], [None if x is None else rate(x) for x in bv]
-        y = lambda v: H - 4 - v / 100 * (H - 8)
+        ok = [v for v in rs if v is not None]
+        lo, hi = rate_axis(ok)
+        mid50 = lo < 50 < hi and min(50 - lo, hi - 50) >= (hi - lo) * .12      # 끝 눈금과 겹치면 뺀다
+        y = lambda v: H - 4 - (v - lo) / (hi - lo) * (H - 8)
         big = (f"<span><b class='{'p' if rs[i] >= 50 else 'n'}'>{rs[i]:.0f}%</b></span><span>상승 <span class='p'>{h['up']:,}</span> · 보합 {h.get('flat') or 0:,} · "
                f"하락 <span class='n'>{h.get('down') or 0:,}</span></span>{live(i)}")
-        plot = _plot(ax, _hline(y(0)) + _hline(y(50), True) + _hline(y(100)) + _pline(rs, y, C_POS, n),
-                     [(y(0), '0%'), (y(50), '50%'), (y(100), '100%')],
+        plot = _plot(ax, _hline(y(lo)) + (_hline(y(50), True) if mid50 else '') + _hline(y(hi)) + _pline(rs, y, C_POS, n),
+                     [(y(lo), f'{lo}%')] + ([(y(50), '50%')] if mid50 else []) + [(y(hi), f'{hi}%')],
                      [f"{_tip(ax, j)} · 상승 {v:.0f}%" if v is not None else '' for j, v in enumerate(rs)])
-        ok = [v for v in rs if v is not None]
-        foot = f"<div class='hm-lg'><i class='ln'></i><b>상승 비율</b><i class='ds'></i><b>50%</b><b>· 평균 {sum(ok) / len(ok):.0f}%</b></div>"
-    out.append(_chart_card(f"{'한국' if kr else '미국'} 상승 종목 비율", f"({cap}{' · ' + till(h['date']) if big else ''})", big, plot, foot))
+        foot = f"<div class='hm-lg'><i class='ln'></i><b>상승 비율</b>{"<i class='ds'></i><b>50%</b>" if mid50 else ''}<b>· 평균 {sum(ok) / len(ok):.0f}%</b></div>"
+    out.append(_chart_card(f"{'한국' if kr else '미국'} 상승 종목 비율", f"({till(h['date'])})" if big else '', big, plot, foot))
     if not kr:
         return f"<div class='hm-charts'>{''.join(out)}</div>"
     # ③ 수급 — 세 띠는 **같은 자**로 그린다(각자 늘리면 기관이 외국인만큼 산 것처럼 보인다)
@@ -934,7 +955,7 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
         big = ''.join(f"<span>{w} <b>{_sgn(fv[i].get(w), _jo(fv[i].get(w)))}</b></span>" for w in _FLOW_WHO) + live(i)
         plot = _plot(ax, body, yt, [' · '.join([_tip(ax, j)] + [f"{w} {re.sub('<.*?>', '', _jo(a.get(w)))}" for w in _FLOW_WHO]) if a else '' for j, a in enumerate(fv)])
         foot = (_flow_markets(flow, fs[-1][0]) if P == 'd1' else '') or "<div class='hm-lg'><i class='up'></i><b>순매수</b><i class='dn'></i><b>순매도</b></div>"
-    out.append(_chart_card('수급 — 투자자별 매매', f"(코스피+코스닥{unit}{' · ' + till(fs[-1][0]) if big else ''})", big, plot, foot))
+    out.append(_chart_card('투자자별 순매수', f"(코스피+코스닥{unit}{' · ' + till(fs[-1][0]) if big else ''})", big, plot, foot))
     # ④ 신용잔고 — 기간 마지막 값. 늘고 주는 것에 좋고 나쁨이 없어 중립색
     db = {bucket(d, P): v for d, v in dp}
     dv = [db.get(k) for k in keys]
@@ -950,7 +971,7 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
         big = f"<span><b>{jo(dv[i])}</b></span><span>{_e(ax['labels'][dv.index(first)])}보다 {(dv[i] / first - 1) * 100:+.1f}%</span>"
         plot = _plot(ax, _hline(y(lo)) + _hline(y(hi)) + _pline(dv, y, C_CREDIT, n), [(y(lo), jo(lo)), (y(hi), jo(hi))] if hi > lo else [(y(lo), jo(lo))],
                      [f"{_tip(ax, j)} · 신용잔고 {jo(v)}" if v is not None else '' for j, v in enumerate(dv)])
-        foot = f"<div class='hm-lg'><b>빌려서 산 주식 잔액 · 최고 {jo(hi)} · 최저 {jo(lo)}</b></div>"
+        foot = f"<div class='hm-lg'><b>신용융자 잔고 · 기간 최고 {jo(hi)} · 최저 {jo(lo)}</b></div>"
     out.append(_chart_card('신용잔고', f"(코스피+코스닥{' · ' + till(dp[-1][0]) if big else ''})", big, plot, foot))
     return f"<div class='hm-charts'>{''.join(out)}</div>"
 
@@ -1199,11 +1220,11 @@ def date_items(now, kr: str, us: str, plan: str, bot: str | None = None) -> list
            [('지금', now.strftime('%m-%d %H:%M KST'), False)]
 
 
-def base_line(kr: str, us: str, now) -> None:
+def base_line(kr: str, us: str, now, warn: str = '') -> None:
     """기준 날짜 한 줄(2026-12-22 차니 — 공개는 이것만). 한국 종가가 마지막 장보다 앞이면 늦었다고 말한다."""
     old = not kr or str(kr)[:10] < last_session(now)
-    _html(CSS + f"<div class='hm'><div style='font-size:12.5px;color:var(--ink-3);padding:4px 2px 0;font-variant-numeric:tabular-nums'>"
-                f"한국 {_e(str(kr or '-')[5:10])} · 미국 {_e(str(us or '-')[5:10])} 종가 기준{' · ⚠️ 갱신 지연' if old else ''}</div></div>")
+    note = ' · ⚠️ 갱신 지연' if old else ''
+    _html(CSS + f"<div class='hm'><div class='hm-date'>한국 {_e(str(kr or '-')[5:10])} · 미국 {_e(str(us or '-')[5:10])} 종가 기준{note}{f' · {_e(warn)}' if warn else ''}</div></div>")
 
 
 def rule_checkpoints(idx_rows: list[dict], kr: dict, flow_sum: dict | None, events: list[dict] | None) -> list[str]:

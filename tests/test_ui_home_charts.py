@@ -76,7 +76,7 @@ def test_axis_starts_where_every_series_exists():
 
 def test_us_history_reaches_26_weeks_and_draws_two_cards():
     out, cs = _cards('w1', kr=False, hilo={b['date'] if b['date'] != TODAY else '2026-12-25': (1, 2) for b in BR_W})
-    assert len(cs) == 2 and '수급' not in out and '신용잔고' not in out
+    assert len(cs) == 2 and '투자자별 순매수' not in out and '신용잔고' not in out
     assert len(_tips(cs[1])) == 26
 
 
