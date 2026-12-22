@@ -144,6 +144,20 @@ def _universe():
     return sorted(syms)
 
 
+def _px_basis(rets) -> dict:
+    """시장별 가격 기준일과 그 날짜까지 시세가 들어온 종목 비율(%). 'date' 는 실행일이라, 시세를 못 받아
+    옛 캐시로 계산해도 오늘 날짜가 찍힌다(2026-12-22) — tools/check_rs_fresh.py 가 이 값을 본다."""
+    out = {}
+    for m in ('KR', 'US'):
+        d = [r.get('_last') for r in rets if r['market'] == m and r.get('_last')]
+        if d:
+            top = max(set(d), key=d.count)
+            out[m] = {'date': top, 'pct': round(sum(x >= top for x in d) / len(d) * 100, 1)}
+    for r in rets:
+        r.pop('_last', None)
+    return out
+
+
 def run(start=None):
     init_start = start or '2008-01-01'
     names, caps = _enrich_maps()
@@ -173,7 +187,8 @@ def run(start=None):
         _ytd = round((close.iloc[-1] / _cyc.iloc[0] - 1) * 100, 1) if len(_cyc) > 1 else None
         r_entry = {'sym': sym, 'name': name, 'market': mkt, 'marcap': marcap,
                    'ret_1m': _p(21), 'ret_3m': _p(63), 'ret_6m': _p(126), 'ret_9m': _p(189),   # 9개월 = RS 가중(13·26·39·52주)용
-                   'ret_12m': _p(252), 'ret_ytd': _ytd}
+                   'ret_12m': _p(252), 'ret_ytd': _ytd,
+                   '_last': str(close.index[-1])[:10]}
         if len(close) < 250:
             return None, None, r_entry
         # 계절성
@@ -214,7 +229,7 @@ def run(start=None):
     MDD_OUT.write_text(json.dumps({'date': datetime.now().strftime('%Y-%m-%d'),
         'stocks': mdd}, ensure_ascii=False), encoding='utf-8')
     Path('results/returns.json').write_text(json.dumps({'date': datetime.now().strftime('%Y-%m-%d'),
-        'stocks': rets}, ensure_ascii=False), encoding='utf-8')
+        'px': _px_basis(rets), 'stocks': rets}, ensure_ascii=False), encoding='utf-8')
     print(f"  ✅ 계절성 {len(season)} · MDD {len(mdd)} · 수익률 {len(rets)}종목 저장")
 
 
