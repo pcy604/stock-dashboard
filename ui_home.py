@@ -16,10 +16,11 @@ import re
 
 import streamlit as st
 import brand as _BRAND
+import ui_index as _IX
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
-VERSION = '2026-12-22c'
+VERSION = '2026-12-22d'
 
 CSS = """
 <style>
@@ -383,10 +384,6 @@ def _spark(vals, color: str) -> str:
 _PKEY = {'d1': ('d1', '1일'), 'w1': ('d5', '5일'), 'm1': ('m1', '1개월')}
 
 
-_IDX_ETF = {'S&P500': 'SPY', '나스닥': 'QQQ', '다우': 'DIA', '필라델피아 반도체': 'SOXX', '코스피': '069500', '코스닥': '229200',
-            '금': 'GLD', '미국 10년물(%)': 'IEF', 'WTI 유가': 'USO'}
-
-
 def market_cards(rows: list[dict], period: str = 'd1'):
     """글로벌 마켓 — 7 × 2. 큰 등락 = 고른 기간(일·주·월), 스파크라인 = 최근 3개월. 없는 값은 '-'(지어내지 않음).
     2026-11-15: 기간 전환 연동 + 스파크라인."""
@@ -413,9 +410,9 @@ def market_cards(rows: list[dict], period: str = 'd1'):
         big = _bp(x.get(key)) if bp else _pct(x.get(key), neutral=neu)
         mv = x.get(key)
         col = '#94A3B8' if (neu or bp or mv is None) else ('#16A34A' if mv > 0 else '#DC2626')
-        _etf = _IDX_ETF.get(nm)       # 2026-11-28 지수 이름 → 대표 ETF 종목 분석(구성 비중·PER·PBR)
-        _nm = (f"<a class='hm-a' href='{LINK_BASE}?sym={_etf}' target='_blank' rel='noopener' title='대표 ETF {_etf} 분석 — 구성 종목·비중'>{_e(nm)} ↗</a>"
-               if _etf else _e(nm))
+        _ix = _IX.BY_NAME.get(nm)     # 2026-12-22 차니 — 지수 이름 → 그 지수 자체의 차트(ui_index). 전에는 대표 ETF 분석이 열렸다
+        _nm = (f"<a class='hm-a' href='{LINK_BASE}?idx={_ix}' target='_blank' rel='noopener' title='새 창에서 차트'>{_e(nm)} ↗</a>"
+               if _ix else _e(nm))
         cards.append(f"""<div class="hm-card"><div class="nm">{_nm}</div>
           <div class="px">{px}</div><div class="d1">{big} <span style='font-size:11px;color:var(--ink-3);font-weight:500'>{lab}</span></div>
           {_spark(x.get('spark'), col)}

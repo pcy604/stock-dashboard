@@ -1213,10 +1213,20 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 2:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-22c'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-22d'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
+import ui_index as _UIX
+if getattr(_UIX, 'VERSION', None) != '2026-12-22a':
+    _UIX = _il_ld.reload(_UIX)
+# 2026-12-22 차니 — 글로벌 마켓 칸이 여는 지수 화면(?idx=KOSPI). 한 장짜리라 여기서 그리고 끝낸다(다른 탭 계산 없음).
+if st.query_params.get('idx') and st.query_params.get('diag') is None:
+    with guard('지수 차트'):
+        _UIX.render(str(st.query_params.get('idx')).upper(), _UH, fetch_fred, _dpk.period_range)
+    st.stop()
+
+
 def _plan_public(pl: dict) -> dict:
     """2026-11-14 — 계획표의 오버라이드(운영자의 이번 주 예외 결정)는 고객 화면에서 뺀다. 판정은 규칙대로(종가 > 5주선)."""
     if not globals().get('_IS_LAB'):
