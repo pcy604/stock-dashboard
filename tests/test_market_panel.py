@@ -26,7 +26,8 @@ def p(tmp_path_factory):
 
 def _report(p, upto=None):
     c, h, v, lo = (p[k].loc[:upto].astype('float64') for k in ('Close', 'High', 'Volume', 'Low'))
-    M = p['meta']
+    k = c.iloc[-1] / p['Close'].astype('float64').iloc[-1]        # 과거 날짜의 시총 = 지금 시총 × 그날 주가 비율(2026-12-22)
+    M = {s: dict(r, mc=r['mc'] * k[s]) for s, r in p['meta'].items()}
     return MI._pack(c, h, v, {s: (r['name'], r['mc']) for s, r in M.items()}, set(c.columns), lambda a: f'{a / 1e8:,.0f}억', 1e12,
                     lambda s: M[s]['ind'], 30, hm_of=lambda s: M[s]['hm'], themes_of=lambda s: M[s]['th'], lo=lo, lim=MI._LIM_KR)
 
@@ -52,7 +53,7 @@ def test_two_markets_add_up_to_the_whole(p):
 def test_past_day_does_not_see_the_future(p):
     q = dict(p, **{k: p[k].copy() for k in P.F})
     for k in P.F:
-        q[k].loc['2026-10-16':] = 1
+        q[k].loc['2026-10-16':p[k].index[-2]] = 1            # 마지막 날 종가만 남긴다 — 그날 시총을 거꾸로 셈하는 데 쓰인다
     assert P.view(p, end='2026-10-15') == P.view(q, end='2026-10-15')
 
 
@@ -70,7 +71,9 @@ def test_range_is_from_the_close_before_the_first_day(p):
 
 
 def test_empty_when_not_enough_history(p):
-    assert P.view(p, end='2025-06-02') == {} and P.view(p, end='2026-12-19', start='2026-12-19') == {}
+    assert P.view(p, end='2025-06-02') == {}
+    v = P.view(p, end='2026-12-19', start='2026-12-19')                # 토요일 하루 → 직전 거래일(금)
+    assert (v['asof'], v['k']) == ('2026-12-18', 1)
     lo, hi = P.span(p)
     assert P.view(p, end=lo) and str(hi) == '2026-12-22'
 
@@ -85,3 +88,18 @@ def test_korean_day_before_the_official_close_is_dropped(p):
     c = p['Close']
     assert P.settled(c, pd.Timestamp('2026-12-22 15:50')).index[-1] == pd.Timestamp('2026-12-21')
     assert len(P.settled(c, pd.Timestamp('2026-12-22 16:30'))) == len(P.settled(c, pd.Timestamp('2026-12-23 09:00'))) == len(c)
+
+
+def test_past_market_cap_follows_that_days_price(p):
+    v = P.view(p, end='2026-10-15')['m']['heatmap']
+    c = p['Close'].astype('float64')
+    for x in v[:20]:
+        s = x['sym']
+        assert x['mc'] == pytest.approx(p['meta'][s]['mc'] * c.at[pd.Timestamp('2026-10-15'), s] / c[s].iloc[-1] / 1e12, abs=.06)
+
+
+def test_latest_file_is_the_same_as_the_picked_view(p):
+    import json
+    v = json.loads(json.dumps(P.latest(p), default=float))
+    for k in ('d1', 'w1', 'm1'):
+        assert v[k] == json.loads(json.dumps(P.view(p, '전체', None, k), default=float))

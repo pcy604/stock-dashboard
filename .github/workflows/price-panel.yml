@@ -2,12 +2,15 @@
 #   시황 리포트와 같은 입력(market_internals)으로 만든다. 실패하면 지난번 파일을 그대로 둔다(빈 파일로 덮지 않는다).
 name: price-panel
 on:
-  schedule:                       # 종가가 확정된 뒤에만(시황 리포트 직후는 야후 지연 때문에 이르다)
+  workflow_run:                   # 시황 리포트가 끝나면 이어서 — GitHub 예약은 몇 시간씩 밀린다. 한국은 아래에서 16:12 까지 기다린다
+    workflows: ['market-report']
+    types: [completed]
+  schedule:                       # 예비
     - cron: '20 8 * * 1-5'        # KST 17:20 월~금 — 한국
     - cron: '20 22 * * 1-5'       # KST 07:20 화~토 — 미국
   push:
     branches: [main]
-    paths: ['market_panel.py', '.github/workflows/price-panel.yml']
+    paths: ['market_panel.py', 'data/class_hist.json', '.github/workflows/price-panel.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -17,7 +20,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     env:
       SEC_CONTACT: ${{ secrets.SEC_CONTACT }}     # SEC 나스닥 상장 목록 요청 헤더
       GH_TOKEN: ${{ github.token }}
@@ -30,11 +33,16 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
       - run: pip install -r requirements.txt
+      - name: 한국 종가 확정까지 기다리기      # 야후는 약 20분 늦다 — 15:46 에 받은 값은 종가가 아니었다(2026-12-22)
+        run: |
+          now=$(TZ=Asia/Seoul date +%H%M); s=$(( $(TZ=Asia/Seoul date -d 16:12 +%s) - $(date +%s) ))
+          if [ "$now" -ge 1530 ] && [ "$s" -gt 0 ]; then echo "$s초 대기"; sleep "$s"; fi
       - name: 한국·미국 일봉 표
         run: python market_panel.py KR US
       - name: Release 에 올리기
         if: always()
         run: |
+          rm -f panel_*.tmp.npz
           ls -la panel_*.npz || { echo "올릴 파일 없음"; exit 0; }
           gh release view price-panel >/dev/null 2>&1 || gh release create price-panel --title "종목별 일봉 표" --notes "market_panel.py 산출 — 종합 탭 지수별·날짜별 보기. 매일 덮어씀." --latest=false
-          gh release upload price-panel panel_*.npz --clobber
+          gh release upload price-panel panel_*.npz view_*.json --clobber

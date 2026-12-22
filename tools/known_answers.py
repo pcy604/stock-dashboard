@@ -556,6 +556,20 @@ def _():
     return ok and age <= 14, f"코스피 {k.get('per')} · 미국 {u.get('per')} · {k['date']}({age}일 전)"
 
 
+@check('지수 밸류에이션(적자 포함)', '우리 합산 PER 이 거래소 공식 PER 과 최근 12개월 중앙값으로 25% 안인가 — 적자를 빼면 코스닥이 1/3 로 줄어든다')
+def _():
+    d = json.load(open(os.path.join(BASE, 'results/index_valuation.json'), encoding='utf-8'))['indices']
+    o = json.load(open(os.path.join(BASE, 'results/index_valuation_long.json'), encoding='utf-8'))['indices']
+    out, ok = [], True
+    for n in ('코스피', '코스닥'):
+        mine = {x['date'][:7]: x['per'] for x in d[n]['series'] if x.get('per')}          # 그 달 마지막 주
+        gap = [mine[m[:7]] / v - 1 for m, v in o[n]['per'][-12:] if v and m[:7] in mine]
+        g = float(pd.Series(gap).median()) if gap else float('nan')
+        ok &= len(gap) >= 6 and abs(g) <= .25
+        out.append(f'{n} {g * 100:+.0f}%({len(gap)}개월)')
+    return ok, ' · '.join(out)
+
+
 def run():
     out = []
     for area, q, fn in CHECKS:

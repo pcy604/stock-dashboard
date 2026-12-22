@@ -130,6 +130,8 @@ def parse_screen(txt: str) -> dict:
             s['cards'][lab] = {'close': _f(m.group(1)), 'dd': float(m.group(2))}
     m = re.search(r'한국 (\d{2}-\d{2}) · 미국 \d{2}-\d{2} 종가 기준', txt)
     s['kr_date'] = m.group(1) if m else None
+    m = re.search(r'상승 ([\d,]+) · 보합 [\d,]+ · 하락 ([\d,]+)', txt)   # 한국·전체·일간(기본 화면)
+    s['updn'] = [int(x.replace(',', '')) for x in m.groups()] if m else None
     return s
 
 
@@ -208,6 +210,17 @@ def compare(screen: dict, tr: dict, now: pd.Timestamp) -> list:
     return res
 
 
+def compare_updn(screen: dict, v: dict | None, kr_last: str | None) -> list:
+    """상승·하락 종목 수 = 확정 종가 파일(Release price-panel)과 같은가. 확정판이 아직 그날 것이 아니면 비교하지 않는다(2026-12-22)."""
+    name = '상승·하락 종목 수(확정 종가)'
+    if not v:
+        return [{'item': name, 'ok': False, 'why': '확정 종가 파일을 못 읽음'}]
+    if kr_last and v['asof'] < kr_last:
+        return [{'item': name, 'ok': True, 'why': f"{kr_last} 확정판 전 — 비교 안 함(파일 {v['asof']})"}]
+    b, u = v['d1']['m']['breadth_all'], screen.get('updn')
+    return [{'item': name, 'ok': u == [b['up'], b['down']], 'why': f"화면 {u} · 확정 {[b['up'], b['down']]}({v['asof']})"}]
+
+
 def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
     """일부러 틀린 화면을 넣어 비교기가 잡는지. 잡지 못한 변조 목록(비어 있어야 정상)."""
     import copy
@@ -280,6 +293,17 @@ def main(argv):
     tr = truth(now)
     res = compare(screen, tr, now) if txt else [{'item': '사이트 읽기', 'ok': False, 'why': out.get('read_error', '')}]
     miss = canary(screen, tr, now) if txt else ['읽기 실패로 카나리 못 함']
+    if txt:
+        try:
+            import requests
+            v = requests.get('https://github.com/pcy604/stock-dashboard/releases/download/price-panel/view_KR.json', timeout=20).json()
+        except Exception:
+            v = None
+        d = (tr.get('코스피') or {}).get('daily')
+        kr_last = str(d.index[-1].date()) if d is not None else None
+        res += compare_updn(screen, v, kr_last)
+        if v and v['asof'] >= (kr_last or '') and compare_updn(dict(screen, updn=[(screen.get('updn') or [0])[0] + 1, 0]), v, kr_last)[0]['ok']:
+            miss.append('상승 종목 수 +1')
     res.append({'item': '카나리(점검기 자체)', 'ok': not miss, 'why': '변조 3종 모두 잡음' if not miss else f'못 잡음: {miss}'})
     out.update(screen={k: v for k, v in screen.items()}, results=res,
                sources={k: {'src': v.get('src'), 'agree_max_pct': v.get('agree_max_pct'), 'last': (str(v['daily'].index[-1].date()) if 'daily' in v else None)} for k, v in tr.items()},

@@ -137,3 +137,10 @@ def test_sealed_snapshot_wins_and_extends():
 def test_one_market_only_is_not_a_total():
     iv = {'KOSPI': IV['KOSPI'], 'KOSDAQ': IV['KOSDAQ'][:-1]}
     assert U._flow_series(iv)[-1][0] == '2026-12-18'
+
+
+def test_every_drawn_chart_can_zoom():
+    out, cs = _cards('d1')
+    assert all(c.count("<details class='hm-zm'>") == 1 for c in cs)
+    assert '확대' not in re.sub("<[^>]+>", '', out)                  # 글자는 CSS 로만 — 카드 글을 읽는 SNS 캡처에 섞이지 않게
+    assert all('px' not in x for x in re.findall(r"class='yt' style='([^']+)'", out))   # 눈금은 비율이라야 확대해도 맞는다

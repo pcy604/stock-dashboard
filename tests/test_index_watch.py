@@ -55,3 +55,36 @@ def test_지수_시계열이_감시_열만_내보낸다():
     assert ix, '지수 시계열이 비었다'
     assert set(ix) <= set(E.IX_WATCH), f'감시 밖의 열이 섞였다: {sorted(set(ix) - set(E.IX_WATCH))}'
     assert 'KOSPI' in ix and 'SPX' in ix, '정작 쓰는 열이 빠졌다'
+
+
+@pytest.mark.skipif(not os.path.exists(os.path.join(ROOT, 'data', 'research', 'macro_long_px.parquet')),
+                    reason='매크로 파일이 없는 체크아웃')
+def test_지수_지문은_어느_시장_패널로_재도_같다():
+    """🚨 run 45·46 KR 실패의 원인 — 지문이 패널에 딸려 있었다.
+
+    `data_fp(패널, end, ix)` 는 패널의 종목·날짜도 해싱하므로 같은 지수 자료라도 KR 패널과
+    US 패널이 **다른 값**을 낸다. 그 탓에 US job 이 자기 값을 장부에 덮어쓰고 다음 KR job 이
+    멈췄다. `ix_fp` 는 지수 자료만 해싱하므로 두 시장이 같은 값을 얻는다 —
+    그래야 ① 서로 덮어쓰지 않고 ② US job 에서도 검사가 돈다(전에는 아예 건너뛰었다).
+    """
+    E = _ex()
+    ix = E._index_series()
+    assert ix, '지수 시계열이 비었다'
+    fp = E.ix_fp('2026-12-07', ix)
+    assert fp and len(fp) == 16, f'지문이 이상하다: {fp!r}'
+
+    #   패널을 흉내 낸 두 개를 넣어도 ix_fp 는 그것을 보지 않는다(인자로 받지도 않는다)
+    import inspect
+    sig = inspect.signature(E.ix_fp)
+    assert 'panel' not in sig.parameters and 'P' not in sig.parameters, \
+        'ix_fp 가 패널을 받는다 — 또 시장마다 다른 값이 나온다'
+    assert fp == E.ix_fp('2026-12-07', dict(ix)), '같은 자료를 두 번 재니 값이 달라졌다'
+
+    #   장부가 쓰는 쪽도 ix_fp 를 쓰는가 — data_fp 로 되돌아가면 같은 사고가 반복된다
+    src = open(os.path.join(ROOT, 'research', 'exhaustive_search.py'), encoding='utf-8').read()
+    body = '\n'.join(l for l in src.splitlines() if not l.lstrip().startswith('#'))
+    assert 'data_fp(next(iter(panels.values())), m[\'end\'], ix)' not in body, \
+        '지수 비교가 다시 패널에 딸렸다'
+    assert 'ix_fp(m[\'end\'], ix)' in body, '장부 비교가 ix_fp 를 쓰지 않는다'
+    assert 'IX_VER' in body, '지문 정의가 바뀔 때 한 번만 다시 적게 하는 표시(IX_VER)가 없다'
+

@@ -40,7 +40,8 @@ jobs:
         run: |
           [ -f data/sector_detail.json ] || exit 0
           git config user.name "github-actions"; git config user.email "actions@github.com"
-          git add data/sector_detail.json
+          python tools/class_hist.py || echo "::error::분류 기록 실패"   # 바뀐 것만 날짜와 함께 쌓는다(2026-12-22)
+          for f in data/sector_detail.json data/class_hist.json; do [ -f "$f" ] && git add "$f"; done
           git diff --cached --quiet && { echo "변경 없음"; exit 0; }
           git commit -m "auto: 세부 업종 $(date -u +%F)"
           for i in 1 2 3; do git push origin HEAD:main && exit 0; git pull --rebase --autostash origin main; sleep 5; done

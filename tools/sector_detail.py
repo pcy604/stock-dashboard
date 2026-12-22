@@ -147,6 +147,25 @@ def collect_kr():
     return kr, themes, src
 
 
+def _halted(code) -> bool:
+    r = _get(f'https://m.stock.naver.com/api/stock/{code}/basic')
+    try:
+        return ((r.json() if r else {}).get('tradeStopType') or {}).get('name') == 'HALTED'
+    except Exception:
+        return False
+
+
+def keep_halted(kr: dict, old: dict, halted=_halted) -> list:
+    """네이버는 **거래정지 종목을 테마 목록에서 뺀다**(2026-12-22 대동 — 정지 첫날 테마 4개가 사라졌다). 분류가 바뀐 게 아니니 앞 테마를 잇는다."""
+    gone = [s for s, r in old.items() if r.get('themes') and not (kr.get(s) or {}).get('themes')]
+    if len(gone) > 200:                                    # 이만큼 비면 정지가 아니라 수집 실패다
+        return []
+    kept = [s for s in gone if halted(s)]
+    for s in kept:
+        kr.setdefault(s, {'upjong': old[s].get('upjong'), 'themes': []})['themes'] = list(old[s]['themes'])
+    return kept
+
+
 # ───────────────────────── US: 야후 세부 산업 ─────────────────────────
 def collect_us(old: dict):
     import yfinance as yf
@@ -197,6 +216,8 @@ def main():
         print(f"::error title=네이버 테마 수집 실패::테마 {len(themes)} · 종목 {len(kr)} — 이전 값 유지")
         kr, themes = old.get('kr') or {}, old.get('themes') or {}
         bad = True
+    kept = keep_halted(kr, old.get('kr') or {})
+    print(f"  거래정지라 앞 테마를 이은 종목 {len(kept)}: {kept[:10]}")
     us, ok, tried = collect_us(old.get('us') or {})
     if tried >= 50 and ok < tried * 0.3:
         print(f"::error title=야후 산업 수집 대부분 실패::{ok}/{tried}")
