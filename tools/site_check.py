@@ -115,19 +115,20 @@ def parse_screen(txt: str) -> dict:
     m = re.search(r'이번 주 시장 신호[^\n]*?(\d{4}-\d{2}-\d{2}) 주봉 기준', txt)
     s['week'] = m.group(1) if m else None
     i = txt.find('주봉 기준')                       # 상단 상태줄이 아니라 종합 카드의 판정 문구
-    m = re.search(r'(신규 매수 가능|부분 허용|신규 매수 중지)[^\n]*', txt[i:] if i >= 0 else txt)
-    s['head'] = m.group(0).strip() if m else None
-    s['rows'] = {}
-    for lab in IDX:
-        m = re.search(lab + r' ' + _N + r' · 5주선 ' + _N + r' \((위|아래)\)', txt)
+    m = re.search(r'(신규 매수 가능|부분 허용|신규 매수 중지)[^\n]*(?:\n+[^\n]+)?', txt[i:] if i >= 0 else txt)
+    s['head'] = re.sub(r'\s*\n+\s*', ' — ', m.group(0).strip()) if m else None
+    s['rows'], s['now'] = {}, {}
+    for lab in IDX:                               # 2026-12-22 두 칸: '코스피 5,173.41 / 이번 주 5주선보다 +0.8% / 확정 12-18 주봉 5,150.48 · 5주선 … (위)'
+        m = re.search(lab + r'\s+' + _N + r'\s*\n(?:\s*이번 주 5주선보다[^\n]*\n+)?\s*(?:확정|진행 중) [\d-]+ 주봉 ' + _N + r' · 5주선 ' + _N + r' \((위|아래)\)', txt)
         if m:
-            s['rows'][lab] = {'close': _f(m.group(1)), 'ma': _f(m.group(2)), 'above': m.group(3) == '위'}
+            s['now'][lab] = _f(m.group(1))
+            s['rows'][lab] = {'close': _f(m.group(2)), 'ma': _f(m.group(3)), 'above': m.group(4) == '위'}
     s['cards'] = {}
     for lab in IDX:
         m = re.search(lab + r' [↗↘→]?\s*\n\s*' + _N + r'\s*\n[^\n]*\n[^\n]*\n\s*고점 (-?[\d.]+)%', txt)
         if m:
             s['cards'][lab] = {'close': _f(m.group(1)), 'dd': float(m.group(2))}
-    m = re.search(r'한국 종가 (\d{4}-\d{2}-\d{2})', txt)
+    m = re.search(r'한국 (\d{2}-\d{2}) · 미국 \d{2}-\d{2} 종가 기준', txt)
     s['kr_date'] = m.group(1) if m else None
     return s
 
@@ -192,6 +193,9 @@ def compare(screen: dict, tr: dict, now: pd.Timestamp) -> list:
             last2 = [float(x) for x in d.iloc[-2:]]
             add(f'{lab} 일간 종가', min(_pct(card['close'], x) for x in last2) <= TOL_CLOSE,
                 f"화면 {card['close']:,.2f} · 원자료 최근 {d.index[-1].date()} {last2[-1]:,.2f}")
+            nw = (screen.get('now') or {}).get(lab)      # 신호 카드의 큰 숫자 — 같은 화면의 지수 카드와도 같아야 한다
+            add(f'{lab} 신호 카드 일간 종가', nw is not None and min(_pct(nw, x) for x in last2) <= TOL_CLOSE and _pct(nw, card['close']) <= TOL_CLOSE,
+                f"화면 {nw if nw is None else format(nw, ',.2f')} · 지수 카드 {card['close']:,.2f} · 원자료 {last2[-1]:,.2f}")
             dd = (float(d.iloc[-1]) / float(d.iloc[-252:].max()) - 1) * 100
             dd2 = (float(d.iloc[-2]) / float(d.iloc[-253:-1].max()) - 1) * 100
             add(f'{lab} 52주 고점 대비', min(abs(card['dd'] - dd), abs(card['dd'] - dd2)) <= TOL_DD,
@@ -221,6 +225,9 @@ def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
     for c in (s3.get('cards') or {}).values():
         c['dd'] += 12
     tests.append(('고점 대비 +12%p', s3, '52주 고점 대비'))
+    s4 = copy.deepcopy(screen)
+    s4['now'] = {k: v * 1.05 for k, v in (s4.get('now') or {}).items()}
+    tests.append(('신호 카드 일간 종가 +5%', s4, '신호 카드 일간 종가'))
     for name, s, key in tests:
         r = compare(s, tr, now)
         if not any((key in x['item']) and not x['ok'] for x in r):

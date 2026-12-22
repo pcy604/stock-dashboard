@@ -139,14 +139,16 @@ def _drop_live_bar(frames: dict, now=None) -> str:
             f'— 야간장(21:00~04:00 ET)이 생겨 한국 낮에도 진행 중 봉이 온다')
 
 
-def _dl(syms, period='1y', batch=100):
+def _dl(syms, days=460, batch=100):
     """Yahoo 일봉 — 100종씩 끊어 받는다(한 번에 수백 종은 중간에 끊긴 적이 있다, price_store 문서)."""
     import pandas as pd
     import yfinance as yf
+    # 2026-12-22 — 1년 → 약 15개월: 30거래일 전의 '직전 252일 고가'까지 있어야 신고가 추이를 그린다
+    start = str((pd.Timestamp.now() - pd.Timedelta(days, 'D')).date())
     parts = {k: [] for k in ('Close', 'High', 'Low', 'Volume')}   # Low = 52주 신저가(2026-11-26)
     for i in range(0, len(syms), batch):
         try:
-            d = yf.download(list(syms[i:i + batch]), period=period, interval='1d', progress=False,
+            d = yf.download(list(syms[i:i + batch]), start=start, interval='1d', progress=False,
                             auto_adjust=False, threads=True)
             for k in parts:
                 if k in d:
@@ -180,6 +182,25 @@ def _trend(close, n=30):
             continue
         out.append(dict(date=str(dt.date()), up=int((v > 0).sum()), down=int((v < 0).sum()), flat=int((v == 0).sum())))
     return out[-n:]
+
+
+def _hilo_hist(c, h, lo, n=30):
+    """일별 52주 신고가(종가 기준)·신저가(저가 기준) 종목 수 — 최근 n거래일. **마지막 값 = 카드의 '52주 신고가 N종'**(_view k=1 과 같은 식).
+    그날의 직전 이력이 252거래일보다 짧으면 상장이 짧은 종목이 아니라 **받은 자료가 짧은 것**이라 그 날은 뺀다."""
+    if lo is None or len(c) < 60:
+        return []
+    hh, ll = h.reindex(index=c.index, columns=c.columns), lo.reindex(index=c.index, columns=c.columns)
+    pm, pl = hh.rolling(252, min_periods=1).max().shift(1), ll.rolling(252, min_periods=1).min().shift(1)
+    nh = (c >= pm) & (hh >= pm) & (hh.rolling(253, min_periods=1).count() >= 30)
+    nl = (ll <= pl) & (ll.rolling(253, min_periods=1).count() >= 30)
+    out = []
+    for i in range(max(len(c) - n, 0), len(c)):
+        if i < 252 and i != len(c) - 1:
+            continue
+        if c.iloc[i].notna().mean() < 0.8:
+            continue
+        out.append(dict(date=str(c.index[i].date()), hi=int(nh.iloc[i].sum()), lo=int(nl.iloc[i].sum())))
+    return out
 
 
 _LIM = {1: 60, 5: 100, 21: 200}     # 기간 수익률 상한(%) — 넘으면 분할·시세 오류 의심으로 순위에서 뺀다
@@ -345,6 +366,7 @@ def _pack(c, h, v, meta, big, amt_fmt, mc_div, sec_of, n_hist, hm_of=None, theme
     out['periods'] = {p: views[p] for p in ('w1', 'm1') if views.get(p)}
     bc = c[[s for s in c.columns if s in big]]
     out['breadth_hist'] = _trend(bc, n_hist)
+    out['hilo_hist'] = _hilo_hist(c, h.loc[:c.index[-1]], None if lo is None else lo.loc[:c.index[-1]], n_hist)
     out['breadth_hist_w'] = _trend_res(bc, 'W-FRI', 26)      # 2026-11-15 기간 전환 — 주간 26주
     out['breadth_hist_m'] = _trend_res(bc, 'ME', 12)         # 월간 12개월
     out['hist_universe'] = int(bc.shape[1])

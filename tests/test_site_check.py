@@ -58,3 +58,32 @@ def test_unreadable_is_failure():
 
 def test_canary_catches_planted_errors():
     assert S.canary(S.parse_screen(TXT), _truth(5160.4, 748.1), NOW) == []
+
+
+def test_hero_current_close_is_checked():
+    """신호 카드의 큰 숫자(지금)도 원자료와 맞춰 본다 — 2026-12-22 두 칸 구성."""
+    s = S.parse_screen(TXT)
+    assert s['now'] == {'코스피': 5150.48, '코스닥': 746.92} and s['kr_date'] == '12-18'
+    r = {x['item']: x for x in S.compare(s, _truth(), NOW)}
+    assert r['코스피 신호 카드 일간 종가']['ok']
+    s['now']['코스피'] *= 1.03
+    assert not {x['item']: x for x in S.compare(s, _truth(), NOW)}['코스피 신호 카드 일간 종가']['ok']
+
+
+def test_parser_reads_what_hero_draws(monkeypatch):
+    """문구를 바꾸면 여기서 먼저 깨진다 — 파서와 화면이 따로 놀지 않게 실제 hero 출력으로 읽는다."""
+    import re
+    import ui_home as U
+    got = []
+    monkeypatch.setattr(U, '_html', got.append)
+    for d, word in (('2026-12-18', '확정'), ('2026-12-25', '진행 중')):
+        got.clear()
+        row = lambda lab, ok: dict(lab=lab, last=5150.48, ma=5050.4, rule_ok=ok, date=d)   # noqa: E731
+        U.hero(dict(rows=[row('코스피', True), row('코스닥', False)], head='부분 허용 — 코스피 소속 종목만 신규 매수', tone='y'),
+               {'코스피': dict(close=5173.41, gap=0.8), '코스닥': dict(close=750.0, gap=None)}, today='2026-12-22')
+        h = got[0].split('</style>')[-1]
+        t = re.sub(r'\n\s*\n+', '\n', re.sub(r'<[^>]+>', '', re.sub(r'</(div|h3|p)>', '\n', h)))
+        s = S.parse_screen(t)
+        assert word in t and s['week'] == d and s['head'].startswith('부분 허용 — 코스피')
+        assert s['now'] == {'코스피': 5173.41, '코스닥': 750.0}
+        assert s['rows']['코스피'] == {'close': 5150.48, 'ma': 5050.4, 'above': True} and not s['rows']['코스닥']['above']
