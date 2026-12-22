@@ -3,6 +3,7 @@
 
 구성(위 → 아래 = 큰 것 → 작은 것)
   0 헤더   미션 · 현재 단계 · 게이트까지 D-n · 진행률 · 차니 대기 · 기한 초과 · 운영 상태
+  ★ 운영   운영 일보(본부별 판정·지적) · 주간 경영 보고(접기) — 2026-12-22, tools/ops_report.py 가 만든 것을 그대로 그린다
   1 목표   북극성 지표 카드 + 유입 출처별 집계 · 콘텐츠 퍼널(2026-12-18)
   2 대일정 단계(P0~P4) 간트 — 오늘 선 · 게이트
   3 현재 단계 목표·게이트·진행률
@@ -23,7 +24,7 @@ import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-VERSION = '2026-12-18a'
+VERSION = '2026-12-22a'
 
 ST_COLOR = {'완료': ('#047857', '#D1FAE5'), '진행': ('#1D4ED8', '#DBEAFE'),
             '대기': ('#4B5563', '#F3F4F6'), '차단': ('#B91C1C', '#FEE2E2'), '보류': ('#6B7280', '#F9FAFB'),
@@ -92,7 +93,7 @@ CSS = """
   .pm-it .t { font-size:13.5px; font-weight:700; }
   .pm-it .m { font-size:12px; color:var(--ink-2,#374151); margin-top:3px; line-height:1.55; }
   .pm-it .m a { color:#1D4ED8; text-decoration:none; font-weight:600; }
-  .pm-tag { display:inline-block; font-size:10.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-left:6px; vertical-align:1px; }
+  .pm-tag { white-space:nowrap; display:inline-block; font-size:10.5px; font-weight:700; border-radius:999px; padding:1px 8px; margin-left:6px; vertical-align:1px; }
   /* 표 */
   .pm table { width:100%; border-collapse:collapse; font-size:12.5px; }
   .pm th { text-align:left; font-size:11px; color:var(--ink-3,#6B7280); font-weight:700; padding:6px 8px; border-bottom:1px solid var(--line,#E5E7EB);
@@ -463,10 +464,65 @@ def growth_html(events: list[dict], manual: dict, week_start: _dt.date,
     return head + src_card + f"<div class='pm-funnel' style='margin-top:8px'>{cards}</div>" + foot
 
 
-def board_html(rm: dict, today: _dt.date, ops_line: str = '', growth: str = '') -> str:
+# ── 운영 일보 · 주간 경영 보고 (2026-12-22) ─────────────────────────────
+OPS_COLOR = {'중대': ('#B91C1C', '#FEE2E2'), '주의': ('#C2410C', '#FFEDD5'), '정상': ('#047857', '#D1FAE5'),
+             '확인 불가': ('#4B5563', '#F3F4F6')}
+
+
+def _issue_rows(rows):
+    if not rows:
+        return "<tr><td class='n'>-</td><td colspan='3'>미해결 지적 없음</td></tr>"
+    out = []
+    for i, x in enumerate(rows, 1):
+        t = _e(x['title'])
+        if str(x.get('link') or '').startswith('https://'):
+            t = f"<a href='{_e(x['link'])}' target='_blank' style='color:#1D4ED8;text-decoration:none'>{t} ↗</a>"
+        out.append(f"<tr><td class='n'>{i}</td><td><b>{t}</b><div style='font-size:11.5px;color:#6B7280'>{_e(x['dept'])} · {_e(x.get('detail') or '-')}</div></td>"
+                   f"<td>{_tag(x['level'], OPS_COLOR)}</td><td class='d'>{_e(x['days'])}</td></tr>")
+    return ''.join(out)
+
+
+def _dept_rows(rows):
+    return ''.join(f"<tr><td class='n'>{i}</td><td class='d'><b>{_e(x['name'])}</b></td><td>{_tag(x['state'], OPS_COLOR)}</td><td>{_e(x['text'])}</td></tr>"
+                   for i, x in enumerate(rows, 1))
+
+
+def ops_html(rep: dict, today: _dt.date) -> str:
+    """results/ops_report.json → 일보 표 + 지적(접기) + 주간 보고(접기). 여기서 판정을 다시 하지 않는다."""
+    d, w = (rep or {}).get('daily'), (rep or {}).get('weekly')
+    if not d and not w:
+        return sec('★', '운영 일보') + "<div class='pm-empty'>아직 발행된 일보가 없습니다.</div>"
+    out = ''
+    if d:
+        late = (today - (_d(d['date']) or today)).days
+        out += sec('★', '운영 일보', f"{d['date']} · 작성 {d['generated'][5:]} KST" + (f" · ⚠️ {late}일 전 자료" if late > 2 else ''))
+        out += f"<div class='pm-foot' style='margin:0 2px 6px;color:var(--ink-2,#374151);font-weight:650'>{_e(d['headline'])}</div>"
+        out += (f"<div class='pm-box'><table><tr><th>No.</th><th>본부</th><th>판정</th><th>요지</th></tr>"
+                f"{_dept_rows(d['depts'])}</table></div>")
+        n = len(d['issues'])
+        op = ' open' if any(x['level'] == '중대' for x in d['issues']) else ''
+        out += (f"<details{op} style='margin-top:6px'><summary>미해결 지적 {n}건 <span>수준·본부 순 · 대표 확인 사항은 아래 4·6번</span></summary>"
+                f"<table><tr><th>No.</th><th>지적 사항</th><th>수준</th><th>경과(일)</th></tr>{_issue_rows(d['issues'])}</table></details>")
+    if w:
+        k = ''.join(f"<tr><td class='n'>{i}</td><td><b>{_e(x['name'])}</b></td><td class='d'>{_e(x['target'])}</td>"
+                    f"<td class='d'><b>{_e(x['actual'])}</b></td><td>{_e(x['note'])}</td></tr>" for i, x in enumerate(w['kpi'], 1))
+        t = ''.join(f"<tr><td class='n'>{i}</td><td><b>{_e(x['name'])}</b></td><td class='d'>{_e(x['sym'])}</td><td class='d'>{_e(x['day'])}</td>"
+                    f"<td class='d'>{_e(x['side'])}</td><td>{_e(x['why'])}</td></tr>" for i, x in enumerate(w.get('trades') or [], 1))
+        s = ''.join(f"<div class='rr'><b>{i}</b><span>{_e(x)}</span></div>" for i, x in enumerate(w['summary'], 1))
+        out += (f"<details{' open' if not d else ''}><summary>주간 경영 보고 <span>{_e(w['week'])} ~ {_e(w['end'])} · 작성 {_e(w['generated'][5:])} KST</span></summary>"
+                f"<div class='pm-rh'>{s}</div>"
+                f"<table><tr><th>No.</th><th>핵심 지표</th><th>목표</th><th>실적</th><th>비고</th></tr>{k}</table>"
+                + (f"<table><tr><th>No.</th><th>종목</th><th>코드</th><th>체결일</th><th>구분</th><th>사유</th></tr>{t}</table>" if t else '')
+                + "</details>")
+    return out + ("<div class='pm-foot' style='margin-top:4px'>출처: 각 점검 결과 파일 · 주문 서버 기록 · 자동 작업 실행 기록 — tools/ops_report.py 자동 작성 · "
+                  f"마지막 갱신 {_e(rep.get('asof'))}</div>")
+
+
+def board_html(rm: dict, today: _dt.date, ops_line: str = '', growth: str = '', ops: str = '') -> str:
     sm = summary(rm, today)
     p = sm['phase'] or {}
     return (CSS + "<div class='pm'>" + hero(rm, sm, ops_line)
+            + ops
             + sec('1', '목표 지표', '북극성 — 이 숫자가 움직이지 않으면 나머지는 의미 없음') + kpis(rm)
             + growth
             + sec('2', '대일정', '2026-12 ~ 2027-12 · 빨간 선 = 오늘') + gantt(rm, today)
@@ -622,7 +678,11 @@ def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)'
     last = max((r.get('updated_at') or '' for r in ov.values()), default='')
     edit = f" · 사이트 수정 {len(ov)}건(마지막 {last[:16].replace('T', ' ')} UTC)" if ov else ''
     growth, manual, gwhy = _growth_data(owner_uid)
-    st.html(board_html(rm, today_kst(), '운영 상태 ' + ' · '.join(bits) + edit, growth=growth))
+    try:
+        ops = ops_html(json.loads(_read('results/ops_report.json') or '{}'), today_kst())
+    except Exception as e:                        # 보고 형식이 깨져도 보드는 그린다
+        ops = f"<div class='pm-empty'>운영 일보를 읽지 못했습니다 — {_e(type(e).__name__)}</div>"
+    st.html(board_html(rm, today_kst(), '운영 상태 ' + ' · '.join(bits) + edit, growth=growth, ops=ops))
     with st.expander('✏️ 퍼널 손 입력 — 이번 주 게시 · 도달 · 링크 클릭', expanded=False):
         if gwhy:
             st.caption(f'`{gwhy}`')

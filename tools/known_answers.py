@@ -1342,5 +1342,20 @@ def _(msgs=None):
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
 
 
+@check('운영 보고', '일보가 다섯 본부를 모두 담고, 못 읽은 출처를 정상으로 적지 않았으며, 금액이 없는가 (2026-12-22)')
+def _(msgs=None):
+    sys.path.insert(0, os.path.join(BASE, 'tools'))
+    import publish_live as P
+    d = _j('results/ops_report.json')
+    r = d.get('daily') or {}
+    names = [x['name'] for x in r.get('depts') or []]
+    if len(names) != 5:
+        return False, f'본부 {len(names)}개 — {names}'
+    if r.get('unread') and all(x['state'] == '정상' for x in r['depts']):
+        return False, f"출처 {len(r['unread'])}개를 못 읽었는데 전 본부 정상"
+    bad = P._check({'daily': r, 'weekly': d.get('weekly') or {}}, 'ops')
+    return not bad, bad[0] if bad else f"{r.get('date')} · 지적 {len(r.get('issues') or [])}건 · 못 읽은 출처 {len(r.get('unread') or {})}개"
+
+
 if __name__ == '__main__':
     main()
