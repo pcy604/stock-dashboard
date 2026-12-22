@@ -87,3 +87,14 @@ def test_parser_reads_what_hero_draws(monkeypatch):
         assert word in t and s['week'] == d and s['head'].startswith('부분 허용 — 코스피')
         assert s['now'] == {'코스피': 5173.41, '코스닥': 750.0}
         assert s['rows']['코스피'] == {'close': 5150.48, 'ma': 5050.4, 'above': True} and not s['rows']['코스닥']['above']
+
+
+def test_up_down_counts_are_checked_against_the_confirmed_close():
+    v = {'asof': '2026-12-22', 'd1': {'m': {'breadth_all': {'up': 566, 'down': 684, 'flat': 60}}}}
+    s = S.parse_screen('43%\n상승 566 · 보합 60 · 하락 684\n')
+    assert s['updn'] == [566, 684]
+    ok = lambda scr, vv, d: S.compare_updn(scr, vv, d)[0]['ok']
+    assert ok(s, v, '2026-12-22')
+    assert not ok({'updn': [524, 721]}, v, '2026-12-22')              # 마감 직후 값이 남아 있으면 잡는다
+    assert not ok({'updn': None}, v, '2026-12-22') and not ok(s, None, '2026-12-22')
+    assert ok({'updn': [1, 2]}, v, '2026-12-23')                      # 확정판이 나오기 전에는 비교하지 않는다

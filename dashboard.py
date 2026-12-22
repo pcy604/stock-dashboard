@@ -1213,12 +1213,12 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 2:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-22e'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-22f'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
 import market_panel as _MP
-if getattr(_MP, 'VERSION', None) != '2026-12-22a':
+if getattr(_MP, 'VERSION', None) != '2026-12-22b':
     _MP = _il_ld.reload(_MP)
 import ui_index as _UIX
 if getattr(_UIX, 'VERSION', None) != '2026-12-22a':
@@ -9654,6 +9654,23 @@ def _panel_view(market, group, end, period, start) -> dict:
         return {}
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def _close_fetch(market: str, ver: str):
+    return _MP.fetch_latest(market)
+
+
+def _close_view(market: str, period: str, need: str) -> dict:
+    """'전체·최신'의 확정 종가 값(Release price-panel). 리포트(need 날짜)보다 옛날이거나 못 받으면 {} → 리포트 값을 쓴다."""
+    if _recently_failed(f'close:{market}'):
+        return {}
+    try:
+        d = _close_fetch(market, _MP.VERSION)
+        return d[period] if str(d['asof']) >= str(need)[:10] else {}
+    except Exception:
+        _mark_failed(f'close:{market}')
+        return {}
+
+
 def _home_dates(market: str) -> dict:
     """날짜 고르기 — 최신 / 날짜 하나(그날 기준 일·주·월) / 기간(시작~종료). → {mode, start, end}"""
     k = f'home_d_{market}'
@@ -9756,6 +9773,11 @@ def _home_top(V):
         if not _pv:
             st.warning('고르신 지수·날짜의 자료를 지금 받지 못했습니다 — 잠시 뒤 다시 시도하거나 전체·최신으로 돌려 주세요.')
             return
+    else:
+        # 2026-12-22 차니 '확정 종가가 맞다' — 시황 리포트의 종목 값은 마감 직후 약 20분 늦은 시세라 종가가 아니다. 확정판이 나오면 그걸 쓴다
+        _pv = _close_view(_mk2, _per, (_kint if _is_kr else usf).get('asof') or '')
+        if _pv:
+            _m, _extra = _pv['m'], None
     # 히트맵 — 한·미 × 일·주·월(2026-11-15: 한국 일간에만 있었고 접혀 있어 '어디 갔나' 했다)
     # 2026-11-27 차니 '큰 것 → 작은 것' — 히트맵을 시장 선택 바로 아래(시장 전체 지도 → 폭·신고가 → 업종·종목)
     _hm = ((_m or {}).get('heatmap') or (None if _pick else krf.get('heatmap') if (_is_kr and _per == 'd1') else None))
@@ -9780,7 +9802,7 @@ def _home_top(V):
             _hl, _hd = {}, ''
     _kfl = (load_json(Path('results/kr_flow.json')) or {}) if _is_kr else {}
     _fl = _UH._sealed_flow(_kfl.get('investor') or {}, _UH._snapshot()) if _is_kr else None
-    if _pick:
+    if _pv:
         _cut = lambda rows: [r for r in rows or [] if str(r.get('date'))[:10] <= _pv['asof']]
         _fl = {k: _cut(v) for k, v in (_fl or {}).items() if _grp == '전체' or k == {'코스피': 'KOSPI', '코스닥': 'KOSDAQ'}.get(_grp)}
         _UH.charts_box(_is_kr, _pv['axis'], _pv['breadth'], _pv['hilo'], _pv['hilo_asof'], _fl if _is_kr else None, _cut(_kfl.get('deposit')),
@@ -9799,10 +9821,11 @@ def _home_top(V):
         _ma = (_m.get('asof') or _kfa) if _is_kr else (_m.get('asof') or '-')
         # 'pick' = 날짜 어긋남 경고(_date_guard)를 끈다 — 과거 날짜는 일부러 고른 것
         _UH.market_today(_m, _is_kr, _ma, period='pick' if _pick and (_per != 'd1' or _sel['mode'] != '최신') else _per, extra=_extra)
-        if _pick and _sel['mode'] == '최신':
-            st.caption(f"{_pv['asof']} 확정 종가로 계산했습니다. '전체' 화면은 장 마감 직후 받은 값이라 합계가 조금 다를 수 있습니다.")
+        if _is_kr and not _pv:
+            st.caption('종목 값은 장 마감 직후 받은 약 20분 늦은 시세입니다 — 확정 종가는 평일 16시 30분쯤 반영됩니다.')
         if _sel['mode'] != '최신':
-            st.caption('과거 날짜 보기 — 종목 목록·시가총액·업종·테마·지수 구성은 현재 기준입니다(그 뒤 상장폐지된 종목은 빠져 있습니다). '
+            st.caption('과거 날짜 보기 — 테마와 히트맵 묶음은 그날의 분류입니다(기록은 2026-10-27부터, 그 전 날짜는 첫 기록 사용). 시가총액은 그날 주가로 환산했고, '
+                       '종목 목록과 지수 구성은 현재 기준입니다(그 뒤 상장폐지된 종목은 빠져 있습니다). '
                        '시장 신호와 글로벌 마켓은 항상 최신 값입니다.')
         _sr = _UH.sector_table(_m)
         if _sr:

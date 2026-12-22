@@ -4,7 +4,8 @@
 · 만드는 쪽 `build()` = 시황 리포트(market_internals)가 쓰는 입력을 **그대로 가로채** 저장한다 — 종목 집합·업종·테마 정의가 두 벌이 되지 않게.
 · 쓰는 쪽 `view()` = 리포트와 같은 함수(_common·_view·_trend·_hilo_hist)로 계산한다. 최신 날짜·전체로 고르면 리포트 값과 같아야 한다(테스트).
 · 파일은 저장소에 커밋하지 않는다(매일 수십 MB) — Release `price-panel`.
-⚠️ 과거 날짜를 골라도 **종목 목록·시총·업종·테마·지수 구성은 현재 기준**이다(그 사이 상장폐지된 종목은 없다)."""
+· 과거 날짜의 테마·업종 묶음은 그날 분류(data/class_hist.json · 2026-10-27~, 그 전은 첫 기록), 시총은 현재 시총 × 주가 비율(그 사이 증자·감자는 반영 못 함).
+⚠️ **종목 목록과 지수 구성은 현재 기준**이다(그 사이 상장폐지된 종목은 없다)."""
 from __future__ import annotations
 
 import io
@@ -16,8 +17,9 @@ import pandas as pd
 
 import market_internals as MI
 
-VERSION = '2026-12-22a'
+VERSION = '2026-12-22b'
 URL = 'https://github.com/pcy604/stock-dashboard/releases/download/price-panel/panel_{m}.npz'
+VIEW_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/price-panel/view_{m}.json'
 SP500 = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
 DAYS = 900                       # 달력 일수 — 앞 252거래일은 52주 고저 계산에만 쓰고, 그 뒤를 고를 수 있다
 WARM = 252
@@ -85,6 +87,24 @@ def settled(c, now=None):
     return c.iloc[:-1] if len(c) and c.index[-1].date() == now.date() and (now.hour, now.minute) < (16, 10) else c
 
 
+def classes(market: str, hist: dict, syms) -> dict:
+    """{종목: [[날짜, 업종, 히트맵 묶음, 테마], ...]} — 분류가 한 번이라도 바뀐 종목과 테마. None = 지금 값을 그대로 쓴다."""
+    out = {}
+    if market == 'KR':
+        from market_report import _hm_group
+        for s in syms:
+            v = hist['kr'].get(s) or []
+            g = [_hm_group(r[1]) if r[1] else None for r in v]
+            if v:
+                out[s] = [[r[0], None, x if len(set(g)) > 1 else None, r[2]] for r, x in zip(v, g)]
+    else:
+        for s in syms:
+            v = hist['us'].get(s) or []
+            if len(v) > 1:
+                out[s] = [[d, MI.IND_KO.get(a, a), MI.SEC_KO.get(b, b), None] for d, a, b in v]
+    return out
+
+
 def build(market: str, prev: dict | None = None) -> dict:
     """→ {dates, syms, F..., meta}. 못 받았으면 예외(빈 파일로 덮지 않는다)."""
     g = capture(market)
@@ -108,6 +128,11 @@ def build(market: str, prev: dict | None = None) -> dict:
                 raise RuntimeError(f'{k} 구성 종목이 없음')
     meta = {s: dict(name=g['meta'][s][0], mc=float(g['meta'][s][1]), ind=g['sec'](s), hm=g['hm'](s) if g['hm'] else None,
                     th=list((g['th'](s) if g['th'] else None) or []), grp=[k for k, v in sets.items() if s in v]) for s in syms}
+    hist = MI._j('data/class_hist.json')
+    if not hist:
+        raise RuntimeError('분류 기록(data/class_hist.json)이 없음')
+    for s, v in classes(market, hist, syms).items():
+        meta[s]['cls'] = v
     miss = [f'{s}({k})' for s, k in KNOWN[market] if k not in (meta.get(s) or {}).get('grp', []) or c[s].iloc[-5:].isna().all()]
     if miss:                                               # 정답 점검 — 알려진 종목이 빠졌으면 자료나 구성이 틀린 것이다
         raise RuntimeError('있어야 할 종목이 없음: ' + ', '.join(miss))
@@ -166,6 +191,16 @@ def _hilo_bucket(c, h, lo, period: str) -> dict:
     return {k: (int(a[k]), int(b[k])) for k in a.index}
 
 
+def _meta_at(r: dict, day: str, ratio: float) -> dict:
+    """그날의 분류와 시총. ratio = 그날 종가 ÷ 마지막 종가(수정주가끼리)."""
+    out = dict(r, mc=r['mc'] * ratio if ratio == ratio else r['mc'])
+    v = r.get('cls')
+    if v:
+        x = next((q for q in reversed(v) if q[0] <= day), v[0])
+        out.update({k: a for k, a in zip(('ind', 'hm', 'th'), x[1:]) if a is not None})
+    return out
+
+
 def view(p: dict, group: str = '전체', end=None, period: str = 'd1', start=None) -> dict:
     """고른 조건의 시장 내부. start 를 주면 시작~종료(시작일 **전날 종가** 대비 종료일 종가), 아니면 end 까지의 일·주·월.
     → {m: 리포트와 같은 모양, breadth, hilo, hilo_asof, axis: 차트 눈금 단위, n: 칸 수, since, asof, k}. 자료가 없으면 {}."""
@@ -193,6 +228,8 @@ def view(p: dict, group: str = '전체', end=None, period: str = 'd1', start=Non
             c = c.loc[:, ~fz]
     ix = c.index
     h, lo, v = (p[x].loc[ix, c.columns] for x in ('High', 'Low', 'Volume'))
+    day, last = str(ix[-1].date()), p['Close'][c.columns].astype('float64').ffill().iloc[-1]
+    meta = {s: _meta_at(meta[s], day, 1.0 if ix[-1] == p['Close'].index[-1] else float(c[s].iloc[-1] / last[s])) for s in c.columns}
     mm = {s: (meta[s]['name'], meta[s]['mc']) for s in c.columns}
     fmt = ((lambda a: f"{a / 1e12:,.1f}조" if a >= 1e12 else f"{a / 1e8:,.0f}억") if kr else (lambda a: f"${a / 1e9:,.1f}B"))
     m = MI._view(c, h, v, mm, k, set(c.columns), fmt, 1e12 if kr else 1e9, lambda s: meta[s]['ind'], hm_of=lambda s: meta[s]['hm'],
@@ -208,6 +245,41 @@ def view(p: dict, group: str = '전체', end=None, period: str = 'd1', start=Non
                 first=str(ix[-k].date()))
 
 
+def latest(p: dict) -> dict:
+    """'전체·최신' 화면이 바로 읽는 일·주·월 값 — 확정 종가. 16:12(한국)·미국 마감 뒤에 만든다."""
+    out = {k: view(p, '전체', None, k) for k in ('d1', 'w1', 'm1')}
+    if not all(out.values()):
+        raise RuntimeError('최신 보기 계산 실패')
+    return dict(out, asof=out['d1']['asof'], market=p['market'])
+
+
+def check_close(v: dict) -> None:
+    """한국 — 대형주 가중 등락이 코스피 지수와 맞아야 확정 종가다(리포트의 마감 점검과 같은 식). 어긋나면 올리지 않는다."""
+    import sys as _s
+    _s.path.insert(0, os.path.join(MI.BASE, 'tools'))
+    import kr_index
+    from market_report import kr_close_check
+    ser = kr_index.series('^KS11')
+    ser = ser[ser.index <= pd.Timestamp(v['asof'])]
+    if str(ser.index[-1].date()) != v['asof']:
+        raise RuntimeError(f"코스피 일봉에 {v['asof']} 이 없음")
+    r = kr_close_check(v['d1']['m'], [dict(sym='^KS11', d1=(float(ser.iloc[-1]) / float(ser.iloc[-2]) - 1) * 100)])
+    print('  마감 점검', r)
+    if not r['ok']:
+        raise RuntimeError(f'종가가 지수와 어긋남: {r}')
+
+
+def fetch_latest(market: str) -> dict:
+    d = os.environ.get('PANEL_DIR')
+    if d:
+        with open(os.path.join(d, f'view_{market}.json'), encoding='utf-8') as f:
+            return json.load(f)
+    import requests
+    r = requests.get(VIEW_URL.format(m=market), timeout=(4, 10))
+    r.raise_for_status()
+    return r.json()
+
+
 if __name__ == '__main__':
     import sys
     bad = 0
@@ -220,7 +292,14 @@ if __name__ == '__main__':
             p = build(mk, old)
             if old and p['dates'][-1] < old['dates'][-1]:
                 raise RuntimeError(f"받은 마지막 날 {p['dates'][-1]} < 이전 {old['dates'][-1]}")
-            dump(p, f'panel_{mk}.npz')
+            dump(p, f'panel_{mk}.tmp.npz')
+            with open(f'panel_{mk}.tmp.npz', 'rb') as f:
+                v = latest(parse(f.read()))                # 화면이 읽을 파일 그대로에서 계산 — 두 화면의 값이 갈리지 않게
+            if mk == 'KR':
+                check_close(v)
+            with open(f'view_{mk}.json', 'w', encoding='utf-8') as f:
+                json.dump(v, f, ensure_ascii=False, separators=(',', ':'), default=float)
+            os.replace(f'panel_{mk}.tmp.npz', f'panel_{mk}.npz')   # 점검을 통과한 것만 올라간다
             cnt = {g: sum(g in r['grp'] for r in p['meta'].values()) for g in GROUPS[mk][1:]}
             print(mk, p['dates'][0], '~', p['dates'][-1], len(p['syms']), '종', cnt, f"{os.path.getsize(f'panel_{mk}.npz') / 1e6:.1f}MB")
         except Exception as e:
