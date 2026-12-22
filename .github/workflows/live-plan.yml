@@ -4,16 +4,41 @@
 name: live-plan
 on:
   workflow_dispatch:
+  # 2026-12-22 — 정시 실행은 Cloudflare(buza-bot webhook/worker.js, 토 18:25 KST)가 맡는다. GitHub 예약은 2~16시간 밀린다.
+  #   아래 예약은 예비 — gate 가 '이번 토요일에 이미 성공했으면' 건너뛴다(계획표·텔레그램이 두 번 나가지 않게).
   schedule:
-    - cron: '23 9 * * 6'          # 토 18:23 KST
+    - cron: '23 9 * * 6'          # 토 18:23 KST(예비)
   # push 트리거 없음(2026-12-22 차니) — 평일에 plan.py 를 올리면 실주문 계획표가 그날 RS·가격으로 바뀌었다.
 permissions:
   contents: write
+  actions: read
 concurrency:
   group: live-plan
   cancel-in-progress: false
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+    steps:
+      - id: g
+        env:
+          EV: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RUN=true
+          if [ "$EV" = "schedule" ]; then
+            # 가장 최근 토요일 09:00 UTC(18:00 KST) — 오늘이 토요일이면 오늘
+            SAT=$(date -u -d "$(( ($(date -u +%u) + 1) % 7 )) days ago" +%Y-%m-%dT09:00:00Z)
+            N=$(gh api "repos/${{ github.repository }}/actions/workflows/live-plan.yml/runs?status=success&event=workflow_dispatch&created=>=$SAT&per_page=5" --jq .total_count 2>/dev/null || echo 0)
+            [ "${N:-0}" -gt 0 ] && RUN=false
+            echo "기준 $SAT 이후 성공 ${N:-0}회"
+          fi
+          echo "event=$EV → run=$RUN"; echo "run=$RUN" >> "$GITHUB_OUTPUT"
+
   plan:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
