@@ -2,8 +2,8 @@
 """리버모어 랩 — 주간 계획표 (live/PREREG_2027-01_livermore.md, 2026-12-14 차니: 12/15 시작 · 봇 자동매매)
 
 판정: 금요일 종가(results/perf_latest.json 의 date) · 체결: 다음 거래일 시가(live/bot_livermore.py).
-입력: 주간 패널(Release quant-panel, 수정주가 주봉 — 금요일 종가가 다음 월요일 날짜로 붙는다) + perf_latest(그 주 금요일 종가)
-      + results/trade_idx.parquet(코스피·코스닥 지수) + 원장 live/ledger_livermore.json(있으면 — 보유 종목의 매도·불타기 판정).
+입력: 주간 패널(Release quant-panel, 수정주가 주봉 — 날짜 = **그 주 월요일**, 값 = 그 주 금요일 종가) + perf_latest(패널에 그 주가 아직 없을 때만)
+      + 지수 일봉(live/plan._index_px) + 원장 live/ledger_livermore.json(있으면 — 보유 종목의 매도·불타기 판정).
 출력: live/plan_livermore.json · live/plan_livermore.md — **금액·수량 없음**(비중 % 와 종목만 → 공개 저장소에 커밋해도 된다).
       수량은 봇이 체결 직전 그 랩 자산으로 계산한다.
 
@@ -43,7 +43,7 @@ def _panel():
         r = requests.get(PANEL_URL, timeout=120)
         r.raise_for_status()
         open(p, "wb").write(r.content)
-    return pd.read_parquet(p, columns=["date", "sym", "name", "close", "rev_yoy", "market"])
+    return pd.read_parquet(p, columns=["date", "sym", "name", "high", "close", "marcap", "rev_yoy", "market"])
 
 
 def _ledger():
@@ -53,36 +53,61 @@ def _ledger():
         return {}
 
 
-def gate():
-    """소속 지수 주봉 종가 vs 5주선 — 판정일(금요일) 까지만."""
-    # 2026-12-20 — v1.9 계획표(live/plan._index_px)와 같은 원천: **더 최신인 지수 일봉**. trade_idx 만 읽다가
-    #   research-ratchet 12-19 실패로 12-11 주봉에 멈춰 '코스피 5주선 아래'로 제주항공·코스맥스를 건너뛰었다.
+def _perf():
+    return json.load(open(os.path.join(ROOT, "results", "perf_latest.json"), encoding="utf-8"))
+
+
+def _v19():
+    """v1.9 계획표 모듈 — 지수 원천(_index_px)과 '끝난 주' 경계(last_week·weekly_close)를 같이 쓴다."""
     import importlib.util
     _sp = importlib.util.spec_from_file_location("_v19plan", os.path.join(ROOT, "live", "plan.py"))
     _m = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_m)
+    return _m
+
+
+def gate(now=None):
+    """소속 지수 주봉 종가 vs 5주선 — 끝난 주(금 15:30 KST 지남)까지만."""
+    # 2026-12-20 — v1.9 계획표(live/plan._index_px)와 같은 원천: **더 최신인 지수 일봉**. trade_idx 만 읽다가
+    #   research-ratchet 12-19 실패로 12-11 주봉에 멈춰 '코스피 5주선 아래'로 제주항공·코스맥스를 건너뛰었다.
+    _m = _v19()
     ix = _m._index_px()
     out = {}
     for b, k in (("KR", "KOSPI"), ("KQ", "KOSDAQ")):
-        w = ix[k].dropna().resample("W-FRI").last().dropna()
+        w = _m.weekly_close(ix[k].dropna(), now)
         last, ma = float(w.iloc[-1]), float(w.tail(RULE["ix_weeks"]).mean())
         out[b] = dict(index=k, close=round(last, 2), ma5w=round(ma, 2), ok=last > ma, asof=str(w.index[-1].date()))
     return out
 
 
-def build(today=None):
-    pf = json.load(open(os.path.join(ROOT, "results", "perf_latest.json"), encoding="utf-8"))
-    asof = pf["date"]
+def build(now=None):
+    """now = KST 시각(시간대 없이, 기본 지금). 판정은 **끝난 주 중 가장 최근 주**의 종가로만 한다."""
+    now = pd.Timestamp(now) if now is not None else pd.Timestamp(datetime.now(KST).replace(tzinfo=None))
+    pf = _perf()
     kr = {s["sym"]: s for s in pf["stocks"] if s.get("market") == "KR"}
+    fri = _v19().last_week(now)
+    label = fri - pd.Timedelta(days=4)                # 패널 라벨 = 그 주 월요일(research/quant_panel.kr)
+    # 2026-12-22 — 전에는 라벨을 '다음 월요일'로 잘못 알고 perf 종가를 새 줄로 붙였다: 토요일에도 같은 주가 두 줄이 돼
+    #   10주선 하향 돌파(직전 주 대비)가 거의 안 잡혔고, 평일에는 진행 중인 주로 판정했다.
     d = _panel()
-    C = d.pivot(index="date", columns="sym", values="close")
-    label = pd.Timestamp(asof) + pd.Timedelta(days=int((7 - pd.Timestamp(asof).weekday()) % 7 or 7))   # 금 → 다음 월요일
-    if label > C.index.max():                         # 패널에 그 주 금요일 종가가 아직 없으면 perf_latest 로 붙인다
-        C.loc[label] = pd.Series({k: v.get("curr_price") for k, v in kr.items()}).reindex(C.columns).values
-    C = C.sort_index()
+    d = d[d.date <= label]
+    C = d.pivot(index="date", columns="sym", values="close").sort_index()
+    pd_ = pd.Timestamp(pf["date"])
+    in_week = label <= pd_ <= fri + pd.Timedelta(days=2)
+    pick = lambda k: pd.Series({s: v.get(k) for s, v in kr.items()}).reindex(C.columns)
+    if label in C.index:
+        H = d.pivot(index="date", columns="sym", values="high").sort_index()
+        mc = d[d.date == label].set_index("sym").marcap.reindex(C.columns).where(C.columns.isin(list(kr))).astype(float)
+        # 신고가 정의는 perf_run 과 같다: 그 주 고가 > 직전 52주 고가(상장 9주부터)
+        nh = (H.iloc[-1] > H.iloc[-53:-1].max()) & (H.count() >= 9)
+    elif in_week:                                     # 패널이 아직 그 주를 안 담았으면 perf_latest(그 주 종가)로 채운다
+        C.loc[label] = pick("curr_price").astype(float).values
+        mc, nh = pick("marcap").astype(float), pick("new_high").eq(True)
+    else:
+        raise RuntimeError(f"{fri.date()} 주봉 종가가 없다 — 패널 {C.index.max().date()} · perf {pf['date']}. 다른 주로 판정하지 않는다")
+    asof = str(min(pd_, fri).date()) if in_week else str(fri.date())
     nm = d.groupby("sym").name.last()
     mk = d.groupby("sym").market.last()
     rv = d.pivot(index="date", columns="sym", values="rev_yoy").ffill().iloc[-1]
-    mc = pd.Series({k: v.get("marcap") for k, v in kr.items()}, dtype=float).reindex(C.columns)
     c = C.iloc[-1]
     vol = np.log(C / C.shift(1)).rolling(RULE["vol_weeks"], min_periods=20).std().iloc[-1]
     elig = (mc >= RULE["min_mc"]) & c.notna() & vol.notna()
@@ -91,12 +116,12 @@ def build(today=None):
     rs = (0.4 * pr(r(13)) + 0.2 * (pr(r(26)) + pr(r(39)) + pr(r(52)))) * 99
     vq = vol[elig].rank(pct=True)
     ma = C.rolling(RULE["ma_exit_weeks"], min_periods=8).mean()
-    g = gate()
+    g = gate(now)
     brd = {s: ("KQ" if str(mk.get(s, "")).upper().startswith("KOSDAQ") else "KR") for s in C.columns}
 
     L = _ledger()
     pos = (L.get("positions") or {})
-    today = today or datetime.now(KST).date()
+    today = now.date()
     cool = {s for s, dd in (L.get("cooldown") or {}).items() if (today - date.fromisoformat(dd)).days < RULE["cool_days"]}
 
     exits, adds = [], []
@@ -109,8 +134,7 @@ def build(today=None):
                               why=f"10주선 하향 돌파: {asof} 종가 {c[s]:,.0f} < 10주선 {m_now:,.0f}"))
             continue
         k = int(p.get("adds", 0))
-        nh = bool((kr.get(s) or {}).get("new_high"))
-        if k < len(RULE["add_steps"]) and nh and c[s] >= p["first_px"] * (1 + RULE["add_steps"][k]) and g[brd[s]]["ok"]:
+        if k < len(RULE["add_steps"]) and bool(nh.get(s)) and c[s] >= p["first_px"] * (1 + RULE["add_steps"][k]) and g[brd[s]]["ok"]:
             adds.append(dict(sym=s, name=p.get("name") or nm.get(s), step=k + 1, w=RULE["add_w"], close=float(c[s]),
                              why=f"불타기 {k + 1}차: 52주 신고가 & 진입가 대비 +{RULE['add_steps'][k] * 100:.0f}% 이상"))
 

@@ -358,6 +358,23 @@ def _():
     return d.get('kr', 0) >= 100 and d.get('us', 0) >= 50, f"KR {d.get('kr')} · US {d.get('us')}"
 
 
+@check('기간 수익률', '한국 종목 가격이 거래소 정규장 종가와 같은가 — 95% 이상 (2026-12-22)')
+def _():
+    # 네이버 일봉 종가에 2026-09-14 부터 시간외 가격이 섞여 석 달간 화면·RS 가 다른 값을 썼다(일치 13%). kr_price 가 고친다.
+    d, _ = _stocks('results/perf_latest.json')
+    k = pd.read_csv(os.path.join(BASE, 'data/krx_listing_last.csv'), dtype={'Code': str}).set_index('Code').Close
+    px = pd.Series({s['sym']: float(s['curr_price']) for s in d.get('stocks', []) if s.get('market') == 'KR' and s.get('curr_price')})
+    c = px.index.intersection(k.index)
+    if len(c) < 500:
+        return False, f'비교할 종목 {len(c)}개뿐'
+    r = float(((px[c] / k[c] - 1).abs() < 1e-3).mean() * 100)
+    # RS 의 원천(returns.json)은 종가를 싣지 않아 만들 때 잰 비율을 본다(12-23 이전 파일엔 없다)
+    x = _j('results/returns.json') or {}
+    q = ((x.get('px') or {}).get('KR') or {}).get('regular_pct')
+    ok = r >= 95 and (q >= 95 if q is not None else (x.get('date') or '') < '2026-12-24')
+    return ok, f"현재가 일치 {r:.1f}% ({len(c):,}종) · RS 원천 정규장 비율 {'-' if q is None else f'{q}%'}"
+
+
 @check('공통 재무', '한국 1,000종 이상 · 삼성전자 TTM 순이익이 양수인가')
 def _():
     d = _j('results/fund_snapshot.json')

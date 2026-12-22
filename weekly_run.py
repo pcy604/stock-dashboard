@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import time
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import FinanceDataReader as fdr
+import kr_price
 import config
 from signals import run_all_signals
 from report import build_summary, build_detail_kr, save_report
@@ -36,7 +36,7 @@ def get_sector_kr(ticker):
 def fetch(symbol, is_kr=False):
     try:
         start = (datetime.now() - timedelta(days=1600)).strftime('%Y-%m-%d')
-        df = fdr.DataReader(symbol, start)
+        df = kr_price.daily(symbol, start, bulk=True)   # 2026-12-22 한국은 정규장 가격
         if df.empty or len(df) < 60:
             return None
         df = df[['Open', 'High', 'Low', 'Close', 'Volume']].dropna(subset=['Close'])
