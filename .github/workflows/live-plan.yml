@@ -6,11 +6,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '23 9 * * 6'          # 토 18:23 KST
-  push:
-    branches: [main]
-    paths:
-      - 'live/plan.py'
-      - '.github/workflows/live-plan.yml'
+  # push 트리거 없음(2026-12-22 차니) — 평일에 plan.py 를 올리면 실주문 계획표가 그날 RS·가격으로 바뀌었다.
 permissions:
   contents: write
 concurrency:

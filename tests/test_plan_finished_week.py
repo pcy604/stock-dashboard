@@ -71,3 +71,11 @@ def test_미국_종목의_주는_뉴욕_마감에_끝난다(monkeypatch):
     f = lambda now: P.trend_ok([dict(sym='X')], 'US', pd.Timestamp(now))[0]['trend']   # noqa: E731
     assert f('2026-12-19 05:59') == 'OK', '뉴욕 금 15:59 — 아직 진행 중'
     assert f('2026-12-19 06:00') == '5주선 아래', '뉴욕 금 16:00 — 그 주 확정'
+
+
+def test_코드_푸시로_계획표가_다시_만들어지지_않는다():
+    """계획표는 토요일 정기 실행(과 사람이 누른 수동 실행)만 — main 푸시가 평일에 매수 목록을 바꾸지 않게(2026-12-22 차니)."""
+    import yaml
+    wf = yaml.safe_load(open(os.path.join(ROOT, '.github', 'workflows', 'live-plan.yml'), encoding='utf-8'))
+    on = wf.get('on', wf.get(True))              # YAML 1.1 은 on 을 True 로 읽는다
+    assert set(on) == {'workflow_dispatch', 'schedule'}
