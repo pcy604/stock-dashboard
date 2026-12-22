@@ -1,37 +1,37 @@
 {
  "US": {
-  "rows": 1313491,
-  "syms": 2530,
+  "rows": 1279195,
+  "syms": 2504,
   "start": "2014-02-24",
-  "end": "2026-12-07",
-  "cap_nan_rows": 17447,
+  "end": "2026-12-14",
+  "cap_nan_rows": 15873,
   "cover": {
    "open": 100.0,
    "high": 100.0,
    "low": 100.0,
    "close": 100.0,
    "volume": 100.0,
-   "marcap": 98.67,
-   "per": 63.39,
-   "pbr": 84.42,
-   "psr": 90.45,
-   "rev_yoy": 91.62,
-   "op_yoy": 50.82,
+   "marcap": 98.76,
+   "per": 67.45,
+   "pbr": 86.73,
+   "psr": 91.27,
+   "rev_yoy": 91.23,
+   "op_yoy": 49.71,
    "op_turn": 100.0,
    "acc": 100.0,
-   "sector": 99.44,
-   "opm": 76.4,
-   "gpm": 43.99,
-   "rev_qoq": 91.45,
-   "roe": 85.09,
-   "debt": 84.92,
-   "oi_g": 63.89,
-   "ni_neg": 0.0,
-   "eq_neg": 0.0
+   "sector": 99.54,
+   "opm": 77.91,
+   "gpm": 57.71,
+   "rev_qoq": 91.46,
+   "roe": 87.46,
+   "debt": 87.3,
+   "oi_g": 62.76,
+   "ni_neg": 67.22,
+   "eq_neg": 73.8
   },
   "neg": {
-   "ni_neg": 0,
-   "eq_neg": 0
+   "ni_neg": 240943,
+   "eq_neg": 54572
   },
   "inf_cells": {
    "per": 0,
@@ -39,10 +39,10 @@
    "psr": 0,
    "roe": 0,
    "debt": 0,
-   "opm": 13812,
-   "gpm": 1272,
-   "rev_yoy": 5416,
-   "rev_qoq": 2428,
+   "opm": 1787,
+   "gpm": 437,
+   "rev_yoy": 558,
+   "rev_qoq": 369,
    "op_yoy": 0,
    "oi_g": 0
   },
@@ -66,25 +66,25 @@
     "last": "2018-02-26"
    },
    {
-    "sym": "CRM",
-    "name": "Salesforce, Inc.",
-    "weeks": 15,
-    "last": "2018-03-05"
-   },
-   {
     "sym": "CRWD",
     "name": "CrowdStrike Holdings, Inc.",
-    "weeks": 15,
-    "last": "2026-12-07"
+    "weeks": 16,
+    "last": "2026-12-14"
+   },
+   {
+    "sym": "BDX",
+    "name": "BECTON DICKINSON & CO",
+    "weeks": 13,
+    "last": "2018-07-30"
    }
   ],
   "hi": {
-   "opm_over_1000": 3448,
-   "psr_over_10000": 1302,
-   "per_over_1000": 4568,
-   "opm_syms": 65,
-   "psr_syms": 35,
-   "per_syms": 278
+   "opm_over_1000": 2465,
+   "psr_over_10000": 1517,
+   "per_over_1000": 4727,
+   "opm_syms": 37,
+   "psr_syms": 45,
+   "per_syms": 279
   },
   "first_week": {
    "NVDA": "2016-05-09",
@@ -92,9 +92,21 @@
    "TSLA": "2014-02-24"
   },
   "seam": {
-   "carried": true,
-   "note": "market.db 없음 — 직전 릴리스 미국 패널을 그대로 이어 씀(새 주 없음)",
-   "end": "2026-12-07"
+   "vers": [
+    "v1"
+   ],
+   "by_ver": {
+    "v1": {
+     "rows": 1039359,
+     "start": "2018-01-01",
+     "end": "2026-12-14"
+    }
+   },
+   "prev_spliced": {
+    "rows": 309010,
+    "start": "2014-02-24",
+    "end": "2017-12-25"
+   }
   }
  },
  "KR": {
@@ -190,5 +202,5 @@
    "247540": "2019-03-04"
   }
  },
- "asof": "2026-12-21"
+ "asof": "2026-12-22"
 }
