@@ -15,14 +15,14 @@
    "per": 67.45,
    "pbr": 86.73,
    "psr": 91.27,
-   "rev_yoy": 91.23,
+   "rev_yoy": 91.18,
    "op_yoy": 49.71,
    "op_turn": 100.0,
    "acc": 100.0,
    "sector": 99.54,
-   "opm": 77.91,
-   "gpm": 57.71,
-   "rev_qoq": 91.46,
+   "opm": 77.77,
+   "gpm": 57.68,
+   "rev_qoq": 91.43,
    "roe": 87.46,
    "debt": 87.3,
    "oi_g": 62.76,
@@ -39,10 +39,10 @@
    "psr": 0,
    "roe": 0,
    "debt": 0,
-   "opm": 1787,
-   "gpm": 437,
-   "rev_yoy": 558,
-   "rev_qoq": 369,
+   "opm": 0,
+   "gpm": 0,
+   "rev_yoy": 0,
+   "rev_qoq": 0,
    "op_yoy": 0,
    "oi_g": 0
   },
@@ -78,11 +78,21 @@
     "last": "2018-07-30"
    }
   ],
+  "inf_scrubbed": {
+   "rev_yoy": 558,
+   "rev_yoy_last": "2017-12-25",
+   "opm": 1787,
+   "opm_last": "2017-12-25",
+   "gpm": 437,
+   "gpm_last": "2017-12-25",
+   "rev_qoq": 369,
+   "rev_qoq_last": "2017-12-25"
+  },
   "hi": {
-   "opm_over_1000": 2465,
+   "opm_over_1000": 1901,
    "psr_over_10000": 1517,
    "per_over_1000": 4727,
-   "opm_syms": 37,
+   "opm_syms": 32,
    "psr_syms": 45,
    "per_syms": 279
   },
@@ -110,10 +120,10 @@
   }
  },
  "KR": {
-  "rows": 2450680,
-  "syms": 3680,
+  "rows": 2453343,
+  "syms": 3681,
   "start": "2000-01-03",
-  "end": "2026-12-14",
+  "end": "2026-12-21",
   "cap_nan_rows": 0,
   "cover": {
    "open": 100.0,
@@ -122,26 +132,26 @@
    "close": 100.0,
    "volume": 100.0,
    "marcap": 100.0,
-   "per": 40.08,
-   "pbr": 86.42,
-   "psr": 61.01,
-   "rev_yoy": 69.84,
-   "op_yoy": 52.45,
+   "per": 40.09,
+   "pbr": 86.43,
+   "psr": 61.04,
+   "rev_yoy": 69.86,
+   "op_yoy": 52.46,
    "op_turn": 100.0,
    "acc": 100.0,
-   "sector": 80.87,
-   "opm": 60.84,
+   "sector": 80.89,
+   "opm": 60.87,
    "gpm": 0.0,
-   "rev_qoq": 70.66,
-   "roe": 43.74,
-   "debt": 46.33,
-   "oi_g": 55.78,
-   "ni_neg": 60.12,
-   "eq_neg": 46.49
+   "rev_qoq": 70.68,
+   "roe": 43.79,
+   "debt": 46.38,
+   "oi_g": 55.8,
+   "ni_neg": 60.16,
+   "eq_neg": 46.54
   },
   "neg": {
-   "ni_neg": 491254,
-   "eq_neg": 3858
+   "ni_neg": 492243,
+   "eq_neg": 3868
   },
   "inf_cells": {
    "per": 0,
@@ -188,13 +198,23 @@
     "last": "2014-03-31"
    }
   ],
+  "inf_scrubbed": {
+   "rev_yoy": 558,
+   "rev_yoy_last": "2017-12-25",
+   "opm": 1787,
+   "opm_last": "2017-12-25",
+   "gpm": 437,
+   "gpm_last": "2017-12-25",
+   "rev_qoq": 369,
+   "rev_qoq_last": "2017-12-25"
+  },
   "hi": {
-   "opm_over_1000": 688,
-   "psr_over_10000": 1232,
-   "per_over_1000": 6166,
+   "opm_over_1000": 690,
+   "psr_over_10000": 1233,
+   "per_over_1000": 6175,
    "opm_syms": 51,
    "psr_syms": 104,
-   "per_syms": 422
+   "per_syms": 423
   },
   "first_week": {
    "005930": "2000-01-03",
