@@ -39,7 +39,7 @@ from contextlib import contextmanager
 import date_picker as _dpk       # 2026-11-07: '프리셋+직접' 기간 선택 공용(기존 매크로탭 패턴을 함수로 뽑음)
 import brand as _BRAND
 
-st.set_page_config(page_title="Stock Dashboard", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Stock Dashboard", page_icon="assets/studian_mark.png", layout="wide")
 
 
 class _LazySkip(Exception):
