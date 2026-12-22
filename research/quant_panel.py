@@ -32,12 +32,30 @@ def neg_flag(s):
     return np.where(pd.notna(s), np.asarray(s, dtype="float64") <= 0, np.nan)
 
 
+#   걸러낸 무한대 칸 수 — main() 이 info 에 적는다. 조용히 지우지 않는다.
+INF_SCRUBBED: dict = {}
+
+
 def _f32(d):
     for c in ("open", "high", "low", "close", "volume", "marcap", "per", "pbr", "psr", "rev_yoy", "op_yoy",
               "opm", "gpm", "rev_qoq", "roe", "debt", "oi_g", "ni_neg", "eq_neg"):
         if c not in d:
             d[c] = np.nan
         d[c] = pd.to_numeric(d[c], errors="coerce").astype("float32")
+        #   2026-12-22 — ±inf 는 값이 아니라 '0 에 가까운 수로 나눴다'는 뜻이다. 즉 **모른다**.
+        #   leaders_build.add_margins(12-21) 가 새로 쌓는 행은 애초에 NaN 을 내지만,
+        #   장기판 `fw_v13y.parquet` 은 그 전에 만들어져 옛 inf 를 그대로 들고 있다
+        #   (실측 2026-12-22: US opm 1,787칸·21종 등 **전부 2017-12-25 이전**).
+        #   새 행과 같은 표현으로 맞춘다 — 섞여 있으면 '값이 있다'로 세어진다.
+        _inf = np.isinf(d[c].to_numpy(dtype="float64", na_value=0.0))
+        if _inf.any():
+            INF_SCRUBBED[c] = INF_SCRUBBED.get(c, 0) + int(_inf.sum())
+            _last = None
+            if "date" in d:
+                _dt = pd.to_datetime(d.loc[_inf, "date"], errors="coerce")
+                _last = None if _dt.isna().all() else str(_dt.max().date())
+            INF_SCRUBBED[c + "_last"] = max(filter(None, (INF_SCRUBBED.get(c + "_last"), _last)), default=None)
+            d.loc[_inf, c] = np.nan
     for c in ("op_turn", "acc"):
         if c not in d:
             d[c] = 0
@@ -67,7 +85,7 @@ def _keep_once_in(d, floor):
 #   빠진 열은 조용히 NaN 이 되고, 조건이 전부 거짓이 되며, 백테스트는 오류 없이 0건을 낸다.
 MUST = {
     "US": ("per", "psr", "rev_yoy", "op_yoy", "opm", "gpm", "rev_qoq", "oi_g", "sector",
-           "pbr", "roe", "debt"),
+           "pbr", "roe", "debt", "ni_neg", "eq_neg"),
     "KR": ("per", "pbr", "psr", "rev_yoy", "op_yoy", "opm", "rev_qoq", "oi_g", "roe", "debt", "sector",
            "ni_neg", "eq_neg"),
 }
@@ -77,11 +95,14 @@ MUST = {
 #     사실이 아니다(11-22 에 leaders_build 가 받기 시작했다). 실측 커버리지 pbr 84.4% · roe 85.1%
 #     · debt 84.9%. NOT_YET 에 남겨 두면 수집이 통째로 끊겨도 경보가 울리지 않는다 —
 #     바로 이 파일 위쪽 주석이 경고하는 사고다(oi_g 가 그렇게 통째로 버려졌다).
-#   2026-12-21 — US ni_neg·eq_neg 를 MUST 에 넣었더니 **빌드가 0% 로 실패했다**(run 35).
-#     KR 은 값이 나오는데 US 만 0% 다. 기준을 낮추는 게 아니라 **원천을 의심한다**(아래 진단 출력).
-#     그동안 적자·자본잠식 칸은 `exhaustive_search.missing_flags()` 가 막는다 — 0 을 성적으로
-#     적지 않고 계획표에 남긴다. 원인이 잡히면 바로 MUST 로 되돌린다.
-NOT_YET = {"US": ("ni_neg", "eq_neg"), "KR": ("gpm",)}
+#   2026-12-21 — US ni_neg·eq_neg 를 MUST 에 넣었더니 빌드가 0% 로 실패했다(run 35). 원인은
+#     원천이 아니라 **`us()` 가 아예 돌지 않은 것**이었다(market.db 축출 → 직전 릴리스 이월).
+#     12-22 run 38 에서 진짜로 빌드하니 net_income 채움 99.45% · ni_neg 67.2% · eq_neg 73.8% 다.
+#     → MUST 로 되돌렸다. 0% 면 다시 빌드를 실패시킨다(그게 이 목록의 일이다).
+#     ⚠️ 단 US 플래그는 **2018 년부터**다(첫값 ni_neg 2018-03-05 · eq_neg 2018-01-01).
+#        2014~2017 은 빈칸이다 — '적자가 아니다'가 아니라 '모른다'. 측정 쪽은
+#        `exhaustive_search.missing_flags()` 가 시작일부터의 커버리지를 보고 막는다.
+NOT_YET = {"US": (), "KR": ("gpm",)}
 
 
 def long_high_per(d, top=200, thr=1000.0, keep=5):
@@ -612,6 +633,7 @@ def main(markets=("US", "KR")):
                            inf_cells={c: int(np.isinf(d[c].to_numpy(dtype="float64", na_value=0.0)).sum())
                                       for c in _rat if c in d},
                            stuck_per=long_high_per(d),
+                           inf_scrubbed=dict(INF_SCRUBBED),
                            #   꼬리는 '있나'가 아니라 '몇 종목에 퍼져 있나'로 본다 — 단위 오류는
                            #   넓게 퍼지고, 지주회사(SK스퀘어 opm 2,978%)·선박펀드·매출 전 바이오는
                            #   몇 종목에 몰린다(2026-12-21 실측 판정).

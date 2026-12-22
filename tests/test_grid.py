@@ -165,7 +165,7 @@ def test_플래그_열이_없으면_그_칸은_재지_않는다():
     src = open(os.path.join(E.BASE if hasattr(E, 'BASE') else '.',
                             'research/exhaustive_search.py'), encoding='utf-8').read() \
         if os.path.exists('research/exhaustive_search.py') else open(E.__file__, encoding='utf-8').read()
-    assert '_noflag = missing_flags(P)' in src
+    assert '_noflag = missing_flags(P, mk)' in src
     assert 'if _noflag and (_uid_flags(uid) & _noflag):' in src
     # done 에 넣지도, left 를 줄이지도 않고 continue 한다
     i = src.index('if _noflag and (_uid_flags(uid) & _noflag):')
@@ -204,3 +204,32 @@ def test_점유율은_백테스트하는_구간만_잰다():
     b0 = next(b for b in sh['bins'] if b['i'] == 1)          # 0~0.5 칸
     assert set(b0['연도별']) == {2020}, b0['연도별']          # 2010 은 구간 밖이라 빠진다
     assert b0['진폭'] == 0.0
+
+
+def test_시작_구간이_빈_플래그는_못_쓰는_것으로_센다():
+    """'어딘가에 값이 있다'로는 부족하다 (2026-12-22).
+
+    US 플래그는 2018 년부터다(ni_neg 첫값 2018-03-05). 측정 구간은 2014-03-01 부터라,
+    그대로 재면 **첫 4년을 보유 0 으로 깔고** 성적을 낸다 — 자료가 없어서 빈 건데
+    숫자는 '성적'으로 남는다.
+    """
+    import pandas as pd
+
+    class _P:
+        def __init__(self, df):
+            self.df = df
+
+        def get(self, f):
+            if f not in ('ni_neg', 'eq_neg'):
+                raise KeyError(f)
+            return self.df
+
+    st = pd.Timestamp(E.bt_start('US'))
+    idx = pd.date_range(st, periods=260, freq='W-FRI')          # 5년치
+    late = pd.DataFrame(float('nan'), index=idx, columns=['A', 'B'])
+    late.iloc[160:] = 1.0                                      # 3년 뒤부터만 값이 있다
+    assert E.missing_flags(_P(late)) == set()                  # 시장을 안 주면 통과해 버린다
+    assert E.missing_flags(_P(late), 'US') == {'ni_neg', 'eq_neg'}   # 시작 1년을 보면 막힌다
+
+    early = pd.DataFrame(1.0, index=idx, columns=['A', 'B'])
+    assert E.missing_flags(_P(early), 'US') == set()

@@ -902,16 +902,22 @@ def _uid_flags(uid: str) -> set:
     return out
 
 
-def missing_flags(P) -> set:
-    """패널이 아직 들고 있지 않은 플래그 열. 통째로 빈칸이면 '없는 것'으로 센다.
+def missing_flags(P, market: str = None) -> set:
+    """그 시장에서 **아직 못 쓰는** 플래그 열. 통째로 빈칸이거나, 측정 시작 구간이 비면 센다.
 
     ⚠️ 왜 필요한가: `ni_neg` 가 없으면 '적자' 칸의 조건이 아무 종목도 맞히지 못해
        **CAGR 0.0 · 매도 없음**으로 조용히 기록된다. 실측으로 확인했다(2026-12-21).
        그건 '성적이 0'이 아니라 '아직 못 쟀다'다. 0 을 성적으로 적으면 장부가 거짓이 된다
        (CLAUDE.md: 0건 저장을 ✅ 로 찍지 말 것 · 없는 데이터를 있는 척하지 않는다).
        그래서 못 재는 칸은 **계획표에 남겨 둔다** — 패널이 갱신되면 그때 잰다.
+
+    ⚠️ 2026-12-22 — '어딘가에 값이 있다'로는 부족하다. US 플래그는 **2018 년부터**다
+       (ni_neg 첫값 2018-03-05 · 2014~2017 은 0%). 측정 구간은 2014-03-01 부터이므로,
+       그대로 재면 **첫 4년을 보유 0 으로 깔고** 성적을 낸다 — 조건이 나빠서가 아니라
+       자료가 없어서 비는 건데 숫자는 '성적'으로 남는다. 그래서 시작 1년을 같이 본다.
     """
     bad = set()
+    st = pd.Timestamp(bt_start(market)) if market else None
     for c in ('ni_neg', 'eq_neg'):
         try:
             M = P.get(c)
@@ -920,6 +926,11 @@ def missing_flags(P) -> set:
             continue
         if M is None or not bool(M.notna().any().any()):
             bad.add(c)
+            continue
+        if st is not None:
+            head = M.loc[(M.index >= st) & (M.index < st + pd.Timedelta(weeks=52))]
+            if not len(head) or float(head.notna().to_numpy().mean()) < 0.2:
+                bad.add(c)          # 시작 1년이 비었다 — 그 구간을 0 으로 깔고 잴 수 없다
     return bad
 
 
@@ -1502,7 +1513,7 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
             ensure_manifest({k: v for k, v in panels.items()}, run_id)
         sigs = {r.get('sig'): u for u, r in done.items() if r.get('sig') and r.get('market') == mk}
         #   패널에 아직 없는 플래그 열을 쓰는 칸은 **돌리지 않는다**(0 을 성적으로 적지 않는다).
-        _noflag = missing_flags(P)
+        _noflag = missing_flags(P, mk)
         if _noflag:
             print(f"⏭  {mk}: 패널에 {'·'.join(sorted(_noflag))} 이(가) 없다 — 그 열을 쓰는 칸은 "
                   f'계획표에 남겨 둔다(0 을 성적으로 적지 않는다). 패널이 갱신되면 그때 잰다.', flush=True)
