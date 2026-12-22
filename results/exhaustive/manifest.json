@@ -16,7 +16,7 @@
   "KR": "aa33adcd580c12f0",
   "US": "148de5c7b31900d8"
  },
- "index": "f2d4ab6427cecb20",
+ "index": "be6eac5ceb4c4754",
  "note": "종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.",
  "runs": [
   {
@@ -88,6 +88,29 @@
    },
    "ok": true,
    "불일치": null
+  },
+  {
+   "run": "20261222T121020",
+   "git": "e30b8b3aeb32",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": true,
+   "불일치": null
   }
- ]
+ ],
+ "index_was": "f2d4ab6427cecb20",
+ "ix_cols": [
+  "KOSPI",
+  "KOSDAQ",
+  "SPX",
+  "SPXTR",
+  "NDX",
+  "VIX",
+  "VIX3M",
+  "USDKRW"
+ ],
+ "ix_note": "2026-12-22 — 감시 열을 측정이 읽는 것만으로 좁혔다. TLT·IEF·HYG 는 배당 ETF 라 분배금마다 수정종가가 과거까지 재조정되는데 어떤 명세도 읽지 않는다. 좁힌 열로는 옛 판과 새 판의 지문이 같다(be6eac5ceb4c4754)."
 }
