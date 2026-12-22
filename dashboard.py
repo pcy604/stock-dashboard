@@ -1213,10 +1213,13 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 2:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-22d'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-22e'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
+import market_panel as _MP
+if getattr(_MP, 'VERSION', None) != '2026-12-22a':
+    _MP = _il_ld.reload(_MP)
 import ui_index as _UIX
 if getattr(_UIX, 'VERSION', None) != '2026-12-22a':
     _UIX = _il_ld.reload(_UIX)
@@ -9627,6 +9630,61 @@ def _hilo_hist(_mtime: float, kr: bool, period: str):
     return (_UH.hilo_series(p.get('stocks') or [], 'KR' if kr else 'US', asof, period) if asof else {}), asof
 
 
+@st.cache_resource(ttl=3 * 3600, max_entries=2, show_spinner=False)
+def _panel(market: str, ver: str):
+    """종목별 일봉 표(Release price-panel). 만료 3시간 — 클라우드 앱은 며칠씩 안 내려간다."""
+    return _MP.fetch(market)
+
+
+@st.cache_data(ttl=3 * 3600, max_entries=24, show_spinner=False)
+def _panel_calc(market, ver, last, group, end, period, start):
+    return _MP.view(_panel(market, ver), group, end, period, start)
+
+
+def _panel_view(market, group, end, period, start) -> dict:
+    if _recently_failed(f'panel:{market}'):
+        return {}
+    try:
+        with st.spinner('고르신 조건으로 계산하는 중…'):
+            p = _panel(market, _MP.VERSION)
+            return _panel_calc(market, _MP.VERSION, p['dates'][-1], group, str(end) if end else None, period if not start else '', str(start) if start else None)
+    except Exception as e:
+        _mark_failed(f'panel:{market}')
+        st.caption(f'`{type(e).__name__}: {str(e)[:120]}`')
+        return {}
+
+
+def _home_dates(market: str) -> dict:
+    """날짜 고르기 — 최신 / 날짜 하나(그날 기준 일·주·월) / 기간(시작~종료). → {mode, start, end}"""
+    k = f'home_d_{market}'
+    mode = st.session_state.get(k + 'm') or '최신'
+    d1, d0, d9 = (st.session_state.get(k + x) for x in ('1', '0', '9'))
+    lab = '📅 최신' if mode == '최신' else f'📅 {d1:%y-%m-%d}' if mode == '날짜 하나' and d1 else f'📅 {d0:%m-%d}~{d9:%m-%d}' if mode == '기간' and d0 and d9 else '📅 날짜'
+    out = dict(mode='최신')
+    with st.popover(lab, key=k + 'pop'):
+        mode = st.segmented_control('날짜', ['최신', '날짜 하나', '기간'], default='최신', key=k + 'm', label_visibility='collapsed') or '최신'
+        if mode != '최신':
+            try:
+                lo, hi = _MP.span(_panel(market, _MP.VERSION))
+            except Exception as e:
+                st.caption('날짜별 자료를 지금 받지 못했습니다.')
+                st.caption(f'`{type(e).__name__}: {str(e)[:120]}`')
+                return out
+            fix = lambda x, dflt: min(max(st.session_state.get(k + x) or dflt, lo), hi)
+            if mode == '날짜 하나':
+                st.session_state[k + '1'] = fix('1', hi)
+                out = dict(mode=mode, end=st.date_input('기준일', min_value=lo, max_value=hi, key=k + '1', format='YYYY-MM-DD'))
+                st.caption('일간·주간·월간 = 이 날짜까지의 1·5·21거래일. 휴장일이면 직전 거래일.')
+            else:
+                st.session_state[k + '0'], st.session_state[k + '9'] = fix('0', hi - timedelta(days=30)), fix('9', hi)
+                a = st.date_input('시작', min_value=lo, max_value=hi, key=k + '0', format='YYYY-MM-DD')
+                b = st.date_input('종료', min_value=lo, max_value=hi, key=k + '9', format='YYYY-MM-DD')
+                a, b = min(a, b), max(a, b)
+                out = dict(mode=mode, start=a, end=b)
+                st.caption('등락 = 시작일 전 거래일 종가 → 종료일 종가. 일간·주간·월간 버튼은 글로벌 마켓에만 적용됩니다.')
+    return out
+
+
 def _home_top(V):
     """종합 = 처음 온 사람이 보는 페이지. 2026-12-22 차니 순서: 신호 → 기준 날짜 → [기간][시장] → 글로벌 마켓 → 히트맵 → 시총 상위 10
     → 차트 2×2 → 오늘의 시장 4칸 → 업종 전체 → 출처. (매크로·리포트·버튼·일정은 소유자만 — 아래 호출부)"""
@@ -9653,14 +9711,18 @@ def _home_top(V):
     #   시장 선택은 아래 '오늘의 시장'뿐 아니라 그 위 신고가·상승 비율에도 걸린다(2026-12-07 연동).
     if 'home_mkt' not in st.session_state and str(st.query_params.get('home', '')).upper() == 'US':
         st.session_state['home_mkt'] = '🇺🇸 미국'
-    _c1, _c2, _c3 = st.columns([1.3, 1.1, 3], vertical_alignment='center')
-    with _c1:
+    _row = st.container(horizontal=True, vertical_alignment='center', gap='small', key='home_ctl')
+    with _row:
         _pk = st.segmented_control('기간', ['일간', '주간', '월간'], default='일간', key='home_per',
                                    label_visibility='collapsed') or '일간'
-    with _c2:
         _mk = st.segmented_control('시장', ['🇰🇷 한국', '🇺🇸 미국'], default='🇰🇷 한국', key='home_mkt',
                                    label_visibility='collapsed') or '🇰🇷 한국'
-    with _c3:                                      # 기준 날짜는 버튼과 같은 줄 오른쪽(2026-12-22 차니 — 줄마다 여백이 컸다)
+        # 2026-12-22 차니 — 지수별·날짜별. 기본(전체·최신)은 시황 리포트가 미리 계산한 값, 바꾸면 일봉 표(market_panel)에서 계산.
+        _mk2 = 'KR' if _mk.startswith('🇰🇷') else 'US'
+        _grp = st.segmented_control('지수', _MP.GROUPS[_mk2], default='전체', key=f'home_grp_{_mk2}',
+                                    label_visibility='collapsed') or '전체'
+        _sel = _home_dates(_mk2)
+        # 기준 날짜는 버튼과 같은 줄 오른쪽(2026-12-22 차니 — 줄마다 여백이 컸다)
         _UH.base_line(_asof0, _us0, pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None), _site_check_word())
     _site_check_line()
     _per = {'일간': 'd1', '주간': 'w1', '월간': 'm1'}[_pk]
@@ -9685,9 +9747,18 @@ def _home_top(V):
             _m = (_kint.get('periods') or {}).get(_per) or {}
     else:
         _m = usf if _per == 'd1' else ((usf.get('periods') or {}).get(_per) or {})
+    # 지수·날짜를 고르면 아래 전부(히트맵·차트·오늘의 시장)를 일봉 표에서 다시 계산 — 신호 카드·글로벌 마켓은 늘 최신(2026-12-22)
+    _pv, _pick = None, _grp != '전체' or _sel['mode'] != '최신'
+    if _pick:
+        _extra = None
+        _pv = _panel_view(_mk2, _grp, _sel.get('end'), _per, _sel.get('start'))
+        _m = _pv['m'] if _pv else {}
+        if not _pv:
+            st.warning('고르신 지수·날짜의 자료를 지금 받지 못했습니다 — 잠시 뒤 다시 시도하거나 전체·최신으로 돌려 주세요.')
+            return
     # 히트맵 — 한·미 × 일·주·월(2026-11-15: 한국 일간에만 있었고 접혀 있어 '어디 갔나' 했다)
     # 2026-11-27 차니 '큰 것 → 작은 것' — 히트맵을 시장 선택 바로 아래(시장 전체 지도 → 폭·신고가 → 업종·종목)
-    _hm = ((_m or {}).get('heatmap') or (krf.get('heatmap') if (_is_kr and _per == 'd1') else None))
+    _hm = ((_m or {}).get('heatmap') or (None if _pick else krf.get('heatmap') if (_is_kr and _per == 'd1') else None))
     if _hm:
         with st.expander(f"🗺️ 업종 히트맵 — 시총 상위 {len(_hm)}종", expanded=True):
             _hf = _UH.heatmap_fig(_hm, unit='조' if _is_kr else '$B')
@@ -9708,15 +9779,31 @@ def _home_top(V):
         except OSError:
             _hl, _hd = {}, ''
     _kfl = (load_json(Path('results/kr_flow.json')) or {}) if _is_kr else {}
-    _UH.charts_box(_is_kr, _per, _bh, _hl, _hd, _UH._sealed_flow(_kfl.get('investor') or {}, _UH._snapshot()) if _is_kr else None,
-                   _kfl.get('deposit'))
+    _fl = _UH._sealed_flow(_kfl.get('investor') or {}, _UH._snapshot()) if _is_kr else None
+    if _pick:
+        _cut = lambda rows: [r for r in rows or [] if str(r.get('date'))[:10] <= _pv['asof']]
+        _fl = {k: _cut(v) for k, v in (_fl or {}).items() if _grp == '전체' or k == {'코스피': 'KOSPI', '코스닥': 'KOSDAQ'}.get(_grp)}
+        _UH.charts_box(_is_kr, _pv['axis'], _pv['breadth'], _pv['hilo'], _pv['hilo_asof'], _fl if _is_kr else None, _cut(_kfl.get('deposit')),
+                       n_axis=_pv['n'], name='' if _grp == '전체' else _grp, rng=(_pv['first'], _pv['asof']) if _sel.get('start') else None)
+    else:
+        _UH.charts_box(_is_kr, _per, _bh, _hl, _hd, _fl, _kfl.get('deposit'))
     _ttl = {'d1': '오늘의 시장', 'w1': '이번 주 시장 — 최근 5거래일', 'm1': '이번 달 시장 — 최근 21거래일'}[_per]
+    if _pick:
+        _ttl = ('' if _grp == '전체' else f'{_grp} · ') + (
+            f"{_pv['first']} ~ {_pv['asof']} · {_pv['k']}거래일" if _sel.get('start') else
+            {'d1': f"{_pv['asof']} 시장", 'w1': f"{_pv['asof']}까지 5거래일", 'm1': f"{_pv['asof']}까지 21거래일"}[_per])
     _UH._html(_UH.CSS + f"<div class='hm'><div class='hm-sec' style='margin-top:6px'><b>{_ttl}</b></div></div>")
     if not _m:
         st.info("이 시장·기간의 자료가 아직 없습니다 — 한국은 평일 15:50, 미국은 06:30(KST) 시황 갱신 때 채워집니다.")
     else:
         _ma = (_m.get('asof') or _kfa) if _is_kr else (_m.get('asof') or '-')
-        _UH.market_today(_m, _is_kr, _ma, period=_per, extra=_extra)
+        # 'pick' = 날짜 어긋남 경고(_date_guard)를 끈다 — 과거 날짜는 일부러 고른 것
+        _UH.market_today(_m, _is_kr, _ma, period='pick' if _pick and (_per != 'd1' or _sel['mode'] != '최신') else _per, extra=_extra)
+        if _pick and _sel['mode'] == '최신':
+            st.caption(f"{_pv['asof']} 확정 종가로 계산했습니다. '전체' 화면은 장 마감 직후 받은 값이라 합계가 조금 다를 수 있습니다.")
+        if _sel['mode'] != '최신':
+            st.caption('과거 날짜 보기 — 종목 목록·시가총액·업종·테마·지수 구성은 현재 기준입니다(그 뒤 상장폐지된 종목은 빠져 있습니다). '
+                       '시장 신호와 글로벌 마켓은 항상 최신 값입니다.')
         _sr = _UH.sector_table(_m)
         if _sr:
             with st.expander(f"업종 전체 {len(_sr)}개 — 강한 순 (위 상자는 4개씩)"):

@@ -20,7 +20,7 @@ import ui_index as _IX
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
-VERSION = '2026-12-22d'
+VERSION = '2026-12-22e'
 
 CSS = """
 <style>
@@ -177,7 +177,8 @@ CSS = """
   @media (max-width:900px) { .hm-hg { grid-template-columns:repeat(2,minmax(0,1fr)); } .hm-hg > .l { grid-column:1/-1; } }
   @media (max-width:560px) { .hm-hg { grid-template-columns:minmax(0,1fr); gap:8px; } }
   .hm-date { font-size:12.5px; color:var(--ink-3); text-align:right; line-height:30px; font-variant-numeric:tabular-nums; }
-  @media (max-width:640px) { .hm-date { text-align:left; line-height:1.4; } }
+  @media (max-width:640px) { .hm-date { text-align:left; line-height:1.4; }
+    .st-key-home_ctl > div:not(:last-child) { width:auto !important; min-width:0 !important; flex:0 0 auto !important; } }
   .hm-legend { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11.5px; color:var(--ink-3); margin:2px 2px 8px; }
   .hm-legend b { font-weight:650; color:var(--ink-2); padding:1px 7px; border-radius:999px; background:var(--line-2); }
   .hm a.hm-a { color:inherit; text-decoration:none; border-bottom:1px dotted var(--ink-3); cursor:pointer; }
@@ -577,6 +578,8 @@ def source_notes(kr: bool) -> str:
            "**신고가·신저가** 일간 = 종가가 직전 252거래일 고가 이상 · 저가가 직전 252거래일 저가 이하 / 주간·월간 = 그 기간에 직전 52주 고가·저가를 넘은 종목 수(기간마다 종목당 1회 · 신저가는 상장 26주 미만 제외)",
            ("**업종** KSIC 산업분류 · 시총가중(히트맵은 네이버 업종 16묶음) · **테마** 네이버 테마 · 종목 단순평균" if kr else
             "**업종** Yahoo industry(3종 이상) · 시총가중(히트맵은 Yahoo sector 11묶음) · **테마** 직접 만든 목록(3종 이상) · 종목 단순평균")]
+    out.append("**지수별·날짜별 보기** 약 2년 반 치 일봉에서 고른 조건으로 다시 계산 · 종목 목록·시가총액·업종·테마·지수 구성은 현재 기준(그 뒤 상장폐지된 종목은 빠짐)"
+               + ("" if kr else " · S&P500 = 공개 구성 종목 목록 · 나스닥 = SEC 등록 나스닥 상장사(둘 다 회사당 대표 종목 1개, 시총 $3억+)"))
     if kr:
         out.append("**투자자별 순매수** 코스피+코스닥 — 주간·월간은 기간 합계 · **신용잔고** 코스피+코스닥 신용융자 잔고 · 주간·월간은 기간 마지막 값 · 네이버 금융(2거래일 안팎 늦게 발표)")
     else:
@@ -753,7 +756,7 @@ def _bucket_span(k: str, period: str) -> tuple:
     return k, k
 
 
-def chart_axis(period: str, series: list[tuple], today=None) -> dict:
+def chart_axis(period: str, series: list[tuple], today=None, n: int | None = None) -> dict:
     """공용 축. series = [(날짜 목록, 기간 합계인가)] — 네 자료가 **모두 있는 구간**부터 가장 최근 칸까지.
     합계 자료는 첫 칸이 온전해야 한다(중간부터 쌓인 달의 합계는 작게 나와 거짓말이 된다).
     keys = 칸 · labels = 눈금 글자 · open = 아직 안 끝난 마지막 칸."""
@@ -764,7 +767,7 @@ def chart_axis(period: str, series: list[tuple], today=None) -> dict:
         return dict(keys=[], labels=[], open=None, last='', period=period)
     last = max(x[-1] for x, _ in ds)
     if period == 'd1':
-        keys = sorted({d for x, _ in ds for d in x})[-AXIS_N['d1']:]
+        keys = sorted({d for x, _ in ds for d in x})[-(n or AXIS_N['d1']):]
         return dict(keys=keys, labels=[f"{k[5:7]}/{k[8:]}" for k in keys], open=None, last=last, period=period)
     starts = []
     for x, tot in ds:
@@ -778,7 +781,7 @@ def chart_axis(period: str, series: list[tuple], today=None) -> dict:
     while k <= end:
         keys.append(k)
         k = bucket(str(_dt.date.fromisoformat(_bucket_span(k, period)[1]) + _dt.timedelta(days=3 if period == 'w1' else 1)), period)
-    keys = keys[-AXIS_N[period]:]
+    keys = keys[-(n or AXIS_N[period]):]
     e = _bucket_span(end, period)[1]
     opened = end if keys and last < e and today <= e else None
     def lab(k):
@@ -877,15 +880,15 @@ def hilo_series(stocks: list[dict], market: str, asof: str, period: str) -> dict
 
 
 def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = '', flow: dict | None = None,
-           deposit: list | None = None, today=None) -> str:
-    """차트 2×2(미국은 윗줄 2개). breadth = [{date,up,down,flat}] · hilo = {칸: (신고가, 신저가)} · flow = investor · deposit = 신용잔고.
+           deposit: list | None = None, today=None, n_axis: int | None = None, name: str = '', rng: tuple | None = None) -> str:
+    """차트 2×2(미국은 윗줄 2개). name = 고른 지수(코스피·S&P500…, 빈칸 = 전체) · rng = 직접 고른 (첫날, 마지막날) — 수급 숫자를 그 기간 합계로. breadth = [{date,up,down,flat}] · hilo = {칸: (신고가, 신저가)} · flow = investor · deposit = 신용잔고.
     네 장의 축은 chart_axis 하나에서 나온다 — 늦게 나오는 자료는 오른쪽 칸이 비고, 카드가 마지막 날짜를 말한다."""
     P, mk, cap = period, 'KR' if kr else 'US', '시총 1,000억+' if kr else '시총 $3억+'
     br = [h for h in breadth or [] if h.get('up') is not None and (h['up'] + (h.get('down') or 0) + (h.get('flat') or 0))]
     fs = _flow_series(flow or {}) if kr else []
     dp = sorted((str(d['date'])[:10], float(d['신용잔고'])) for d in (deposit or []) if d.get('신용잔고') is not None) if kr else []
     hd = [_bucket_span(k, P)[0] for k in sorted(hilo or {})] + ([str(hilo_asof)[:10]] if hilo and hilo_asof else [])
-    ax = chart_axis(P, [([h['date'] for h in br], False), (hd, False), ([d for d, _ in fs], True), ([d for d, _ in dp], False)], today)
+    ax = chart_axis(P, [([h['date'] for h in br], False), (hd, False), ([d for d, _ in fs], True), ([d for d, _ in dp], False)], today, n_axis)
     keys, n = ax['keys'], len(ax['keys'])
     if not n:
         return ''
@@ -926,7 +929,7 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
                      [(y(lo), f'{lo}%')] + ([(y(50), '50%')] if mid50 else []) + [(y(hi), f'{hi}%')],
                      [f"{_tip(ax, j)} · 상승 {v:.0f}%" if v is not None else '' for j, v in enumerate(rs)])
         foot = f"<div class='hm-lg'><i class='ln'></i><b>상승 비율</b>{"<i class='ds'></i><b>50%</b>" if mid50 else ''}<b>· 평균 {sum(ok) / len(ok):.0f}%</b></div>"
-    out.append(_chart_card(f"{'한국' if kr else '미국'} 상승 종목 비율", f"({till(h['date'])})" if big else '', big, plot, foot))
+    out.append(_chart_card(f"{_e(name) or ('한국' if kr else '미국')} 상승 종목 비율", f"({till(h['date'])})" if big else '', big, plot, foot))
     if not kr:
         return f"<div class='hm-charts'>{''.join(out)}</div>"
     # ③ 수급 — 세 띠는 **같은 자**로 그린다(각자 늘리면 기관이 외국인만큼 산 것처럼 보인다)
@@ -952,10 +955,15 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
                 ln = max(abs(v) / sc * (lane / 2 - 2), .8)
                 body += (f"<rect x='{_x(j, n) - bw / 2:.1f}' y='{mid - ln if v >= 0 else mid:.1f}' width='{bw:.1f}' height='{ln:.1f}' "
                          f"fill='{C_POS if v >= 0 else C_NEG}' opacity='{1 if j == i else .62}'/>")
-        big = ''.join(f"<span>{w} <b>{_sgn(fv[i].get(w), _jo(fv[i].get(w)))}</b></span>" for w in _FLOW_WHO) + live(i)
+        now = fv[i]
+        if rng:                                            # 직접 고른 기간 — 마지막 칸이 아니라 기간 합계
+            inr = [a for d, a in fs if rng[0] <= d <= rng[1]]
+            now = {w: sum(a.get(w) or 0 for a in inr) for w in _FLOW_WHO}
+            unit = f' · {rng[0][5:]}~{rng[1][5:]} 합계'
+        big = ''.join(f"<span>{w} <b>{_sgn(now.get(w), _jo(now.get(w)))}</b></span>" for w in _FLOW_WHO) + ('' if rng else live(i))
         plot = _plot(ax, body, yt, [' · '.join([_tip(ax, j)] + [f"{w} {re.sub('<.*?>', '', _jo(a.get(w)))}" for w in _FLOW_WHO]) if a else '' for j, a in enumerate(fv)])
-        foot = (_flow_markets(flow, fs[-1][0]) if P == 'd1' else '') or "<div class='hm-lg'><i class='up'></i><b>순매수</b><i class='dn'></i><b>순매도</b></div>"
-    out.append(_chart_card('투자자별 순매수', f"(코스피+코스닥{unit}{' · ' + till(fs[-1][0]) if big else ''})", big, plot, foot))
+        foot = (_flow_markets(flow, fs[-1][0]) if P == 'd1' and not rng and not name else '') or "<div class='hm-lg'><i class='up'></i><b>순매수</b><i class='dn'></i><b>순매도</b></div>"
+    out.append(_chart_card('투자자별 순매수', f"({_e(name) or '코스피+코스닥'}{unit}{' · ' + till(fs[-1][0]) if big and not rng else ''})", big, plot, foot))
     # ④ 신용잔고 — 기간 마지막 값. 늘고 주는 것에 좋고 나쁨이 없어 중립색
     db = {bucket(d, P): v for d, v in dp}
     dv = [db.get(k) for k in keys]
@@ -972,7 +980,7 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
         plot = _plot(ax, _hline(y(lo)) + _hline(y(hi)) + _pline(dv, y, C_CREDIT, n), [(y(lo), jo(lo)), (y(hi), jo(hi))] if hi > lo else [(y(lo), jo(lo))],
                      [f"{_tip(ax, j)} · 신용잔고 {jo(v)}" if v is not None else '' for j, v in enumerate(dv)])
         foot = f"<div class='hm-lg'><b>신용융자 잔고 · 기간 최고 {jo(hi)} · 최저 {jo(lo)}</b></div>"
-    out.append(_chart_card('신용잔고', f"(코스피+코스닥{' · ' + till(dp[-1][0]) if big else ''})", big, plot, foot))
+    out.append(_chart_card('신용잔고', f"(코스피+코스닥{' 합계만 발표' if name else ''}{' · ' + till(dp[-1][0]) if big else ''})", big, plot, foot))
     return f"<div class='hm-charts'>{''.join(out)}</div>"
 
 
@@ -1269,7 +1277,7 @@ def report_card(date: str, kind: str, summary: str, why: list[str], checks: list
 # 문구·규칙 값·갱신 시각은 전부 manual.py 한 곳에서 온다(화면과 PDF 가 같은 원천). 여기는 그리기만.
 import manual as MN
 
-_MN_VER = '2026-12-22b'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
+_MN_VER = '2026-12-22c'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
 if getattr(MN, 'VERSION', None) != _MN_VER:
     import importlib as _il
     MN = _il.reload(MN)

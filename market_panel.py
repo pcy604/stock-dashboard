@@ -22,6 +22,8 @@ SP500 = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/d
 DAYS = 900                       # 달력 일수 — 앞 252거래일은 52주 고저 계산에만 쓰고, 그 뒤를 고를 수 있다
 WARM = 252
 F = ('Close', 'High', 'Low', 'Volume')
+KNOWN = {'KR': [('005930', '코스피'), ('000660', '코스피'), ('247540', '코스닥')],
+         'US': [('AAPL', 'S&P500'), ('AAPL', '나스닥'), ('TSLA', '나스닥'), ('JPM', 'S&P500'), ('WMT', 'S&P500')]}
 GROUPS = {'KR': ['전체', '코스피', '코스닥'], 'US': ['전체', 'S&P500', '나스닥']}
 
 
@@ -76,12 +78,19 @@ def nasdaq(get=None) -> set:
         return set()
 
 
+def settled(c, now=None):
+    """한국은 16:10 KST 전이면 오늘 줄을 뺀다 — 야후는 약 20분 늦어 15:46 에 받은 '오늘 종가'는 마감 동시호가 전 값이다
+    (2026-12-22: 상승 524종으로 나갔는데 확정 종가로는 566종). 미국은 _drop_live_bar 가 이미 뺀다."""
+    now = now or pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None)
+    return c.iloc[:-1] if len(c) and c.index[-1].date() == now.date() and (now.hour, now.minute) < (16, 10) else c
+
+
 def build(market: str, prev: dict | None = None) -> dict:
     """→ {dates, syms, F..., meta}. 못 받았으면 예외(빈 파일로 덮지 않는다)."""
     g = capture(market)
     if not g or len(g['c']) < WARM + 60:
         raise RuntimeError(f"{market} 일봉 {0 if not g else len(g['c'])}일 — 저장하지 않음")
-    c = g['c']
+    c = g['c'] = settled(g['c']) if market == 'KR' else g['c']
     syms = [s for s in c.columns if s in g['meta']]
     if len(syms) < (800 if market == 'KR' else 1800):
         raise RuntimeError(f'{market} {len(syms)}종 — 저장하지 않음')
@@ -99,6 +108,9 @@ def build(market: str, prev: dict | None = None) -> dict:
                 raise RuntimeError(f'{k} 구성 종목이 없음')
     meta = {s: dict(name=g['meta'][s][0], mc=float(g['meta'][s][1]), ind=g['sec'](s), hm=g['hm'](s) if g['hm'] else None,
                     th=list((g['th'](s) if g['th'] else None) or []), grp=[k for k, v in sets.items() if s in v]) for s in syms}
+    miss = [f'{s}({k})' for s, k in KNOWN[market] if k not in (meta.get(s) or {}).get('grp', []) or c[s].iloc[-5:].isna().all()]
+    if miss:                                               # 정답 점검 — 알려진 종목이 빠졌으면 자료나 구성이 틀린 것이다
+        raise RuntimeError('있어야 할 종목이 없음: ' + ', '.join(miss))
     fr = dict(Close=g['c'], High=g['h'], Low=g['lo'], Volume=g['v'])
     out = dict(dates=[str(d.date()) for d in c.index], syms=syms, meta=meta, market=market)
     for k in F:

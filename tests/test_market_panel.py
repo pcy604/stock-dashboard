@@ -79,3 +79,9 @@ def test_membership_lists_reject_broken_downloads():
     assert P.sp500(lambda: 'Symbol\nAAPL\n') == set()
     assert P.nasdaq(lambda: {'fields': ['cik', 'name', 'ticker', 'exchange'], 'data': [[1, 'a', 'AAPL', 'Nasdaq']]}) == set()
     assert 'BRK-B' in P.sp500(lambda: 'Symbol\nBRK.B\n' + '\n'.join(f'A{i}' for i in range(499)))
+
+
+def test_korean_day_before_the_official_close_is_dropped(p):
+    c = p['Close']
+    assert P.settled(c, pd.Timestamp('2026-12-22 15:50')).index[-1] == pd.Timestamp('2026-12-21')
+    assert len(P.settled(c, pd.Timestamp('2026-12-22 16:30'))) == len(P.settled(c, pd.Timestamp('2026-12-23 09:00'))) == len(c)

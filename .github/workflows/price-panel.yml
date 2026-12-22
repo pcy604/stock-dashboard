@@ -1,10 +1,10 @@
 # 종목별 일봉 표 — 종합 탭 '지수별·날짜별' 보기의 재료 (2026-12-22). 저장소에 커밋하지 않고 Release price-panel 에 올린다.
-#   시황 리포트가 끝난 뒤 같은 입력(market_internals)으로 만든다. 실패하면 지난번 파일을 그대로 둔다(빈 파일로 덮지 않는다).
+#   시황 리포트와 같은 입력(market_internals)으로 만든다. 실패하면 지난번 파일을 그대로 둔다(빈 파일로 덮지 않는다).
 name: price-panel
 on:
-  workflow_run:
-    workflows: ['market-report']
-    types: [completed]
+  schedule:                       # 종가가 확정된 뒤에만(시황 리포트 직후는 야후 지연 때문에 이르다)
+    - cron: '20 8 * * 1-5'        # KST 17:20 월~금 — 한국
+    - cron: '20 22 * * 1-5'       # KST 07:20 화~토 — 미국
   push:
     branches: [main]
     paths: ['market_panel.py', '.github/workflows/price-panel.yml']
