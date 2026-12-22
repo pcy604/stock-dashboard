@@ -281,10 +281,18 @@ def _human(meta: dict, nb: int = 5) -> str:
     if meta.get('종류') == '자리표':
         return '출발점 — 지금 실전 규칙 v1.9'
     out, fs, cond = [], meta.get('팩터') or [], meta.get('조건') or []
+    #   2026-12-21 — 눈금이 지표마다 다르고 **판마다도 다르다**(p2 의 per:3 은 5분위 중
+    #   4번째 · p3 는 절대값 10~15). 그래서 번호를 여기서 백분위로 환산하지 않고
+    #   탐색기의 bin_range 에 묻는다. 없으면(옛 배포) 예전처럼 균일 분위로 적는다.
+    _EXM, _plan = _ex(), str(meta.get('uid') or '').split('|')[0] or None
+    _rng = getattr(_EXM, 'bin_range', None) if _EXM else None
     for f, v in zip(fs, cond):
         if isinstance(v, int):
-            lo, hi = int(round(v / nb * 100)), int(round((v + 1) / nb * 100))
-            out.append(f'{_fname(f)} {lo}~{hi}분위')
+            if _rng:
+                out.append(f'{_fname(f)} {_rng(f, v, _plan)}')
+            else:
+                lo, hi = int(round(v / nb * 100)), int(round((v + 1) / nb * 100))
+                out.append(f'{_fname(f)} {lo}~{hi}분위')
         else:
             s = str(v)
             if s.startswith('pct<='):
@@ -444,20 +452,24 @@ def _uid_bands(uid: str, key: str) -> list:
     return out
 
 
-def _band_labels(_key: str, nb: int = 5) -> dict:
-    """분위 밴드 번호 → 사람 말. 0~4 를 '하위 20%' … '상위 20%' 로.
+def _band_labels(_key: str, nb: int = 5, plan: str | None = None) -> dict:
+    """밴드 번호 → 사람 말.
 
-    ⚠️ 팩터마다 따로 만들지 않는다 — 22개 팩터가 **전부 같은 격자**다(실측: 조건 모양 1종).
-       탐색기의 NB 를 따르고, 바뀌면 여기도 따라간다(두 곳에 숫자를 적지 않는다).
+    ⚠️ 2026-12-21 — **팩터마다 눈금이 다르다**(p3 GRID: PER 22칸 절대값 · 부채비율 10분위 …).
+       전에는 22개가 전부 같은 격자라 팩터를 안 봤는데, 이제는 봐야 한다. 숫자는
+       탐색기 한 곳(`bins_of`·`bin_range`)에서만 가져온다 — 두 곳에 적으면 어긋난다.
+       판(p2 보관본 vs p3)도 따라간다.
     """
     EX = _ex()
+    bo, br = (getattr(EX, 'bins_of', None), getattr(EX, 'bin_range', None)) if EX else (None, None)
+    if bo and br:
+        try:
+            return {i: br(_key, i, plan) for i in range(len(bo(_key, plan)))}
+        except Exception:
+            pass
     n = int(getattr(EX, 'NB', nb) or nb) if EX else nb
     step = 100 // n
-    out = {}
-    for i in range(n):
-        lo, hi = i * step, (i + 1) * step
-        out[i] = _band_txt(lo, hi)
-    return out
+    return {i: _band_txt(i * step, (i + 1) * step) for i in range(n)}
 
 
 def _band_txt(lo: int, hi: int) -> str:
@@ -474,9 +486,15 @@ def _run_dt(stamp) -> pd.Timestamp | None:
     s = str(stamp or '')
     for f in ('%Y%m%dT%H%M%S', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d'):
         try:
-            return pd.Timestamp(pd.to_datetime(s, format=f))
+            t = pd.Timestamp(pd.to_datetime(s, format=f))
         except Exception:
             continue
+        #   ⚠️ 2026-12-22 — pd.to_datetime 은 **예외 없이 NaT 를 주기도 한다**(빈 문자열 등).
+        #     NaT 는 None 이 아니라서 `is not None` 검사를 통과하고, 그 다음 줄의
+        #     f'{run_dt:%Y-%m-%d}' 가 'NaTType does not support strftime' 로 터졌다.
+        #     화면 전체가 ⚠️ 상자로 바뀌었다(test_smoke 가 잡았다).
+        if pd.notna(t):
+            return t
     return None
 
 
@@ -1203,21 +1221,42 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     _ffld = sorted(set(v['field'].dropna())) if ('field' in v.columns and len(v)) else []
     _miss = [f for f in fsel if f not in _ffld] if not _p2 else []
 
-    _bl = _band_labels(fsel[0]) if (_p2 and fsel) else {}
-    _full = (min(_bl), max(_bl)) if _bl else None
-    _st1 = 100 // max(len(_bl), 1) if _bl else 20
+    # 2026-12-21 — **팩터마다 눈금이 다르다**(p3 GRID: PER 22칸 절대값 · 부채비율 10분위 …).
+    #   전에는 22개가 전부 같은 5분위라 하나(`fsel[0]`)만 보고 전부에 썼다. 이제는 팩터별로 본다.
+    #   판(plan)도 장부에서 읽는다 — p2 보관본에 p3 눈금을 씌우면 없는 성적을 지어내게 된다.
+    _plan = None
+    if len(v) and 'uid' in v.columns:
+        _u0 = str(v['uid'].dropna().iloc[0]) if v['uid'].notna().any() else ''
+        _plan = _u0.split('|')[0] or None
+    _EXM = _ex()
+    _shrt = getattr(_EXM, 'bin_short', None) if _EXM else None
+    _BL = {_f: _band_labels(_f, plan=_plan) for _f in fsel} if (_p2 and fsel) else {}
+    _FULL = {_f: (min(b), max(b)) for _f, b in _BL.items() if b}
+    _OPT = {_f: ([_shrt(_f, i, _plan) for i in range(len(b))] if _shrt
+                 else ['%d~%d%%' % (i * (100 // max(len(b), 1)), (i + 1) * (100 // max(len(b), 1)))
+                       for i in range(len(b))])
+            for _f, b in _BL.items() if b}
+    _full = next(iter(_FULL.values()), None)     # 단일 눈금이던 시절의 자리 — 아래에서 팩터별로 쓴다
+    _st1 = 100 // max(len(next(iter(_BL.values()), [1])), 1) if _BL else 20
     bands, nums = {}, {}
-    if _p2 and fsel and _bl:
-        # 슬라이더 눈금은 **폭이 같은 숫자 라벨**로 둔다 — '하위 20%'/'상위 20%' 는 양 끝에서
+    if _p2 and fsel and _BL:
+        # 슬라이더 눈금은 **폭이 같은 짧은 라벨**로 둔다 — '하위 20%'/'상위 20%' 는 양 끝에서
         # 두 줄로 접히면서 손잡이 값과 겹쳤다(실측 1440px). 사람 말(하위/상위)은 제목 줄에서 쓴다.
-        _eo = ['%d~%d%%' % (i * _st1, (i + 1) * _st1) for i in range(len(_bl))]
-        _inv = {lab: i for i, lab in enumerate(_eo)}
-        with st.expander('구간 좁히기 — 시장 안 백분위 (기본값: 전체)', expanded=False):
-            st.caption('숫자는 **그 시장 안에서의 백분위**입니다 — `0~20%` = 값이 낮은 쪽 20%. '
-                       '더 잘게(10·20분위) 보거나 **PER 10~15배처럼 실제 숫자**로 고르려면 '
-                       '위의 **눈금**을 바꾸세요.')
+        _anyabs = any(len(set(x[0] for x in (getattr(_EXM, 'bins_of', lambda *_a: [])(_f, _plan) or [])) - {'pct'})
+                      for _f in fsel) if _EXM else False
+        with st.expander('구간 좁히기 (기본값: 전체)', expanded=False):
+            st.caption(('팩터마다 **눈금이 다릅니다** — PER·PSR·PBR·영업이익률·ROE·RSI·RS 는 '
+                        '**실제 숫자**, 나머지는 그 시장 안 **백분위**(`0~10%` = 값이 낮은 쪽 10%).'
+                        if _anyabs else
+                        '숫자는 **그 시장 안에서의 백분위**입니다 — `0~20%` = 값이 낮은 쪽 20%. '
+                        '더 잘게(10·20분위) 보거나 **PER 10~15배처럼 실제 숫자**로 고르려면 '
+                        '위의 **눈금**을 바꾸세요.'))
             _bc = st.columns(min(len(fsel), 3))
             for _i, _f in enumerate(fsel):
+                _eo = _OPT.get(_f) or []
+                if not _eo:
+                    continue
+                _inv = {lab: j for j, lab in enumerate(_eo)}
                 _k = 'exh_sc_band_%s' % _f
                 _sv = st.session_state.get(_k)
                 if _sv is not None and not all(x in _eo for x in (_sv if isinstance(_sv, (list, tuple)) else [_sv])):
@@ -1278,7 +1317,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
         for _f in fsel:
             _m = v['facs'].map(lambda t, _k=_f: _k in (t or ()))
             _b = bands.get(_f)
-            if _b and _full and _b != _full:     # 값 범위로 좁히기 — n1 ≤ 백분위 ≤ n2
+            if _b and _FULL.get(_f) and _b != _FULL[_f]:   # 좁히기 — 그 팩터 **자기 눈금**의 전체범위와 비교
                 _m = _m & v['uid'].map(
                     lambda u, _k=_f, _l=_b[0], _h=_b[1]: any(_l <= x <= _h for x in _uid_bands(u, _k)))
             _parts.append(_m)
@@ -1313,6 +1352,13 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
         for _f in fsel:
             t = '**%s**' % _fname(_f)
             _b, _n = bands.get(_f), nums.get(_f)
+            if _p2 and _b is not None and _BL.get(_f) and _b != _FULL.get(_f):
+                #   팩터 자기 눈금의 이름을 그대로 쓴다(여기서 백분위로 환산하지 않는다).
+                _lab = _BL[_f]
+                t += ' ' + (_lab.get(_b[0], '') if _b[0] == _b[1]
+                            else '%s~%s' % (_lab.get(_b[0], ''), _lab.get(_b[1], ''))).replace('~', '\\~')
+                out.append(t)
+                continue
             if _b is not None and _full and _b != _full:
                 _w = _st1 if _p2 else (100.0 / _nb2 if _nb2 else 0)
                 if _w:

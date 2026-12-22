@@ -17,19 +17,56 @@ sys.path.insert(0, ROOT)
 OUT = os.path.join(ROOT, "results")
 COLS = ["sym", "name", "market", "date", "open", "high", "low", "close", "volume", "marcap",
         "per", "pbr", "psr", "rev_yoy", "op_yoy", "op_turn", "acc", "sector",
-        "opm", "gpm", "rev_qoq", "roe", "debt", "oi_g"]   # 2026-11-01 확장 — 시장에 없는 열은 빈 값
+        "opm", "gpm", "rev_qoq", "roe", "debt", "oi_g",
+        "ni_neg", "eq_neg"]                               # 2026-12-21 적자·자본잠식 플래그
 #   ⚠️ 2026-11-22: oi_g(이익 개선폭)는 kr() 가 줄곧 계산했는데 COLS 에 없어 _f32 가 버렸다.
 #      엔진 _BASE 에는 있어 화면에 지표는 뜨고 패널엔 열이 없어 조건이 전부 거짓 → 매매 0건.
 
 
+def neg_flag(s):
+    """적자·자본잠식 플래그: 1=0 이하 · 0=양수 · 빈칸=값 자체가 없음.
+
+    ⚠️ '값이 없다'와 '적자다'를 절대 같은 값으로 뭉개지 않는다. 0 으로 채우면 재무가
+       없는 종목이 전부 '흑자'가 되고, 1 로 채우면 전부 '적자'가 된다. 둘 다 거짓이다.
+    """
+    return np.where(pd.notna(s), np.asarray(s, dtype="float64") <= 0, np.nan)
+
+
+#   걸러낸 무한대 칸 수 — main() 이 info 에 적는다. 조용히 지우지 않는다.
+INF_SCRUBBED: dict = {}
+
+
 def _f32(d):
     for c in ("open", "high", "low", "close", "volume", "marcap", "per", "pbr", "psr", "rev_yoy", "op_yoy",
-              "opm", "gpm", "rev_qoq", "roe", "debt", "oi_g"):
+              "opm", "gpm", "rev_qoq", "roe", "debt", "oi_g", "ni_neg", "eq_neg"):
         if c not in d:
             d[c] = np.nan
         d[c] = pd.to_numeric(d[c], errors="coerce").astype("float32")
+        #   2026-12-22 — ±inf 는 값이 아니라 '0 에 가까운 수로 나눴다'는 뜻이다. 즉 **모른다**.
+        #   leaders_build.add_margins(12-21) 가 새로 쌓는 행은 애초에 NaN 을 내지만,
+        #   장기판 `fw_v13y.parquet` 은 그 전에 만들어져 옛 inf 를 그대로 들고 있다
+        #   (실측 2026-12-22: US opm 1,787칸·21종 등 **전부 2017-12-25 이전**).
+        #   새 행과 같은 표현으로 맞춘다 — 섞여 있으면 '값이 있다'로 세어진다.
+        _inf = np.isinf(d[c].to_numpy(dtype="float64", na_value=0.0))
+        if _inf.any():
+            INF_SCRUBBED[c] = INF_SCRUBBED.get(c, 0) + int(_inf.sum())
+            _last = None
+            if "date" in d:
+                _dt = pd.to_datetime(d.loc[_inf, "date"], errors="coerce")
+                _last = None if _dt.isna().all() else str(_dt.max().date())
+            INF_SCRUBBED[c + "_last"] = max(filter(None, (INF_SCRUBBED.get(c + "_last"), _last)), default=None)
+            d.loc[_inf, c] = np.nan
     for c in ("op_turn", "acc"):
+        if c not in d:
+            d[c] = 0
         d[c] = pd.to_numeric(d[c], errors="coerce").fillna(0).astype("int8")
+    #   2026-12-21 — COLS 에 있는데 이 판에 없는 열은 **빈칸으로 만들어 둔다**. 직전 릴리스
+    #   패널을 이어 쓰는 경로(_us_carry)에는 그 뒤 생긴 열이 없어 d[COLS] 가 KeyError 로 터졌다.
+    #   빈칸으로 두면 report_coverage 가 0% 를 보고 MUST 열이면 빌드를 실패시킨다 —
+    #   '열이 없다'가 조용히 '값이 0'으로 둔갑하지 않는다.
+    for c in COLS:
+        if c not in d:
+            d[c] = np.nan
     return d[COLS]
 
 
@@ -47,13 +84,63 @@ def _keep_once_in(d, floor):
 #   아무도 채우지 않았다. 셋 다 화면엔 지표로 떠 있어서 '조건을 걸면 매매 0건'으로만 보였다.
 #   빠진 열은 조용히 NaN 이 되고, 조건이 전부 거짓이 되며, 백테스트는 오류 없이 0건을 낸다.
 MUST = {
-    "US": ("per", "psr", "rev_yoy", "op_yoy", "opm", "gpm", "rev_qoq", "oi_g", "sector"),
-    "KR": ("per", "pbr", "psr", "rev_yoy", "op_yoy", "opm", "rev_qoq", "oi_g", "roe", "debt", "sector"),
+    "US": ("per", "psr", "rev_yoy", "op_yoy", "opm", "gpm", "rev_qoq", "oi_g", "sector",
+           "pbr", "roe", "debt", "ni_neg", "eq_neg"),
+    "KR": ("per", "pbr", "psr", "rev_yoy", "op_yoy", "opm", "rev_qoq", "oi_g", "roe", "debt", "sector",
+           "ni_neg", "eq_neg"),
 }
 #   아직 소스가 없는 열(채우면 MUST 로 옮긴다):
-#     US pbr·roe·debt — SEC 자본총계·부채총계 미수집(leaders_build TAGS 에 재무상태표 항목 없음)
-#     KR gpm          — kr_fundamentals_q 에 gross_profit 없음(DART 손익계산서 매출총이익 수집 필요)
-NOT_YET = {"US": ("pbr", "roe", "debt"), "KR": ("gpm",)}
+#     KR gpm — kr_fundamentals_q 에 gross_profit 없음(DART 손익계산서 매출총이익 수집 필요)
+#   2026-12-21 — US pbr·roe·debt 를 NOT_YET 에서 MUST 로 옮겼다. "SEC 자본총계 미수집" 은 더는
+#     사실이 아니다(11-22 에 leaders_build 가 받기 시작했다). 실측 커버리지 pbr 84.4% · roe 85.1%
+#     · debt 84.9%. NOT_YET 에 남겨 두면 수집이 통째로 끊겨도 경보가 울리지 않는다 —
+#     바로 이 파일 위쪽 주석이 경고하는 사고다(oi_g 가 그렇게 통째로 버려졌다).
+#   2026-12-21 — US ni_neg·eq_neg 를 MUST 에 넣었더니 빌드가 0% 로 실패했다(run 35). 원인은
+#     원천이 아니라 **`us()` 가 아예 돌지 않은 것**이었다(market.db 축출 → 직전 릴리스 이월).
+#     12-22 run 38 에서 진짜로 빌드하니 net_income 채움 99.45% · ni_neg 67.2% · eq_neg 73.8% 다.
+#     → MUST 로 되돌렸다. 0% 면 다시 빌드를 실패시킨다(그게 이 목록의 일이다).
+#     ⚠️ 단 US 플래그는 **2018 년부터**다(첫값 ni_neg 2018-03-05 · eq_neg 2018-01-01).
+#        2014~2017 은 빈칸이다 — '적자가 아니다'가 아니라 '모른다'. 측정 쪽은
+#        `exhaustive_search.missing_flags()` 가 시작일부터의 커버리지를 보고 막는다.
+NOT_YET = {"US": (), "KR": ("gpm",)}
+
+
+def long_high_per(d, top=200, thr=1000.0, keep=5):
+    """시총 상위 `top` 안에서 `per > thr` 가 **연속된 최장 주차**를 종목별로 센다.
+
+    왜 — 2026-12-21: 두산밥캣(241560)의 역산 TTM 순이익이 2024-03 부터 2026-11 까지
+    3,256억 → 3.1억 으로 끊겨 PER 이 5,000~25,751 배로 찍혔다(실제 PER ~15, 11-16 에 스스로
+    복구됐다). **2.7년간 대형주 하나가 '가장 비싼 칸'에 앉아 있었고 저PER 칸에서는 통째로
+    빠졌다.** 절대 격자를 깔면 이런 한 종목이 칸 하나의 성적을 흔든다.
+
+    'PER>1000 이 있나'로는 못 잡는다 — 손익분기 근처 해에는 정상으로 그렇게 된다
+    (실측: 2017-06~ 주의 **70.2%** 에 상위 200 중 한 종목 이상이 걸린다). 구분은
+    **얼마나 오래 붙어 있나**다. 실측 분포가 깨끗하게 갈린다:
+        두산밥캣 139주 · 그다음 신풍제약 21주 · 나머지 42종 전부 21주 이하.
+    진짜 손익분기 해는 TTM 4분기(≈52주) 안에 풀린다. 그보다 오래면 수집이 끊긴 것이다.
+    """
+    if not len(d) or 'per' not in d:
+        return []
+    x = d[['sym', 'name', 'date', 'marcap', 'per']].copy()
+    cut = x.groupby('date').marcap.transform(lambda s: s.nlargest(top).min())
+    x = x[x.marcap >= cut].sort_values(['sym', 'date'])
+    x['hi'] = (x.per > thr).fillna(False)
+    out = []
+    for s, g in x.groupby('sym'):
+        run = best = 0
+        last = None
+        for t, h in zip(g.date.values, g.hi.values):
+            if h:
+                run += 1
+                if run >= best:
+                    best, last = run, t
+            else:
+                run = 0
+        if best:
+            out.append(dict(sym=s, name=str(g.name.iloc[0]), weeks=int(best),
+                            last=str(pd.Timestamp(last).date())))
+    out.sort(key=lambda r: -r['weeks'])
+    return out[:keep]
 
 
 def report_coverage(d, m):
@@ -179,7 +266,10 @@ def _us_carry():
     print(f"[US] ⚠️ {SEAM['note']} · ~{SEAM['end']}", flush=True)
     if os.environ.get("GITHUB_ACTIONS"):
         print(f"::warning title=패널 US 이월::{SEAM['note']} — weekly-accel backfill 로 market.db 를 다시 쌓을 것", flush=True)
-    return d
+    #   2026-12-21 — _f32 를 거친다. 직전 패널에는 그 뒤 생긴 열(ni_neg·eq_neg 등)이 없는데,
+    #   report_coverage 는 COLS 를 전부 읽어 KeyError 로 터진다. _f32 가 없는 열을 빈칸으로 만든다
+    #   ('열이 없다'가 '값이 0'으로 둔갑하지 않게 NaN 이다 — MUST 검사가 그걸 보고 실패시킨다).
+    return _f32(d)
 
 
 def _us_splice_prev(d):
@@ -218,6 +308,9 @@ def us():
     _fw = {x[1] for x in c.execute("PRAGMA table_info(factor_weekly)")}
     _opt = [x for x in ("roe", "debt") if x in _fw]
     _ph = ", ".join("?" * len(vers))
+    #   2026-12-21 — equity 도 같이 받는다(자본잠식 플래그용). 값 자체는 패널에 남기지 않는다.
+    if "equity" in _fw:
+        _opt = _opt + ["equity"]
     extra = pd.read_sql(f"SELECT factor_ver, as_of, sym, sector, pbr, op_turn, op_income, rev_qoq"
                         f"{(', ' + ', '.join(_opt)) if _opt else ''} FROM factor_weekly "
                         f"WHERE factor_ver IN ({_ph})", c, params=vers)
@@ -255,12 +348,24 @@ def us():
     # 2026-11-22: 이익 개선폭(oi_g)도 같은 분기 패널에서 — 한국만 있던 지표(kr_oi_g)를 미국에도.
     #   정의·하한은 leaders_accel 과 같다(분기 매출 $10M 미만은 발산하므로 빈값), 단위는 %p 로 맞춘다.
     q = (d.dropna(subset=["period_end"]).drop_duplicates(["sym", "period_end"])
-          [["sym", "period_end", "op_income", "revenue"]].sort_values(["sym", "period_end"]))
+          [["sym", "period_end", "op_income", "revenue", "net_income"]].sort_values(["sym", "period_end"]))
     q["op4"] = q.groupby("sym").op_income.shift(4)
     q["op_yoy"] = np.where(q.op4 > 0, (q.op_income / q.op4 - 1) * 100, np.nan)
     _rev = q.revenue.where(q.revenue.abs() >= A.MIN_QREV)
     q["oi_g"] = ((q.op_income - q.op4) / _rev.abs() * 100).replace([np.inf, -np.inf], np.nan)
-    d = d.merge(q[["sym", "period_end", "op_yoy", "oi_g"]], on=["sym", "period_end"], how="left")
+    # 2026-12-21 — 적자 플래그. per 와 **같은 바탕**(TTM 순이익 4분기 합)이어야 한다
+    #   (leaders_build:1029 가 per 를 그렇게 만든다). 분기 한 개의 부호로는 per 의 적자와
+    #   어긋난다. 4분기가 다 모이지 않으면 빈칸 — '적자'가 아니라 '모른다'다.
+    _ni4 = q.groupby("sym").net_income.transform(lambda x: x.rolling(4, min_periods=4).sum())
+    q["ni_neg"] = neg_flag(_ni4)
+    #   2026-12-21 진단 — US 만 0% 로 나온 이유를 다음 회차가 말하게 한다(추측하지 않는다).
+    print(f"[US] 적자 플래그 원천: factor_weekly.net_income 채움 "
+          f"{q.net_income.notna().mean() * 100:.2f}%({int(q.net_income.notna().sum()):,}/{len(q):,} 분기) · "
+          f"4분기합 {_ni4.notna().mean() * 100:.2f}% · 그중 0 이하 {int((_ni4 <= 0).sum()):,} · "
+          f"equity 열 {'있음' if 'equity' in _fw else '없음(factor_weekly 스키마)'}", flush=True)
+    d = d.merge(q[["sym", "period_end", "op_yoy", "oi_g", "ni_neg"]], on=["sym", "period_end"], how="left")
+    #   자본잠식 플래그 — extra 로 받은 주차별 자본총계에서. 값은 _f32 가 COLS 로 걸러 버린다.
+    d["eq_neg"] = neg_flag(d.equity) if "equity" in d.columns else np.nan
     d["market"] = "US"
     # 2026-11-22: 업종 — leaders_build 가 factor_weekly.sector 에 None 을 박아 미국 업종이 0% 였다.
     #   SEC SIC 설명(data/us_domicile.csv)을 쓴다. 대시보드·common_metrics 도 같은 파일을 본다.
@@ -422,6 +527,16 @@ def kr():
                       tolerance=pd.Timedelta(days=STALE_DAYS))
     w["per"] = (w.marcap / w.ttm_net_income).where(w.ttm_net_income > 0)
     w["pbr"] = (w.marcap / w.equity).where(w.equity > 0)
+    # 2026-12-21 — 적자·자본잠식 **플래그**(1=적자/잠식 · 0=흑자/정상 · 빈칸=재무 자체가 없음).
+    #   왜 값이 아니라 플래그인가: per 를 음수로 만들면 per 로 순위를 매기는 코드가 '적자 PER -5'
+    #   를 가장 싼 종목으로 읽는다. 차니 지시에도 "PER 이 음수인 기업을 저PER 그룹에 포함하지
+    #   마라" 가 있다. 그래서 per·pbr 의 정의는 그대로 두고 부호만 따로 적는다.
+    #   ⚠️ '재무가 없다'와 '적자다'를 같은 값으로 뭉개지 않는 것이 이 두 열의 전부다.
+    #   영업이익률·ROE 적자는 opm·roe 의 부호로 이미 알 수 있어 열을 더 만들지 않는다(opm <= 0).
+    #   실측(릴리스 패널 2014~): per 빈칸 KR 45.6% 중 25.3%p(376,628행)가 적자다 — 지금은
+    #   그 25%를 '측정 불가'로 버리고 있고, 절대 눈금 격자의 '적자' 칸이 영원히 0칸이 된다.
+    w["ni_neg"] = neg_flag(w.ttm_net_income)
+    w["eq_neg"] = neg_flag(w.equity)
     # 2026-12-20 P6 — 대차(자본)는 DART 다중회사 2015~ 부터다. 그 전 PBR 은 KRX 주간 PBR(2000~, 그 주 공표값)로만 채운다.
     #   ROE·부채비율은 채우지 않는다(원천 없음 → 빈칸). 같은 칸에 자체 계산이 있으면 그쪽이 이긴다.
     _kf = os.path.join(ROOT, "data", "kr_bulk", "krx_fund.parquet")
@@ -505,10 +620,29 @@ def main(markets=("US", "KR")):
             d = fn()
             report_coverage(d, m)          # MUST 열이 0% 면 여기서 SystemExit — 빈 패널을 올리지 않는다
             d.to_parquet(os.path.join(OUT, f"quant_panel_{m}.parquet"), index=False, compression="zstd")
+            # 2026-12-21 — 감시용 숫자를 패널과 같이 남긴다. 패널 자체는 Release 에 있어
+            #   정답 점검(tools/known_answers.py)이 150MB 를 받지 않고는 못 본다. 그래서
+            #   '반드시 참인 사실'을 여기서 세어 info 에 적는다(CLAUDE.md: 새 화면 숫자를
+            #   만들면 그 숫자의 원자료 대조를 같이 넣는다).
+            _rat = ("per", "pbr", "psr", "roe", "debt", "opm", "gpm", "rev_yoy", "rev_qoq", "op_yoy", "oi_g")
             info[m] = dict(rows=int(len(d)), syms=int(d.sym.nunique()), start=str(d.date.min().date()), end=str(d.date.max().date()),
                            cap_nan_rows=int(d.marcap.isna().sum()),
                            cover={c: round(float(d[c].notna().mean() * 100), 2) for c in COLS
                                   if c not in ("sym", "name", "market", "date")},
+                           neg={c: int((d[c] == 1).sum()) for c in ("ni_neg", "eq_neg")},
+                           inf_cells={c: int(np.isinf(d[c].to_numpy(dtype="float64", na_value=0.0)).sum())
+                                      for c in _rat if c in d},
+                           stuck_per=long_high_per(d),
+                           inf_scrubbed=dict(INF_SCRUBBED),
+                           #   꼬리는 '있나'가 아니라 '몇 종목에 퍼져 있나'로 본다 — 단위 오류는
+                           #   넓게 퍼지고, 지주회사(SK스퀘어 opm 2,978%)·선박펀드·매출 전 바이오는
+                           #   몇 종목에 몰린다(2026-12-21 실측 판정).
+                           hi={"opm_over_1000": int((d["opm"] > 1000).sum()) if "opm" in d else None,
+                               "psr_over_10000": int((d["psr"] > 10000).sum()) if "psr" in d else None,
+                               "per_over_1000": int((d["per"] > 1000).sum()) if "per" in d else None,
+                               "opm_syms": int(d.loc[d["opm"] > 1000, "sym"].nunique()) if "opm" in d else None,
+                               "psr_syms": int(d.loc[d["psr"] > 10000, "sym"].nunique()) if "psr" in d else None,
+                               "per_syms": int(d.loc[d["per"] > 1000, "sym"].nunique()) if "per" in d else None},
                            first_week=coverage(d, ("NVDA", "PLTR", "TSLA") if m == "US" else ("005930", "086520", "247540")))
             if m == "US" and SEAM:
                 info[m]["seam"] = dict(SEAM)

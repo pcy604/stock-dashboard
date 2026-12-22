@@ -1,0 +1,2 @@
+2026-12-21 주문 봇 Oracle 서버 운용 시작 — 노트북 run_live_bot.bat 은 이 파일이 있으면 건너뛴다(동시 실행 = 원장 충돌).
+호스트 buza-bot · ap-osaka-1 · VM.Standard.E5.Flex 1 OCPU(버스터블 12.5%)/2GB · cron 평일 08:40·09:10 KST

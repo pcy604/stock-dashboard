@@ -1008,5 +1008,286 @@ def _():
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
 
 
+# ── 2026-12-21 패널 수리(B) ────────────────────────────────────────────────
+#   절대 눈금 격자(p3)는 백분위와 달리 이상치를 희석하지 않는다. 'PER 1000 이상' 칸이
+#   성장주 칸이 아니라 데이터 오류 칸이 되면 격자 전체가 무의미해진다. 그래서 패널이
+#   올라올 때마다 아래 넷을 검사한다. 원자료는 results/quant_panel_info.json(빌더가 센다).
+
+#   ⚠️ 도입 유예 — 아래 넷은 **12-21 이후 빌드된 패널**에만 있는 집계를 본다. 패널은 주 1회
+#      (토요일 quant-panel)만 다시 만들어지므로, 유예가 없으면 내가 만든 검사가 엿새 동안
+#      daily-refresh 를 빨간불로 만들고 텔레그램을 울린다(11-23 split_rot 에서 겪은 그대로).
+#      유예는 기한을 박는다 — 12-28 이 지나도 집계가 없으면 그건 빌더가 안 도는 것이므로 실패가 맞다.
+_PANEL_GRACE = '2026-12-28'
+
+
+def _panel_new_fields_missing(msgs):
+    """12-21 이전 빌더라서 집계가 없는 경우: 유예 안이면 통과(사유를 적는다)."""
+    grace = _age(_PANEL_GRACE) < 0
+    note = ('패널이 아직 12-21 이전 빌더로 만들어졌다 — 다음 quant-panel 빌드(토요일) 뒤에 채워진다'
+            if grace else '유예 만료 — 빌더가 집계를 안 남기고 있다(quant-panel 워크플로 확인)')
+    return grace, note + ' · ' + ' · '.join(msgs[:2])
+
+
+@check('퀀트 패널', '패널 비율 열에 무한대가 한 칸도 없는가 (2026-12-21 — US opm=inf 13,812행)')
+def _():
+    """왜 — leaders_build 가 매출 0 인 분기에 영업이익÷0 을 그대로 저장했다(US 1.05% · 25종목).
+    한국 쪽(quant_panel.py)은 줄곧 `revenue > 0` 로 막혀 있었는데 미국만 맨몸이었다.
+    inf 는 오류도 결측도 아니라서 조용히 백테스트로 흘러간다 — 그래서 0 을 요구한다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        c = (i.get(m) or {}).get('inf_cells')
+        if c is None:
+            miss.append(f'{m}: inf 집계 없음')
+            continue
+        tot = sum(int(v) for v in c.values())
+        seen.append(f"{m} {tot:,}칸")
+        if tot:
+            bad.append(f"{m}: " + ' · '.join(f'{k}={v:,}' for k, v in c.items() if v))
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
+
+
+@check('퀀트 패널', '적자 기업이 기록되고 있는가 — ni_neg 가 1 인 행이 양쪽 시장에 있는가 (2026-12-21)')
+def _():
+    """왜 — 전엔 적자면 per 를 통째로 NaN 으로 버렸다(음수 PER 0행). 실측하니 per 빈칸의
+    25%p 가 적자였다(US 335,508행 · KR 376,628행). 그 25% 를 '측정 불가'로 두면 절대 눈금
+    격자의 '적자' 칸이 영원히 0칸이고, 적자 기업의 성적을 잴 길이 없다.
+    0 이면 또 버리고 있는 것이다 — 기준을 낮추지 말고 패널 빌더를 의심하라."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        g = (i.get(m) or {}).get('neg')
+        rows = (i.get(m) or {}).get('rows') or 0
+        if g is None:
+            miss.append(f'{m}: ni_neg 집계 없음')
+            continue
+        n = int(g.get('ni_neg') or 0)
+        seen.append(f"{m} 적자 {n:,}행({n / max(rows, 1) * 100:.1f}%) · 자본잠식 {int(g.get('eq_neg') or 0):,}행")
+        if n == 0:
+            bad.append(f'{m}: 적자 행 0 — 적자를 다시 버리고 있다')
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
+
+
+@check('퀀트 패널', '비율 꼬리가 넓게 퍼져 있지 않은가 — opm>1000%·PSR>10000배가 150종 밑인가 (2026-12-22)')
+def _():
+    """왜 — 기존 단위 오류 검사는 원천(data/kr_fundamentals_q.parquet)만 본다.
+    **빌드된 패널은 아무도 안 봤다.** 그래서 2014~2015 의 9종목 165행(예 005290 동진쎄미켐
+    opm 99억% · psr 6,563만배)이 릴리스 패널에 그대로 남아 있었고 PSR 459행 · PER 150행 ·
+    PBR 63행 · 부채비율 53행까지 번졌다. kr_fund_guard.scrub 은 12-20 에 저장 경로 4곳에
+    들어갔으므로 그 뒤 빌드된 패널에서는 0 이어야 한다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        h = (i.get(m) or {}).get('hi')
+        if h is None:
+            miss.append(f'{m}: 상단 집계 없음')
+            continue
+        o, ps = int(h.get('opm_over_1000') or 0), int(h.get('psr_over_10000') or 0)
+        os_, pss = h.get('opm_syms'), h.get('psr_syms')
+        if os_ is None or pss is None:
+            miss.append(f'{m}: 꼬리 종목 수 집계 없음')
+            continue
+        os_, pss = int(os_), int(pss)
+        seen.append(f"{m} opm>1000% {o:,}칸/{os_}종 · psr>10000배 {ps:,}칸/{pss}종 "
+                    f"· per>1000배 {int(h.get('per_over_1000') or 0):,}칸/{int(h.get('per_syms') or 0)}종")
+        #   ⚠️ 2026-12-21 질문을 고쳤다. 전에는 '한 칸이라도 있으면 실패' 였는데, 값을 보니
+        #   **대부분 진짜였다**: opm>1000% 는 SK스퀘어(지주회사 2,978%)·하이골드8호(선박펀드)
+        #   처럼 매출 대비 영업이익이 구조적으로 큰 4종뿐이고, psr>10000 은 매출 전 바이오
+        #   (오름테라퓨틱·보로노이·아이진 등) 7종이다. 역산 TTM 매출 0.01~0.41억 · 시총 중앙값
+        #   2,694억 — 신약개발사에 실제로 있는 모습이다. 기준을 낮춘 게 아니라 **질문이 틀렸다.**
+        #   단위 오류는 **넓게 퍼진다**(한 분기 전체가 1000배로 찍힌다). 그러니 '몇 종목이냐'로 본다.
+        #   기준 150종 — 2026-12-22 실측으로 정했다(처음 40종은 너무 좁았다).
+        #     KR opm 4종 · psr 7종 · US opm **37종** · psr **45종**. 업종이 답을 준다:
+        #     US opm>1000% 는 리츠 1,239행(임대수익 대비 평가·처분이익) · 단기금융 249행,
+        #     US psr>10000 은 Pharmaceutical 475행 + Biological Products 397행(매출 전 바이오) + 리츠 252행.
+        #     전부 구조적으로 그런 회사다. 단위 오류였다면 **한 분기 전체**가 수백 종씩 걸린다.
+        if os_ > 150 or pss > 150:
+            bad.append(f'{m}: 단위 오류 의심 — 꼬리가 넓다(opm {os_}종 · psr {pss}종). '
+                       f'몇십 종이면 지주회사·리츠·바이오라 정상이지만, 수백 종이면 수집 단위가 틀린 것이다')
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
+
+
+@check('퀀트 패널', '적자가 저PER 로 새지 않는가 — 음수 PER·음수 PBR 이 0인가 (2026-12-21)')
+def _():
+    """왜 — 차니 지시: "PER 이 음수인 기업을 저PER 그룹에 포함하지 마라". 적자는 플래그
+    (ni_neg)로 적고 per 값은 비워 둔다. per 가 음수가 되는 순간 per 로 순위를 매기는 코드가
+    적자를 '가장 싼 종목'으로 읽는다. 커버리지로는 이걸 못 잡아서 따로 센다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        mm = i.get(m) or {}
+        cov = mm.get('cover') or {}
+        if 'ni_neg' not in cov:
+            miss.append(f'{m}: ni_neg 열 없음')
+            continue
+        #   per 커버리지가 적자 비율만큼 **늘지 않아야** 한다(늘면 적자를 per 에 넣은 것).
+        seen.append(f"{m} per {cov.get('per', 0):.1f}% · ni_neg {cov.get('ni_neg', 0):.1f}% · eq_neg {cov.get('eq_neg', 0):.1f}%")
+        for c in ('ni_neg', 'eq_neg'):
+            if (cov.get(c) or 0) <= 0:
+                bad.append(f'{m}: {c} 커버리지 0% — 계산·merge 가 안 붙었다')
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:3])
+
+
+# ── 2026-12-21 측정 처리량(C) ──────────────────────────────────────────────
+#   실측으로 안 것: 회차당 처리량은 멀쩡했고(예산을 다 쓴다), **회차 자체가 안 돌았다.**
+#   12-11~12-16 은 하루 4번을 요청했는데 15~24시간에 한 번만 떴다(cron 워크플로 25개 ·
+#   GitHub 스케줄러가 이벤트를 늦추거나 떨어뜨린다). cron 을 올려도 보장이 안 되므로
+#   **실제 처리량**을 숫자로 감시한다. 0건 저장을 ✅ 로 찍지 않는다(CLAUDE.md 과거 사고).
+
+_EX_DIR = 'results/exhaustive'
+
+
+def _ex_path(name):
+    import os as _os
+    for d in (_EX_DIR, _EX_DIR + '/archive_p2'):
+        p_ = _os.path.join(BASE, d, name)
+        if _os.path.exists(p_):
+            return p_, d
+    return None, None
+
+
+@check('퀀트 백테스트', '전수 탐색이 멈추지 않았는가 — 장부가 최근 2일 안에 자랐나 (2026-12-21)')
+def _():
+    """왜 — 워크플로는 성공(초록)인데 **아무것도 안 재고 있을 수 있다.** 실제로 12-18~12-21
+    의 회차는 전부 1~3분 만에 끝났다(게이트가 p3 를 막고 있어 측정할 칸이 없었다).
+    성공 여부가 아니라 **장부가 자랐는지**를 본다.
+    ⚠️ 시작 게이트(start_gate.json)가 일부러 막고 있는 동안은 안 자라는 게 정상이다."""
+    import os as _os
+    import datetime as _dt
+    g = {}
+    gp = _os.path.join(BASE, _EX_DIR, 'start_gate.json')
+    if _os.path.exists(gp):
+        try:
+            g = json.load(open(gp, encoding='utf-8'))
+        except Exception:
+            g = {}
+    p_, where = _ex_path('tried.jsonl')
+    if not p_:
+        return False, '장부(tried.jsonl)가 없다 — results/exhaustive 확인'
+    n = sum(1 for _ in open(p_, encoding='utf-8', errors='replace'))
+    age_h = (_dt.datetime.now() - _dt.datetime.fromtimestamp(_os.path.getmtime(p_))).total_seconds() / 3600
+    gated = (g.get('data_final') is False) or bool(g.get('panel_asof_min'))
+    why = f"{where} {n:,}칸 · 마지막 기록 {age_h:.0f}시간 전"
+    if gated:
+        return True, why + f" · 시작 게이트가 막는 중(data_final={g.get('data_final')} · 패널 기준일 {g.get('panel_asof_min')}) — 안 자라는 게 정상"
+    return age_h <= 48, why + ('' if age_h <= 48 else ' — 측정이 멈췄다(research-exhaustive 워크플로 확인)')
+
+
+@check('퀀트 백테스트', '같은 칸을 두 번 센 적이 없는가 — tried.jsonl 의 uid 중복 (2026-12-21)')
+def _():
+    """왜 — 3시간마다로 올리면 회차가 겹칠 여지가 커진다. 중복 행이 생기면 '끝낸 칸'이
+    부풀고 PBO·DSR 표본 수도 틀어진다. 그 셋을 같은 뜻으로 취급하지 말라는 게 차니 지시다.
+    장부에는 **순서만 다른 중복** 976칸이 따로 있는데(서로 다른 uid, 같은 명세),
+    그건 alias.jsonl 이 잡는 다른 문제다 — 여기서 보는 건 같은 uid 가 두 줄인 경우다."""
+    p_, where = _ex_path('tried.jsonl')
+    if not p_:
+        return False, '장부(tried.jsonl)가 없다'
+    seen, dup = set(), []
+    for line in open(p_, encoding='utf-8', errors='replace'):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            u = json.loads(line).get('uid')
+        except Exception:
+            continue                      # 손상된 줄은 다른 검사가 본다
+        if u in seen:
+            dup.append(u)
+        seen.add(u)
+    return not dup, (f"{where} 고유 {len(seen):,}칸 · 중복 0" if not dup
+                     else f"중복 {len(dup)}줄 — 예: {dup[:3]}")
+
+
+@check('퀀트 백테스트', '측정 저널이 쌓인 채 방치되지 않았는가 — tried.part.jsonl (2026-12-21)')
+def _():
+    """왜 — 저널은 타임아웃 회차의 측정을 다음 회차로 물려주는 임시 파일이다.
+    정상 종료하면 save_all 이 지운다. **남아 있다면** 직전 회차가 끝까지 못 갔다는 뜻이고,
+    계속 남아 있으면 매 회차가 타임아웃에 걸리고 있다는 뜻이다(예산을 줄여야 한다)."""
+    import os as _os
+    import datetime as _dt
+    p_ = _os.path.join(BASE, _EX_DIR, 'tried.part.jsonl')
+    if not _os.path.exists(p_):
+        return True, '저널 없음 — 직전 회차가 정상 종료했다'
+    n = sum(1 for _ in open(p_, encoding='utf-8', errors='replace'))
+    age_h = (_dt.datetime.now() - _dt.datetime.fromtimestamp(_os.path.getmtime(p_))).total_seconds() / 3600
+    #   한 회차 분량(예산 3600초 ÷ 칸당 0.94초 ≈ 3,800칸)이 넘게 쌓였거나 하루 넘게 묵었으면 이상.
+    ok = n <= 4200 and age_h <= 24
+    return ok, (f"저널 {n:,}칸 · {age_h:.0f}시간 전 — 직전 회차가 타임아웃으로 끝났다(다음 회차가 이어 받는다)"
+                + ('' if ok else ' · ⚠️ 매 회차가 타임아웃에 걸리는 중으로 보인다. --budget 을 줄여라'))
+
+
+# ── 2026-12-21 패널 이월 감시 — 8일간 아무도 못 본 사고 ──────────────────────
+#   quant-panel 이 market.db 를 못 찾으면 **미국 패널을 직전 릴리스 그대로 이어 쓴다**.
+#   그게 `::warning` 이라 빌드는 ✅ 로 끝나고, 패널 행 수·종목 수도 정상으로 보인다.
+#   실제로는 2026-12-07 에서 멈춘 판이 12-21 까지 '최신'으로 쓰였다(weekly-accel 이
+#   12-13 이후 전부 실패 → leaders_cache·market.db 캐시 축출 → 되살릴 Release 백업도 없었다).
+#   CLAUDE.md: "행 수가 정상이어도 구멍이 날 수 있다" · "0건 저장을 ✅ 로 찍지 말 것".
+@check('퀀트 패널', '미국 패널이 직전 판을 이어 쓰고 있지 않은가 (2026-12-21 — market.db 축출로 12-07 에서 멈춰 있었다)')
+def _(msgs=None):
+    i = _j('results/quant_panel_info.json')
+    us = i.get('US') or {}
+    seam = us.get('seam') or {}
+    if not us:
+        return False, '미국 패널 정보 없음'
+    if seam.get('carried'):
+        return False, (f"미국 패널이 이월 중 — {seam.get('end')} 에서 멈춤 "
+                       f"({seam.get('note') or ''}) · 복구는 weekly-accel backfill=true "
+                       f"(leaders_cache·market.db 를 다시 쌓는다)")
+    return True, f"미국 패널 자체 빌드 · 마지막 주 {us.get('end')}"
+
+
+@check('퀀트 패널', 'market.db 백업이 Release 에 있는가 (캐시가 축출돼도 되살릴 수 있는가)')
+def _(msgs=None):
+    """왜 — 2026-12-21: 캐시가 축출되자 `leaders_cache/px_SPY.csv` 가 없어 weekly-accel 이
+    FileNotFoundError 로 죽었고, 되살릴 백업도 없었다(백업 단계는 12-20 에 생겼는데 그 뒤
+    신호 발행이 한 번도 성공하지 못해 Release 가 만들어진 적이 없다). 미국 쪽 전부가 멈췄다."""
+    import subprocess
+    try:
+        r = subprocess.run(['gh', 'api', 'repos/pcy604/stock-dashboard/releases/tags/market-db',
+                            '--jq', '.assets[].name'], capture_output=True, text=True, timeout=60)
+    except Exception as e:
+        return None, f'확인 불가({type(e).__name__})'
+    if r.returncode or 'market.db.gz' not in (r.stdout or ''):
+        return False, ("Release 'market-db' 에 market.db.gz 가 없다 — 캐시가 축출되면 "
+                       "weekly-accel 이 처음부터 쌓아야 한다(backfill 수 시간)")
+    return True, "Release 'market-db' 백업 있음"
+
+
+@check('퀀트 패널', '대형주 PER 이 1년 넘게 1,000배에 고착돼 있지 않은가 (2026-12-21 — 두산밥캣 139주)')
+def _(msgs=None):
+    """왜 — 두산밥캣(241560)의 TTM 순이익이 2024-03 부터 2026-11 까지 3,256억 → 3.1억 으로
+    끊겨 PER 이 5,000~25,751 배로 찍혔다(실제 ~15, 11-16 에 스스로 복구). **2.7년간 대형주가
+    '가장 비싼 칸'에 앉아 있었고 저PER 칸에서는 통째로 빠졌다.** 절대 격자에서는 이런 한 종목이
+    칸 하나의 성적을 흔든다.
+    'PER>1000 이 있나'로는 못 잡는다 — 손익분기 근처 해에는 정상이다(실측: 주의 70.2%).
+    구분은 **얼마나 오래 붙어 있나**다. 실측 분포가 깨끗하다: 두산밥캣 139주 · 그다음 21주 ·
+    나머지 42종 전부 21주 이하. 진짜 손익분기 해는 TTM 4분기(≈52주) 안에 풀린다."""
+    i = _j('results/quant_panel_info.json')
+    seen, bad, miss = [], [], []
+    for m in ('US', 'KR'):
+        st = (i.get(m) or {}).get('stuck_per')
+        if st is None:
+            miss.append(f'{m}: 고착 집계 없음')
+            continue
+        worst = st[0] if st else None
+        seen.append(f"{m} 최장 {worst['weeks']}주({worst['sym']} {worst['name']})" if worst
+                    else f'{m} 없음')
+        for r in st:
+            if int(r.get('weeks') or 0) >= 52:
+                bad.append(f"{m} {r['sym']} {r['name']} — PER>1000 이 {r['weeks']}주 연속"
+                           f"(마지막 {r.get('last')}) · TTM 순이익 수집이 끊겼는지 볼 것")
+    if miss:
+        return _panel_new_fields_missing(miss)
+    return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
+
+
 if __name__ == '__main__':
     main()

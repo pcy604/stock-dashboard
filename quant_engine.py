@@ -88,8 +88,11 @@ FIELDS = {
     'month':     ('달(월)', '1~12', '그 주가 몇 월인가 — 할로윈·연말 효과 같은 날짜 규칙'),
     'sector':    ('업종', '글자', '업종 이름 — 조건 contains(포함) 로 사용'),
 }
+#   2026-12-21 — ni_neg·eq_neg 는 **적자·자본잠식 플래그**다(1=적자/잠식 · 0=정상 · 빈칸=재무 없음).
+#   per·pbr 은 적자·자본잠식이면 빈칸이라(음수 PER 을 만들면 '가장 싼 종목'으로 읽힌다),
+#   "적자 기업만" 같은 조건은 이 열로만 걸 수 있다. 패널에 없는 옛 판에서는 통째로 빈칸이다.
 _BASE = ('open', 'high', 'low', 'close', 'volume', 'marcap', 'per', 'pbr', 'psr', 'rev_yoy', 'op_yoy', 'op_turn', 'acc', 'oi_g',
-         'opm', 'gpm', 'rev_qoq', 'roe', 'debt')
+         'opm', 'gpm', 'rev_qoq', 'roe', 'debt', 'ni_neg', 'eq_neg')
 EXIT_SIGNALS = {
     'ma_break':  ('n주선 이탈', 'n', '종가가 n주 이평 아래로 내려온 주'),
     'rsi_down':  ('RSI 매도', 'n,level', 'RSI(n)가 level 위에서 아래로 꺾인 주'),

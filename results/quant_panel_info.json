@@ -1,31 +1,100 @@
 {
  "US": {
-  "rows": 1313491,
-  "syms": 2530,
+  "rows": 1279195,
+  "syms": 2504,
   "start": "2014-02-24",
-  "end": "2026-12-07",
-  "cap_nan_rows": 17447,
+  "end": "2026-12-14",
+  "cap_nan_rows": 15873,
   "cover": {
    "open": 100.0,
    "high": 100.0,
    "low": 100.0,
    "close": 100.0,
    "volume": 100.0,
-   "marcap": 98.67,
-   "per": 63.39,
-   "pbr": 84.42,
-   "psr": 90.45,
-   "rev_yoy": 91.62,
-   "op_yoy": 50.82,
+   "marcap": 98.76,
+   "per": 67.45,
+   "pbr": 86.73,
+   "psr": 91.27,
+   "rev_yoy": 91.18,
+   "op_yoy": 49.71,
    "op_turn": 100.0,
    "acc": 100.0,
-   "sector": 99.44,
-   "opm": 76.4,
-   "gpm": 43.99,
-   "rev_qoq": 91.45,
-   "roe": 85.09,
-   "debt": 84.92,
-   "oi_g": 63.89
+   "sector": 99.54,
+   "opm": 77.77,
+   "gpm": 57.68,
+   "rev_qoq": 91.43,
+   "roe": 87.46,
+   "debt": 87.3,
+   "oi_g": 62.76,
+   "ni_neg": 67.22,
+   "eq_neg": 73.8
+  },
+  "neg": {
+   "ni_neg": 240943,
+   "eq_neg": 54572
+  },
+  "inf_cells": {
+   "per": 0,
+   "pbr": 0,
+   "psr": 0,
+   "roe": 0,
+   "debt": 0,
+   "opm": 0,
+   "gpm": 0,
+   "rev_yoy": 0,
+   "rev_qoq": 0,
+   "op_yoy": 0,
+   "oi_g": 0
+  },
+  "stuck_per": [
+   {
+    "sym": "NOW",
+    "name": "ServiceNow, Inc.",
+    "weeks": 28,
+    "last": "2020-02-17"
+   },
+   {
+    "sym": "WDAY",
+    "name": "Workday, Inc.",
+    "weeks": 27,
+    "last": "2022-05-23"
+   },
+   {
+    "sym": "EOG",
+    "name": "EOG RESOURCES INC",
+    "weeks": 17,
+    "last": "2018-02-26"
+   },
+   {
+    "sym": "CRWD",
+    "name": "CrowdStrike Holdings, Inc.",
+    "weeks": 16,
+    "last": "2026-12-14"
+   },
+   {
+    "sym": "BDX",
+    "name": "BECTON DICKINSON & CO",
+    "weeks": 13,
+    "last": "2018-07-30"
+   }
+  ],
+  "inf_scrubbed": {
+   "rev_yoy": 558,
+   "rev_yoy_last": "2017-12-25",
+   "opm": 1787,
+   "opm_last": "2017-12-25",
+   "gpm": 437,
+   "gpm_last": "2017-12-25",
+   "rev_qoq": 369,
+   "rev_qoq_last": "2017-12-25"
+  },
+  "hi": {
+   "opm_over_1000": 1901,
+   "psr_over_10000": 1517,
+   "per_over_1000": 4727,
+   "opm_syms": 32,
+   "psr_syms": 45,
+   "per_syms": 279
   },
   "first_week": {
    "NVDA": "2016-05-09",
@@ -33,16 +102,28 @@
    "TSLA": "2014-02-24"
   },
   "seam": {
-   "carried": true,
-   "note": "market.db 없음 — 직전 릴리스 미국 패널을 그대로 이어 씀(새 주 없음)",
-   "end": "2026-12-07"
+   "vers": [
+    "v1"
+   ],
+   "by_ver": {
+    "v1": {
+     "rows": 1039359,
+     "start": "2018-01-01",
+     "end": "2026-12-14"
+    }
+   },
+   "prev_spliced": {
+    "rows": 309010,
+    "start": "2014-02-24",
+    "end": "2017-12-25"
+   }
   }
  },
  "KR": {
-  "rows": 2450680,
-  "syms": 3680,
+  "rows": 2453343,
+  "syms": 3681,
   "start": "2000-01-03",
-  "end": "2026-12-14",
+  "end": "2026-12-21",
   "cap_nan_rows": 0,
   "cover": {
    "open": 100.0,
@@ -51,20 +132,89 @@
    "close": 100.0,
    "volume": 100.0,
    "marcap": 100.0,
-   "per": 37.61,
-   "pbr": 86.42,
-   "psr": 57.1,
-   "rev_yoy": 60.3,
-   "op_yoy": 44.02,
+   "per": 40.09,
+   "pbr": 86.43,
+   "psr": 61.04,
+   "rev_yoy": 69.86,
+   "op_yoy": 52.46,
    "op_turn": 100.0,
    "acc": 100.0,
-   "sector": 80.92,
-   "opm": 56.95,
+   "sector": 80.89,
+   "opm": 60.87,
    "gpm": 0.0,
-   "rev_qoq": 62.67,
-   "roe": 43.74,
-   "debt": 46.33,
-   "oi_g": 48.37
+   "rev_qoq": 70.68,
+   "roe": 43.79,
+   "debt": 46.38,
+   "oi_g": 55.8,
+   "ni_neg": 60.16,
+   "eq_neg": 46.54
+  },
+  "neg": {
+   "ni_neg": 492243,
+   "eq_neg": 3868
+  },
+  "inf_cells": {
+   "per": 0,
+   "pbr": 0,
+   "psr": 0,
+   "roe": 0,
+   "debt": 0,
+   "opm": 0,
+   "gpm": 0,
+   "rev_yoy": 0,
+   "rev_qoq": 0,
+   "op_yoy": 0,
+   "oi_g": 0
+  },
+  "stuck_per": [
+   {
+    "sym": "241560",
+    "name": "두산밥캣",
+    "weeks": 139,
+    "last": "2026-11-09"
+   },
+   {
+    "sym": "016360",
+    "name": "삼성증권",
+    "weeks": 61,
+    "last": "2017-05-29"
+   },
+   {
+    "sym": "084990",
+    "name": "헬릭스미스",
+    "weeks": 40,
+    "last": "2016-08-15"
+   },
+   {
+    "sym": "019170",
+    "name": "신풍제약",
+    "weeks": 21,
+    "last": "2021-01-11"
+   },
+   {
+    "sym": "009540",
+    "name": "HD한국조선해양",
+    "weeks": 20,
+    "last": "2014-03-31"
+   }
+  ],
+  "inf_scrubbed": {
+   "rev_yoy": 558,
+   "rev_yoy_last": "2017-12-25",
+   "opm": 1787,
+   "opm_last": "2017-12-25",
+   "gpm": 437,
+   "gpm_last": "2017-12-25",
+   "rev_qoq": 369,
+   "rev_qoq_last": "2017-12-25"
+  },
+  "hi": {
+   "opm_over_1000": 690,
+   "psr_over_10000": 1233,
+   "per_over_1000": 6175,
+   "opm_syms": 51,
+   "psr_syms": 104,
+   "per_syms": 423
   },
   "first_week": {
    "005930": "2000-01-03",
@@ -72,5 +222,5 @@
    "247540": "2019-03-04"
   }
  },
- "asof": "2026-12-20"
+ "asof": "2026-12-22"
 }

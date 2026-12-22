@@ -18,7 +18,7 @@
 """
 import re
 
-SITE_URL = "https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/"
+SITE_URL = "https://stockstudian.streamlit.app/"
 SECTIONS = ("오늘의 시장", "시장 체력", "업종과 종목", "신고가와 필터 종목", "내 규칙과 내일")
 # 플랫폼 → (긴 버전인가, 길이 하한, 길이 상한)
 PLATFORMS = {"threads": (False, 500, 900), "instagram": (False, 500, 900),

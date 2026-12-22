@@ -11,8 +11,8 @@ on:
   workflow_dispatch:
     inputs:
       budget:
-        description: '이번 실행에 쓸 초(기본 2100 = 35분)'
-        default: '2100'
+        description: '이번 실행에 쓸 초(기본 9600 = 160분)'
+        default: '9600'
       market:
         description: 'both / KR / US'
         default: 'both'
@@ -20,8 +20,14 @@ on:
         description: '계획표를 처음부터(true/false)'
         default: 'false'
   schedule:
-    # 6시간마다. 분은 17 — 정각은 러너가 붐벼 지연된다.
-    - cron: '17 */6 * * *'
+    # 3시간마다. 분은 17 — 정각은 러너가 붐벼 지연된다.
+    #   2026-12-21 차니 결정: 6→3시간. p3 격자가 53,196 → 101,146칸으로 늘어 23일이 걸린다.
+    #   ⚠️ 실측으로 안 것: **회차당 처리량은 멀쩡했고(예산을 다 쓴다), 회차 자체가 안 돌았다.**
+    #      12-11~12-16 은 하루 4번을 요청했는데 실제로는 15~24시간에 한 번만 떴다(1.0~1.6회/일).
+    #      12-16 17:21 부터는 6~9시간 간격으로 정상화. 원인은 이 저장소의 cron 워크플로가 25개라
+    #      GitHub 스케줄러가 이벤트를 늦추거나 떨어뜨리는 것으로 보인다(공식 문서의 알려진 동작).
+    #      그래서 '*/3' 이 하루 8번을 보장하지는 않는다 — 정답 점검이 실제 처리량을 감시한다.
+    - cron: '17 */3 * * *'
   push:
     branches: [main]
     paths:
@@ -29,18 +35,38 @@ on:
       - '.github/workflows/research-exhaustive.yml'
 permissions:
   contents: write
-concurrency:
-  group: research-exhaustive
-  cancel-in-progress: false
 jobs:
   search:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    #   ── KR/US 병렬 (2026-12-22, 차니 지시) ────────────────────────────────
+    #   시장은 서로 완전히 독립이다 — 한 회차를 반씩 나눠 쓰던 것을 두 러너가 전액 쓴다.
+    #   ⚠️ 두 job 이 같은 파일을 쓰면 **에러도 없이 한쪽이 사라진다**(아래 커밋 줄의
+    #      `-X theirs` 때문에). 그래서 엔진이 `--market KR` 일 때 tried.KR.jsonl 에만 쓰고,
+    #      합치기 job 이 뒤에 한 번 돌아 화면이 읽는 통짜 파일을 만든다.
+    strategy:
+      fail-fast: false
+      matrix:
+        market: [KR, US]
+    concurrency:
+      group: research-exhaustive-${{ matrix.market }}
+      cancel-in-progress: false
+    #   2026-12-21 — 50 → 90분. 예산을 1800 → 3600초로 올렸다(회차당 1,900 → 3,800칸).
+    #   공개 저장소라 Actions 분은 무제한이고, 회차가 길어도 앞뒤 간격(3시간)에 여유가 있다.
+    #   ⚠️ 타임아웃에 걸리면 전엔 그 회차 측정이 **전부** 날아갔다(tried.jsonl 을 맨 끝에
+    #      통째로 다시 쓰기 때문). 같은 날 덧붙임 저널(tried.part.jsonl)을 넣어 칸마다 한 줄씩
+    #      남기게 고쳤다 — 이제 최악의 손실은 한 칸이다. 그래서 예산을 키울 수 있게 됐다.
+    #   2026-12-22 — cron 은 3시간마다인데 예산이 60분이라 **3시간 중 2시간을 놀았다.**
+    #     예산을 160분으로 올려 회차가 끊김 없이 이어지게 한다(185분 안에 끝난다:
+    #     준비 ~1분 + 측정 160분 + 저장·보고 ~3분). 타임아웃으로 죽어도 덧붙임 저널이
+    #     그때까지 잰 칸을 들고 있어 다음 회차가 이어 받는다.
+    timeout-minutes: 185
     env:
       PYTHONIOENCODING: utf-8
       PYTHONUNBUFFERED: '1'
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      - name: 시작 시각
+        run: echo "T_START=$(date -u +%s)" >> $GITHUB_ENV
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -70,33 +96,112 @@ jobs:
           left = d.get('남은칸') or {}
           print(f"::notice title=계획표::끝낸 칸 {d.get('끝낸칸', 0)} · 남은 칸 {left}")
           PY
-      - name: 전수 탐색(예산 내 한 칸씩)
+      - name: 준비 시간 기록
         run: |
-          ARGS="--budget ${{ github.event.inputs.budget || '1800' }} --market ${{ github.event.inputs.market || 'both' }}"
+          echo "T_READY=$(date -u +%s)" >> $GITHUB_ENV
+          echo "::notice title=준비::체크아웃+의존성+패널 내려받기 $(( $(date -u +%s) - T_START ))초"
+      - name: 전수 탐색(${{ matrix.market }} · 예산 내 한 칸씩)
+        run: |
+          ARGS="--budget ${{ github.event.inputs.budget || '9600' }} --market ${{ matrix.market }}"
           if [ "${{ github.event.inputs.restart }}" = "true" ]; then ARGS="$ARGS --restart"; fi
           python research/exhaustive_search.py $ARGS
       # 12-20: 정밀격자(분위 10·20·절대값·상하한)도 **같은 측정 조건**에서 같은 워크플로가 돌린다 —
       #   따로 손으로 돌리면 종료일·데이터가 달라진다(f1 의 실수). 유한한 계획표라 다 끝나면 할 일이 없다.
-      - name: 정밀격자(같은 manifest)
-        run: python research/factor_fine.py --budget 600
-      # --no-write: results/known_answers.json 을 더럽히지 않는다(아래 rebase --autostash 와 충돌)
-      - name: 정답 점검(전수 백테스트 항목)
-        continue-on-error: true
-        run: python tools/known_answers.py --no-write | grep -E '전수 백테스트|정답 점검:' || true
+      - name: 측정 시간 기록
+        if: always()
+        run: |
+          echo "::notice title=측정::전수 탐색 $(( $(date -u +%s) - T_READY ))초 (예산 ${{ github.event.inputs.budget || '9600' }}초)"
       - name: 결과 커밋
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add results/exhaustive/REPORT.md results/exhaustive/summary.json \
-                  results/exhaustive/tried.jsonl results/exhaustive/cand.jsonl \
-                  results/exhaustive/manifest.json results/exhaustive/alias.jsonl \
-                  results/exhaustive/fine.jsonl results/exhaustive/fine_summary.json \
-                  results/exhaustive/fine_bins.json 2>/dev/null || true
+          #   🚨 2026-12-22 — 여기서 **측정 1,312칸을 통째로 잃었다**(run 37).
+          #     파일을 하나하나 나열하던 코드였는데, `git add a b c` 는 **하나라도 없으면
+          #     전부 스테이징하지 않는다**(pathspec did not match). p2 에는 alias.jsonl·
+          #     fine*.json 이 있어서 동작했지만, p3 는 빈 폴더로 시작하니 그 파일들이 없고
+          #     → git add 가 통째로 실패 → `git diff --cached --quiet` 가 참 →
+          #     "변화 없음" 으로 **성공 종료**했다. 30분을 돌고 아무것도 남기지 않았다.
+          #     `2>/dev/null || true` 가 그 실패를 가렸다.
+          #   → 폴더째 -A. 새 산출물이 생겨도 빠지지 않고, **삭제도** 스테이징된다
+          #     (정상 종료하면 save_all 이 덧붙임 저널 tried.part.jsonl 을 지운다).
+          git add -A results/exhaustive
           git diff --cached --quiet && { echo "::notice title=변화 없음::새로 끝낸 칸이 없다(계획표 완료 또는 전부 실패)"; exit 0; }
-          git commit -m "auto: 무인 전수 백테스트 $(date -u +%F\ %H:%M)"
+          git commit -m "auto: 무인 전수 백테스트 ${{ matrix.market }} $(date -u +%F\ %H:%M)"
           for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 5; done
       - name: 요약
+        if: always()
+        run: |
+          python - <<'PY'
+          import json, os
+          p = 'results/exhaustive/summary.${{ matrix.market }}.json'
+          if not os.path.exists(p):
+              print('::warning title=요약 없음::summary.json 이 없다'); raise SystemExit(0)
+          d = json.load(open(p, encoding='utf-8'))
+          v = (d.get('검증') or {}).get('단계') or {}
+          pb = {k: (x.get('PBO') or {}).get('pbo') for k, x in v.items()}
+          print(f"::notice title=이번 실행::{d.get('이번칸')}칸 · 누적 {d.get('끝낸칸')}칸 · {d.get('elapsed_s')}s · 남은 {d.get('남은칸')}")
+          print(f"::notice title=PBO::{pb}")
+          PY
+
+  #   ── 합치기 (2026-12-22) ──────────────────────────────────────────────────
+  #   두 시장 job 이 각자 샤드에만 썼으니, 여기서 **합집합**으로 통짜 파일을 만든다.
+  #   덮어쓰기가 아니라 합집합이다 — 한쪽 job 이 실패해도 다른 시장의 옛 결과가 안 지워진다.
+  #   화면(ui_exhaustive)·정답 점검은 지금처럼 tried.jsonl·summary.json 만 보면 된다.
+  merge:
+    needs: search
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    concurrency:
+      group: research-exhaustive-merge
+      cancel-in-progress: false
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: 최신 샤드 받기
+        run: git pull --rebase origin main
+      - name: 퀀트 패널 내려받기
+        run: |
+          mkdir -p results
+          for m in KR US; do
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
+                   --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
+            if [ -n "$aid" ]; then
+              gh api -H "Accept: application/octet-stream" \
+                repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
+            fi
+          done
+      - name: 샤드 합치기
+        run: python research/exhaustive_merge.py
+      # 12-20: 정밀격자(분위 10·20·절대값·상하한)도 **같은 측정 조건**에서 같은 워크플로가 돌린다 —
+      #   따로 손으로 돌리면 종료일·데이터가 달라진다(f1 의 실수). 두 시장 job 에서 같이 돌리면
+      #   fine.jsonl 을 서로 덮으므로 여기서 **한 번만** 돌린다.
+      - name: 정밀격자(같은 manifest)
+        continue-on-error: true
+        run: python research/factor_fine.py --budget 600
+      # --no-write: results/known_answers.json 을 더럽히지 않는다(아래 rebase --autostash 와 충돌)
+      - name: 정답 점검(전수 백테스트 항목)
+        continue-on-error: true
+        run: python tools/known_answers.py --no-write | grep -E '전수 백테스트|정답 점검:' || true
+      - name: 합친 결과 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A results/exhaustive
+          git diff --cached --quiet && { echo "::notice title=변화 없음::합칠 새 칸이 없다"; exit 0; }
+          git commit -m "auto: 전수 백테스트 합치기 $(date -u +%F\ %H:%M)"
+          for i in 1 2 3 4 5; do git pull --rebase --autostash -X theirs origin main && git push && break; sleep 10; done
+      - name: 합친 요약
         if: always()
         run: |
           python - <<'PY'
@@ -105,8 +210,5 @@ jobs:
           if not os.path.exists(p):
               print('::warning title=요약 없음::summary.json 이 없다'); raise SystemExit(0)
           d = json.load(open(p, encoding='utf-8'))
-          v = (d.get('검증') or {}).get('단계') or {}
-          pb = {k: (x.get('PBO') or {}).get('pbo') for k, x in v.items()}
-          print(f"::notice title=이번 실행::{d.get('이번칸')}칸 · 누적 {d.get('끝낸칸')}칸 · {d.get('elapsed_s')}s · 남은 {d.get('남은칸')}")
-          print(f"::notice title=PBO::{pb}")
+          print(f"::notice title=합계::누적 {d.get('끝낸칸')}칸 · 시장별 {d.get('시장별')} · 샤드 {d.get('샤드')}")
           PY

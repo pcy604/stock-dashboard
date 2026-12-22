@@ -4,6 +4,7 @@
 set -eux
 U=ubuntu; H=/home/$U
 timedatectl set-timezone Asia/Seoul || true
+echo Asia/Seoul > /etc/timezone || true   # 12-21: 24.04 는 /etc/timezone 을 안 고쳐 점검이 UTC 로 보였다
 
 # 1GB 메모리 기종 — pip 설치 중 메모리 부족 방지용 스왑 2GB
 if [ ! -f /swapfile ]; then fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile \
@@ -25,7 +26,7 @@ git pull -q --depth 1 origin main || true
 ~/venv/bin/pip install -q --upgrade pip
 ~/venv/bin/pip install -q requests pandas numpy yfinance
 chmod +x server/run_bot.sh
-( crontab -l 2>/dev/null | grep -v 'stock-dashboard/server' ;
+( crontab -l 2>/dev/null | grep -v 'stock-dashboard/server' || true   # 12-21: 새 서버엔 예약이 없어 grep 이 1 → set -e 가 echo 전에 죽여 빈 예약표가 등록됐다
   echo '40 8 * * 1-5 $HOME/stock-dashboard/server/run_bot.sh'
   echo '10 9 * * 1-5 $HOME/stock-dashboard/server/run_bot.sh'
   echo '*/30 * * * * bash -c "set -a; . /etc/buza/bot.env; set +a; cd ~/stock-dashboard && ~/venv/bin/python server/check.py" >> ~/check.log 2>&1'

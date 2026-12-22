@@ -44,6 +44,6 @@ def test_exhaustive_context_counts_match_the_screen():
     S = json.load(open(p, encoding='utf-8'))
     prog = S.get('진행') or {}
     screen_left = sum(int(v.get('left') or 0) for v in prog.values() if isinstance(v, dict))
-    got = json.loads(C._exhaustive_ctx())['🔭 전수 탐색(연구 기록)']
+    got = json.loads(C._exhaustive_ctx())['🔬 연구실(연구 기록)']   # a5fbcaa 에서 탭 이름이 바뀌었다(2026-12-22 발견 — summary.json 이 없어 줄곧 건너뛰고 있었다)
     assert got['실행 칸(누적)'] == int(S.get('끝낸칸') or 0)
     assert got['남은 칸'] == screen_left

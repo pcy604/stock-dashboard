@@ -28,7 +28,7 @@ def _main_commits(n=300):
     return [tuple(l.split()) for l in out.splitlines() if l.strip()]
 
 URL = (sys.argv[1] if len(sys.argv) > 1 else
-       'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/').rstrip('/') + '/'
+       'https://stockstudian.streamlit.app/').rstrip('/') + '/'
 APP = URL + '~/+/'          # Cloud 래퍼(iframe) 없이 앱 본체
 TABS = ["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오", "🔬 연구실"]
 SYMS = ['TSLA', '005930']
