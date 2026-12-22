@@ -237,8 +237,19 @@ def _view(c, h, v, meta, k, big, amt_fmt, mc_div, sec_of, min_sec=3, hm_of=None,
         cnt = hh.iloc[-252 - k:].notna().sum()
         for s in r.index:
             if cur.get(s) == cur.get(s) and prev.get(s) == prev.get(s) and cur[s] >= prev[s] and cnt[s] >= 30:
-                nh.append(dict(name=nm(s), sym=s, ret=_r(r[s], 1), young=bool(cnt[s] < 240), _a=float(dv[s])))
+                nh.append(dict(name=nm(s), sym=s, ret=_r(r[s], 1), young=bool(cnt[s] < 240), _a=float(dv[s]),
+                               close_high=bool(c[s].iloc[-1] >= prev[s])))
         nh.sort(key=lambda x: -x['_a'])
+    # 2026-12-22 — 일간(k=1)은 종가 신고가와 '장중에 찍고 반전'을 가른다(market_report.kr_movers 와 같은 뜻).
+    #   12-17 부터 kr_snapshot 이 이 dict 를 재료로 쓰는데 장중 고가 기준만 있어, 내린 종목
+    #   (라온시큐어 -8.1% · 진양화학 -1.6%)이 '종가 52주 신고가' 로 나갔다(known_answers 단일 스냅샷).
+    if k == 1:
+        _cn = [x for x in nh if x['close_high']]
+        _rv = [x for x in nh if not x['close_high']]
+        nh_d = dict(n=len(_cn), n_intraday=len(nh), n_reversed=len(_rv), label='종가 52주 신고가', basis='close',
+                    top=_cn[:8], reversed_top=_rv[:5])
+    else:
+        nh_d = dict(n=len(nh), top=nh[:8])
     # 2026-11-26 52주 신저가(오늘) — 신고가와 같은 규칙의 거울(그 기간 저가 ≤ 직전 252일 저가, 30거래일+ 이력)
     nl = []
     if lo is not None:
@@ -259,7 +270,7 @@ def _view(c, h, v, meta, k, big, amt_fmt, mc_div, sec_of, min_sec=3, hm_of=None,
     return dict(asof=str(c.index[-1].date()), since=str(c.index[-1 - k].date()), k=k, universe=int(len(r)),
                 breadth_all=dict(up=int((r > 0).sum()), down=int((r < 0).sum()), flat=int((r == 0).sum())),
                 big_n=int(len(bg)), breadth_up=(round(float((bg['ret'] > 0).mean() * 100)) if len(bg) else None),
-                sectors=sectors, megacaps=mega, new_high_52w=dict(n=len(nh), universe=int(len(r)), top=strip(nh[:8])),
+                sectors=sectors, megacaps=mega, new_high_52w={**nh_d, 'universe': int(len(r)), 'top': strip(nh_d['top']), **({'reversed_top': strip(nh_d['reversed_top'])} if 'reversed_top' in nh_d else {})},
                 **({'new_low_52w': dict(n=len(nl), universe=int(len(r)), top=strip(nl[:8]))} if lo is not None else {}),
                 featured=strip(hot[:8]), top=[row(x) for x in bg[::-1].head(8).itertuples()],
                 bottom=[row(x) for x in bg.head(8).itertuples()],
