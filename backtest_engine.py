@@ -17,6 +17,7 @@ from datetime import datetime
 import time, threading, warnings, socket
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import FinanceDataReader as fdr
+import kr_price
 
 warnings.filterwarnings('ignore')
 socket.setdefaulttimeout(12)   # FDR hang 방지: 12초 초과 시 OSError
@@ -53,7 +54,7 @@ def _cache_path(sym: str) -> Path:
 
 
 def _fetch(sym):
-    df = fdr.DataReader(sym, START_DATE)
+    df = kr_price.daily(sym, START_DATE, bulk=True)     # 2026-12-22 한국은 정규장 가격
     if df.empty or len(df) < 200:
         return None
     df = df[['Open', 'High', 'Low', 'Close', 'Volume']].dropna(subset=['Close'])
@@ -307,7 +308,7 @@ def get_benchmark_returns(market: str) -> dict:
         if cp.exists():
             df = pd.read_parquet(cp)
         else:
-            df = fdr.DataReader(sym, START_DATE)
+            df = fdr.DataReader(sym, START_DATE)      # 지수·환율
             df.to_parquet(cp)
         df.index = pd.to_datetime(df.index).tz_localize(None)
         c = df['Close'].resample('W-SUN').last().dropna()

@@ -34,8 +34,11 @@ def get(sym: str, market: str, start: str, end: str = None):
                                      'WHERE sym=? AND market=? ORDER BY date', c, params=(sym, market))
             last = have['date'].max() if len(have) else None
             if last is None or last < end:
-                import FinanceDataReader as fdr
-                df = fdr.DataReader(sym, last or start, end)
+                import kr_price
+                # 2026-12-22 — 한국은 애프터마켓 개장(9-14)부터 다시 받는다: 캐시에 쌓인 시간외 종가를 정규장 값으로 덮는다
+                since = str(kr_price.SINCE.date())
+                frm = min(last, since) if last and kr_price.is_kr(sym) else (last or start)
+                df = kr_price.daily(sym, frm, end)
                 if df is not None and len(df):
                     df = df[list(_COLS)].dropna(subset=['Close'])
                     rows = [(sym, market, ts.strftime('%Y-%m-%d'),

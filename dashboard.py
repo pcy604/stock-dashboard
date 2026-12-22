@@ -676,7 +676,7 @@ def _usdkrw() -> float:
     """원/달러 — 포트폴리오에서 KR·US 를 같은 통화로 더하기 위해. 실패 시 1400 가정."""
     try:
         import FinanceDataReader as fdr
-        v = fdr.DataReader('USD/KRW', (datetime.now() - timedelta(days=10)).strftime('%Y-%m-%d'))['Close'].dropna()
+        v = fdr.DataReader('USD/KRW', (datetime.now() - timedelta(days=10)).strftime('%Y-%m-%d'))['Close'].dropna()   # 지수·환율
         if len(v):
             return float(v.iloc[-1])
     except Exception:
@@ -3454,9 +3454,9 @@ def fetch_fred_history(series_id: str, limit: int = 60):
 
 @st.cache_data(ttl=3600, max_entries=48)
 def _fetch_index_history_cached(symbol: str, days: int):
-    import FinanceDataReader as fdr
+    import kr_price
     start = (datetime.now() - timedelta(days=days)).strftime('%Y-%m-%d')
-    df = fdr.DataReader(symbol, start)[['Close']].rename(columns={'Close': symbol})
+    df = kr_price.daily(symbol, start)[['Close']].rename(columns={'Close': symbol})
     if df is None or df.empty:
         raise RuntimeError('empty')
     df.index = pd.to_datetime(df.index).tz_localize(None)
@@ -3485,7 +3485,7 @@ def _world_index_closes():
         if fsym:
             try:
                 import FinanceDataReader as fdr
-                d = fdr.DataReader(fsym, start)
+                d = fdr.DataReader(fsym, start)      # 지수·환율
                 if d is not None and len(d) > 30:
                     s = d['Close']; src[name] = 'FDR'
             except Exception:
@@ -4922,6 +4922,7 @@ def _fetch_stock_data_cached(sym: str, days: int):
     """실패는 raise → 캐시에 안 남는다. (2026-10-17 전: 실패도 (None, …) 로 30분 캐시돼
     일시 오류 한 번이면 그 종목이 30분 동안 '데이터 없음'으로 고정됐다.)"""
     import FinanceDataReader as fdr
+    import kr_price
 
     # 2026-09-10: 우선주 코드는 끝자리가 영문이다(00088K). isdigit() 만 보면
     # 그것들이 US 로 새어 나가 미국 화면에 섞인다 — 앞 5자리로 판정한다.
@@ -4931,7 +4932,7 @@ def _fetch_stock_data_cached(sym: str, days: int):
     start = (datetime.now() - timedelta(days=days)).strftime('%Y-%m-%d')
 
     try:
-        hist = fdr.DataReader(fdr_sym, start)
+        hist = kr_price.daily(fdr_sym, start)      # 2026-12-22 한국은 정규장 가격(야후)으로 — 네이버는 시간외가 섞인다
         hist.index = pd.to_datetime(hist.index).tz_localize(None)
         # 2026-10-20 사고: 장 시작 전·중에 소스가 '오늘' 행을 종가 NaN 으로 붙여 와 현재가가 $nan 이 됐고
         #   52주·수익률·시총 정합이 전부 nan 으로 번졌다. 종가가 없는(또는 0 이하인) 행은 봉이 아니다.
@@ -5438,9 +5439,9 @@ def _peer_rows(sym, is_kr, n=4):
 def full_close_history(sym, is_kr):
     """전체 상장 히스토리 종가 (월별 계절성 통계용, 차트 기간과 무관). FDR 1990~."""
     try:
-        import FinanceDataReader as fdr
+        import kr_price
         code = sym.replace('.KS', '').replace('.KQ', '') if is_kr else sym
-        s = fdr.DataReader(code, '1990-01-01')['Close'].dropna()
+        s = kr_price.daily(code, '1990-01-01')['Close'].dropna()
         s.index = pd.to_datetime(s.index).tz_localize(None)
         return s if len(s) > 100 else None
     except Exception:
@@ -8705,11 +8706,11 @@ with tab7, guard('종목 분석'):
 @st.cache_data(ttl=300, max_entries=48)
 def _fetch_pf_price(sym: str, market: str):
     try:
-        import FinanceDataReader as fdr
         code = sym.replace('.KS', '').replace('.KQ', '')
         fdr_sym = code if market == 'KR' else sym
         start = (datetime.now() - timedelta(days=5)).strftime('%Y-%m-%d')
-        df = fdr.DataReader(fdr_sym, start)
+        import kr_price
+        df = kr_price.daily(fdr_sym, start)
         return float(df['Close'].iloc[-1]) if not df.empty else None
     except Exception:
         return None
@@ -8741,11 +8742,11 @@ def _pf_trail(sym: str, market: str, buy_date: str):
             except Exception:
                 w = None
         if w is None:
-            import FinanceDataReader as fdr
             code = sym.replace('.KS', '').replace('.KQ', '')
             fdr_sym = code if market == 'KR' else sym
             start = (datetime.now() - timedelta(days=520)).strftime('%Y-%m-%d')
-            s = fdr.DataReader(fdr_sym, start)['Close'].dropna()
+            import kr_price
+            s = kr_price.daily(fdr_sym, start)['Close'].dropna()
             if s.empty:
                 return None, None
             w = s.resample('W-MON', label='left', closed='left').last().dropna()
@@ -8768,11 +8769,11 @@ def _pf_trail(sym: str, market: str, buy_date: str):
 def _px_series(sym: str, market: str, days: int = 75):
     """(현재가, 최근 45영업일 종가 리스트) — 현재가와 추세 스파크라인을 호출 1회로."""
     try:
-        import FinanceDataReader as fdr
         code = sym.replace('.KS', '').replace('.KQ', '')
         fdr_sym = code if market == 'KR' else sym
         start = (datetime.now() - timedelta(days=days)).strftime('%Y-%m-%d')
-        c = fdr.DataReader(fdr_sym, start)['Close'].dropna()
+        import kr_price
+        c = kr_price.daily(fdr_sym, start)['Close'].dropna()
         if c.empty:
             return None, []
         return float(c.iloc[-1]), [round(float(x), 4) for x in c.tail(45)]
@@ -8909,8 +8910,8 @@ with tab_pf, guard('포트폴리오 가드레일'):
                         _out, _why = {}, []
                         for _s in syms:
                             try:
-                                import FinanceDataReader as _fdr
-                                _h = _fdr.DataReader(_s, start)['Close'].dropna()
+                                import kr_price
+                                _h = kr_price.daily(_s, start)['Close'].dropna()
                                 if len(_h):
                                     _h.index = pd.DatetimeIndex([pd.Timestamp(d).date() for d in _h.index])
                                     _out[_s] = _h.astype(float)

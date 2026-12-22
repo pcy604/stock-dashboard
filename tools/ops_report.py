@@ -590,7 +590,7 @@ def tg_daily(r):
 # ── 주간 경영 보고 ────────────────────────────────────────────────────────
 def lab_perf(ledger, trades):
     """랩 수익률·낙폭과 KODEX 200 — live/perf.py 와 같은 계산. **비율만** 돌려준다."""
-    import FinanceDataReader as fdr
+    import kr_price
     import pandas as pd
     from live import perf as P
     dep = [(str(d)[:10], float(a)) for d, a in (ledger.get('KR') or {}).get('deposits') or []]
@@ -599,7 +599,7 @@ def lab_perf(ledger, trades):
     start, px, miss = min(d for d, _ in dep), {}, []
     for s in [P.BENCH] + P.syms_needed(trades):
         try:
-            h = fdr.DataReader(s, start)['Close'].dropna()
+            h = kr_price.daily(s, start)['Close'].dropna()
             h.index = pd.DatetimeIndex([pd.Timestamp(x).date() for x in h.index])
             px[s] = h.astype(float)
         except Exception:

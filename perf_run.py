@@ -9,7 +9,7 @@ import numpy as np
 from pathlib import Path
 from datetime import datetime, timedelta
 from concurrent.futures import ThreadPoolExecutor, as_completed
-import FinanceDataReader as fdr
+import kr_price
 
 socket.setdefaulttimeout(12)
 
@@ -35,7 +35,7 @@ def load_price(sym):
             pass
     try:
         start = (datetime.now() - timedelta(days=900)).strftime('%Y-%m-%d')
-        df = fdr.DataReader(sym, start)
+        df = kr_price.daily(sym, start, bulk=True)      # 2026-12-22 한국은 정규장 가격(네이버는 시간외가 섞인다)
         if df.empty or len(df) < 60:
             return None
         df = df[['Open','High','Low','Close','Volume']].dropna(subset=['Close'])
@@ -248,6 +248,8 @@ def main():
                 pass
     print()
 
+    kr_ok = kr_price.report()
+
     # 월간 수익률 내림차순 정렬
     results.sort(key=lambda x: -x['ret_4w'])
 
@@ -256,6 +258,7 @@ def main():
     out = {
         'date':   DATE_STR,
         'total':  len(results),
+        'kr_regular_pct': kr_ok,          # 모든 봉이 정규장 값인 한국 종목 비율
         'stocks': results,
     }
     path = 'results/perf_latest.json'

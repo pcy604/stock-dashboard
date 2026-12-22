@@ -87,12 +87,14 @@ def _series_for(sym, mkt, init_start):
     cp = LONG_CACHE / f"{sym}.parquet"
     fsym = sym if mkt == 'KR' else sym
     try:
-        import FinanceDataReader as fdr
+        import kr_price
         if cp.exists():
             old = pd.read_parquet(cp)
             last = old.index.max()
             fstart = (last - timedelta(days=7)).strftime('%Y-%m-%d')   # 7일 겹쳐 받아 누락 방지
-            new = fdr.DataReader(fsym, fstart)
+            if mkt == 'KR':      # 2026-12-22 — 캐시에 쌓인 시간외 종가(9-14~)를 매번 정규장 값으로 덮는다
+                fstart = min(fstart, str(kr_price.SINCE.date()))
+            new = kr_price.daily(fsym, fstart, bulk=True)
             # 2026-08-15: 거래량도 함께 보존한다. 종가만 캐싱해 온 탓에 KR 규칙에
             # 유동성 컷을 못 걸었고, 백테스트에 '실제로는 못 사는' 신호가 섞였다.
             _cols = [c for c in ('Close', 'Volume') if c in getattr(new, 'columns', [])]
@@ -103,7 +105,7 @@ def _series_for(sym, mkt, init_start):
             else:
                 comb = old[_keep]
         else:
-            df = fdr.DataReader(fsym, init_start)
+            df = kr_price.daily(fsym, init_start, bulk=True)
             if df is None or df.empty:
                 return None
             comb = df[[c for c in ('Close', 'Volume') if c in df.columns]]
@@ -144,7 +146,7 @@ def _universe():
     return sorted(syms)
 
 
-def _px_basis(rets) -> dict:
+def _px_basis(rets, kr_ok=None) -> dict:
     """시장별 가격 기준일과 그 날짜까지 시세가 들어온 종목 비율(%). 'date' 는 실행일이라, 시세를 못 받아
     옛 캐시로 계산해도 오늘 날짜가 찍힌다(2026-12-22) — tools/check_rs_fresh.py 가 이 값을 본다."""
     out = {}
@@ -153,6 +155,8 @@ def _px_basis(rets) -> dict:
         if d:
             top = max(set(d), key=d.count)
             out[m] = {'date': top, 'pct': round(sum(x >= top for x in d) / len(d) * 100, 1)}
+    if 'KR' in out and kr_ok is not None:
+        out['KR']['regular_pct'] = kr_ok      # 모든 봉이 정규장 값인 종목 비율(2026-12-22)
     for r in rets:
         r.pop('_last', None)
     return out
@@ -229,7 +233,7 @@ def run(start=None):
     MDD_OUT.write_text(json.dumps({'date': datetime.now().strftime('%Y-%m-%d'),
         'stocks': mdd}, ensure_ascii=False), encoding='utf-8')
     Path('results/returns.json').write_text(json.dumps({'date': datetime.now().strftime('%Y-%m-%d'),
-        'px': _px_basis(rets), 'stocks': rets}, ensure_ascii=False), encoding='utf-8')
+        'px': _px_basis(rets, __import__('kr_price').report()), 'stocks': rets}, ensure_ascii=False), encoding='utf-8')
     print(f"  ✅ 계절성 {len(season)} · MDD {len(mdd)} · 수익률 {len(rets)}종목 저장")
 
 
