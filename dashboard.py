@@ -1206,7 +1206,7 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 2:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-22a'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-22b'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
@@ -9574,110 +9574,18 @@ _GO_TOOL = {'h52': '📈 52주 신고가', 'gain': '🔥 상승 상위', 'cap': 
 
 
 @st.cache_data(ttl=3600 * 3, show_spinner=False)
-def _hilo_weekly(_mtime: float):
-    """주간 52주 신고가·신저가 경신 종목 수(한·미) — perf_latest.json 의 nh·nl(perf_run). 2026-11-15 종합 탭."""
+def _hilo_hist(_mtime: float, kr: bool, period: str):
+    """주간·월간 신고가·신저가 종목 수 — perf_latest.json 의 nh·nl. (칸별 값, 자료 날짜)"""
     p = load_json(PERF_JSON) or {}
-    out = {'KR': {}, 'US': {}}
-    for x in p.get('stocks') or []:
-        m = x.get('market')
-        if m not in out:
-            continue
-        for d, _c in x.get('nh') or []:
-            out[m].setdefault(d, [0, 0])[0] += 1
-        for d in x.get('nl') or []:
-            out[m].setdefault(d, [0, 0])[1] += 1
-    has_nl = any('nl' in x for x in (p.get('stocks') or [])[:200])
-    return out, str(p.get('date') or '')[:10], has_nl
-
-
-def _hilo_chart(kr: bool = True):
-    """종합 — 주간 52주 신고가(위)·신저가(아래). **고른 시장 하나만** 그린다.
-
-    2026-12-07 차니 — 전에는 한·미를 나란히 그려서, 미국을 골라도 한국 차트가 같이 보였다.
-    위의 시장 선택과 어긋난다. 고른 쪽만 전폭으로 그린다(쇼츠 캡처도 그만큼 단순해진다).
-    """
-    try:
-        _mt = os.path.getmtime(PERF_JSON)
-    except Exception:
-        _mt = 0.0
-    data, asof, has_nl = _hilo_weekly(_mt)
-    if not any(data.values()):
-        return
-    # 2026-12-07 차니 — 조작 안내('막대를 누르면…')와 기준일은 뺀다(당일인 걸 다 안다).
-    #   남길 것은 **색의 뜻**뿐이다.
-    # 2026-12-15 차니 — 범례 문구를 상승 비율 카드와 **같은 꼴**로 줄인다('경신 종목 수' 는 축이 말한다).
-    _UH._html(_UH.CSS + "<div class='hm'><div class='hm-sec' style='margin-top:6px;flex-direction:row;align-items:baseline'><b>주간 52주 신고가 · 신저가</b>"
-                      "<span style='margin-left:auto'><span style='color:#16A34A'>■</span> 신고가 · "
-                      "<span style='color:#DC2626'>■</span> 신저가</span></div></div>")
-    mk, lab = ('KR', '한국 · 시총 1,000억+') if kr else ('US', '미국 · 시총 $3억+')
-    for _one in (1,):
-        d = data.get(mk) or {}
-        if not d:
-            continue
-        #  ⭐ 2026-12-16 #4 — 오른쪽 끝을 **확정된 마지막 주**로 자른다. 주 라벨은 그 주의
-        #  금요일이라, 진행 중인 주는 라벨이 **미래 날짜**다: 12-15 자료로 그린 차트의 끝이
-        #  `12/18` 이었고, 아직 오지 않은 금요일의 신고가 28종을 확정인 양 그렸다.
-        #  (card9._week_lab 은 쇼츠에서 같은 문제를 '이번 주' 로 바꿔 이미 막고 있었다 —
-        #   화면 쪽만 남아 있었다.)
-        import kr_snapshot as _KS
-        _done = _KS.last_friday(asof) if asof else None
-        _end = max(w for w in d if not _done or w <= _done) if any(
-            (not _done or w <= _done) for w in d) else max(d)
-        weeks = pd.date_range(end=pd.Timestamp(_end), periods=26, freq='W-FRI')
-        wl = [str(w.date()) for w in weeks]
-        hi = [d.get(w, [0, 0])[0] for w in wl]
-        lo = [d.get(w, [0, 0])[1] for w in wl]
-        # ⭐ 2026-12-15 차니 제안 — **둘 다 양수 꺾은선**으로. 옛 판은 신저가를 음수축에 그렸다.
-        #   신저가 종목 수는 양수다. 음수로 그리면 '신저가가 마이너스' 라는 틀린 인상을 주고,
-        #   0 을 가운데 둔 탓에 '신고가 23 · 신저가 2' 같은 비대칭이 한눈에 안 들어왔다.
-        #   축이 0에서 시작하면 두 수를 같은 자로 재게 된다.
-        fig = go.Figure()
-        fig.add_trace(go.Scatter(x=weeks, y=hi, name='신고가', mode='lines+markers',
-                                 line=dict(color='#16A34A', width=2), marker=dict(size=5),
-                                 hovertemplate='%{x|%Y-%m-%d} 주 · 신고가 %{y}종<extra></extra>'))
-        if has_nl:
-            fig.add_trace(go.Scatter(x=weeks, y=lo, name='신저가', mode='lines+markers',
-                                     line=dict(color='#DC2626', width=2), marker=dict(size=5),
-                                     hovertemplate='%{x|%Y-%m-%d} 주 · 신저가 %{y}종<extra></extra>'))
-        fig.update_layout(height=190, margin=dict(l=6, r=6, t=26, b=6), showlegend=False,
-                          hovermode='x unified',
-                          title=dict(text=lab, font=dict(size=12), x=0.01, y=0.97),
-                          yaxis=dict(gridcolor='#F3F4F6', rangemode='tozero', zeroline=True,
-                                     zerolinecolor='#E5E7EB'),
-                          #  2026-12-16 — x 범위를 그린 주에 딱 맞춘다. 자동 범위는 양끝 점을
-                          #  반 칸씩 잘라 '09/01 에서 끊긴 것처럼' 보였다.
-                          #  ⚠️ 범위는 **날짜 문자열**로 넘긴다(CLAUDE.md: plotly 축에 Timestamp
-                          #  객체를 넘기면 직렬화가 깨진다). `pd.Timedelta(days=4)` 키워드 형태는
-                          #  pandas 2.3.3+numpy 2.5 에서 DeprecationWarning 이라 단위를 적는다.
-                          xaxis=dict(tickformat='%m/%d',
-                                     range=[str((weeks[0] - pd.Timedelta(4, 'D')).date()),
-                                            str((weeks[-1] + pd.Timedelta(4, 'D')).date())]))
-        ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun', selection_mode='points',
-                             key=f"home_hilo_{mk}", config={'displayModeBar': False})
-        if True:
-            try:
-                pts = (ev.selection or {}).get('points') if isinstance(ev.selection, dict) else ev.selection.points
-                if pts:
-                    # 위젯이 이미 그려진 뒤라 키를 바로 못 바꾼다 → 다음 실행 맨 앞(_pending_go)에서 적용
-                    st.session_state['_pending_go'] = ('📈 52주 신고가', mk, str(pd.Timestamp(pts[0]['x']).date()))
-                    st.rerun()
-            except Exception:
-                pass
-    # 2026-12-15 차니 — 출처 줄이 쇼츠 2페이지에서 두 줄을 먹고 잘렸다. 정의는 접어 두고
-    #   출처·갱신만 남긴다(표 규칙 ④ 는 지킨다 — 없애지 않고 줄인다).
-    st.caption(f"출처: 주봉 확정 자료 · 마지막 갱신: {asof}"
-               + ('' if has_nl else " · 신저가는 다음 자동 갱신(매일 오전)부터 표시"))
-    with st.expander('신고가 · 신저가를 어떻게 세나'):
-        st.caption('그 주 고가 > 직전 52주 고가 = 신고가 · 그 주 저가 < 직전 52주 저가 = 신저가. '
-                   '상장 26주 미만 종목은 신저가에서 뺀다(기준이 될 52주가 없다).')
+    asof = str(p.get('date') or '')[:10]
+    return (_UH.hilo_series(p.get('stocks') or [], 'KR' if kr else 'US', asof, period) if asof else {}), asof
 
 
 def _home_top(V):
-    """종합 = 고객이 보는 첫 페이지. 2026-11-15 순서: 이번 주 시장 신호 → 기준 시각 → [기간] → 글로벌 마켓 → 시장 추세 판정
-    → 주간 신고가·신저가 → 상승 종목 비율 → [시장] 오늘의 시장 → 히트맵 → 매크로 국면 … (맨 아래) 다가오는 일정."""
+    """종합 = 처음 온 사람이 보는 페이지. 2026-12-22 차니 순서: 신호 → 기준 날짜 → [기간][시장] → 글로벌 마켓 → 히트맵 → 시총 상위 10
+    → 차트 2×2 → 오늘의 시장 4칸 → 업종 전체 → 출처. (매크로·리포트·버튼·일정은 소유자만 — 아래 호출부)"""
     rep = load_json(Path('results/market_report.json')) or {}
     gt = _UH.gate(_live_plan() or {})
-    line, ldate = _UH.one_liner(rep)
     idx = {x['name']: x for x in _UH.indices(rep)}
     _asof0 = max([str(x.get('date') or '') for x in idx.values() if x.get('name') in ('코스피', '코스닥')] or ['-'])
     krf = ((rep.get('latest_kr') or {}).get('facts') or {}).get('stocks', {}).get('KR') or {}
@@ -9688,37 +9596,14 @@ def _home_top(V):
     _k2 = inr.get('KR_mkt') or {}
     _kint = _k1 if str(_k1.get('asof') or '') >= str(_k2.get('asof') or '') else _k2      # 한국 일·주·월 — 더 최근 계산
     _kfa = krf.get('asof') or (rep.get('latest_kr') or {}).get('date') or '-'
-    # 이번 주 시장 신호 — 칩은 시장 폭만(지수 등락은 바로 아래 글로벌 마켓과 중복이라 2026-11-15 뺌)
-    chips = []
-    b = krf.get('breadth_all') or {}
-    _t = (b.get('up') or 0) + (b.get('down') or 0) + (b.get('flat') or 0)
-    if _t:
-        chips.append(f"한국 상승 종목 {b['up'] / _t * 100:.0f}%")
-    # 2026-11-27 — 한·미 같은 말·같은 모수(그 시장 전 종목 중 오른 종목 비율). 예전엔 미국만 '대형주 상승'(상위 500)이라 비교가 안 됐다.
-    _ub = usf.get('breadth_all') or {}
-    _ut = (_ub.get('up') or 0) + (_ub.get('down') or 0) + (_ub.get('flat') or 0)
-    if _ut:
-        chips.append(f"미국 상승 종목 {_ub['up'] / _ut * 100:.0f}%")
-    elif usf.get('breadth_up') is not None:
-        chips.append(f"미국 상승 종목 {usf['breadth_up']}%")
-    _lv, _re = [], []
+    _now = {}
     for _n in ('코스피', '코스닥'):
         _x = idx.get(_n) or {}
-        _g = _x.get('gate5w') or {}
-        if _g.get('live_gap') is not None:
-            _lv.append(f"{_n} <span class='{'p' if _g['live_gap'] > 0 else 'n'}'>{_g['live_gap']:+.2f}%</span>")
-            if _x.get('close') and not _g.get('live_on'):
-                _ma = _x['close'] / (1 + _g['live_gap'] / 100)
-                _re.append(f"{_n} <b>{_ma:,.0f}</b>")
-    _live = ''
-    if _lv:
-        _live = f"<span><b>진행 중</b> ({_asof0[5:]} 종가) — 이번 주 5주선 대비 " + ' · '.join(_lv) + "</span>"
-        if _re:
-            _live += "<span>재개선(이번 주 5주선) — " + ' · '.join(_re) + "</span>"
-    _UH.hero(gt, line, ldate, chips, _live)
+        _now[_n] = dict(close=_x.get('close'), gap=(_x.get('gate5w') or {}).get('live_gap'))
+    _UH.hero(gt, _now)
+    _us0 = (idx.get('S&P500') or {}).get('date')
+    _UH.base_line(_asof0, _us0, pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None))
     _site_check_line()
-    _UH.dates_strip(_UH.date_items(pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None), _asof0,
-                                   (idx.get('S&P500') or {}).get('date'), gt.get('made')))
     # 기간 — 글로벌 마켓·상승 비율·오늘의 시장 전부(2026-11-15). 오닐 판정은 일봉 개념이라 그대로.
     # 2026-12-07 차니 — 기간과 시장을 **한 줄**에(공간 절약). 화면 표준: 관련 컨트롤은 st.columns 한 줄.
     #   시장 선택은 아래 '오늘의 시장'뿐 아니라 그 위 신고가·상승 비율에도 걸린다(2026-12-07 연동).
@@ -9733,8 +9618,7 @@ def _home_top(V):
                                    label_visibility='collapsed') or '🇰🇷 한국'
     _per = {'일간': 'd1', '주간': 'w1', '월간': 'm1'}[_pk]
     _is_kr = _mk.startswith('🇰🇷')
-    _asof = max([str(x.get('date') or '') for x in idx.values()] or ['-'])
-    _UH.market_cards(list(idx.values()), _asof, period=_per)
+    _UH.market_cards(list(idx.values()), period=_per)
     # 2026-11-28 차니 — 오닐 판정 카드 제거: 실전 규칙(5주선)과 반대 신호를 냈고 백테스트 전이다(research/oneil_gate_bt 결과로 재검토).
     # 오늘의 시장 — 한국·미국 × 일·주·월. 2026-11-15: 한국 일간도 일·주·월과 같은 종목 집합(시총 1,000억+)으로.
     #   네이버 전 종목 숫자(상한가·특징주·수급·당일 테마)는 그 위에 얹는 보조.
@@ -9762,37 +9646,45 @@ def _home_top(V):
             _hf = _UH.heatmap_fig(_hm, unit='조' if _is_kr else '$B')
             if _hf is not None:
                 st.plotly_chart(_hf, use_container_width=True, config={'displayModeBar': False})
-                st.caption(f"출처: {'네이버 업종 16묶음' if _is_kr else 'Yahoo sector 11묶음'} · market_internals.py · 마지막 갱신: {(_m or {}).get('asof') or _kfa} · 칸을 누르면 업종 확대")
-    _hilo_chart(_is_kr)
+    if _m:
+        _UH.mega_row(_m, _per)
+    # 차트 2×2 — 신고가·신저가 | 상승 비율 / 수급 | 신용잔고. 네 장이 같은 날짜 축(2026-12-22 차니). 미국은 윗줄 2개.
     _hk = {'d1': 'breadth_hist', 'w1': 'breadth_hist_w', 'm1': 'breadth_hist_m'}[_per]
-    _kt = _UH.trend_points(_kint.get(_hk) or ((inr.get('KR_trend') or {}).get('hist') if _per == 'd1' else None))
-    if _per == 'd1' and _kt and krf.get('breadth_up') is not None and _kfa > _kt[-1][0]:
-        _kt.append((_kfa, float(krf['breadth_up'])))
-    # 2026-12-07 — 고른 시장 하나만(위 시장 선택과 맞춘다)
-    _UH.trend_box([('한국 상승 종목 비율', _kt, ' · 시총 1,000억+')] if _is_kr else
-                  [('미국 상승 종목 비율', _UH.trend_points(usf.get(_hk)), ' · 시총 $3억+')], _per)
+    _src = _kint if _is_kr else usf
+    _bh = _src.get(_hk) or ((inr.get('KR_trend') or {}).get('hist') if (_is_kr and _per == 'd1') else None) or []
+    if _per == 'd1':
+        _hh = _src.get('hilo_hist') or []
+        _hl, _hd = {h['date']: (h['hi'], h['lo']) for h in _hh}, (_hh[-1]['date'] if _hh else '')
+    else:
+        try:
+            _hl, _hd = _hilo_hist(os.path.getmtime(PERF_JSON), _is_kr, _per)
+        except OSError:
+            _hl, _hd = {}, ''
+    _kfl = (load_json(Path('results/kr_flow.json')) or {}) if _is_kr else {}
+    _UH.charts_box(_is_kr, _per, _bh, _hl, _hd, _UH._sealed_flow(_kfl.get('investor') or {}, _UH._snapshot()) if _is_kr else None,
+                   _kfl.get('deposit'))
     _ttl = {'d1': '오늘의 시장', 'w1': '이번 주 시장 — 최근 5거래일', 'm1': '이번 달 시장 — 최근 21거래일'}[_per]
-    _UH._html(_UH.CSS + f"<div class='hm'><div class='hm-sec' style='margin-top:2px'><b>{_ttl}</b><span>지수 아래 실제 등락 종목 수 · 돈이 간 업종과 종목 · "
-                      "업종 줄을 누르면 구성 종목</span></div></div>")
+    _UH._html(_UH.CSS + f"<div class='hm'><div class='hm-sec' style='margin-top:6px'><b>{_ttl}</b></div></div>")
     if not _m:
         st.info("이 시장·기간의 자료가 아직 없습니다 — 한국은 평일 15:50, 미국은 06:30(KST) 시황 갱신 때 채워집니다.")
     else:
         _ma = (_m.get('asof') or _kfa) if _is_kr else (_m.get('asof') or '-')
-        _kfl = load_json(Path('results/kr_flow.json')) or {}
-        _UH.market_today(_m, _is_kr, _ma, flow=dict(today=krf.get('flow'), today_date=_kfa,
-                                                     summary=_kfl.get('summary') or {},
-                                                     deposit=_kfl.get('deposit') or [],   # 신용잔고 추이 그래프
-                                                     investor=_kfl.get('investor') or {},  # 개인·기관도 보여 준다
-                                                     asof=_kfa) if _is_kr else None,
-                         period=_per, extra=_extra)
+        _UH.market_today(_m, _is_kr, _ma, period=_per, extra=_extra)
         _sr = _UH.sector_table(_m)
         if _sr:
-            with st.expander(f"업종 전체 {len(_sr)}개 — 강한 순 (위 5개만으로 부족할 때)"):
+            with st.expander(f"업종 전체 {len(_sr)}개 — 강한 순 (위 상자는 4개씩)"):
                 _tsrc(('Yahoo Finance 일봉 · 업종 = KSIC(시총 1,000억+ 3종 이상)' if _is_kr
                        else 'Yahoo Finance · 업종 = Yahoo industry(시총 $3억+ 3종 이상)'), path='results/market_report.json', asof=_ma)
                 st.dataframe(pd.DataFrame(_sr), hide_index=True, filters=False,
                              column_config={'등락(%)': st.column_config.NumberColumn(format='%+.1f', help='업종 안 종목의 시총가중 등락(고른 기간)'),
                                             '종목 수': st.column_config.NumberColumn(format='%d')})
+    _UH.source_line(_asof0, _us0)
+    with st.expander('자료 출처 · 집계 기준'):
+        st.caption(_UH.source_notes(_is_kr))
+
+
+def _home_macro(V):
+    """매크로 국면 요약 — 다듬는 동안 소유자만(2026-12-22 차니)."""
     _UH.macro_cards(V)
     _src = ('results/macro.json (verdict.py · 매일 06:00 KST)' if V.get('_src') == 'file'
             else f"라이브 계산 — macro.json 이 없거나 낡음({V.get('_file_asof') or '없음'})")
@@ -9951,24 +9843,27 @@ def _site_check():
 
 
 def _site_check_line():
-    """종합 카드 밑 한 줄 — 제(Claude)가 맞다고 말하는 것과 무관하게 화면만 보고 검증 상태를 알 수 있게."""
+    """기준 날짜 밑 — 점검 상세는 소유자만(2026-12-22 차니). 불일치·정지는 **전원에게** 짧게 알린다(틀린 숫자를 조용히 두지 않는다)."""
     d = _site_check() or {}
     try:
         at = pd.Timestamp(d['at']).tz_localize('UTC').tz_convert('Asia/Seoul').tz_localize(None)
     except Exception:
         at = None
     now = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None)
-    if at is None or (now - at) > pd.Timedelta(hours=2, minutes=30):
-        st.caption("⚪ **실사이트 검증 기록 없음/2시간 넘게 멈춤** — 점검기가 멈췄을 수 있습니다. 이 카드 숫자는 확인되지 않은 상태입니다.")
-        return
+    dead = at is None or (now - at) > pd.Timedelta(hours=2, minutes=30)
     bad = [r for r in d.get('results', []) if not r.get('ok')]
-    hm = at.strftime('%m-%d %H:%M')
-    if not bad:
-        st.caption(f"🔎 실사이트 검증 {hm} KST ✅ — 배포된 이 화면의 지수·주봉·판정 숫자를 거래소 원자료(네이버·야후 일봉)와 직접 대조해 일치. "
-                   "점검기가 일부러 틀린 값도 잡는지 매번 함께 시험합니다.")
-    else:
-        st.caption(f"🔴 **실사이트 검증 {hm} KST — 불일치 {len(bad)}건**: " +
+    if dead or bad:
+        st.caption("⚠️ 숫자 확인 중")
+    if not _IS_LAB:
+        return
+    if dead:
+        st.caption("🔒 ⚪ **실사이트 검증 기록 없음/2시간 넘게 멈춤** — 점검기가 멈췄을 수 있습니다.")
+    elif bad:
+        st.caption(f"🔒 🔴 **실사이트 검증 {at:%m-%d %H:%M} KST — 불일치 {len(bad)}건**: " +
                    ' · '.join(f"{r['item']}({r.get('why', '')})" for r in bad[:4]) + (' …' if len(bad) > 4 else ''))
+    else:
+        st.caption(f"🔒 실사이트 검증 {at:%m-%d %H:%M} KST ✅ — 지수·주봉·판정 숫자를 네이버·야후 일봉과 대조해 일치")
+
 
 def _home_todo(V, owner=False):
     """② 이번 주 할 일 — 실전 봇의 주간 순서. 2026-11-11 진단 반영: 표 → 체크리스트(종합 카드와 같은 디자인),
@@ -10061,57 +9956,69 @@ with tab_home, guard('종합 — 결론·시장'):
     _home_top(_VERDICT)
 # 2026-11-14 — 공개판 '이번 주 할 일'(데이터 점검·게이트 중복·안내 문구) 폐지. 운영 할 일은 🏛️ 경영실(_ops_today → _home_todo owner).
 
-with tab_rep, guard('시황 리포트'):
-    _lazy(tab_home)
-    # 2026-11-14 재편 — 리포트 본문을 바로 펼친다(옛: 선택 상자 → 접힌 전문 → JSON). 다음에 볼 숫자 · 리포트 종목 · 질문은 그 아래.
-    _rep = load_json(Path('results/market_report.json')) or {}
-    _hist = sorted(_rep.get('history') or [], key=lambda h: (h['date'], {'kr': 2, 'daily': 1, 'weekly': 0}.get(h['kind'], 0)), reverse=True)
-    _KN = {'daily': '미국 장 마감', 'weekly': '주간', 'kr': '한국 장 마감'}
-    _rc1, _rc2 = st.columns([3, 2])
-    _rc1.html(_UH.CSS + "<div class='hm'><div class='hm-sec' style='margin-top:6px'><b>시황 리포트</b>"
-              "<span>한국 장 마감 평일 15:50 · 미국 장 마감 06:30(KST) · 숫자 근거로만 작성</span></div></div>")
-    if not _hist:
-        st.info("아직 발행된 리포트가 없습니다 — 다음 장 마감 후 갱신됩니다.")
-    else:
-        _opts = [f"{h['date']} · {_KN.get(h['kind'], h['kind'])}" for h in _hist]
-        _i = _rc2.selectbox("리포트", range(len(_opts)), format_func=lambda i: _opts[i], key="rep_pick", label_visibility='collapsed')
-        _h = _hist[_i]
-        _md = _h['markdown']
-        _sum = re.search(r'##\s*한 줄 요약\s*\n+(.+?)(?:\n\s*\n|\n##|$)', _md, flags=re.S)
-        _ck = re.search(r'##\s*체크포인트\s*\n+(.+?)(?:\n##|\n※|$)', _md, flags=re.S)
-        _cks = [re.sub(r'^\s*\d+[.)]\s*', '', x).strip() for x in (_ck.group(1).strip().splitlines() if _ck else []) if x.strip()]
-        _lf = (_rep.get(f"latest_{_h['kind']}") or {})
-        _rules = []
-        if _h['kind'] == 'kr' and _lf.get('date') == _h['date']:
-            _kf = _lf.get('facts') or {}
-            _rules = _UH.rule_checkpoints([x for x in (_kf.get('indices') or []) if x.get('name') in ('코스피', '코스닥')],
-                                          ((_kf.get('stocks') or {}).get('KR') or {}),
-                                          (load_json(Path('results/kr_flow.json')) or {}).get('summary'),
-                                          st.session_state.get('_home_ev'))
-        elif _h['kind'] == 'daily' and _lf.get('date') == _h['date']:
-            # 2026-11-15 양식 통일 — 미국 리포트도 '숫자 조건'(200일선 거리·분배일·시장 폭·7일 일정)
-            import market_report as _MRu
-            if not hasattr(_MRu, 'us_rule_checks'):
-                import importlib as _ilu
-                _MRu = _ilu.reload(_MRu)
-            _df = _lf.get('facts') or {}
-            _rules = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', _UH._e(x)) for x in _MRu.us_rule_checks(
-                [x for x in (_df.get('indices') or []) if x.get('name') in ('S&P500', '나스닥')],
-                (_df.get('internals') or {}).get('US'), st.session_state.get('_home_ev'))]
-        _wy = re.search(r'##\s*해설\s*\n+(.+?)(?:\n##|\n※|$)', _md, flags=re.S)
-        _wys = [re.sub(r'^\s*[-*•]\s*', '', x).strip() for x in (_wy.group(1).strip().splitlines() if _wy else []) if x.strip()]
-        _UH.report_card(_h['date'], _KN.get(_h['kind'], _h['kind']),
-                        _sum.group(1).strip().replace('\n', ' ') if _sum else '', _wys, _cks, _rules,
-                        'AI(' + _h['engine'].split(':')[-1] + ') · 숫자 검증 통과' if _h['engine'].startswith('gemini') else '숫자 템플릿(AI 미사용)')
-        # 2026-11-14 2차: 리포트 속 종목 버튼 · 전문(숫자 표) · 근거 JSON · 리포트에 묻기 삭제 — 숫자는 위 카드가 정본, 종목은 카드의 이름 링크로
+# 2026-12-22 차니 — 매크로 국면 · 시황 리포트 · 바로가기 · 일정은 다듬어질 때까지 **소유자만** 본다.
+if _IS_LAB:
+    with tab_home, guard('종합 — 매크로 국면'):
+        _lazy(tab_home)
+        st.divider()
+        st.caption("🔒 **나만 보임** — 아래는 다듬는 중인 구역(매크로 국면 · 시황 리포트 · 바로가기 · 일정)")
+        _home_macro(_VERDICT)
+    with tab_rep, guard('시황 리포트'):
+        _lazy(tab_home)
+        # 2026-11-14 재편 — 리포트 본문을 바로 펼친다(옛: 선택 상자 → 접힌 전문 → JSON). 다음에 볼 숫자 · 리포트 종목 · 질문은 그 아래.
+        _rep = load_json(Path('results/market_report.json')) or {}
+        _hist = sorted(_rep.get('history') or [], key=lambda h: (h['date'], {'kr': 2, 'daily': 1, 'weekly': 0}.get(h['kind'], 0)), reverse=True)
+        _KN = {'daily': '미국 장 마감', 'weekly': '주간', 'kr': '한국 장 마감'}
+        _rc1, _rc2 = st.columns([3, 2])
+        _rc1.html(_UH.CSS + "<div class='hm'><div class='hm-sec' style='margin-top:6px'><b>시황 리포트</b>"
+                  "<span>한국 장 마감 평일 15:50 · 미국 장 마감 06:30(KST) · 숫자 근거로만 작성</span></div></div>")
+        if not _hist:
+            st.info("아직 발행된 리포트가 없습니다 — 다음 장 마감 후 갱신됩니다.")
+        else:
+            _opts = [f"{h['date']} · {_KN.get(h['kind'], h['kind'])}" for h in _hist]
+            _i = _rc2.selectbox("리포트", range(len(_opts)), format_func=lambda i: _opts[i], key="rep_pick", label_visibility='collapsed')
+            _h = _hist[_i]
+            _md = _h['markdown']
+            _sum = re.search(r'##\s*한 줄 요약\s*\n+(.+?)(?:\n\s*\n|\n##|$)', _md, flags=re.S)
+            _ck = re.search(r'##\s*체크포인트\s*\n+(.+?)(?:\n##|\n※|$)', _md, flags=re.S)
+            _cks = [re.sub(r'^\s*\d+[.)]\s*', '', x).strip() for x in (_ck.group(1).strip().splitlines() if _ck else []) if x.strip()]
+            _lf = (_rep.get(f"latest_{_h['kind']}") or {})
+            _rules = []
+            if _h['kind'] == 'kr' and _lf.get('date') == _h['date']:
+                import market_report as _MRk
+                if not hasattr(_MRk, 'kr_breadth_facts'):
+                    import importlib as _ilk
+                    _MRk = _ilk.reload(_MRk)
+                _kf = _lf.get('facts') or {}
+                _rules = _UH.rule_checkpoints([x for x in (_kf.get('indices') or []) if x.get('name') in ('코스피', '코스닥')],
+                                              # 상승 비율은 화면과 같은 기준(시총 1,000억+) — 2026-12-22 통일
+                                              _MRk.kr_breadth_facts(_kf),
+                                              (load_json(Path('results/kr_flow.json')) or {}).get('summary'),
+                                              st.session_state.get('_home_ev'))
+            elif _h['kind'] == 'daily' and _lf.get('date') == _h['date']:
+                # 2026-11-15 양식 통일 — 미국 리포트도 '숫자 조건'(200일선 거리·분배일·시장 폭·7일 일정)
+                import market_report as _MRu
+                if not hasattr(_MRu, 'us_rule_checks'):
+                    import importlib as _ilu
+                    _MRu = _ilu.reload(_MRu)
+                _df = _lf.get('facts') or {}
+                _rules = [re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', _UH._e(x)) for x in _MRu.us_rule_checks(
+                    [x for x in (_df.get('indices') or []) if x.get('name') in ('S&P500', '나스닥')],
+                    (_df.get('internals') or {}).get('US'), st.session_state.get('_home_ev'))]
+            _wy = re.search(r'##\s*해설\s*\n+(.+?)(?:\n##|\n※|$)', _md, flags=re.S)
+            _wys = [re.sub(r'^\s*[-*•]\s*', '', x).strip() for x in (_wy.group(1).strip().splitlines() if _wy else []) if x.strip()]
+            _UH.report_card(_h['date'], _KN.get(_h['kind'], _h['kind']),
+                            _sum.group(1).strip().replace('\n', ' ') if _sum else '', _wys, _cks, _rules,
+                            'AI(' + _h['engine'].split(':')[-1] + ') · 숫자 검증 통과' if _h['engine'].startswith('gemini') else '숫자 템플릿(AI 미사용)')
+            # 2026-11-14 2차: 리포트 속 종목 버튼 · 전문(숫자 표) · 근거 JSON · 리포트에 묻기 삭제 — 숫자는 위 카드가 정본, 종목은 카드의 이름 링크로
 
-with tab_home, guard('종합 — 바로가기'):
-    _lazy(tab_home)
-    _n1, _n2, _n3 = st.columns(3)
-    _n1.button("🌍 매크로 근거 보기", on_click=_goto_tab, args=("🌍 매크로",), use_container_width=True, key='home_go_macro')
-    _n2.button("🔎 이번 주 매수 후보 보기", on_click=_goto_tab, args=("🧭 종목 발굴",), use_container_width=True, key='home_go_screen')
-    _n3.button("🛡️ 내 보유 종목 점검", on_click=_goto_tab, args=("🛡️ 내 포트폴리오",), use_container_width=True, key='home_go_pf')
-    _home_events()                                # 🗓️ 다가오는 일정 — 2026-11-15 맨 아래로(차니)
+    with tab_home, guard('종합 — 바로가기'):
+        _lazy(tab_home)
+        _n1, _n2, _n3 = st.columns(3)
+        _n1.button("🌍 매크로 근거 보기", on_click=_goto_tab, args=("🌍 매크로",), use_container_width=True, key='home_go_macro')
+        _n2.button("🔎 이번 주 매수 후보 보기", on_click=_goto_tab, args=("🧭 종목 발굴",), use_container_width=True, key='home_go_screen')
+        _n3.button("🛡️ 내 보유 종목 점검", on_click=_goto_tab, args=("🛡️ 내 포트폴리오",), use_container_width=True, key='home_go_pf')
+        _home_events()                                # 🗓️ 다가오는 일정 — 2026-11-15 맨 아래로(차니)
 
 
 # ── 💬 VOC (2026-11-20, 전원) — 기능 요청·버그 접수, 상태·답변 공개 ─────────

@@ -16,23 +16,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import ui_home as U                                    # noqa: E402
 
 DAYS = [f'2026-11-{d:02d}' for d in range(1, 29)]
+BR = [{'date': d, 'up': 30 + i, 'down': 70 - i, 'flat': 0} for i, d in enumerate(DAYS)]
+IV = {'KOSPI': [{'date': d, '외국인': -10 * i - 1, '기관': 5, '개인': i + 1} for i, d in enumerate(DAYS)]}
 CARDS = {
-    'spark': (lambda: U._spark(list(range(20)), '#15803D'), 1, 'polyline'),
-    'trend': (lambda: U._trend_card('한국', [(d, 30 + i) for i, d in enumerate(DAYS)], ' · x'), 1, 'polyline'),
-    'flow': (lambda: U._flow_chart({'KOSPI': [{'date': d, '외국인': -10 * i - 1, '기관': 5, '개인': i + 1}
-                                             for i, d in enumerate(DAYS)]}, 20), 3, 'rect'),
-    'credit': (lambda: U._credit_chart([{'date': d, '신용잔고': 200000 + i} for i, d in enumerate(DAYS)]), 1, 'polyline'),
+    'spark': (lambda: U._spark(list(range(20)), '#15803D'), ['polyline']),
+    'charts': (lambda: U.charts(True, 'd1', BR, {d: (i, 3) for i, d in enumerate(DAYS)}, DAYS[-1], IV,
+                                [{'date': d, '신용잔고': 200000 + i} for i, d in enumerate(DAYS)], today='2026-11-28'),
+               ['polyline', 'polyline', 'rect', 'polyline']),
 }
 
 
 @pytest.mark.parametrize('name', CARDS)
 def test_charts_survive_st_html(name):
-    make, n, mark = CARDS[name]
+    make, marks = CARDS[name]
     h = make()
     assert '<svg' not in h, 'st.html 이 <svg> 를 지운다 — _svg_bg 로 넣을 것'
     svgs = [unquote(x) for x in re.findall(r"url\('data:image/svg\+xml,([^']+)'\)", h)]
-    assert len(svgs) == n
-    for s in svgs:
+    assert len(svgs) == len(marks)
+    for s, mark in zip(svgs, marks):
         assert minidom.parseString(s).getElementsByTagName(mark), s[:200]
         assert 'var(' not in s, '배경 이미지 안에서는 페이지의 CSS 변수가 안 먹는다'
 
@@ -45,5 +46,5 @@ def test_chart_colors_match_the_theme():
 
 
 def test_trend_points_keep_their_hover_text():
-    h = CARDS['trend'][0]()
-    assert "title='2026-11-28 상승 57%'" in h and h.count("title='2026-11-") == len(DAYS)
+    h = CARDS['charts'][0]()
+    assert "title='2026-11-28 · 상승 57%'" in h and h.count("title='2026-11-") == 4 * len(DAYS)
