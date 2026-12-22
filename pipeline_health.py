@@ -77,10 +77,10 @@ def main():
         print(msg)
         try:
             import config
-            from telegram_notifier import send_message
+            from telegram_notifier import send_ops
             if config.TELEGRAM_ENABLED:
-                send_message(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, msg)
-                print("(텔레그램 경보 발송됨)")
+                send_ops(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, msg)
+                print("(경보 처리됨)")
         except Exception as e:
             print(f"(텔레그램 발송 실패: {e})")
         return
@@ -103,10 +103,10 @@ def main():
     print(msg)
     try:
         import config
-        from telegram_notifier import send_message
+        from telegram_notifier import send_ops
         if config.TELEGRAM_ENABLED:
-            send_message(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, msg)
-            print("(텔레그램 경보 발송됨)")
+            send_ops(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, msg)
+            print("(경보 처리됨)")
     except Exception as e:
         print(f"(텔레그램 발송 실패: {e})")
 

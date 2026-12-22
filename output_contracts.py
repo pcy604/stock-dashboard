@@ -279,9 +279,9 @@ def _changed():
 def _notify(text):
     try:
         import config
-        from telegram_notifier import send_message
+        from telegram_notifier import send_ops
         if config.TELEGRAM_ENABLED:
-            send_message(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, text)
+            send_ops(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, text)
     except Exception as e:
         print("텔레그램 실패:", e)
 

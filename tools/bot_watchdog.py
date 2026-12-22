@@ -83,8 +83,8 @@ def main():
     print(text)
     tg_tok, chat = os.environ.get('TELEGRAM_TOKEN', ''), os.environ.get('TELEGRAM_CHAT_ID', '')
     if tg_tok and chat:
-        from telegram_notifier import send_message
-        send_message(tg_tok, chat, text)
+        from telegram_notifier import send_ops
+        send_ops(tg_tok, chat, text)
     print('::error::부자알람 이상 — ' + ' / '.join(problems))
     return 1
 

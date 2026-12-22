@@ -1,0 +1,71 @@
+# 운영 일보(월~토 저녁 1장) · 주간 경영 보고(일요일) — 2026-12-22, 현황 O4. 내용·원칙은 tools/ops_report.py 머리말.
+#   예약 실행이 3~10시간 늦게 도는 일이 잦아(실측) 여러 번 깨운다. 그날 보고가 이미 있으면 아무것도 하지 않고 끝난다.
+#   읽기만 한다 — 주문·원장·계획표를 바꾸지 않고 다른 워크플로를 실행하지 않는다.
+name: ops-report
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: '지금 다시 만들기(비우면 때가 된 것만)'
+        type: choice
+        options: ['', daily, weekly]
+        default: ''
+      send:
+        description: '텔레그램 발송(무음)'
+        type: boolean
+        default: true
+  schedule:
+    - cron: '37 9,11,13,15,18 * * *'   # 18:37 · 20:37 · 22:37 · 00:37 · 03:37 KST
+    - cron: '7 0,3 * * 0'              # 일 09:07 · 12:07 KST — 주간 경영 보고
+permissions:
+  contents: write
+  actions: read
+  checks: read
+concurrency:
+  group: ops-report
+  cancel-in-progress: false
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONIOENCODING: utf-8
+      GITHUB_TOKEN: ${{ github.token }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests pandas numpy pyarrow finance-datareader
+      - name: 보고 작성
+        env:
+          KIND: ${{ inputs.kind }}
+          SEND: ${{ github.event_name == 'schedule' || inputs.send }}
+        run: |
+          A=()
+          case "$KIND" in daily) A+=(--daily --force);; weekly) A+=(--weekly --force);; esac
+          [ "$SEND" = "true" ] && A+=(--send)
+          python tools/ops_report.py "${A[@]}"
+      - name: 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A results/ops_report.json docs/ops
+          git diff --cached --quiet && exit 0
+          git commit -qm "auto: 운영 보고 $(TZ=Asia/Seoul date +%F)"
+          for i in 1 2 3; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && exit 0; sleep 5; done
+          echo "::error::push 3회 실패"; exit 1
+      # 이 보고가 다른 경보를 대신하므로, 보고 자체의 고장만은 바로 알린다(안 그러면 침묵이 정상으로 보인다).
+      - name: 보고 작성 실패는 바로 알림
+        if: failure()
+        run: |
+          [ -n "$TELEGRAM_TOKEN" ] || exit 0
+          curl -s "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -d chat_id="$TELEGRAM_CHAT_ID" \
+            --data-urlencode text="🔴 운영 보고 작성 실패 — 오늘 이상 유무를 확인하지 못했습니다.
+          기록: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}" >/dev/null
