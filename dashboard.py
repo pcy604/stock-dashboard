@@ -9774,7 +9774,8 @@ def _home_top(V):
     # 2026-11-27 차니 '큰 것 → 작은 것' — 히트맵을 시장 선택 바로 아래(시장 전체 지도 → 폭·신고가 → 업종·종목)
     _hm = ((_m or {}).get('heatmap') or (None if _pick else krf.get('heatmap') if (_is_kr and _per == 'd1') else None))
     if _hm:
-        with st.expander(f"🗺️ 업종 히트맵 — 시총 상위 {len(_hm)}종", expanded=True):
+        with st.container(key='home_hm', gap=None):          # key 는 SNS 캡처(buza-bot social/shot.py)가 찾는 이름
+            _UH.section('히트맵', f'(시총 상위 {len(_hm)}종)')
             _hf = _UH.heatmap_fig(_hm, unit='조' if _is_kr else '$B')
             if _hf is not None:
                 st.plotly_chart(_hf, use_container_width=True, config={'displayModeBar': False})
