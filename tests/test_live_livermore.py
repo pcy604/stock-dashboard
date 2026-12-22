@@ -36,16 +36,64 @@ def test_stop_15pct_from_peak_and_stale_plan_only_stops():
     assert o == [] and any("7일" in x for x in n)
 
 
-def test_add_capped_at_20pct_and_ma10_exit():
+IX = {"KR": dict(index="KOSPI", ok=True), "KQ": dict(index="KOSDAQ", ok=False)}
+
+
+def _held(adds=0, **kw):
     L = LV.new_ledger(1_000_000)
     L["cash_krw"] = 820_000
-    L["positions"]["A"] = dict(name="A", shares=18, avg=10000.0, first_px=10000.0, peak=10000.0, stop=8500.0, adds=0, opened="2026-12-01")
-    plan = _plan(buys=[], adds=[dict(sym="A", step=1, w=0.05, why="불타기 1차")])
-    o, _, E = LV.decide(L, plan, {"A": (10000.0, "2026-12-11")}, D)
-    assert o and o[0]["quantity"] == 2           # 자산 100만 → 상한 20만 − 보유 18만 = 2만 → 2주
-    plan = _plan(buys=[], exits=[dict(sym="A", why="10주선")])
-    o, _, _ = LV.decide(L, plan, {"A": (10000.0, "2026-12-11")}, D)
-    assert o[0]["side"] == "SELL" and o[0]["cid"].endswith("MA10")
+    L["positions"]["A"] = dict(dict(name="A", shares=18, avg=10000.0, first_px=10000.0, peak=10000.0, stop=8500.0,
+                                    adds=adds, opened="2026-12-01"), **kw)
+    return L
+
+
+def _adds(L, px, hi=9000.0, board="KR", plan=None, day=D):
+    o, n, _ = LV.decide(L, plan or _plan(buys=[], index=IX), {"A": (px, "2026-12-14")}, day, {"A": board}, {"A": hi})
+    return [x for x in o if x["side"] == "BUY"], n
+
+
+def test_add_daily_close_steps_and_new_high():
+    """첫 진입은 주봉 계획표, 불타기는 매일 전날 정규장 종가(2026-12-22 차니)."""
+    o, _ = _adds(_held(), 10500.0)
+    assert o and o[0]["cid"] == "LV-A-2026-12-01-ADD1"
+    assert o[0]["quantity"] == 1                                       # 상한 20% − 보유 18주
+    assert _adds(_held(), 10499.0)[0] == []                            # +5% 미달
+    assert _adds(_held(), 10500.0, hi=10501.0)[0] == []                # 신고가 아님
+    assert _adds(_held(), 10500.0, hi=10500.0)[0]                      # 최고 종가와 같으면 신고가(백테스트와 같게)
+    assert _adds(_held(adds=1), 10900.0)[0] == [] and _adds(_held(adds=1, shares=5), 11000.0)[0]
+    assert _adds(_held(adds=3, shares=1), 20000.0)[0] == []            # 3번까지만
+
+
+def test_add_blocked_by_gate_same_week_stale_plan_or_unknown_high():
+    o, n = _adds(_held(shares=5), 11000.0, board="KQ")
+    assert o == [] and any("5주선" in x for x in n)
+    assert _adds(_held(shares=5, last_add="2026-12-14"), 11000.0)[0] == []       # 같은 주 월요일에 이미
+    assert _adds(_held(shares=5, last_add="2026-12-11"), 11000.0)[0]             # 지난주 금요일이면 가능
+    o, n = _adds(_held(shares=5), 11000.0, hi=None)
+    assert o == [] and any("1년 종가" in x for x in n)                  # 모르면 사지 않는다
+    assert _adds(_held(shares=5), 11000.0, plan=_plan(buys=[], index=IX, made="2026-12-01"))[0] == []
+    assert _adds(_held(shares=5), 11000.0, plan=_plan(buys=[]))[0] == []       # 지수 판정이 없는 계획표
+
+
+def test_stop_and_ma10_exit_come_before_add():
+    o, _, _ = LV.decide(_held(), _plan(buys=[], exits=[dict(sym="A", why="10주선")], index=IX), {"A": (11000.0, "x")}, D, {"A": "KR"}, {"A": 1.0})
+    assert [x["side"] for x in o] == ["SELL"] and o[0]["cid"].endswith("MA10")
+
+
+def test_high_needs_a_full_year(monkeypatch):
+    import pandas as pd
+    s = [(d.date(), float(i + 1)) for i, d in enumerate(pd.bdate_range(end="2026-12-14", periods=400))]
+    monkeypatch.setattr(LV, "_daily_px", lambda sym, mkt: s)
+    assert LV.prior_high("A", "2026-12-14") == 399.0                   # 판정일 앞까지(당일 제외)
+    monkeypatch.setattr(LV, "_daily_px", lambda sym, mkt: s[-30:])
+    assert LV.prior_high("A", "2026-12-14") is None                    # 60거래일 미만
+    monkeypatch.setattr(LV, "_daily_px", lambda sym, mkt: s[:-15])
+    assert LV.prior_high("A", "2026-12-14") is None                    # 최근 시세가 끊긴 자료
+
+    def boom(*a):
+        raise OSError("x")
+    monkeypatch.setattr(LV, "_daily_px", boom)
+    assert LV.prior_high("A", "2026-12-14") is None
 
 
 def test_cooldown_and_guard_uses_lab_cash_not_account():

@@ -25,7 +25,7 @@ def _panel(end, last=None):
     px = {s: 1000 * np.cumprod(1 + 0.004 + rng.normal(0, .002 * (i + 1), len(wk))) for i, s in enumerate(SYMS)}
     C = pd.DataFrame(px, index=wk)
     C.loc['2026-12-14', '000001'] = C['000001'].iloc[-2] * 0.8
-    C.loc['2026-12-14', '000002'] = C['000002'].max() * 1.05      # 그 주 52주 신고가 → 불타기 대상
+    C.loc['2026-12-14', '000002'] = C['000002'].max() * 1.05
     if last is not None:
         C.loc[pd.Timestamp('2026-12-21')] = last
     C = C.loc[:end]
@@ -65,7 +65,12 @@ def test_평일에_돌려도_토요일과_같은_판정(monkeypatch):
     for k in ('asof', 'index', 'exits', 'adds', 'buys', 'skipped'):
         assert a[k] == b[k], k
     assert a['asof'] == '2026-12-18' and a['index']['KR']['asof'] == '2026-12-18'
-    assert a['adds'], '52주 신고가 주의 불타기 — perf 의 오늘 값이 아니라 끝난 주 종가로 판정'
+    assert a['adds'] == [], '불타기는 봇이 매일 전날 종가로 판정한다(계획표에 목록 없음)'
+
+
+def test_불타기_규칙_값이_계획표와_봇에서_같다():
+    import bot_livermore as LV
+    assert list(LV.ADD_STEPS) == L.RULE['add_steps'] and LV.ADD_W == L.RULE['add_w'] and LV.CAP == L.RULE['cap']
 
 
 def test_패널에_그_주가_없으면_perf_금요일_종가로_채운다(monkeypatch):

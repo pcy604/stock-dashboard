@@ -3,14 +3,16 @@
 
 판정: 금요일 종가(results/perf_latest.json 의 date) · 체결: 다음 거래일 시가(live/bot_livermore.py).
 입력: 주간 패널(Release quant-panel, 수정주가 주봉 — 날짜 = **그 주 월요일**, 값 = 그 주 금요일 종가) + perf_latest(패널에 그 주가 아직 없을 때만)
-      + 지수 일봉(live/plan._index_px) + 원장 live/ledger_livermore.json(있으면 — 보유 종목의 매도·불타기 판정).
+      + 지수 일봉(live/plan._index_px) + 원장 live/ledger_livermore.json(있으면 — 보유 종목의 매도 판정).
 출력: live/plan_livermore.json · live/plan_livermore.md — **금액·수량 없음**(비중 % 와 종목만 → 공개 저장소에 커밋해도 된다).
       수량은 봇이 체결 직전 그 랩 자산으로 계산한다.
 
 규칙(사전 등록):
   매수 후보 = 시총 1,000억+ & 26주 변동성 모수 하위 60% & 매출 YoY ≥ 20%, RS 순, 빈 칸만, 주당 신규 2종목,
              소속 시장 지수(코스피/코스닥) 주봉 종가 > 5주선 일 때만, 판 뒤 14일 냉각.
-  첫 매수 = 랩 자산 5% · 불타기 = 그 주 52주 신고가 & 진입가 대비 +5/+10/+15% → 5%씩(주 1단계, 종목 상한 20%)
+  첫 매수 = 랩 자산 5%(주봉 판정)
+  불타기 = **봇이 매일** 전날 정규장 종가로 판정(2026-12-22 차니): 52주 최고 종가 & 첫 매수가 +5/+10/+15% → 5%씩
+           (주 1번, 종목 상한 20%, 소속 지수 5주선 위) — live/bot_livermore.py. 이 계획표에는 불타기 목록이 없다.
   매도 = 10주선 하향 돌파(금요일 종가) → 다음 거래일 시가 · 손절(최고 종가 −15%)은 봇이 매일 본다.
 """
 import argparse
@@ -43,7 +45,7 @@ def _panel():
         r = requests.get(PANEL_URL, timeout=120)
         r.raise_for_status()
         open(p, "wb").write(r.content)
-    return pd.read_parquet(p, columns=["date", "sym", "name", "high", "close", "marcap", "rev_yoy", "market"])
+    return pd.read_parquet(p, columns=["date", "sym", "name", "close", "marcap", "rev_yoy", "market"])
 
 
 def _ledger():
@@ -95,13 +97,10 @@ def build(now=None):
     in_week = label <= pd_ <= fri + pd.Timedelta(days=2)
     pick = lambda k: pd.Series({s: v.get(k) for s, v in kr.items()}).reindex(C.columns)
     if label in C.index:
-        H = d.pivot(index="date", columns="sym", values="high").sort_index()
         mc = d[d.date == label].set_index("sym").marcap.reindex(C.columns).where(C.columns.isin(list(kr))).astype(float)
-        # 신고가 정의는 perf_run 과 같다: 그 주 고가 > 직전 52주 고가(상장 9주부터)
-        nh = (H.iloc[-1] > H.iloc[-53:-1].max()) & (H.count() >= 9)
     elif in_week:                                     # 패널이 아직 그 주를 안 담았으면 perf_latest(그 주 종가)로 채운다
         C.loc[label] = pick("curr_price").astype(float).values
-        mc, nh = pick("marcap").astype(float), pick("new_high").eq(True)
+        mc = pick("marcap").astype(float)
     else:
         raise RuntimeError(f"{fri.date()} 주봉 종가가 없다 — 패널 {C.index.max().date()} · perf {pf['date']}. 다른 주로 판정하지 않는다")
     asof = str(min(pd_, fri).date()) if in_week else str(fri.date())
@@ -124,7 +123,7 @@ def build(now=None):
     today = now.date()
     cool = {s for s, dd in (L.get("cooldown") or {}).items() if (today - date.fromisoformat(dd)).days < RULE["cool_days"]}
 
-    exits, adds = [], []
+    exits = []
     for s, p in pos.items():
         if s not in C.columns or not np.isfinite(c.get(s, np.nan)):
             continue
@@ -132,11 +131,6 @@ def build(now=None):
         if np.isfinite(m_now) and c[s] < m_now and np.isfinite(m_prev) and c_prev >= m_prev:
             exits.append(dict(sym=s, name=p.get("name") or nm.get(s), close=float(c[s]), ma10w=round(float(m_now), 1),
                               why=f"10주선 하향 돌파: {asof} 종가 {c[s]:,.0f} < 10주선 {m_now:,.0f}"))
-            continue
-        k = int(p.get("adds", 0))
-        if k < len(RULE["add_steps"]) and bool(nh.get(s)) and c[s] >= p["first_px"] * (1 + RULE["add_steps"][k]) and g[brd[s]]["ok"]:
-            adds.append(dict(sym=s, name=p.get("name") or nm.get(s), step=k + 1, w=RULE["add_w"], close=float(c[s]),
-                             why=f"불타기 {k + 1}차: 52주 신고가 & 진입가 대비 +{RULE['add_steps'][k] * 100:.0f}% 이상"))
 
     free = RULE["slots"] - len(pos) + len(exits)
     cand = [s for s in vq.index if vq[s] <= RULE["vol_pct"] and np.isfinite(rv.get(s, np.nan)) and rv[s] >= RULE["rev_yoy"]]
@@ -159,7 +153,7 @@ def build(now=None):
         buys.append(dict(sym=s, name=nm.get(s), board=brd[s], rs=round(float(rs[s]), 1), vol_pct=round(float(vq[s]) * 100),
                          rev_yoy=round(float(rv[s]), 1), ref_px=float(c[s]), w=RULE["first_w"],
                          why=f"변동성 하위 {vq[s] * 100:.0f}% · 매출 YoY {rv[s]:+.0f}% · RS {rs[s]:.1f}"))
-    return dict(made=str(today), asof=asof, rule=RULE, index=g, exits=exits, adds=adds, buys=buys, skipped=skipped,
+    return dict(made=str(today), asof=asof, rule=RULE, index=g, exits=exits, adds=[], buys=buys, skipped=skipped,
                 n_cand=len(cand), held=sorted(pos), note="수량·금액 없음 — 봇이 체결 직전 랩 자산 × 비중으로 계산")
 
 
@@ -168,7 +162,7 @@ def render(P):
     for b, x in P["index"].items():
         L.append(f"- {x['index']} {x['close']:,} {'>' if x['ok'] else '<'} 5주선 {x['ma5w']:,} → {'신규 가능' if x['ok'] else '신규 중지'}")
     L += ["", f"## 매도 ({len(P['exits'])})"] + [f"- {e['name']}({e['sym']}) — {e['why']}" for e in P["exits"]]
-    L += ["", f"## 불타기 ({len(P['adds'])})"] + [f"- {a['name']}({a['sym']}) +{a['w'] * 100:.0f}% — {a['why']}" for a in P["adds"]]
+    L += ["", "## 불타기", "- 봇이 매일 전날 정규장 종가로 판정: 52주 최고 종가 & 첫 매수가 +5/+10/+15% → 5%씩(주 1번, 상한 20%)"]
     L += ["", f"## 신규 매수 ({len(P['buys'])}, 후보 {P['n_cand']})"] + [f"- {b['name']}({b['sym']}) 랩 자산 {b['w'] * 100:.0f}% — {b['why']}" for b in P["buys"]]
     if P["skipped"]:
         L += ["", "## 건너뜀"] + [f"- {s['name']}({s['sym']}) RS {s['rs']} — {s['why']}" for s in P["skipped"]]

@@ -8,7 +8,8 @@
 실주문 조건: live/switch.json 의 "livermore": true **그리고** 환경변수 LIVE_TRADING=ON. 아니면 모의.
 
 순서(매 실행): ① 지난 주문 체결 반영 ② 대조(불일치면 중단) ③ 손절(전날 종가 ≤ 최고 종가 × 0.85) ④ 계획표 매도(10주선)
-            ⑤ 계획표 불타기(랩 자산 5%, 종목 20% 이하) ⑥ 계획표 신규(랩 자산 5%, 빈 칸, 냉각 아님). 같은 주문은 cid 로 한 번만.
+            ⑤ 불타기 — 전날 정규장 종가가 52주 최고 종가 & 첫 매수가 +5/+10/+15% → 랩 자산 5%씩(주 1번, 종목 20% 이하,
+               소속 지수 5주선 위) ⑥ 계획표 신규(랩 자산 5%, 빈 칸, 냉각 아님). 같은 주문은 cid 로 한 번만.
 
 초기화(노트북에서 한 번):  python live/bot_livermore.py --init 3000000      # 랩 원금(원) — 원장을 새로 만든다
 입금 추가:                 python live/bot_livermore.py --deposit 500000
@@ -33,6 +34,8 @@ LEDGER, PLAN, SWITCH = LIVE / "ledger_livermore.json", LIVE / "plan_livermore.js
 TRADES = LIVE / "trades_livermore.jsonl"
 V19 = LIVE / "ledger.json"
 STOP, CAP, ONCE_CAP, COOL_DAYS = 0.15, 0.20, 0.25, 14
+ADD_STEPS, ADD_W = (0.05, 0.10, 0.15), 0.05     # live/plan_livermore.RULE 과 같아야 한다(테스트가 본다)
+HIGH_DAYS, HIGH_MIN = 252, 60
 KST = B.KST
 
 
@@ -62,8 +65,40 @@ def equity(L, closes):
     return L["cash_krw"] + sum(p["shares"] * closes.get(s, (p.get("last_px", p["avg"]),))[0] for s, p in L["positions"].items())
 
 
-def decide(L, plan, closes, today=None):
-    """원장·계획표·전날 종가 → 주문 목록(원장 안 바꿈)."""
+def _daily_px(sym, mkt=None):
+    """Yahoo 2년 일봉 [(날짜, 정규장 종가)] — 분할만 조정된 값."""
+    import requests
+    for t in {"KR": (".KS",), "KQ": (".KQ",)}.get(mkt, (".KS", ".KQ")):
+        r = requests.get(f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}{t}",
+                         params=dict(range="2y", interval="1d"), headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        if r.status_code == 200:
+            rows = B._yahoo_rows(r.json())
+            if rows:
+                return rows
+    return []
+
+
+def prior_high(sym, asof, mkt=None):
+    """판정일(asof) **앞** 251거래일의 최고 종가. 못 받거나 60거래일 미만·끊긴 자료면 None — 모르면 불타기하지 않는다."""
+    try:
+        day = date.fromisoformat(str(asof)[:10])
+        rows = [x for x in _daily_px(sym, mkt) if x[0] < day][-(HIGH_DAYS - 1):]
+        if len(rows) < HIGH_MIN - 1 or (day - rows[-1][0]).days > 14:
+            return None
+        return max(c for _, c in rows)
+    except Exception as e:
+        print(f"  [시세] {sym} 1년 종가 실패 — {type(e).__name__}")
+        return None
+
+
+def add_step(p, c):
+    """가격 조건을 넘은 다음 불타기 단계(1~3) 또는 0. 신고가·지수·주 1번 조건은 decide 가 본다."""
+    k = int(p.get("adds", 0))
+    return k + 1 if k < len(ADD_STEPS) and c >= p["first_px"] * (1 + ADD_STEPS[k]) else 0
+
+
+def decide(L, plan, closes, today=None, bmap=None, highs=None):
+    """원장·계획표·전날 종가 → 주문 목록(원장 안 바꿈). bmap = 종목→시장(KR·KQ), highs = 종목→판정일 앞 1년 최고 종가."""
     today = today or datetime.now(KST).date()
     done, pend = set(L.get("done_ids", [])), set(L.get("pending", {}))
     E = equity(L, closes)
@@ -71,7 +106,6 @@ def decide(L, plan, closes, today=None):
     made = plan.get("made")
     fresh = bool(made) and (today - date.fromisoformat(made)) <= timedelta(days=7)
     ex = {x["sym"]: x for x in (plan.get("exits") or [])} if fresh else {}
-    ad = {x["sym"]: x for x in (plan.get("adds") or [])} if fresh else {}
     for s, p in L["positions"].items():
         if s not in closes:
             notes.append(f"{p.get('name', s)} 종가 못 받음 — 손절 판정 보류"); continue
@@ -84,14 +118,24 @@ def decide(L, plan, closes, today=None):
         elif s in ex:
             orders.append(dict(sym=s, name=p.get("name"), side="SELL", quantity=int(p["shares"]), px=c,
                                why=ex[s]["why"], cid=f"LV-{made}-{s}-MA10"))
-        elif s in ad and int(p.get("adds", 0)) + 1 == int(ad[s]["step"]):
-            room = CAP * E - p["shares"] * c
-            q = math.floor(min(ad[s]["w"] * E, room) / c)
+        elif fresh and add_step(p, c):
+            # 2026-12-22 차니 — 첫 진입은 주봉(계획표), 불타기는 매일 전날 정규장 종가. v1.9 봇과 같은 리듬.
+            k, nm = add_step(p, c), p.get("name", s)
+            hi = (highs or {}).get(s)
+            if B._same_week(p.get("last_add"), today):
+                notes.append(f"{nm} 불타기 {k}차 — 이번 주 이미 불타기({p['last_add']}) → 다음 주"); continue
+            if not B.gate_ok(plan, s, bmap or {}):
+                notes.append(f"{nm} 불타기 {k}차 — 소속 시장 5주선 아래라 보류"); continue
+            if hi is None:
+                notes.append(f"{nm} 불타기 {k}차 — 1년 종가를 못 받아 보류"); continue
+            if c < hi:
+                notes.append(f"{nm} 불타기 {k}차 — 종가 {c:,.0f} < 52주 최고 종가 {hi:,.0f}"); continue
+            q = math.floor(min(ADD_W * E, CAP * E - p["shares"] * c) / c)
             if q < 1:
-                notes.append(f"{p.get('name', s)} 불타기 {ad[s]['step']}차 — 1주 {c:,.0f}원 > 배정/상한 여유")
-            else:
-                orders.append(dict(sym=s, name=p.get("name"), side="BUY", quantity=q, px=c, why=ad[s]["why"],
-                                   cid=f"LV-{s}-{p['opened']}-ADD{ad[s]['step']}"))
+                notes.append(f"{nm} 불타기 {k}차 — 1주 {c:,.0f}원 > 배정/상한 여유"); continue
+            orders.append(dict(sym=s, name=p.get("name"), side="BUY", quantity=q, px=c,
+                               why=f"불타기 {k}차: {d} 종가 {c:,.0f} = 52주 최고 종가 & 첫 매수가 +{ADD_STEPS[k - 1] * 100:.0f}% 이상",
+                               cid=f"LV-{s}-{p['opened']}-ADD{k}"))
     if not fresh:
         notes.append(f"계획표 {made} — 7일 지나 신규·불타기·10주선 매도 없음(손절만)")
     else:
@@ -214,7 +258,9 @@ def run(send=False, phase="reg"):
 
     syms = sorted(set(L["positions"]) | {b["sym"] for b in plan.get("buys") or []})
     closes = B.last_closes(syms)
-    orders, notes, E = decide(L, plan, closes)
+    bmap = B.board()
+    highs = {s: prior_high(s, closes[s][1], bmap.get(s)) for s, p in L["positions"].items() if s in closes and add_step(p, closes[s][0])}
+    orders, notes, E = decide(L, plan, closes, bmap=bmap, highs=highs)
     if phase == "pre":
         for o in orders:
             if o["side"] == "BUY":
