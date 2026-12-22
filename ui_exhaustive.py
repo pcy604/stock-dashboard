@@ -486,9 +486,15 @@ def _run_dt(stamp) -> pd.Timestamp | None:
     s = str(stamp or '')
     for f in ('%Y%m%dT%H%M%S', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d'):
         try:
-            return pd.Timestamp(pd.to_datetime(s, format=f))
+            t = pd.Timestamp(pd.to_datetime(s, format=f))
         except Exception:
             continue
+        #   ⚠️ 2026-12-22 — pd.to_datetime 은 **예외 없이 NaT 를 주기도 한다**(빈 문자열 등).
+        #     NaT 는 None 이 아니라서 `is not None` 검사를 통과하고, 그 다음 줄의
+        #     f'{run_dt:%Y-%m-%d}' 가 'NaTType does not support strftime' 로 터졌다.
+        #     화면 전체가 ⚠️ 상자로 바뀌었다(test_smoke 가 잡았다).
+        if pd.notna(t):
+            return t
     return None
 
 

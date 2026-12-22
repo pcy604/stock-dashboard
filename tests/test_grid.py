@@ -177,12 +177,16 @@ def test_점유율은_백테스트하는_구간만_잰다():
     """`grid_share` 가 패널 전체를 재면 **한 번도 백테스트하지 않는 해**가 진폭을 부풀린다.
 
     2026-12-21 실측: KR pbr 0~0.5 의 진폭이 패널 전체(2002~)로는 44.26%p 였는데
-    41~50% 는 전부 2002~2004 였고, 실제 측정 구간(2017-06-01~)에서는 8.93~28.92%(20.00%p).
+    41~50% 는 전부 2002~2004 였다.
+
+    ⚠️ 2026-12-22 정정 — 여기서 '2017-06-01' 을 측정 시작으로 못 박았던 건 틀렸다.
+       그건 **장부가 없을 때의 폴백**이고, 실제 시작은 `UQ.fin_start` 다(KR 2004-08-16).
+       그래서 이 검사는 '폴백보다 늦다'가 아니라 **'패널 맨 앞이 아니다'** 를 본다.
     없는 위험을 적지 않는다.
     """
     import pandas as pd
 
-    assert E.bt_start('KR') >= '2017-06-01'
+    assert E.bt_start('KR') >= '2004-01-01', '측정 시작이 패널 맨 앞(2002)으로 새고 있다'
     assert E.bt_start('US') >= '2014-03-01'
 
     class _P:
@@ -248,3 +252,41 @@ def test_옆_칸은_담는데_이_칸만_비면_못_쓰는_것으로_센다():
     #   ④ 플래그가 통째로 비면 옆과 무관하게 못 쓴다
     empty = pd.DataFrame(float('nan'), index=idx, columns=['A', 'B'])
     assert 'ni_neg' in E.missing_flags(_P(ni_neg=empty, eq_neg=full, per=full, pbr=full), 'US')
+
+
+def test_점유율은_장부가_고정된_뒤에_잰다():
+    """시작일이 장부에서 온다 (2026-12-22 — KR 2004-08-16, 폴백 2017-06-01 이 아니다).
+
+    `ensure_grid_share` 를 `ensure_manifest` 보다 먼저 부르면 폴백 구간으로 재고,
+    표에는 '백테스트 구간만' 이라고 적힌다. 지문에 시작일을 넣어 바뀌면 다시 재게 했다.
+    """
+    import inspect
+    src = inspect.getsource(E.run)
+    i_man, i_shr = src.index('ensure_manifest('), src.index('ensure_grid_share(')
+    assert i_man < i_shr, 'ensure_grid_share 가 ensure_manifest 보다 먼저 불린다'
+    assert "fp['_시작']" in inspect.getsource(E.ensure_grid_share), '지문에 시작일이 없다'
+
+
+def test_계획표_짜기가_칸_수에_비례한다():
+    """O(n²) 가 되면 2단계에서 36분이 날아간다 (2026-12-22 — run 38 이 그렇게 US 를 통째로 날렸다).
+
+    보류 집합은 계획표당 **한 번** 구해야 한다. 내포 안에서 부르면 원소마다 돌아
+    32,336칸 × 32,336칸 스캔 = 10억 번이 된다.
+    """
+    import inspect
+    import time
+    code = '\n'.join(ln for ln in inspect.getsource(E.plan).splitlines()
+                     if not ln.strip().startswith('#'))      # 경고 주석에 그 문구가 들어 있다
+    assert 'if u not in deferred_uids(' not in code, 'deferred_uids 를 내포 안에서 부른다 (O(n²))'
+
+    class _S:
+        def get(self, c):
+            return None                      # 플래그가 없다 → 보류 집합이 비지 않는다
+
+    done = {u: 1 for u in E._s1_uids('KR')}
+    done[f'{E.PLAN_VER}|0|KR|base'] = 1
+    t = time.time()
+    left = E.plan('KR', _S(), done)
+    dt = time.time() - t
+    assert len(left) > 30000, f'2단계가 열리지 않았다({len(left)}칸)'
+    assert dt < 10, f'2단계 계획표 짜기에 {dt:.1f}초 — 칸 수에 비례하지 않는다'

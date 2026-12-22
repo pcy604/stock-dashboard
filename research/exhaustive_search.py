@@ -841,7 +841,13 @@ def plan(market: str, P, done: dict) -> list[str]:
                   lambda: _s4_uids(market, done, rng)):
         al = load_alias()
         cand = [u for u in maker() if u not in done and u not in al]
-        left = [u for u in cand if u not in deferred_uids(market, P, cand)]
+        #   🚨 2026-12-22 — 이 두 줄을 한 줄로 쓰면 **36분이 날아간다.** 처음에
+        #     `[u for u in cand if u not in deferred_uids(market, P, cand)]` 라고 썼는데,
+        #     내포 안의 호출은 **원소마다 한 번씩** 돈다. 2단계 32,336칸 × 32,336칸 스캔 =
+        #     10억 번. run 38 이 1단계를 끝내고 2단계 계획표를 짜는 데 36분을 썼고,
+        #     그 바람에 예산이 바닥나 US 는 한 칸도 못 쟀다. 반드시 **밖에서 한 번** 부른다.
+        dfr = deferred_uids(market, P, cand)
+        left = [u for u in cand if u not in dfr]
         if left:
             return left
     return []
@@ -1087,9 +1093,15 @@ def grid_share(panels: dict) -> dict:
 
 
 def ensure_grid_share(panels: dict) -> None:
-    """패널 지문이 같으면 다시 재지 않는다(한 번 재면 바뀌지 않는 값이다)."""
+    """패널 지문이 같으면 다시 재지 않는다(한 번 재면 바뀌지 않는 값이다).
+
+    ⚠️ 2026-12-22 — **장부(manifest)가 고정된 뒤에 불러야 한다.** 시작일이 거기서 오는데
+       (KR 2004-08-16 = `UQ.fin_start`), 전에는 장부보다 먼저 불려서 폴백 2017-06-01 로
+       쟀다. 그래서 시작일을 지문에 함께 넣는다 — 시작일이 달라지면 다시 잰다.
+    """
     try:
         fp = {mk: data_fp(P, str(P.dates[-1].date())) for mk, P in sorted(panels.items())}
+        fp['_시작'] = {mk: bt_start(mk) for mk in sorted(panels)}
     except Exception:
         return
     try:
@@ -1577,13 +1589,15 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
         try:
             UQ, _QS = _uq()
             panels[mk] = UQ._panel(mk)
-            ensure_grid_share(panels)       # 지문이 같으면 즉시 반환 — 한 번만 잰다
         except Exception as e:
             print(f'⚠️  {mk} 패널을 못 읽었다: {type(e).__name__}: {e}', flush=True)
             continue
         P = panels[mk]
         if 'end' not in FROZEN or mk not in ((_manifest().get('data') or {})):
             ensure_manifest({k: v for k, v in panels.items()}, run_id)
+        #   ⚠️ 점유율은 **장부가 고정된 뒤** 잰다 — 시작일이 장부에서 온다(KR 2004-08-16).
+        #      순서를 거꾸로 뒀다가 KR 을 폴백 2017-06-01 로 쟀다(2026-12-22).
+        ensure_grid_share(panels)           # 지문이 같으면 즉시 반환 — 한 번만 잰다
         sigs = {r.get('sig'): u for u, r in done.items() if r.get('sig') and r.get('market') == mk}
         #   패널에 아직 없는 플래그 열을 쓰는 칸은 **돌리지 않는다**(0 을 성적으로 적지 않는다).
         _noflag = missing_flags(P, mk)
