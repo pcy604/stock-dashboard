@@ -2,9 +2,7 @@
  "asof": "2026-12-22",
  "fail_streak_alarm": 3,
  "freshness": {
-  "bad": [
-   "live/public_perf.json"
-  ],
+  "bad": [],
   "total": 47
  },
  "platforms": {

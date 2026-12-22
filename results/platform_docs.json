@@ -39,11 +39,11 @@
     "{\"docsConfig\":{\"theme\":\"luma\",\"$schema\":\"https://mintlify.com/docs.json\",\"name\":\"X\",\"colors\":{\"primary\":\"#0D0D0D\",\"light\":\"#B2B2B2\",\"dark\":\"#0D0D0D\"},\"logo\":{\"light\":\"https://mintcdn.com/x-preview/CX6FNhUUR8mtNZ97/logo/light.svg?fit=max\\u0026auto=format\\u0026n=CX6FNhUUR8mtNZ97\\u0026q=85\\u0026s=b2e6f",
     "{\"page\":{\"pagePath\":\"overview\",\"slug\":\"/overview\",\"pageMetadata\":{\"title\":\"X Developer Platform\",\"sidebarTitle\":\"Overview\",\"mode\":\"wide\",\"icon\":\"house\",\"description\":\"Build, analyze, and innovate with X's real-time global data. Access posts, users, trends, and more through modern APIs with flexible "
    ],
-   "last_change": "2026-12-15",
+   "last_change": "2026-12-22",
    "last_diff": [],
    "n_lines": 115,
    "platform": "X (Twitter) API",
-   "sha": "b16b073251815d35"
+   "sha": "f3b8f0418b610ff4"
   },
   "https://docs.github.com/en/actions/reference/limits": {
    "first_seen": "2026-11-22",
@@ -117,11 +117,11 @@
     "Pulling images from Docker Hub is always subject to the rate limit.",
     "Pricing"
    ],
-   "last_change": "2026-12-15",
+   "last_change": "2026-12-22",
    "last_diff": [],
-   "n_lines": 516,
+   "n_lines": 517,
    "platform": "GitHub (Actions·Release·raw)",
-   "sha": "c63bbcc652b93f7c"
+   "sha": "847183ad878c3731"
   },
   "https://docs.github.com/en/billing/concepts/product-billing/github-actions": {
    "first_seen": "2026-11-22",
@@ -379,13 +379,11 @@
   "https://streamlit.io/cloud": {
    "first_seen": "2026-11-22",
    "key_lines": [],
-   "last_change": "2026-12-15",
-   "last_diff": [
-    "-🎈❄️ Community Cloud users are eligible to get 12 months of Snowflake's CoCo at no cost! Limited spots, apply by Nov 30 → Apply now"
-   ],
+   "last_change": "2026-12-22",
+   "last_diff": [],
    "n_lines": 136,
    "platform": "Streamlit Community Cloud",
-   "sha": "3fc5ca4ab846b81d"
+   "sha": "1103ee36ff4c5251"
   },
   "https://supabase.com/pricing": {
    "first_seen": "2026-11-22",
@@ -455,13 +453,11 @@
     "Pricing",
     "self.__next_f.push([1,\"50:[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"text-foreground-light\\\",\\\"children\\\":[[\\\"$\\\",\\\"details\\\",\\\"0\\\",{\\\"className\\\":\\\"group border-b py-2\\\",\\\"children\\\":[[\\\"$\\\",\\\"summary\\\",null,{\\\"className\\\":\\\"flex cursor-pointer list-none items-center justify-between gap-2 py-4 text-left "
    ],
-   "last_change": "2026-12-15",
-   "last_diff": [
-    "+self.__next_f.push([1,\"50:[\\\"$\\\",\\\"div\\\",null,{\\\"className\\\":\\\"text-foreground-light\\\",\\\"children\\\":[[\\\"$\\\",\\\"details\\\",\\\"0\\\",{\\\"className\\\":\\\"group border-b py-2\\\",\\\"children\\\":[[\\\"$\\\",\\\"summary\\\",null,{\\\"className\\\":\\\"flex cursor-pointer list-none items-center justify-between gap-2 py-4 text-left "
-   ],
+   "last_change": "2026-12-22",
+   "last_diff": [],
    "n_lines": 1129,
    "platform": "Supabase",
-   "sha": "eb556b2ff763e61d"
+   "sha": "06fec4584683e207"
   },
   "https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data": {
    "first_seen": "2026-11-22",
