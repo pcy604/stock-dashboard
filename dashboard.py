@@ -1748,7 +1748,8 @@ with (t_core or st.empty()), guard('주도주 교집합'):
             _above = (_x.get('last') or 0) > (_x.get('ma200') or 0)
             _lbl = ('🟢 매수 가능' if _above else '🟠 오버라이드') if _x.get('ok') else '🔴 신규 중지'
             _gate_bits.append(f"<span title='{_html.escape(str(_x.get('override') or ''))}'><b>{_lab}</b> {_lbl} "
-                              f"<span style='color:#6b7280'>{_x.get('last', 0):,.0f} / 5주선 {_x.get('ma200', 0):,.0f}</span></span>")
+                              f"<span style='color:#6b7280'>" + (f"{_x['last']:,.0f} / 5주선 {_x['ma200']:,.0f}" if _x.get('last') and _x.get('ma200') else '지수 자료 없음')
+                              + "</span></span>")
     if _GMKT == 'US':
         st.info("v1.9 는 한국 전용입니다(2026-11-04 결정 — 미국 슬리브 중단). 같은 규칙의 미국판은 퀀트 백테스트에서 S&P500(배당 포함)에 못 미쳤습니다.")
     elif _CMB.empty:
