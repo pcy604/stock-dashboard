@@ -109,6 +109,14 @@ def _():
 
 
 # ───────────────────────── 미국 유니버스 ─────────────────────────
+@check('실전', '매매 계획이 계획 직전에 갱신된 RS 로 만들어졌는가 (한 주 전 순위로 종목 선정 방지)')
+def _():
+    # 2026-12-22 — RS 는 월요일, 계획은 토요일에 만들어 늘 한 주 전 순위로 골랐다. rs-refresh(토 06:41)가 앞선다.
+    p = _j('live/plan_public.json')
+    lag = (date.fromisoformat(p['made']) - date.fromisoformat(p['rs_basis'])).days
+    return 0 <= lag <= 2, f"계획 {p['made']} · RS {p['rs_basis']} ({lag}일 차)"
+
+
 @check('미국 유니버스', '초대형주 21종이 시총 파일에 다 있는가')
 def _():
     m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv'))
