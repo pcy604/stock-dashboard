@@ -1,0 +1,217 @@
+"""종목별 일봉 표 — 종합 탭의 '지수별·날짜별' 보기 (2026-12-22 차니).
+
+조합(지수 × 날짜 × 일·주·월)마다 미리 만들어 두지 않고, 약 2년 반 치 일봉 한 장에서 고른 조건대로 계산한다.
+· 만드는 쪽 `build()` = 시황 리포트(market_internals)가 쓰는 입력을 **그대로 가로채** 저장한다 — 종목 집합·업종·테마 정의가 두 벌이 되지 않게.
+· 쓰는 쪽 `view()` = 리포트와 같은 함수(_common·_view·_trend·_hilo_hist)로 계산한다. 최신 날짜·전체로 고르면 리포트 값과 같아야 한다(테스트).
+· 파일은 저장소에 커밋하지 않는다(매일 수십 MB) — Release `price-panel`.
+⚠️ 과거 날짜를 골라도 **종목 목록·시총·업종·테마·지수 구성은 현재 기준**이다(그 사이 상장폐지된 종목은 없다)."""
+from __future__ import annotations
+
+import io
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
+import market_internals as MI
+
+VERSION = '2026-12-22a'
+URL = 'https://github.com/pcy604/stock-dashboard/releases/download/price-panel/panel_{m}.npz'
+SP500 = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
+DAYS = 900                       # 달력 일수 — 앞 252거래일은 52주 고저 계산에만 쓰고, 그 뒤를 고를 수 있다
+WARM = 252
+F = ('Close', 'High', 'Low', 'Volume')
+GROUPS = {'KR': ['전체', '코스피', '코스닥'], 'US': ['전체', 'S&P500', '나스닥']}
+
+
+# ── 만드는 쪽(CI) ──────────────────────────────────────────────────────
+def capture(market: str) -> dict:
+    """리포트 계산 함수의 입력을 가로챈다. 받지 못했으면 {}."""
+    got = {}
+
+    def grab(c, h, v, meta, big, amt_fmt, mc_div, sec_of, n_hist, hm_of=None, themes_of=None, lo=None, min_theme=5, lim=None):
+        got.update(c=c, h=h, v=v, lo=lo, meta=meta, sec=sec_of, hm=hm_of, th=themes_of)
+        return {}
+
+    dl, pack = MI._dl, MI._pack
+    try:
+        MI._dl = lambda syms, days=DAYS, batch=100: dl(syms, days=DAYS, batch=batch)
+        MI._pack = grab
+        MI.kr_internals() if market == 'KR' else MI.us_internals()
+    finally:
+        MI._dl, MI._pack = dl, pack
+    return got
+
+
+def sp500(get=None) -> set:
+    """S&P500 구성 종목(공개 목록). 숫자가 이상하면 빈 집합 — 부르는 쪽이 지난번 것을 쓴다."""
+    import csv
+    import requests
+    try:
+        t = get() if get else requests.get(SP500, timeout=20).text
+        s = {r['Symbol'].strip().upper().replace('.', '-') for r in csv.DictReader(io.StringIO(t))}
+        return s if 480 <= len(s) <= 520 else set()
+    except Exception as e:
+        print('  S&P500 구성 실패:', str(e)[:80])
+        return set()
+
+
+def nasdaq(get=None) -> set:
+    """나스닥 상장 티커(SEC company_tickers_exchange)."""
+    import requests
+    try:
+        if get:
+            j = get()
+        else:
+            import marketcap_refresh as MR
+            r = requests.get('https://www.sec.gov/files/company_tickers_exchange.json', headers=MR._sua(), timeout=20)
+            r.raise_for_status()
+            j = r.json()
+        i, k = j['fields'].index('ticker'), j['fields'].index('exchange')
+        s = {str(r[i]).upper().replace('.', '-') for r in j['data'] if r[k] == 'Nasdaq'}
+        return s if len(s) > 1500 else set()
+    except Exception as e:
+        print('  나스닥 상장 목록 실패:', str(e)[:80])
+        return set()
+
+
+def build(market: str, prev: dict | None = None) -> dict:
+    """→ {dates, syms, F..., meta}. 못 받았으면 예외(빈 파일로 덮지 않는다)."""
+    g = capture(market)
+    if not g or len(g['c']) < WARM + 60:
+        raise RuntimeError(f"{market} 일봉 {0 if not g else len(g['c'])}일 — 저장하지 않음")
+    c = g['c']
+    syms = [s for s in c.columns if s in g['meta']]
+    if len(syms) < (800 if market == 'KR' else 1800):
+        raise RuntimeError(f'{market} {len(syms)}종 — 저장하지 않음')
+    if market == 'KR':
+        df = pd.read_csv(os.path.join(MI.BASE, 'data', 'krx_listing_last.csv'), dtype={'Code': str})
+        mk = dict(zip(df['Code'].str.zfill(6), df['MarketId']))
+        sets = {'코스피': {s for s in syms if mk.get(s) == 'STK'}, '코스닥': {s for s in syms if mk.get(s) == 'KSQ'}}
+    else:
+        old = {s: set(r['grp']) for s, r in ((prev or {}).get('meta') or {}).items()}
+        sets = {'S&P500': sp500(), '나스닥': nasdaq()}
+        for k, v in sets.items():
+            if not v:                                      # 이번에 못 받았으면 지난번 구성
+                sets[k] = {s for s, a in old.items() if k in a}
+            if not sets[k]:
+                raise RuntimeError(f'{k} 구성 종목이 없음')
+    meta = {s: dict(name=g['meta'][s][0], mc=float(g['meta'][s][1]), ind=g['sec'](s), hm=g['hm'](s) if g['hm'] else None,
+                    th=list((g['th'](s) if g['th'] else None) or []), grp=[k for k, v in sets.items() if s in v]) for s in syms}
+    fr = dict(Close=g['c'], High=g['h'], Low=g['lo'], Volume=g['v'])
+    out = dict(dates=[str(d.date()) for d in c.index], syms=syms, meta=meta, market=market)
+    for k in F:
+        out[k] = fr[k].reindex(index=c.index, columns=syms).to_numpy('float32')
+    return out
+
+
+def dump(p: dict, path: str) -> None:
+    np.savez_compressed(path, info=np.frombuffer(json.dumps(dict(dates=p['dates'], syms=p['syms'], meta=p['meta'], market=p['market']),
+                                                            ensure_ascii=False).encode(), dtype='uint8'), **{k: p[k] for k in F})
+
+
+# ── 쓰는 쪽(화면) ──────────────────────────────────────────────────────
+def parse(raw: bytes) -> dict:
+    with np.load(io.BytesIO(raw), allow_pickle=False) as z:
+        p = json.loads(z['info'].tobytes().decode())
+        ix = pd.DatetimeIndex(p['dates'])
+        for k in F:
+            p[k] = pd.DataFrame(z[k], index=ix, columns=p['syms'])
+    return p
+
+
+def fetch(market: str) -> dict:
+    d = os.environ.get('PANEL_DIR')                        # 로컬 시험용
+    if d:
+        with open(os.path.join(d, f'panel_{market}.npz'), 'rb') as f:
+            return parse(f.read())
+    import requests
+    r = requests.get(URL.format(m=market), timeout=(6, 40))
+    r.raise_for_status()
+    return parse(r.content)
+
+
+def span(p: dict) -> tuple:
+    """고를 수 있는 (첫날, 마지막날) — 첫날도 직전 252거래일이 온전하다."""
+    ix = p['Close'].index
+    return ix[WARM].date(), ix[-1].date()
+
+
+def _lim(k: int, kr: bool) -> float:
+    """기간 수익률 상한(%) — 리포트의 1·5·21일 상한을 잇는다. 더 길면 시세 오류와 진짜 급등을 가를 수 없어 넉넉히 둔다."""
+    t = MI._LIM_KR if kr else MI._LIM
+    return t[1] if k == 1 else t[5] if k <= 5 else t[21] if k <= 21 else 1000
+
+
+def _hilo_bucket(c, h, lo, period: str) -> dict:
+    """주·월 칸별 신고가·신저가 종목 수 — 그 기간에 직전 252거래일 고가·저가를 한 번이라도 넘은 종목(종목당 1회)."""
+    import ui_home as U
+    pm, pl = h.rolling(WARM, min_periods=30).max().shift(1), lo.rolling(WARM, min_periods=30).min().shift(1)
+    nh, nl = (h >= pm).iloc[WARM:], (lo <= pl).iloc[WARM:]
+    key = [U.bucket(str(d.date()), period) for d in nh.index]
+    a, b = nh.groupby(key).any().sum(axis=1), nl.groupby(key).any().sum(axis=1)
+    return {k: (int(a[k]), int(b[k])) for k in a.index}
+
+
+def view(p: dict, group: str = '전체', end=None, period: str = 'd1', start=None) -> dict:
+    """고른 조건의 시장 내부. start 를 주면 시작~종료(시작일 **전날 종가** 대비 종료일 종가), 아니면 end 까지의 일·주·월.
+    → {m: 리포트와 같은 모양, breadth, hilo, hilo_asof, axis: 차트 눈금 단위, n: 칸 수, since, asof, k}. 자료가 없으면 {}."""
+    kr = p['market'] == 'KR'
+    meta = p['meta']
+    cols = [s for s in p['syms'] if group == '전체' or group in meta[s]['grp']]
+    c = p['Close'][cols]
+    if end is not None:
+        c = c.loc[:pd.Timestamp(end)]
+    if len(c) < WARM + 1 or not cols:
+        return {}
+    c = c.astype('float64')                                # 저장은 float32, 나눗셈은 리포트와 같은 자리수로
+    if start is None:
+        k, axis, n = dict(MI.PERIODS)[period], period, {'d1': 30, 'w1': 26, 'm1': 12}[period]
+        c = c[MI._common(c, MI._LIM_KR if kr else None)]
+    else:
+        k = int((c.index >= pd.Timestamp(start)).sum())
+        if k < 1 or len(c) < WARM + k:
+            return {}
+        axis = 'd1' if k <= 60 else 'w1' if k <= 260 else 'm1'
+        n = max(30, k) if axis == 'd1' else max(12, k // 5 + 2) if axis == 'w1' else 40
+        c = c.loc[:, c.iloc[[-1, -1 - k]].notna().all()]
+        if len(c) >= 22:                                   # 멈춘 시세는 기간 보기에서도 뺀다(리포트와 같은 그물)
+            fz = (c.iloc[-1 - MI._FROZEN_N:-1].nunique() == 1) & (((c.iloc[-1] / c.iloc[-2] - 1) * 100).abs() >= MI._FROZEN_JUMP)
+            c = c.loc[:, ~fz]
+    ix = c.index
+    h, lo, v = (p[x].loc[ix, c.columns] for x in ('High', 'Low', 'Volume'))
+    mm = {s: (meta[s]['name'], meta[s]['mc']) for s in c.columns}
+    fmt = ((lambda a: f"{a / 1e12:,.1f}조" if a >= 1e12 else f"{a / 1e8:,.0f}억") if kr else (lambda a: f"${a / 1e9:,.1f}B"))
+    m = MI._view(c, h, v, mm, k, set(c.columns), fmt, 1e12 if kr else 1e9, lambda s: meta[s]['ind'], hm_of=lambda s: meta[s]['hm'],
+                 themes_of=lambda s: meta[s]['th'], lo=lo, min_theme=5 if kr else 3, lim={k: _lim(k, kr)})
+    if not m:
+        return {}
+    asof = str(ix[-1].date())
+    if axis == 'd1':
+        br, hl = MI._trend(c, n), {x['date']: (x['hi'], x['lo']) for x in MI._hilo_hist(c, h, lo, n)}
+    else:
+        br, hl = MI._trend_res(c, {'w1': 'W-FRI', 'm1': 'ME'}[axis], n), _hilo_bucket(c, h, lo, axis)
+    return dict(m=m, breadth=br, hilo=hl, hilo_asof=asof, axis=axis, n=n, k=k, since=str(ix[-1 - k].date()), asof=asof,
+                first=str(ix[-k].date()))
+
+
+if __name__ == '__main__':
+    import sys
+    bad = 0
+    for mk in sys.argv[1:] or ['KR', 'US']:
+        try:
+            try:
+                old = fetch(mk)
+            except Exception:
+                old = None
+            p = build(mk, old)
+            if old and p['dates'][-1] < old['dates'][-1]:
+                raise RuntimeError(f"받은 마지막 날 {p['dates'][-1]} < 이전 {old['dates'][-1]}")
+            dump(p, f'panel_{mk}.npz')
+            cnt = {g: sum(g in r['grp'] for r in p['meta'].values()) for g in GROUPS[mk][1:]}
+            print(mk, p['dates'][0], '~', p['dates'][-1], len(p['syms']), '종', cnt, f"{os.path.getsize(f'panel_{mk}.npz') / 1e6:.1f}MB")
+        except Exception as e:
+            bad += 1
+            print(f'::error::{mk} 일봉 표 실패 — {type(e).__name__}: {str(e)[:150]}')
+    sys.exit(1 if bad else 0)
