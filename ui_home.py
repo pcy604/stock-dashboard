@@ -19,7 +19,7 @@ import brand as _BRAND
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
-VERSION = '2026-11-16d'
+VERSION = '2026-12-22a'
 
 CSS = """
 <style>
@@ -159,9 +159,9 @@ CSS = """
   .hm-tiles { display:grid; gap:6px; grid-template-columns:repeat(5,minmax(0,1fr)); }
   @media (max-width:560px) { .hm-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
   .hm-trend { position:relative; height:64px; margin-top:6px; margin-left:30px; }
-  .hm-trend svg { width:100%; height:64px; display:block; overflow:visible; }
+  .hm-trend i { position:absolute; top:0; height:100%; transform:translateX(-50%); }   /* 마우스 올리면 값 */
   .hm-trend .yt { position:absolute; left:-30px; width:26px; text-align:right; font-size:10px;
-                  color:var(--ink-3); font-variant-numeric:tabular-nums; transform:translateY(-50%); }
+                  color:var(--ink-3); font-variant-numeric:tabular-nums; transform:translateY(-50%); white-space:nowrap; }
   .hm-lg i.ln { width:15px; height:0; border-radius:0; border-top:2px solid var(--pos); }
   .hm-legend { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11.5px; color:var(--ink-3); margin:2px 2px 8px; }
   .hm-legend b { font-weight:650; color:var(--ink-2); padding:1px 7px; border-radius:999px; background:var(--line-2); }
@@ -314,10 +314,27 @@ def _bp(v) -> str:
     return '<span class="z">-</span>' if v is None else f'<span class="z">{v:+.0f}bp</span>'
 
 
-def _spark(vals, color: str) -> str:
-    """최근 3개월(≈63거래일) 종가 스파크라인 — 2026-11-15. 축·눈금 없이 모양만.
-    st.html 이 <svg> 태그를 걸러내서(배포 화면 실측) SVG 를 data URI 배경 이미지로 넣는다."""
+# 그림(data URI) 안에서는 페이지의 var(--pos) 가 안 먹는다 — dashboard.py 테마와 같은 값(tests/test_ui_home_svg 가 대조)
+C_POS, C_NEG, C_INK3 = '#15803D', '#DC2626', '#4B5563'
+
+
+def _svg_bg(svg: str, height: int, cls: str = 'hm-svg', margin: str = '0', inner: str = '') -> str:
+    """SVG → 배경 이미지 span(다른 span 안에도 들어간다). ⚠️ st.html 은 <svg> 태그를 오류 없이 지운다 — 이 파일의 그림은 전부 여기를 거친다.
+    (2026-12-22: 상승 종목 비율·수급 띠·신용잔고가 인라인 <svg> 라 배포 화면에서 비어 있었다)"""
     from urllib.parse import quote
+    svg = svg.replace('<svg ', "<svg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' ", 1)
+    return (f"<span class='{cls}' style=\"display:block;position:relative;height:{height}px;margin:{margin};"
+            f"background:url('data:image/svg+xml,{quote(svg)}') no-repeat center/100% 100%\">{inner}</span>")
+
+
+def _dot(x: float, y: float, color: str, d: float = 4.4) -> str:
+    """둥근 점 — 그림을 가로로 늘려도 타원이 되지 않는다(<circle> 은 넓은 화면에서 납작해진다)."""
+    return (f"<path d='M{x:.1f} {y:.1f}h.01' stroke='{color}' stroke-width='{d}' stroke-linecap='round' "
+            f"vector-effect='non-scaling-stroke'/>")
+
+
+def _spark(vals, color: str) -> str:
+    """최근 3개월(≈63거래일) 종가 스파크라인 — 2026-11-15. 축·눈금 없이 모양만."""
     v = [float(x) for x in (vals or []) if x is not None]
     if len(v) < 5:
         return "<div style='height:30px'></div>"
@@ -326,11 +343,10 @@ def _spark(vals, color: str) -> str:
     W, H = 200, 30
     pts = ' '.join(f"{i / (len(v) - 1) * (W - 3):.1f},{H - 3 - (x - lo) / rg * (H - 6):.1f}" for i, x in enumerate(v))
     ly = H - 3 - (v[-1] - lo) / rg * (H - 6)
-    svg = (f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' preserveAspectRatio='none'>"
+    svg = (f"<svg viewBox='0 0 {W} {H}'>"
            f"<polyline points='{pts}' fill='none' stroke='{color}' stroke-width='1.6' vector-effect='non-scaling-stroke'/>"
-           f"<circle cx='{W - 3}' cy='{ly:.1f}' r='2.2' fill='{color}'/></svg>")
-    return (f"<div class='hm-spk' style=\"height:30px;margin:4px 0 2px;background:url('data:image/svg+xml,{quote(svg)}') "
-            f"no-repeat center/100% 100%\"></div>")
+           f"{_dot(W - 3, ly, color)}</svg>")
+    return _svg_bg(svg, H, 'hm-spk', '4px 0 2px')
 
 
 _PKEY = {'d1': ('d1', '1일'), 'w1': ('d5', '5일'), 'm1': ('m1', '1개월')}
@@ -681,7 +697,7 @@ def _sgn(v, txt):
 
 
 def _credit_chart(dep: list, w: int = 300, h: int = 72) -> str:
-    """신용잔고 추이 — 인라인 SVG 꺾은선(서버 왕복 없음). 자료가 모자라면 빈 문자열.
+    """신용잔고 추이 — SVG 꺾은선(서버 왕복 없음). 자료가 모자라면 빈 문자열.
 
     2026-12-06 차니: "신용잔고 누르면 신용잔고 그래프 볼 수 있어야 함".
     원천 = results/kr_flow.json 의 deposit[] (날짜 · 고객예탁금 · 신용잔고, 억원).
@@ -700,13 +716,13 @@ def _credit_chart(dep: list, w: int = 300, h: int = 72) -> str:
     line = ' '.join(f"{x:.1f},{y:.1f}" for x, y in xy)
     area = f"{xy[0][0]:.1f},{h - pad:.1f} " + line + f" {xy[-1][0]:.1f},{h - pad:.1f}"
     up = vs[-1] >= vs[0]
-    col = 'var(--up)' if up else 'var(--down)'
-    return (f"<svg viewBox='0 0 {w} {h}' width='100%' height='{h}' preserveAspectRatio='none' "
-            f"style='display:block;margin:6px 0 2px'>"
+    col = C_POS if up else C_NEG               # 전에는 어디에도 정의되지 않은 --up/--down 이었다
+    svg = (f"<svg viewBox='0 0 {w} {h}'>"
             f"<polygon points='{area}' fill='{col}' opacity='.10'/>"
             f"<polyline points='{line}' fill='none' stroke='{col}' stroke-width='1.8' "
-            f"stroke-linejoin='round' stroke-linecap='round'/>"
-            f"<circle cx='{xy[-1][0]:.1f}' cy='{xy[-1][1]:.1f}' r='2.6' fill='{col}'/></svg>"
+            f"stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>"
+            f"{_dot(*xy[-1], col, 5.2)}</svg>")
+    return (_svg_bg(svg, h, margin='6px 0 2px') +
             f"<div class='hm-kv'>{_e(pts[0][0][5:])} → {_e(pts[-1][0][5:])} · "
             f"최고 {hi / 1e4:,.1f}조 · 최저 {lo / 1e4:,.1f}조</div>")
 
@@ -807,14 +823,13 @@ def _flow_strip(series: list, who: str, scale: float, w: int = 300, h: int = 26)
         x = (i + 0.5) * (w / n) - bw / 2
         ln = min(mid - 1, abs(v) / scale * (mid - 1))
         y = mid - ln if v >= 0 else mid
-        col = 'var(--pos)' if v >= 0 else 'var(--neg)'
+        col = C_POS if v >= 0 else C_NEG
         # 마지막 막대(가장 최근)는 진하게 — '오늘이 어디인가' 가 한눈에 보여야 한다
         bars.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{bw:.1f}' height='{max(ln, 0.8):.1f}' "
                     f"fill='{col}' opacity='{1.0 if i == n - 1 else 0.62}'/>")
-    return (f"<svg viewBox='0 0 {w} {h}' width='100%' height='{h}' preserveAspectRatio='none' "
-            f"style='display:block'>"
-            f"<line x1='0' y1='{mid}' x2='{w}' y2='{mid}' stroke='var(--ink-3)' "
-            f"stroke-width='.6' stroke-dasharray='3 3' opacity='.55'/>{''.join(bars)}</svg>")
+    return _svg_bg(f"<svg viewBox='0 0 {w} {h}'>"
+                   f"<line x1='0' y1='{mid}' x2='{w}' y2='{mid}' stroke='{C_INK3}' stroke-width='.6' "
+                   f"stroke-dasharray='3 3' opacity='.55' vector-effect='non-scaling-stroke'/>{''.join(bars)}</svg>", h)
 
 
 def _flow_chart(iv: dict, days: int = FLOW_DAYS) -> str:
@@ -1065,14 +1080,18 @@ def _trend_card(label: str, pts: list[tuple], basis: str, period: str = 'd1') ->
     _off = slots - len(pts)
     _xy = [(300 * (_off + i) / max(slots - 1, 1), 62 - p / 100 * 60) for i, (_, p) in enumerate(pts)]
     _line = ' '.join(f'{x:.1f},{y:.1f}' for x, y in _xy)
-    _dots = ''.join(f"<circle cx='{x:.1f}' cy='{y:.1f}' r='2.2' fill='var(--pos)'><title>{_e(d)} 상승 {p:.0f}%</title></circle>"
-                    for (x, y), (d, p) in zip(_xy, pts))
+    _dots = ''.join(_dot(x, y, C_POS) for x, y in _xy)
+    # 그림은 배경이라 마우스를 못 받는다 — 투명 칸을 덮어 날짜·값을 띄운다
+    _hover = ''.join(f"<i title='{_e(d)} 상승 {p:.0f}%' style='left:{(x + 3) / 306 * 100:.2f}%;width:{100 / slots:.2f}%'></i>"
+                     for (x, _), (d, p) in zip(_xy, pts))
     bars = (f"<span class='yt' style='top:2px'>100%</span><span class='yt' style='top:32px'>50%</span>"
             f"<span class='yt' style='top:62px'>0%</span>"
-            f"<svg viewBox='0 0 300 64' preserveAspectRatio='none'>"
-            f"<line x1='0' y1='32' x2='300' y2='32' stroke='var(--ink-3)' stroke-width='1' stroke-dasharray='4 3' opacity='.55'/>"
-            f"<polyline points='{_line}' fill='none' stroke='var(--pos)' stroke-width='2' "
-            f"stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>{_dots}</svg>")
+            + _svg_bg(f"<svg viewBox='-3 0 306 64'>"          # 좌우 3 여백 — 양 끝 점이 잘리지 않게
+                      f"<line x1='0' y1='32' x2='300' y2='32' stroke='{C_INK3}' stroke-width='1' stroke-dasharray='4 3' "
+                      f"opacity='.55' vector-effect='non-scaling-stroke'/>"
+                      f"<polyline points='{_line}' fill='none' stroke='{C_POS}' stroke-width='2' "
+                      f"stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/>{_dots}</svg>",
+                      64, inner=_hover))
     last = pts[-1][1]
     avg = sum(p for _, p in pts) / len(pts)
     upd = sum(p >= 50 for _, p in pts)
