@@ -20,7 +20,7 @@ import ui_index as _IX
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
-VERSION = '2026-12-22f'
+VERSION = '2026-12-22g'
 
 CSS = """
 <style>
@@ -45,6 +45,7 @@ CSS = """
   .hm-chip b.p { color:var(--pos); } .hm-chip b.n { color:var(--neg); }
   .hm-sec { display:flex; align-items:baseline; justify-content:space-between; margin:18px 2px 8px; }
   .hm-sec b { font-size:15px; font-weight:750; letter-spacing:-.02em; }
+  .hm-sec b small { font-size:12px; font-weight:500; color:var(--ink-3); letter-spacing:0; }
   .hm-sec span { font-size:12px; color:var(--ink-3); }
   .hm-grid { display:grid; gap:8px; grid-template-columns:repeat(7,minmax(0,1fr)); }
   /* 2026-12-07 차니 — **글로벌 마켓은 7 × 2 다.** 1200px·980px 에서 4열·3열로 접던 두 줄을 걷어냈다.
@@ -166,6 +167,17 @@ CSS = """
   .hm-lg i.ln { width:15px; height:0; border-radius:0; border-top:2px solid var(--pos); }
   .hm-lg i.ln.n { border-color:var(--neg); }
   @media (max-width:760px) { .hm-charts { grid-template-columns:minmax(0,1fr); } }
+  /* 확대·축소(2026-12-22 차니) — 서버를 다시 부르지 않는다. 펼친 카드가 네 장 자리를 다 쓰고 나머지는 숨는다 */
+  .hm-charts .hm-box { position:relative; } .hm-charts .hm-box h5 { padding-right:52px; }
+  .hm-zm { position:absolute; top:9px; right:10px; z-index:2; }
+  .hm-zm summary { list-style:none; cursor:pointer; user-select:none; font-size:11.5px; font-weight:600; line-height:22px; padding:0 9px;
+                   color:var(--ink-2); border:1px solid var(--line); border-radius:7px; background:var(--surface); }
+  .hm-zm summary::-webkit-details-marker { display:none; } .hm-zm summary::before { content:'확대'; } .hm-zm[open] summary::before { content:'축소'; }
+  .hm-zm summary:hover { color:var(--accent); border-color:var(--accent); }
+  .hm-charts:has(.hm-zm[open]) .hm-box:not(:has(.hm-zm[open])) { display:none; }
+  .hm-box:has(.hm-zm[open]) { grid-column:1/-1; }
+  .hm-box:has(.hm-zm[open]) .hm-svg { height:366px !important; }
+  .hm-box:has(.hm-zm[open]) .yt, .hm-box:has(.hm-zm[open]) .hm-xt { font-size:12px; }
   /* 신호 카드 — 왼쪽 결론 · 오른쪽 근거 두 칸 (2026-12-22 차니) */
   .hm-hg { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr); gap:12px; align-items:center; }
   .hm-hx { border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:7px 12px; font-variant-numeric:tabular-nums; }
@@ -179,6 +191,10 @@ CSS = """
   .hm-date { font-size:12.5px; color:var(--ink-3); text-align:right; line-height:30px; font-variant-numeric:tabular-nums; }
   @media (max-width:640px) { .hm-date { text-align:left; line-height:1.4; }
     .st-key-home_ctl > div:not(:last-child) { width:auto !important; min-width:0 !important; flex:0 0 auto !important; } }
+  .st-key-home_dates { flex-flow:row nowrap !important; gap:6px !important; }                /* 기간 설정 두 칸 — 폰에서도 나란히 */
+  .st-key-home_dates > div, .st-key-home_dates [data-testid="stDateInput"] { width:128px !important; min-width:0 !important; flex:0 0 128px !important; }
+  .st-key-home_hm .hm-sec { margin-bottom:8px; }
+  .st-key-home_hm [data-testid="stPlotlyChart"] { margin-top:-22px; clip-path:inset(22px 0 0 0); }   /* 그림 맨 위 빈 검은 띠(뿌리 칸) 가림 */
   .hm-legend { display:flex; flex-wrap:wrap; gap:4px; align-items:center; font-size:11.5px; color:var(--ink-3); margin:2px 2px 8px; }
   .hm-legend b { font-weight:650; color:var(--ink-2); padding:1px 7px; border-radius:999px; background:var(--line-2); }
   .hm a.hm-a { color:inherit; text-decoration:none; border-bottom:1px dotted var(--ink-3); cursor:pointer; }
@@ -578,7 +594,7 @@ def source_notes(kr: bool) -> str:
            "**신고가·신저가** 일간 = 종가가 직전 252거래일 고가 이상 · 저가가 직전 252거래일 저가 이하 / 주간·월간 = 그 기간에 직전 52주 고가·저가를 넘은 종목 수(기간마다 종목당 1회 · 신저가는 상장 26주 미만 제외)",
            ("**업종** KSIC 산업분류 · 시총가중(히트맵은 네이버 업종 16묶음) · **테마** 네이버 테마 · 종목 단순평균" if kr else
             "**업종** Yahoo industry(3종 이상) · 시총가중(히트맵은 Yahoo sector 11묶음) · **테마** 직접 만든 목록(3종 이상) · 종목 단순평균")]
-    out.append("**지수별·날짜별 보기** 약 2년 반 치 일봉에서 고른 조건으로 다시 계산 · 과거 날짜의 테마·히트맵 묶음은 그날의 분류(2026-10-27부터 기록, 그 전은 첫 기록) · 시가총액은 그날 주가로 환산(증자·감자는 반영 안 됨) · 종목 목록·지수 구성은 현재 기준(그 뒤 상장폐지된 종목은 빠짐)"
+    out.append("**지수별·기간별 보기** 등락 = 시작일 전 거래일 종가 → 종료일 종가(글로벌 마켓은 최신 일간 그대로) · 약 2년 반 치 일봉에서 고른 조건으로 다시 계산 · 과거 날짜의 테마·히트맵 묶음은 그날의 분류(2026-10-27부터 기록, 그 전은 첫 기록) · 시가총액은 그날 주가로 환산(증자·감자는 반영 안 됨) · 종목 목록·지수 구성은 현재 기준(그 뒤 상장폐지된 종목은 빠짐)"
                + ("" if kr else " · S&P500 = 공개 구성 종목 목록 · 나스닥 = SEC 등록 나스닥 상장사(둘 다 회사당 대표 종목 1개, 시총 $3억+)"))
     if kr:
         out.append("**투자자별 순매수** 코스피+코스닥 — 주간·월간은 기간 합계 · **신용잔고** 코스피+코스닥 신용융자 잔고 · 주간·월간은 기간 마지막 값 · 네이버 금융(2거래일 안팎 늦게 발표)")
@@ -799,7 +815,7 @@ def _x(i: int, n: int) -> float:
 def _plot(ax: dict, body: str, yt: list[tuple], tips: list[str]) -> str:
     """차트 몸통 — 눈금 칸·높이·가로 눈금이 네 장 모두 같다. 그림은 배경이라 투명 칸이 마우스를 받는다."""
     n = len(ax['keys'])
-    ys = ''.join(f"<span class='yt' style='top:{y:.0f}px'>{_e(t)}</span>" for y, t in yt)
+    ys = ''.join(f"<span class='yt' style='top:{y / PLOT_H * 100:.2f}%'>{_e(t)}</span>" for y, t in yt)
     hov = ''.join(f"<i title='{_e(t)}' style='left:{i / n * 100:.2f}%;width:{100 / n:.2f}%'></i>" for i, t in enumerate(tips) if t)
     step = max(1, -(-(n - 1) // 4)) if n > 1 else 1
     xt = ''.join(f"<span style='left:{(i + .5) / n * 100:.2f}%'>{_e(ax['labels'][i])}</span>" for i in range(n) if (n - 1 - i) % step == 0)
@@ -832,7 +848,8 @@ def _pline(vals: list, y, color: str, n: int) -> str:
 
 
 def _chart_card(title: str, sub: str, big: str, plot: str, foot: str = '') -> str:
-    return (f"<div class='hm-card hm-box'><h5>{title} {_SUB.format(_e(sub))}</h5>"
+    zoom = "<details class='hm-zm'><summary title='확대 / 축소' aria-label='확대 또는 축소'></summary></details>" if plot else ''
+    return (f"<div class='hm-card hm-box'>{zoom}<h5>{title} {_SUB.format(_e(sub))}</h5>"
             + (f"<div class='hm-big'>{big}</div>{plot}{foot}" if plot else "<div class='hm-kv'>자료 준비 중 — 다음 시황 갱신부터 표시</div>") + "</div>")
 
 
@@ -982,6 +999,11 @@ def charts(kr: bool, period: str, breadth: list, hilo: dict, hilo_asof: str = ''
         foot = f"<div class='hm-lg'><b>신용융자 잔고 · 기간 최고 {jo(hi)} · 최저 {jo(lo)}</b></div>"
     out.append(_chart_card('신용잔고', f"(코스피+코스닥{' 합계만 발표' if name else ''}{' · ' + till(dp[-1][0]) if big else ''})", big, plot, foot))
     return f"<div class='hm-charts'>{''.join(out)}</div>"
+
+
+def section(title: str, sub: str = ''):
+    """구역 제목 — '글로벌 마켓'과 같은 서식. sub 는 제목 바로 옆 작은 글씨."""
+    _html(CSS + f"<div class='hm'><div class='hm-sec'><b>{_e(title)}{f" <small>{_e(sub)}</small>" if sub else ''}</b></div></div>")
 
 
 def charts_box(*a, **k):
@@ -1277,7 +1299,7 @@ def report_card(date: str, kind: str, summary: str, why: list[str], checks: list
 # 문구·규칙 값·갱신 시각은 전부 manual.py 한 곳에서 온다(화면과 PDF 가 같은 원천). 여기는 그리기만.
 import manual as MN
 
-_MN_VER = '2026-12-22c'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
+_MN_VER = '2026-12-22d'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
 if getattr(MN, 'VERSION', None) != _MN_VER:
     import importlib as _il
     MN = _il.reload(MN)

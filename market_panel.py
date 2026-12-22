@@ -17,7 +17,7 @@ import pandas as pd
 
 import market_internals as MI
 
-VERSION = '2026-12-22b'
+VERSION = '2026-12-22c'
 URL = 'https://github.com/pcy604/stock-dashboard/releases/download/price-panel/panel_{m}.npz'
 VIEW_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/price-panel/view_{m}.json'
 SP500 = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
@@ -217,8 +217,8 @@ def view(p: dict, group: str = '전체', end=None, period: str = 'd1', start=Non
         k, axis, n = dict(MI.PERIODS)[period], period, {'d1': 30, 'w1': 26, 'm1': 12}[period]
         c = c[MI._common(c, MI._LIM_KR if kr else None)]
     else:
-        k = int((c.index >= pd.Timestamp(start)).sum())
-        if k < 1 or len(c) < WARM + k:
+        k = max(1, int((c.index >= pd.Timestamp(start)).sum()))     # 휴장일 하루만 고르면 직전 거래일
+        if len(c) < WARM + k:
             return {}
         axis = 'd1' if k <= 60 else 'w1' if k <= 260 else 'm1'
         n = max(30, k) if axis == 'd1' else max(12, k // 5 + 2) if axis == 'w1' else 40

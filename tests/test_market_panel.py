@@ -71,7 +71,9 @@ def test_range_is_from_the_close_before_the_first_day(p):
 
 
 def test_empty_when_not_enough_history(p):
-    assert P.view(p, end='2025-06-02') == {} and P.view(p, end='2026-12-19', start='2026-12-19') == {}
+    assert P.view(p, end='2025-06-02') == {}
+    v = P.view(p, end='2026-12-19', start='2026-12-19')                # 토요일 하루 → 직전 거래일(금)
+    assert (v['asof'], v['k']) == ('2026-12-18', 1)
     lo, hi = P.span(p)
     assert P.view(p, end=lo) and str(hi) == '2026-12-22'
 
