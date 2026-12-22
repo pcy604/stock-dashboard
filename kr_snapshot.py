@@ -98,12 +98,18 @@ def _indices(mr_facts: dict, warn: list, fetch: bool = True) -> dict:
                     pv, pvd = _KI.prev_close(ser, sym)
                     gaps = _KI.check_gaps(ser, sym=sym)
                     c = float(ser.iloc[-1])
+                    #  2026-12-22 — 네이버 일봉(약 110일)의 최고를 52주 고점이라 불러 -43.24% 가
+                    #  -28.98% 로 저장됐다. 시황 리포트와 같은 함수로 1년을 채워 잰다.
+                    hi, hid = _KI.high_52w(_KI.extend(ser, sym))
+                    if hi is None:
+                        warn.append(f'{nm} 일봉이 1년이 안 돼 52주 고점 대비를 비웠다')
                     x = dict(sym=sym, date=str(ser.index[-1].date()), close=round(c, 2),
                              prev_close=round(pv, 2) if pv else None, prev_date=pvd,
                              d1=round((c / pv - 1) * 100, 2) if pv else None,
                              d5=round((c / float(ser.iloc[-6]) - 1) * 100, 2),
                              d5_from=str(ser.index[-6].date()),
-                             from_52w_high=round((c / float(ser.max()) - 1) * 100, 2),
+                             from_52w_high=round((c / hi - 1) * 100, 2) if hi else None,
+                             high_52w=_r(hi), high_52w_date=hid,
                              src='naver', gaps=gaps or None)
             except Exception as e:
                 warn.append(f'{nm} 일봉을 직접 못 읽음({type(e).__name__}) — 리포트 값으로')

@@ -67,6 +67,39 @@ def series(sym: str, count: int = 400):
     return pd.Series([v for _, v in rows], index=pd.to_datetime([d for d, _ in rows]), name=sym)
 
 
+#  네이버 지수 일봉은 200일이 안 된다(2026-12-22 실측 약 110일 — count 를 늘려도 그대로).
+#  그 최고값을 '52주 고점' 이라 부르면 코스피 -43.24% 가 -28.98% 로 나간다. 12-20 에 시황 리포트만
+#  고치고 단일 스냅샷은 그대로 둬서 같은 지수가 두 값이 됐다 — 그래서 계산을 여기 한 곳에 둔다.
+MACRO_COL = {'^KS11': 'KOSPI', '^KQ11': 'KOSDAQ'}
+YEAR_BARS = 252
+
+
+def extend(s, sym: str):
+    """한국 지수 일봉의 **앞 구간만** data/research/macro_long_px.parquet 로 잇는다. 최근은 네이버 그대로."""
+    col = MACRO_COL.get(sym)
+    if s is None or not len(s) or col is None or len(s) >= 260:
+        return s
+    try:
+        import pandas as pd
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        m = pd.read_parquet(os.path.join(root, 'data', 'research', 'macro_long_px.parquet'))[col].dropna()
+        m.index = pd.to_datetime(m.index)
+        older = m[m.index < s.index.min()]
+        return pd.concat([older, s]).sort_index() if len(older) else s
+    except Exception as e:
+        print(f'  [kr_index] {sym} 앞 구간 잇기 실패: {type(e).__name__}: {str(e)[:60]}')
+        return s
+
+
+def high_52w(s) -> tuple[float | None, str | None]:
+    """직전 1년(252거래일) 일별 **종가** 최고와 그 날짜. 기간이 1년이 안 되면 (None, None) —
+    짧은 기간의 최고를 52주 고점이라 부르지 않는다. (미국은 1년치가 250~252봉이라 날짜 폭으로 잰다)"""
+    if s is None or not len(s) or (s.index[-1] - s.index[0]).days < 350:
+        return None, None
+    y = s.iloc[-YEAR_BARS:]
+    return float(y.max()), str(y.idxmax().date())
+
+
 #  구멍을 어떻게 아나 — **실제 거래일 달력**으로 안다.
 #
 #  처음엔 '주말 빼고 N 영업일 이상 비면 결손' 으로 했다. 그러면 공휴일마다 거짓 경보가 나고,
