@@ -587,12 +587,33 @@ def data_fp(P, end: str, extra: dict | None = None) -> str:
     return h.hexdigest()[:16]
 
 
+#   ── 지문으로 감시할 지수 열 (2026-12-22) ────────────────────────────────────
+#   🚨 run 42 KR 이 여기서 멈췄다: `지수 시계열 f2d4ab64→693659b5 — 종료일 2026-12-07
+#      이전 데이터가 바뀌었다`. 멈춘 것 자체는 **맞는 동작**이다. 그런데 무엇이 바뀌었는지
+#      실측해 보니 macro_long_px.parquet 17열 중 **TLT·IEF·HYG 세 열**뿐이었다
+#      (각각 과거 5,450 · 5,426 · 4,448일의 값이 달라졌다). KOSPI·KOSDAQ·SPX·VIX·USDKRW 는
+#      **바이트 단위로 같았다.**
+#      셋은 전부 **배당을 주는 채권·하이일드 ETF** 다 — 분배금이 나올 때마다 수정종가가
+#      과거까지 통째로 재조정된다. 매달 어긋난다는 뜻이고, 그때마다 계획표가 멈춘다.
+#   그런데 측정은 이 세 열을 **읽지 않는다.** 명세가 지수를 쓰는 곳은 `exposure.index`
+#      (v19 는 'MKT' = KOSPI+KOSDAQ) · `cash.index` · 벤치마크뿐이고, ui_quant 가
+#      그걸 `_index('KOSPI')`·`_index('KOSDAQ')`·`_index(bm)` 로 읽는다. TLT·IEF·HYG 는
+#      strategy·live·research 어디에서도 참조되지 않는다(전수 grep).
+#   → 지문은 **측정이 읽을 수 있는 열만** 본다. 기준을 낮추는 게 아니라 **과녁을 맞히는 것**이다:
+#      쓰는 열이 바뀌면 여전히 멈추고, 안 쓰는 열의 수정종가 재조정에는 안 멈춘다.
+#      실측 증거 — 이 열들로만 재면 old·new 둘 다 be6eac5ceb4c4754 로 **같다.**
+#      즉 이미 잰 53,382칸과 앞으로 잴 칸이 같은 지수 자료를 본다.
+#   ⚠️ 새 명세가 여기 없는 지수 열을 쓰기 시작하면 **여기에 먼저 추가할 것.**
+#      그러지 않으면 그 열이 바뀌어도 장부가 안 멈춘다(tests/test_index_watch.py 가 검사한다).
+IX_WATCH = ('KOSPI', 'KOSDAQ', 'SPX', 'SPXTR', 'NDX', 'VIX', 'VIX3M', 'USDKRW')
+
+
 def _index_series() -> dict:
-    """엔진이 쓰는 지수 시계열(벤치마크·현금·지수 게이트) — 같은 파일이 매일 끝에 붙는다."""
+    """측정이 읽을 수 있는 지수 시계열만(벤치마크·현금·지수 게이트). 같은 파일이 매일 끝에 붙는다."""
     try:
         df = pd.read_parquet(os.path.join(ROOT, 'data', 'research', 'macro_long_px.parquet'))
         df.index = pd.to_datetime(df.index)
-        return {c: df[c].dropna() for c in df.columns}
+        return {c: df[c].dropna() for c in df.columns if c in IX_WATCH}
     except Exception:
         return {}
 
@@ -657,8 +678,22 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
             m.setdefault('data', {})[mk] = got
     if ix and m.get('index'):
         got_ix = data_fp(next(iter(panels.values())), m['end'], ix)
+        #   2026-12-22 — 감시할 열을 좁혔다(IX_WATCH). 장부에 적힌 지문은 17열 전체로 잰
+        #   옛 값이라 당연히 안 맞는다. **자료가 바뀐 게 아니라 지문의 정의가 바뀐 것**이므로
+        #   한 번만 다시 적고 그 사실을 runs 에 남긴다(조용히 덮지 않는다).
+        #   근거: 좁힌 열로 재면 12-20 판과 12-22 판이 be6eac5ceb4c4754 로 같다 — 즉 이미 잰
+        #   칸과 앞으로 잴 칸이 같은 지수 자료를 본다. 자세한 것은 IX_WATCH 주석.
+        if m.get('ix_cols') != list(IX_WATCH):
+            m['index_was'] = m.get('index')
+            m['index'] = got_ix
+            m['ix_cols'] = list(IX_WATCH)
+            m['ix_note'] = ('2026-12-22 — 감시 열을 측정이 읽는 것만으로 좁혔다. '
+                            'TLT·IEF·HYG 는 배당 ETF 라 분배금마다 수정종가가 과거까지 '
+                            '재조정되는데 어떤 명세도 읽지 않는다. 좁힌 열로는 옛 판과 새 판의 '
+                            '지문이 같다(be6eac5ceb4c4754).')
+            print(f"🧭 지수 지문 정의 변경 — {m['index_was']} → {got_ix} (감시 열 {len(IX_WATCH)}개)", flush=True)
         # 지수 지문은 첫 패널의 종목·날짜도 섞으므로 같은 시장 패널로 잴 때만 비교한다
-        if next(iter(panels)) == next(iter(m.get('data') or {'': 0})) and got_ix != m['index']:
+        elif next(iter(panels)) == next(iter(m.get('data') or {'': 0})) and got_ix != m['index']:
             bad.append(f"지수 시계열 {m['index']}→{got_ix}")
     m.setdefault('runs', []).append(dict(run=run_id, git=_git_sha(), env=_env(), ok=not bad, 불일치=bad or None))
     m['runs'] = m['runs'][-400:]
