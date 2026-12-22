@@ -88,6 +88,19 @@
    },
    "ok": true,
    "불일치": null
+  },
+  {
+   "run": "20261222T145527",
+   "git": "711bed2577df",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": false,
+   "불일치": [
+    "지수 시계열 c9c18bf84c83af6a→be6eac5ceb4c4754"
+   ]
   }
  ],
  "index_was": "f2d4ab6427cecb20",
