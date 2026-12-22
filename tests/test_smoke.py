@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT))
 # 💼 포트폴리오와 📒 성적표는 2026-08-22 제거했다(사유는 dashboard.py 상단 주석).
 # 지운 탭이 되살아나면 그것도 회귀이므로, 있어야 할 목록과 **없어야 할 목록**을 같이 건다.
 EXPECTED_TOP_TABS = ['🏠 종합', '🌍 매크로', '🧭 종목 발굴', '🔍 종목 분석', '🛡️ 내 포트폴리오', '🔬 연구실']
+LAB_MODULES = ('ui_exhaustive', 'ui_quant', 'ui_winners', 'ui_lab')   # 🔬 연구실을 열 때만 불러와야 하는 화면
 EXPECTED_SUB = []   # 2026-11-08 공개 🧭 종목 발굴 = v1.9 후보 + 재료 목록(세그먼트, 서브탭 없음)
 REMOVED_TABS = ['💼 포트폴리오', '📒 성적표 — 신호가 실제로 맞았나', '📰 시황 리포트',
                 '🔥 모멘텀', '💎 펀더멘털', 'CANSLIM', '🔭 전수 탐색', '🏛️ 경영실']   # 운영 전용 탭이 새면 실패. 2026-12-21 🔬 연구실은 공개로 전환(전수 탐색과 통합) — 옛 이름이 되살아나면 실패   # 시황은 🏠 종합으로(2026-10-21)
@@ -34,8 +35,25 @@ def app():
     from streamlit.testing.v1 import AppTest
     os.chdir(ROOT)                       # 대시보드가 상대경로로 results/를 읽는다
     at = AppTest.from_file(str(ROOT / 'dashboard.py'), default_timeout=900)
+    for m in LAB_MODULES:
+        sys.modules.pop(m, None)
     at.run()
+    at.lab_loaded = [m for m in LAB_MODULES if m in sys.modules]
     return at
+
+
+def test_연구실을_안_열면_계산하지_않는다(app):
+    """2026-12-22 — 안쪽 탭만 보고 '열림'으로 판단해, 첫 화면을 여는 모든 방문자에게 전수 탐색 장부(16MB)를 계산했다."""
+    assert not app.lab_loaded, f'첫 화면인데 연구실 화면을 계산했다: {app.lab_loaded}'
+
+
+def test_연구실을_열면_그려진다(app):
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / 'dashboard.py'), default_timeout=900)
+    at.session_state['main_tab'] = '🔬 연구실'
+    at.run()
+    assert 'ui_exhaustive' in sys.modules, '연구실을 열었는데 결과 지도가 계산되지 않았다'
+    assert not at.exception and not at.error, [e.value[:300] for e in at.error] + [c.value[:300] for c in at.caption if (c.value or '').startswith('`')]
 
 
 def test_no_exception(app):

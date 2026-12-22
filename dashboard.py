@@ -38,6 +38,8 @@ from datetime import datetime, timedelta
 from contextlib import contextmanager
 import date_picker as _dpk       # 2026-11-07: '프리셋+직접' 기간 선택 공용(기존 매크로탭 패턴을 함수로 뽑음)
 import brand as _BRAND
+import mem_trim as _MEMT
+_MEMT.tune()
 
 st.set_page_config(page_title="Stock Dashboard", page_icon="assets/studian_mark.png", layout="wide")
 
@@ -46,10 +48,15 @@ class _LazySkip(Exception):
     """닫힌 메인 탭의 블록을 건너뛸 때 쓰는 신호 — guard 가 조용히 삼킨다(2026-10-31 활성 탭만 계산)."""
 
 
+_TAB_PARENT = {}                                # id(안쪽 탭) → 바깥 탭
+
+
 def _lazy(tab):
     """st.tabs(on_change='rerun') 의 탭은 .open 으로 열림 여부를 안다. 닫혀 있으면(False) 그 블록 계산을 건너뛴다.
     None(알 수 없음)이면 그대로 그린다 — 10-24 메모리 초과 다운의 근본 대책: 5개 메인 탭을 매번 다 계산하지 않는다."""
-    if getattr(tab, 'open', None) is False:
+    # 2026-12-22 — 안쪽 탭은 **바깥 탭이 닫혀 있어도 첫 탭이 '열림'** 이다. 바깥도 같이 본다
+    #   (안 보던 연구실 장부 16MB 를 첫 화면마다 계산해 메모리를 채웠다).
+    if getattr(tab, 'open', None) is False or getattr(_TAB_PARENT.get(id(tab)), 'open', None) is False:
         raise _LazySkip
 
 
@@ -1441,6 +1448,7 @@ with tab_lab:
     _SECS = ["🗺️ 결과 지도", "🧩 팩터별 보기", "🧪 직접 돌리기", "🔬 종목 심층 분석"] + (["📚 지난 연구"] if _IS_LAB else [])
     _rt = st.tabs(key='lab_sec', on_change='rerun', tabs=_SECS)
     tab_exh, tab_fac, t_lab, t_sym = _rt[:4]
+    _TAB_PARENT.update({id(_x): tab_lab for _x in _rt})
     t_old = _rt[4] if _IS_LAB else None
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
@@ -10078,3 +10086,4 @@ try:
     st.html(f"<div class='build-stamp' style='display:none'>{_html.escape(_bi.stamp(_bi.local_build()))}</div>")
 except Exception as _e:
     st.caption(f"`배포 빌드 확인 실패: {type(_e).__name__}`")
+_MEMT.trim()                                    # 2026-12-22 쓰고 남은 메모리 반환(20초에 한 번)
