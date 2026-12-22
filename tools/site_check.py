@@ -29,7 +29,7 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'results', 'site_check.json')
-URL = 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/'
+URL = 'https://stockstudian.streamlit.app/'
 KST = 'Asia/Seoul'
 TOL_CLOSE = 0.05    # % — 화면 종가 vs 원자료(소수 둘째 자리 반올림만 허용 · 12-18 장중값 5,160.40 vs 종가 5,150.48 = 0.19% 를 잡아야 한다)
 TOL_MA = 0.1        # % — 5주선(평균이라 반올림 차)

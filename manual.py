@@ -28,8 +28,8 @@ from pathlib import Path
 import brand as _BRAND
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026-12-21a'
-SITE = 'https://stock-dashboard-dmfvhcig7brge7utl7et5r.streamlit.app/'
+VERSION = '2026-12-22a'
+SITE = 'https://stockstudian.streamlit.app/'
 BOT = _BRAND.URL
 
 # 신뢰 등급: g=실전 규칙(봇이 실제로 쓰는 것) · y=참고(검증 중·판단 보조) · k=사실(가공 없는 목록)
