@@ -9977,7 +9977,8 @@ def _site_check_state():
     """(점검 시각, 멈춤 여부, 불일치 목록)"""
     d = _site_check() or {}
     try:
-        at = pd.Timestamp(d['at']).tz_localize('UTC').tz_convert('Asia/Seoul').tz_localize(None)
+        # 2026-12-22 — 기록 시각은 '…Z' 라 이미 시간대가 있다. 전에는 tz_localize 가 늘 실패해 점검이 통과해도 '숫자 확인 중'이 떴다
+        at = pd.to_datetime(d['at'], utc=True).tz_convert('Asia/Seoul').tz_localize(None)
     except Exception:
         at = None
     now = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None)
