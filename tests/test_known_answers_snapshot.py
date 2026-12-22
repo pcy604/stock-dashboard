@@ -1,4 +1,4 @@
-"""정답 점검 — 단일 스냅샷(results/kr_snapshot.json) 5문항이 **실제로 무는지** 본다.
+"""정답 점검 — 단일 스냅샷(results/kr_snapshot.json) 6문항이 **실제로 무는지** 본다.
 
 CLAUDE.md: "새 산출물을 만들면 질문을 같이 추가한다. 실패를 끄려고 기준을 낮추지 말 것."
 질문만 추가하고 끝내면 그게 장식인지 알 수 없다 — 2026-12-16 에 실제로 난 사고 다섯 가지를
@@ -7,6 +7,7 @@ CLAUDE.md: "새 산출물을 만들면 질문을 같이 추가한다. 실패를 
 import copy
 import json
 import os
+import shutil
 import sys
 
 import pytest
@@ -22,9 +23,9 @@ GOOD = {
     'version': 1, 'asof': '2026-12-16', 'sealed': True,
     'indices': {
         '코스피': dict(sym='^KS11', date='2026-12-16', close=5039.69,
-                    prev_close=5010.04, prev_date='2026-12-15', d1=0.59),
+                    prev_close=5010.04, prev_date='2026-12-15', d1=0.59, from_52w_high=-44.71),
         '코스닥': dict(sym='^KQ11', date='2026-12-16', close=732.52,
-                    prev_close=740.52, prev_date='2026-12-15', d1=-1.08),
+                    prev_close=740.52, prev_date='2026-12-15', d1=-1.08, from_52w_high=-40.26),
     },
     'flow': {
         'KOSPI': dict(date='2026-12-16', 개인=-2021.0, 외국인=-9365.0, 기관=2145.0,
@@ -57,6 +58,9 @@ def _run(tmp_path, snap, question_has, flow=FLOW):
         json.dumps(snap, ensure_ascii=False), encoding='utf-8')
     (tmp_path / 'results' / 'kr_flow.json').write_text(
         json.dumps(flow, ensure_ascii=False), encoding='utf-8')
+    #  52주 고점 질문의 별도 원천 — 진짜 파일을 그대로 놓는다
+    os.makedirs(tmp_path / 'data' / 'research', exist_ok=True)
+    shutil.copy(os.path.join(BASE, 'data', 'research', 'macro_long_px.parquet'), tmp_path / 'data' / 'research')
     hit = [(q, fn) for a, q, fn in KA.CHECKS if a == AREA and question_has in q]
     assert len(hit) == 1, f'{question_has!r} 로 걸리는 질문이 {len(hit)}개'
     old, KA.BASE = KA.BASE, str(tmp_path)
@@ -66,13 +70,13 @@ def _run(tmp_path, snap, question_has, flow=FLOW):
         KA.BASE = old
 
 
-QUESTIONS = ['지수 d1', '100%', '종가 52주 신고가', '미래 날짜', '마감 확정치']
+QUESTIONS = ['지수 d1', '100%', '종가 52주 신고가', '미래 날짜', '마감 확정치', '1년치 최고']
 
 
-def test_the_five_snapshot_questions_are_registered():
+def test_the_six_snapshot_questions_are_registered():
     """질문이 실제로 등록돼 있어야 한다 — 파일에 적어만 두면 돌지 않는다."""
     qs = [q for a, q, _ in KA.CHECKS if a == AREA]
-    assert len(qs) == 5, qs
+    assert len(qs) == 6, qs
     for frag in QUESTIONS:
         assert any(frag in q for q in qs), (frag, qs)
 
@@ -157,3 +161,12 @@ def test_investors_that_do_not_cancel_out_are_caught(tmp_path):
     bad['flow']['KOSDAQ']['기타'] = 0.0          # 잔차를 안 채운 상태
     ok, msg = _run(tmp_path, bad, '마감 확정치')
     assert not ok and 'KOSDAQ' in msg, msg
+
+
+@pytest.mark.parametrize('wrong', [-28.98, None])
+def test_a_half_year_high_called_52w_is_caught(tmp_path, wrong):
+    """12-22 사고 — 약 110일치 최고를 52주 고점이라 불렀다. 빈칸도 통과시키지 않는다."""
+    bad = copy.deepcopy(GOOD)
+    bad['indices']['코스피']['from_52w_high'] = wrong
+    ok, msg = _run(tmp_path, bad, '1년치 최고')
+    assert not ok and '코스피' in msg, msg

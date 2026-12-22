@@ -214,24 +214,9 @@ def intraday_range(rows):
     return rows
 
 
-_MACRO_COL = {"^KS11": "KOSPI", "^KQ11": "KOSDAQ"}
-
-
 def _extend_kr(s, sym):
-    """2026-12-20 — 네이버 지수 일봉(정본)은 200일이 안 된다 → '52주 고점'이 사실상 6개월 고점이었고(코스피
-    고점 대비 -31% 로 표시, 실제 06-22 고점 9,114 대비 -43% · KRX 전 종목 시총으로 교차 확인) 200일선은 '-' 였다.
-    최근 구간은 네이버 그대로, 그 **앞 구간만** data/research/macro_long_px.parquet 로 잇는다."""
-    col = _MACRO_COL.get(sym)
-    if s is None or col is None or len(s) >= 260:
-        return s
-    try:
-        import pandas as pd
-        m = pd.read_parquet(os.path.join(BASE, "data", "research", "macro_long_px.parquet"))[col].dropna()
-        m.index = pd.to_datetime(m.index)
-        older = m[m.index < s.index.min()]
-        return pd.concat([older, s]).sort_index() if len(older) else s
-    except Exception:
-        return s
+    """2026-12-20 — 짧은 네이버 지수 일봉의 앞 구간을 잇는다. 12-22 부터 계산은 tools/kr_index 한 곳(스냅샷과 공용)."""
+    return _KRIX.extend(s, sym)
 
 
 def index_facts():
@@ -248,11 +233,12 @@ def index_facts():
             #  prev_close·prev_date 를 산출물에 남겨, 화면·쇼츠가 '무엇 대비' 인지 말할 수 있게.
             pv, pvd = _KRIX.prev_close(s, sym)
             gaps = _KRIX.check_gaps(s, sym=sym)
+            hi52, _ = _KRIX.high_52w(s)
             out.append(dict(name=name, sym=sym, date=str(s.index[-1].date()), close=_r(c),
                             prev_close=_r(pv), prev_date=pvd,
                             d1=_r((c / pv - 1) * 100) if pv else None,
                             d5=_r((c / s.iloc[-6] - 1) * 100), d5_from=str(s.index[-6].date()),
-                            m1=_r((c / s.iloc[-22] - 1) * 100), from_52w_high=_r((c / s.iloc[-252:].max() - 1) * 100),
+                            m1=_r((c / s.iloc[-22] - 1) * 100), from_52w_high=_r((c / hi52 - 1) * 100) if hi52 else None,
                             above_200d=bool(c > s.iloc[-200:].mean()) if len(s) >= 200 else None, spark=_spark(s),
                             ma200=_r(s.iloc[-200:].mean()) if len(s) >= 200 else None,
                             **({'gaps': gaps} if gaps else {})))
@@ -1186,7 +1172,8 @@ def _template_weekly(f):
     L += ["**① 지수**", "", "| 지수 | 종가 | 1일 | 5일 | 1개월 | 52주고 대비 |", "|---|---|---|---|---|---|"]
     for x in idx:
         nm = x["name"] + (f" ({x['date'][5:]})" if rep and x.get("date") and x["date"] != rep and x.get("sym") in ("^KS11", "^KQ11") else "")
-        L.append(f"| {nm} | {x['close']:,} | {x['d1']:+.1f}% | {x['d5']:+.1f}% | {x['m1']:+.1f}% | {x['from_52w_high']:+.1f}% |")
+        _hi = '-' if x.get('from_52w_high') is None else f"{x['from_52w_high']:+.1f}%"
+        L.append(f"| {nm} | {x['close']:,} | {x['d1']:+.1f}% | {x['d5']:+.1f}% | {x['m1']:+.1f}% | {_hi} |")
 
     # ② 시장 방향 — 실전 규칙 + 오닐(참고) + 미국 코어 참고
     L += ["", "**② 시장 방향**"]

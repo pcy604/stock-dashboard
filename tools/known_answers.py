@@ -947,6 +947,38 @@ def _():
     return not bad, (' · '.join(seen) or '등락률 없음') if not bad else ' · '.join(bad[:3])
 
 
+@check('단일 스냅샷', '지수 52주 고점이 정말 1년치 최고인가')
+def _():
+    """별도 원천(data/research/macro_long_px.parquet · Yahoo 일별 종가)의 1년 최고와 맞댄다.
+
+    2026-12-22 사고 — 약 110일치 최고를 52주 고점이라 불러 코스피가 -43.24% 대신 -28.98% 로
+    저장됐다(시황 리포트는 12-20 에 고쳤고 스냅샷만 남아 있었다). 허용 1.0%p.
+    """
+    import pandas as pd
+    ix = _j('results/kr_snapshot.json').get('indices') or {}
+    px = pd.read_parquet(os.path.join(BASE, 'data', 'research', 'macro_long_px.parquet'))
+    px.index = pd.to_datetime(px.index)
+    bad, seen = [], []
+    for nm, col in (('코스피', 'KOSPI'), ('코스닥', 'KOSDAQ')):
+        x = ix.get(nm) or {}
+        c, v, d = x.get('close'), x.get('from_52w_high'), x.get('date')
+        if not (c and d):
+            continue
+        if v is None:
+            bad.append(f'{nm}: 52주 고점 대비가 비었다')
+            continue
+        y = px[col].dropna()
+        y = y[y.index < pd.Timestamp(d)].iloc[-251:]
+        if len(y) < 240:
+            bad.append(f'{nm}: 대조할 1년치 일봉이 없다({len(y)}일)')
+            continue
+        want = (c / max(float(y.max()), c) - 1) * 100
+        seen.append(f'{nm} {v:+.2f}%')
+        if abs(want - v) > 1.0:
+            bad.append(f'{nm}: {v:+.2f}% 인데 1년 최고({y.idxmax().date()} {y.max():,.0f}) 대비는 {want:+.2f}%')
+    return not bad, ' · '.join(bad or seen) or '스냅샷에 지수가 아직 없다'
+
+
 @check('단일 스냅샷', '상승·하락·보합 비율을 더하면 100% 인가')
 def _():
     """셋을 더해 100 이 아니면 **분모가 서로 다르다**는 뜻이다.
