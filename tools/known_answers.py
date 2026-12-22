@@ -153,6 +153,19 @@ def _():
     return n >= 5000 and bool(x and 1e10 <= x <= 2e10), f"{n:,}종 · AAPL {x/1e9:.1f}B주" if x else f"{n:,}종 · AAPL 없음"
 
 
+@check('미국 유니버스', '시총에 쓴 주식수가 가장 최근 기준일의 공시 값인가 (추정 제출일 역전 감지)')
+def _():
+    # 2026-12-22 외부 감사 — '분기말+60일' 추정 제출일이 표지의 최신 주식수를 밀어내 428종 시총이 0.5% 넘게 틀렸다.
+    if BASE not in sys.path:
+        sys.path.insert(0, BASE)
+    import marketcap_refresh as M
+    m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv')).set_index('Symbol').shares
+    s = pd.read_csv(os.path.join(BASE, 'data/us_shares.csv'), usecols=['sym', 'filed', 'end', 'shares'])
+    s = s[s.sym.isin(m.index)].dropna().sort_values(['sym', 'filed'])
+    bad = [k for k, g in s.groupby('sym', sort=False) if abs(m[k] / M.latest_shares(g, k) - 1) > 0.005]
+    return len(bad) <= len(m) * 0.01, f"{len(m):,}종 중 어긋남 {len(bad)}종 {bad[:5] if bad else ''}"
+
+
 # ───────────────────────── 한국 유니버스 ─────────────────────────
 @check('한국 유니버스', '상장목록 2,500종 이상 · 삼성전자 시총 100조~3,000조원')
 def _():
