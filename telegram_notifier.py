@@ -26,6 +26,18 @@ def send_message(token: str, chat_id: str, text: str) -> bool:
         return False
 
 
+def send_ops(token: str, chat_id: str, text: str) -> bool:
+    """운영 경보(작업 실패·자료 정지·지표 이상). **평소에는 보내지 않는다** — 2026-12-22 차니:
+    즉시 알림은 자금·규제·공개 숫자 오류만, 나머지는 운영 일보(tools/ops_report.py)로 모은다.
+    일보는 이 문구를 받아 적는 것이 아니라 같은 원자료(워크플로 결과·신선도·지표 이력)를 직접 읽는다.
+    되돌리기: 저장소 변수 OPS_ALERT_NOW=1 을 워크플로 env 로 넘기면 예전처럼 바로 보낸다."""
+    import os
+    if os.environ.get('OPS_ALERT_NOW') == '1':
+        return send_message(token, chat_id, text)
+    print('(즉시 알림 대상 아님 — 운영 일보로 집계)')
+    return True
+
+
 def send_photo(token: str, chat_id: str, photo_path: str, caption: str = '') -> bool:
     url = f"https://api.telegram.org/bot{token}/sendPhoto"
     try:

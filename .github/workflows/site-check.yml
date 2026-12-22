@@ -37,8 +37,8 @@ jobs:
           cp results/site_check.json /tmp/site_check.json
           rm -f results/site_check.json
           git config user.name github-actions; git config user.email actions@github.com
-          git checkout -q -B app-health origin/app-health 2>/dev/null || git checkout -q --orphan app-health
-          git rm -rq --cached . 2>/dev/null || true
+          # 2026-12-22 — 브랜치가 이미 있으면 색인을 비우지 않는다. 비우면 keepalive 의 app_health.json 이 매번 지워졌다(반대쪽도 같음).
+          git checkout -q -B app-health origin/app-health 2>/dev/null || { git checkout -q --orphan app-health; git rm -rq --cached . 2>/dev/null || true; }
           mkdir -p results && cp /tmp/site_check.json results/site_check.json
           git add -f results/site_check.json
           git commit -qm "site-check $(date -u +%FT%TZ)" && (git push -q origin app-health || (git pull -q --rebase origin app-health && git push -q origin app-health))

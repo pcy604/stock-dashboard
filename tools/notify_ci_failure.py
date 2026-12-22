@@ -75,12 +75,12 @@ def main():
     print(msg)
     try:
         import config
-        from telegram_notifier import send_message
+        from telegram_notifier import send_ops
         if not config.TELEGRAM_ENABLED:
             print('(TELEGRAM_ENABLED=False — 발송 생략)')
             return
-        send_message(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, msg)
-        print('(텔레그램 경보 발송됨)')
+        send_ops(config.TELEGRAM_TOKEN, config.TELEGRAM_CHAT_ID, msg)
+        print('(경보 처리됨)')
     except Exception as e:
         # 여기서 죽어도 잡은 이미 실패다. 다만 '왜 알림이 안 왔는지'는 남겨야 한다.
         print(f'(텔레그램 발송 실패: {e})')

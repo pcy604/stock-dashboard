@@ -10136,7 +10136,7 @@ if tab_gov is not None:
         _lazy(tab_gov)
         # 2026-11-27 차니 — 입력형 7개 탭 폐지 → docs/현황.md·changelog 를 그대로 읽는 한 장(ui_office) + VOC
         import ui_office as _UO
-        if getattr(_UO, 'VERSION', '') != '2026-12-18a':          # 12-18 유입·퍼널 카드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
+        if getattr(_UO, 'VERSION', '') != '2026-12-22a':          # 12-22 운영 일보 · 12-18 유입·퍼널 카드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
             import importlib as _il
             _UO = _il.reload(_UO)
         _gv = st.tabs(['🏛️ 현황', '💬 VOC'])

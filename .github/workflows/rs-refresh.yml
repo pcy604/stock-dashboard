@@ -96,6 +96,8 @@ jobs:
       - name: 실패 시 텔레그램
         if: failure()
         env:
+          # 매매계획(토 18:23)의 입력이다 — 일보는 계획 뒤에 나오므로 이 실패는 바로 알린다(자금 관련 즉시 알림)
+          OPS_ALERT_NOW: '1'
           GITHUB_TOKEN: ${{ github.token }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

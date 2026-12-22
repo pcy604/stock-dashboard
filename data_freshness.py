@@ -383,6 +383,10 @@ SOURCES = [
          cycle='매일 06:20', max_age=3, producer='tools/platform_watch.py --l1',
          job='platform-watch', used_by='감시 — SEC·DART·GitHub·Streamlit·Supabase 등 13개 플랫폼',
          getter=_key('asof')),
+    # 2026-12-22 — 운영 경보를 일보로 모았으므로 일보가 멈추면 아무것도 안 보인다. 멈추면 auto_heal 이 다시 돌린다.
+    dict(path='results/ops_report.json', label='운영 일보 · 주간 경영 보고',
+         cycle='매일 저녁(일요일은 주간)', max_age=3, producer='tools/ops_report.py',
+         job='ops-report', used_by='🏛️ 경영실 운영 일보 · 텔레그램', getter=_key('asof')),
 ]
 
 
