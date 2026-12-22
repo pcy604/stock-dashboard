@@ -401,11 +401,11 @@
   },
   {
    "id": "D7",
-   "title": "2027 운영체계 v3 — 이사회(차니·뮤즈·피클) · 3본부+데이터센터·리스크실 · 감사 분담(피클=숫자, 뮤즈=말)",
+   "title": "2027 운영체계 v3 — 이사회(차니 · 감사/검증용 타AI) · 3본부+데이터센터·리스크실 · 외부 감사 자동화",
    "rec": "승인 — 근거 docs/research/2026-12-21_2027_운영체계_이사회_조직도.md",
    "due": "2026-12-31",
    "status": "대기",
-   "memo": "12-21 설계안. 스킬 3개(session-close·audit-data·audit-content) 저장소에 있음"
+   "memo": "12-22 갱신. 감사지 자동 발행·자동 채점(ext-audit) · 스킬 3개(external-audit·content-gate·session-close)"
   },
   {
    "id": "D8",
