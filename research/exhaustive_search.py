@@ -606,6 +606,31 @@ def data_fp(P, end: str, extra: dict | None = None) -> str:
 #   ⚠️ 새 명세가 여기 없는 지수 열을 쓰기 시작하면 **여기에 먼저 추가할 것.**
 #      그러지 않으면 그 열이 바뀌어도 장부가 안 멈춘다(tests/test_index_watch.py 가 검사한다).
 IX_WATCH = ('KOSPI', 'KOSDAQ', 'SPX', 'SPXTR', 'NDX', 'VIX', 'VIX3M', 'USDKRW')
+#   지문의 **정의**가 바뀔 때마다 올린다(열 목록이든 계산법이든) — 장부가 한 번만 다시 적는다.
+IX_VER = 2
+
+
+def ix_fp(end: str, ix: dict | None) -> str:
+    """지수 시계열만의 지문 — **패널(시장)과 무관하다.**
+
+    🚨 2026-12-22 2차 사고 — 전에는 `data_fp(패널, end, ix)` 로 쟀다. 그런데 data_fp 는
+       패널의 종목·날짜·열도 같이 해싱하므로 **같은 지수 자료라도 KR 패널로 재면 be6eac5c,
+       US 패널로 재면 c9c18bf8** 이 나온다. 원래 코드는 그걸 알고 '장부의 첫 시장 패널로 잴
+       때만 비교' 하는 단서를 달아 두었는데(= US job 에서는 지수를 **아예 검사하지 않았다**),
+       내가 감시 열을 좁히며 넣은 이주 코드에는 그 단서를 안 달았다. 그래서
+       **US job 이 자기 패널로 잰 값(c9c18bf8)을 장부에 덮어썼고, 다음 KR job 이 그 값과
+       안 맞아 또 멈췄다**(run 45·46 KR 실패).
+    → 지수 지문은 **지수 자료만** 해싱한다. 그러면 두 시장 job 이 같은 값을 얻고,
+      '첫 시장일 때만' 같은 단서가 필요 없어진다 — US 에서도 비로소 검사가 돈다(구멍 메움).
+    """
+    h = hashlib.sha256()
+    e = pd.Timestamp(end)
+    for k, ser in sorted((ix or {}).items()):
+        v = ser[ser.index <= e]
+        h.update(k.encode())
+        h.update(np.nan_to_num(v.to_numpy('float64'), nan=-9.87e30).tobytes())
+        h.update(','.join(v.index.strftime('%Y-%m-%d')).encode())
+    return h.hexdigest()[:16]
 
 
 def _index_series() -> dict:
@@ -660,7 +685,7 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         start = {mk: (UQ.fin_start(P, mk) if mk == 'KR' else '2014-03-01') for mk, P in panels.items()}
         m = dict(plan=PLAN_VER, end=end, start=start, created=run_id, git=_git_sha(), env=_env(),
                  data={mk: data_fp(P, end) for mk, P in panels.items()},
-                 index=data_fp(next(iter(panels.values())), end, ix) if ix else None,
+                 index=ix_fp(end, ix) if ix else None, ix_ver=IX_VER, ix_cols=list(IX_WATCH),
                  note='종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.', runs=[])
     FROZEN['end'] = m['end']
     for mk, P in panels.items():                 # 나중에 붙는 시장(첫 실행이 한 시장만 실은 경우)도 시작일을 한 번만 적는다
@@ -677,23 +702,24 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         elif not want:
             m.setdefault('data', {})[mk] = got
     if ix and m.get('index'):
-        got_ix = data_fp(next(iter(panels.values())), m['end'], ix)
-        #   2026-12-22 — 감시할 열을 좁혔다(IX_WATCH). 장부에 적힌 지문은 17열 전체로 잰
-        #   옛 값이라 당연히 안 맞는다. **자료가 바뀐 게 아니라 지문의 정의가 바뀐 것**이므로
-        #   한 번만 다시 적고 그 사실을 runs 에 남긴다(조용히 덮지 않는다).
-        #   근거: 좁힌 열로 재면 12-20 판과 12-22 판이 be6eac5ceb4c4754 로 같다 — 즉 이미 잰
-        #   칸과 앞으로 잴 칸이 같은 지수 자료를 본다. 자세한 것은 IX_WATCH 주석.
-        if m.get('ix_cols') != list(IX_WATCH):
+        got_ix = ix_fp(m['end'], ix)
+        #   지문의 **정의**가 바뀌면(감시 열·계산법) 한 번만 다시 적고 그 사실을 장부에 남긴다
+        #   — 조용히 덮지 않는다. 자료가 바뀐 게 아니다.
+        #   ix_ver 1 → 2 (2026-12-22): 감시 열을 측정이 읽는 8열로 좁히고, 계산을 패널과
+        #   떼어냈다. 근거와 사고 경위는 IX_WATCH · ix_fp 주석.
+        if m.get('ix_ver') != IX_VER:
             m['index_was'] = m.get('index')
             m['index'] = got_ix
+            m['ix_ver'] = IX_VER
             m['ix_cols'] = list(IX_WATCH)
-            m['ix_note'] = ('2026-12-22 — 감시 열을 측정이 읽는 것만으로 좁혔다. '
-                            'TLT·IEF·HYG 는 배당 ETF 라 분배금마다 수정종가가 과거까지 '
-                            '재조정되는데 어떤 명세도 읽지 않는다. 좁힌 열로는 옛 판과 새 판의 '
-                            '지문이 같다(be6eac5ceb4c4754).')
-            print(f"🧭 지수 지문 정의 변경 — {m['index_was']} → {got_ix} (감시 열 {len(IX_WATCH)}개)", flush=True)
-        # 지수 지문은 첫 패널의 종목·날짜도 섞으므로 같은 시장 패널로 잴 때만 비교한다
-        elif next(iter(panels)) == next(iter(m.get('data') or {'': 0})) and got_ix != m['index']:
+            m['ix_note'] = ('2026-12-22 — ① 감시 열을 측정이 읽는 8열로 좁혔다(TLT·IEF·HYG 는 '
+                            '배당 ETF 라 분배금마다 수정종가가 과거까지 재조정되는데 어떤 명세도 '
+                            '읽지 않는다 · 좁힌 열로는 12-20 판과 12-22 판의 지문이 같다). '
+                            '② 지문을 패널과 떼어냈다 — 전에는 시장마다 다른 값이 나와 US job 이 '
+                            '덮어쓴 값에 KR 이 멈췄다(run 45·46).')
+            print(f"🧭 지수 지문 정의 변경(ix_ver→{IX_VER}) — {m['index_was']} → {got_ix} "
+                  f"(감시 열 {len(IX_WATCH)}개 · 패널 무관)", flush=True)
+        elif got_ix != m['index']:
             bad.append(f"지수 시계열 {m['index']}→{got_ix}")
     m.setdefault('runs', []).append(dict(run=run_id, git=_git_sha(), env=_env(), ok=not bad, 불일치=bad or None))
     m['runs'] = m['runs'][-400:]
