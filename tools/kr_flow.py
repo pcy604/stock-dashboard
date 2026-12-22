@@ -137,8 +137,9 @@ def investor_day(mk: str, d: str) -> dict | None:
     return row
 
 
-def investor(mk: str, days: int = 95, prev: list | None = None) -> list[dict]:
-    """최근 days 일(달력) — 이미 받은 날은 다시 받지 않는다(최근 5일은 정정될 수 있어 다시)."""
+def investor(mk: str, days: int = 460, prev: list | None = None) -> list[dict]:
+    """최근 days 일(달력, 2026-12-22 95 → 460: 종목 시세와 같은 15개월) — 이미 받은 날은 다시 받지 않는다(최근 5일은 정정될 수 있어 다시).
+    장중에 읽은 당일 값(prov)은 버린다 — 확정치처럼 굳는다."""
     have = {r['date']: r for r in (prev or [])}
     today = datetime.now(KST).date()
     rows = []
@@ -151,20 +152,21 @@ def investor(mk: str, days: int = 95, prev: list | None = None) -> list[dict]:
             rows.append(have[iso]); continue
         try:
             x = investor_day(mk, dt.strftime('%Y%m%d'))
-            if x:
+            if x and not x.get('prov'):
                 rows.append(x)
         except Exception as e:
             ERR[f'{mk} {iso}'] = f'{type(e).__name__}: {e}'[:120]
     return _dedup(rows)
 
 
-def deposit(pages: int = 6) -> list[dict]:
-    """증시자금동향 — stock.naver.com JSON(2026-11-06: 옛 PC 표는 화면에서 그려 빈 표만 온다). 단위 억원."""
+def deposit(pages: int = 6, size: int = 100) -> list[dict]:
+    """증시자금동향 — stock.naver.com JSON(2026-11-06: 옛 PC 표는 화면에서 그려 빈 표만 온다). 단위 억원.
+    2026-12-22 실측: pageSize 20 이면 page 를 바꿔도 같은 20일을 준다 · 100 은 되고 250 이상은 오류 → 한 번에 100거래일."""
     rows = []
     for p in range(1, pages + 1):
         try:
             r = requests.get('https://stock.naver.com/api/domestic/market/trendDeposit',
-                             params=dict(page=p, pageSize=20), headers=UA, timeout=12)
+                             params=dict(page=p, pageSize=size), headers=UA, timeout=12)
             r.raise_for_status()
             j = r.json()
             if isinstance(j, dict):                # 감싼 키 이름에 기대지 않는다 — 첫 번째 목록 값
@@ -221,7 +223,7 @@ def main() -> int:
         pass
     inv = {mk: investor(mk, prev=(old.get('investor') or {}).get(mk)) for mk in ('KOSPI', 'KOSDAQ')}
     dep = deposit()
-    dep = _dedup(list(old.get('deposit') or []) + dep)[-400:]    # API 는 최근 20일뿐 → 매일 이어 붙여 쌓는다
+    dep = _dedup(list(old.get('deposit') or []) + dep)[-400:]    # API 는 최근 100일까지 → 매일 이어 붙여 쌓는다
     ok = sum(len(v) > 10 for v in inv.values()) + (len(dep) > 10)
     v = dict(generated=datetime.now(KST).strftime('%Y-%m-%d %H:%M KST'),
              src='네이버 증권 — 투자자별 순매수(m.stock.naver.com/api/index/*/trend) · 증시자금동향(stock.naver.com/api/domestic/market/trendDeposit), 단위 억원',

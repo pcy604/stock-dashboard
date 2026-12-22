@@ -82,7 +82,7 @@ def test_parser_reads_what_hero_draws(monkeypatch):
         U.hero(dict(rows=[row('코스피', True), row('코스닥', False)], head='부분 허용 — 코스피 소속 종목만 신규 매수', tone='y'),
                {'코스피': dict(close=5173.41, gap=0.8), '코스닥': dict(close=750.0, gap=None)}, today='2026-12-22')
         h = got[0].split('</style>')[-1]
-        t = re.sub(r'\n\s*\n+', '\n', re.sub(r'<[^>]+>', '', re.sub(r'</(div|h3|p)>', '\n', h)))
+        t = re.sub(r'\n\s*\n+', '\n', re.sub(r'<[^>]+>', '', re.sub(r'</(div|h3|p)>|</span>(?=<span)', '\n', h)))
         s = S.parse_screen(t)
         assert word in t and s['week'] == d and s['head'].startswith('부분 허용 — 코스피')
         assert s['now'] == {'코스피': 5173.41, '코스닥': 750.0}

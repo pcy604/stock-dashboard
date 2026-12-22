@@ -256,7 +256,7 @@ def index_facts():
                     import verdict as _V
                     g = _V.weekly_gate(s)
                     if g:
-                        out[-1]["gate5w"] = {k: g.get(k) for k in ("on", "gap", "week", "partial", "live_on", "live_gap")}
+                        out[-1]["gate5w"] = {k: g.get(k) for k in ("on", "close", "ma", "gap", "week", "partial", "live_on", "live_gap")}
                 except Exception as e:
                     print("  5주선 게이트 생략:", str(e)[:60])
                 try:
