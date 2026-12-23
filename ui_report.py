@@ -1,16 +1,17 @@
 # -*- coding: utf-8 -*-
-"""종목 리포트 그리기 — report_model.build() 결과를 1쪽 요약 + 세부 섹션으로. 화면과 PDF 가 같은 HTML 을 쓴다.
-page1(rep) · section(rep, key) · document(rep, font_css) — 계산은 하지 않는다(숫자는 전부 report_model)."""
+"""종목 리포트 그리기 — 1쪽은 꼭지 여섯 개의 결론, 2~5쪽은 한 쪽에 한 주제(A4 한 장에서 끝난다). 화면·PDF·SNS 카드가 같은 조각을 쓴다.
+document(rep, font_css) · cards(rep, font_css, 높이) — 계산은 하지 않는다(숫자와 결론 문장은 전부 report_model)."""
 from __future__ import annotations
 
+import re
 import html
 import math
 from datetime import date
 
 import report_model as M
 
-VERSION = '2026-12-23b'
-SECTIONS = [('biz', '사업·제품·산업 위치'), ('earn', '실적과 전망'), ('val', '가격 수준'), ('px', '주가와 수급'), ('risk', '위험과 확인할 것'), ('src', '출처·용어·이용 안내')]
+VERSION = '2026-12-23c'
+PAGES = {2: '무엇으로 돈을 버나', 3: '잘 벌고 있고, 가격은 어떤가', 4: '주가는 왜 움직였고, 누가 사고 있나', 5: '어떤 주식이고, 무엇을 지켜봐야 하나'}
 BLUE, GRAY, UP, DOWN, WARN = '#2453C8', '#8A94A6', '#15803D', '#B42318', '#B45309'
 e = lambda s: html.escape(str(s))
 won, px, pct = M.won, M.px, M.pct
@@ -62,6 +63,40 @@ CSS = """<style>
  .rp-ax .v{font-size:14px}.rp-ax .l,.rp-ax .d,.rp-top,.rp-lg,.rp-sec>.k{font-size:10.2px}.rp-ax>div{padding:5px 10px}.rp h3{font-size:11.8px;margin-bottom:5px;padding-bottom:3px}.rp-pt{margin-bottom:6px}.rp-pt b{font-size:12.8px}.rp-2{margin-top:9px;gap:18px}.rp-sd{margin-bottom:5px}
  .rp-sd p,.rp table,.rp-bk>div,.rp-toc,.rp-q,.rp-sc,.rp-ev p,.rp-ev ul{font-size:10.6px}.rp-gr td,.rp-gr th{padding:3px 3px!important}.rp-gr td small,.rp-gr th small{font-size:9.4px}.rp-ev{padding:5px 0;break-inside:avoid}.rp td,.rp th{padding:2.6px 0 2.6px 6px}.rp thead th{font-size:10.2px}.rp-full{margin-top:10px}.rp-src,.rp-q i,.rp-ph figcaption{font-size:9.4px;margin-top:3px!important}.rp-ph img{max-height:none}.rp-ph{max-width:62%}.rp-3 div{font-size:10.6px!important}.rp-side h3{margin-top:9px}.rp-bk>div{padding:2.6px 0}
  .rp-toc{display:none}.rp-p1{break-after:page}.rp-sec{margin-top:20px}.rp-sec>.k{break-after:avoid}.rp table{break-inside:avoid}.rp h2{font-size:16.5px;margin-bottom:8px;break-after:avoid}.rp h3{break-after:avoid}.rp-fig,.rp tr,.rp-q,.rp-3,.rp-ph{break-inside:avoid}.rp-tx{margin-top:7px!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>"""
+
+CSS += """<style>
+.rp-pg{border-top:2px solid var(--ink);margin-top:38px;padding-top:8px;scroll-margin-top:70px}.rp-pg.p1{border:0;margin:0;padding:0}
+.rp-qn{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--ink3)}.rp-qn b{color:var(--blue);font-weight:700}
+.rp-an{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin:8px 0 14px}.rp-an .n{font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-.03em;color:var(--blue);white-space:nowrap}
+.rp-an .n small{display:block;font-size:12.5px;font-weight:500;letter-spacing:0;color:var(--ink3);margin-top:4px;line-height:1.3}.rp-an h2{margin:0;border-left:1px solid var(--line);padding-left:18px}
+.rp-half{border-top:1px solid var(--ink3);margin-top:18px;padding-top:4px}
+.rp-v6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink)}
+.rp-v{padding:13px 18px 14px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;color:inherit!important;text-decoration:none!important}.rp-v:not(:nth-child(3n+1)){padding-left:18px;border-left:1px solid var(--line)}
+.rp-v .k{display:flex;justify-content:space-between;font-size:13px;font-weight:700}.rp-v .k i{font-style:normal;font-weight:400;color:var(--ink3)}
+.rp-v .n{font-size:42px;font-weight:800;line-height:1.12;letter-spacing:-.03em;color:var(--blue);margin-top:4px}.rp-v .u{font-size:12.5px;color:var(--ink3)}.rp-v .t{font-size:14.5px;line-height:1.5;margin:7px 0 10px}.rp-v .bs{margin-top:auto}
+.rp-pl{display:grid;grid-template-columns:66px 1fr 34px;gap:8px;align-items:center;font-size:12.5px;color:var(--ink2);line-height:1.7}.rp-pl .tr{position:relative;height:4px;border-radius:2px;background:#DDE3EC}.rp-pl .tr i{position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 0 0 1px var(--blue)}.rp-pl b{text-align:right;color:var(--ink)}
+.rp-sub{font-size:16px;color:var(--ink2);margin:-8px 0 16px!important}
+.rp-bb{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:16px}.rp-bb h3{border-bottom-width:2px}.rp-bb b{font-size:15.5px;line-height:1.4;display:block}.rp-bb p{color:var(--ink2);font-size:13.5px}
+.rp-e3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:12px}.rp-e3>div{padding:9px 14px}.rp-e3>div:first-child{padding-left:0}.rp-e3>div+div{border-left:1px solid var(--line)}.rp-e3 b{display:block;font-size:14px;line-height:1.4}.rp-e3 p{font-size:13px;color:var(--ink2);line-height:1.5}
+.rp-eq{display:flex;align-items:baseline;justify-content:center;gap:14px;flex-wrap:wrap;padding:8px 0;font-size:13px;color:var(--ink3)}.rp-eq b{display:block;font-size:25px;line-height:1.15;color:var(--ink);letter-spacing:-.02em}.rp-eq span{text-align:center}.rp-eq i{font-style:normal;font-size:20px}
+.rp-c2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.rp-c2 .rp-ev{align-content:start}
+.rp-tl{display:grid;gap:0;margin:16px 0 4px}.rp-tl>div{border-top:2px solid var(--blue);padding:14px 14px 0 0;position:relative}.rp-tl>div:before{content:'';position:absolute;top:-8px;left:0;width:10px;height:10px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 0 0 1px var(--blue)}
+.rp-tl .un{border-top-style:dashed;border-color:var(--ink3)}.rp-tl .un:before{background:#fff;box-shadow:0 0 0 1.5px var(--ink3)}.rp-tl .d{font-size:17px;font-weight:800;line-height:1.3}.rp-tl .t{font-weight:700;font-size:14px;line-height:1.4}.rp-tl p{font-size:13px;color:var(--ink2);line-height:1.5}
+.rp-ty{font-size:24px;font-weight:800;line-height:1.3}.rp ol.ck{margin:7px 0 0;padding-left:20px;font-size:13.5px}.rp ol.ck li{margin:2px 0}
+.rp-foot{font-size:12px;color:var(--ink3);line-height:1.5;margin-top:12px!important}
+.rp .only-pr{display:none}
+.rp details{margin-top:14px;border:1px solid var(--line);border-radius:6px;padding:0 16px}.rp summary{cursor:pointer;padding:11px 0;font-weight:700;font-size:14px;color:var(--blue)}.rp details[open]{padding-bottom:16px}
+@media screen and (max-width:760px){.rp-v6{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-v:nth-child(n){padding:11px 12px 12px 0;border-left:0}.rp-v:nth-child(2n){padding:11px 0 12px 12px;border-left:1px solid var(--line)}.rp-v .n{font-size:35px}.rp-v .t{font-size:14px}.rp-pl{grid-template-columns:1fr auto}.rp-pl .tr{grid-column:1/3;grid-row:2;margin:3px 6px 9px}
+ .rp-an{grid-template-columns:minmax(0,1fr);gap:4px}.rp-an h2{border:0;padding:0}.rp-an .n small{display:inline;margin-left:8px}.rp-bb,.rp-c2,.rp-e3{grid-template-columns:minmax(0,1fr)}.rp-bb{gap:14px}.rp-e3>div{padding:8px 0}.rp-e3>div+div{border-left:0;border-top:1px solid var(--line)}
+ .rp-tl{grid-template-columns:minmax(0,1fr)!important;margin-left:5px}.rp-2 td:first-child{white-space:normal;word-break:break-word}.rp-2 table td,.rp-2 table th{padding-left:5px}.rp-2 table td:first-child{padding-left:0}.rp-tl>div{border-top:0;border-left:2px solid var(--blue);padding:0 0 16px 18px}.rp-tl .un{border-left-style:dashed}.rp-tl>div:before{top:5px;left:-8px}.rp h2{font-size:20px}}
+@media print{.rp-pg,.rp-pg.p1{zoom:1.1;height:248mm;overflow:hidden;margin:0;padding:0;border:0;display:flex;flex-direction:column;break-after:page}.rp .only-pr{display:block}.rp-pg:last-child{break-after:auto}.rp details{display:none}.rp-qn,.rp-foot{font-size:10.4px}.rp-foot{margin-top:auto!important;padding-top:8px;border-top:1px solid var(--line)}
+ .rp-pg>.rp-qn{border-bottom:2px solid var(--ink);padding-bottom:5px}.rp h1{font-size:30px;margin:8px 0 12px;line-height:1.25}.rp-sub{font-size:14px;margin:-4px 0 16px!important}.rp-nm,.rp-px{font-size:17px}
+ .rp-v6{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-v:nth-child(n){padding:11px 20px 13px 0;border-left:0}.rp-v:nth-child(2n){padding:11px 0 13px 20px;border-left:1px solid var(--line)}.rp-v .n{font-size:46px}.rp-v .t{font-size:14px;margin:7px 0 13px}.rp-v .u,.rp-v .k,.rp-pl{font-size:11.6px}
+ .rp-bb{margin-top:15px}.rp-bb b{font-size:14px}.rp-bb p{font-size:12px}.rp-bb h3{font-size:12px}
+ .rp-an{margin:10px 0 12px;gap:16px}.rp-an .n{font-size:38px}.rp-an .n small{font-size:10.6px}.rp h2{font-size:18.5px;margin:0}.rp-an h2{padding-left:16px}.rp-half{margin-top:14px;padding-top:0}
+ .rp-e3{margin-top:9px}.rp-e3>div{padding:7px 11px}.rp-e3 b{font-size:12px}.rp-e3 p,.rp-ev p,.rp-ev ul,.rp-tl p,.rp ol.ck,.rp table{font-size:11.2px}.rp-eq{font-size:11px;padding:5px 0}.rp-eq b{font-size:20px}.rp-tl .d{font-size:14px}.rp-tl .t{font-size:12px}.rp-ty{font-size:19px}
+ .rp-src{font-size:10px}.rp td,.rp th{padding:3.6px 0 3.6px 7px}.rp h3{font-size:12.4px;margin-bottom:6px}.rp-gr td,.rp-gr th{padding:4px 3px!important}.rp-gr td small,.rp-gr th small{font-size:10px}.rp-ev{padding:7px 0}.rp-lg{font-size:10.8px}.rp-ph{max-width:none}.rp-ph img{max-height:98px}}
 </style>"""
 
 TONE = {'good': UP, 'mid': WARN, 'bad': DOWN, 'na': GRAY}
@@ -185,10 +220,11 @@ def cyc_chart(rep, W=960, H=300, fs=12):
     g += ''.join(f"<line x1='{L}' x2='{R}' y1='{Y(t):.1f}' y2='{Y(t):.1f}' stroke='#DDE2EA'/><text x='{L - 6}' y='{Y(t) + 4:.1f}' font-size='{fs}' fill='#5B6678' text-anchor='end'>{lab(t)}</text>" for t in tk)
     g += f"<polyline points='{' '.join(f'{X(a):.1f},{Y(v):.1f}' for a, (_, v) in zip(o, px_))}' fill='none' stroke='{BLUE}' stroke-width='{1.8 if W > 500 else 1.4}' stroke-linejoin='round'/>"
     xs, nx = [], R - 11                                    # 오른쪽부터 자리를 잡아 겹치면 왼쪽으로 민다
-    for k in c['big'][::-1]:
+    mk = [k for k in c['big'] if k.get('no')]
+    for k in mk[::-1]:
         xs.append(min(X((od(k['start']) + od(k['end'])) / 2), nx))
         nx = xs[-1] - 22
-    for k, x in zip(c['big'], xs[::-1]):                                     # 번호는 구간 끝에. 붙으면 위로 비켜 놓는다
+    for k, x in zip(mk, xs[::-1]):                                     # 번호는 구간 끝에. 붙으면 위로 비켜 놓는다
         y = Y(k['p1'])
         y = max(T + 11, y - 16) if k['dir'] == 'up' else min(B - 11, y + 16)
         g += f"<circle cx='{x:.1f}' cy='{y:.1f}' r='9.5' fill='#0F172A' stroke='#fff' stroke-width='2'/><text x='{x:.1f}' y='{y + 4:.1f}' font-size='12' font-weight='700' fill='#fff' text-anchor='middle'>{k['no']}</text>"
@@ -247,7 +283,7 @@ def _can(rep, full=False):
     miss = 5 - c['known']
     foot = (f"N 5개 항목 중 {miss}개는 확인하지 못해 0점으로 셌다. " if miss else '')
     if not full:
-        return top + f"<p class='rp-src'>{e(foot)}{'A가 0점인 이유는 4쪽 표에. ' if c['a_note'] and c['A'] == 0 else ''}</p>".replace('4쪽 표', '가격 수준 섹션')
+        return top + f"<p class='rp-src'>{e(foot)}{'A가 0점인 이유는 화면의 더 보기에. ' if c['a_note'] and c['A'] == 0 else ''}</p>"
     kr = rep['kr']
     row = lambda k, w, p, src=None: f"<tr><td>{k}</td><td>{e(w)}{f' <a href="{e(src)}" target="_blank" rel="noopener">원문</a>' if src else ''}</td><td style='text-align:right!important'><b>{p}</b></td></tr>"
     pt = lambda v: '확인 못 함' if v is None else f'{v}점'
@@ -301,61 +337,153 @@ def _top(rep):
     return f"<div class='rp-top'><span><b>STOCK STUDIAN</b> 종목 리포트</span><span>{e(rep['sector'])} · {rep['date_lab']}</span></div>"
 
 
+def _pl(v):
+    """시장을 100곳으로 줄였을 때의 자리. 왼쪽이 앞."""
+    if v['place'] is None:
+        return f"<div class='rp-pl'><span>{e(v['name'])}</span><span style='color:#5B6678'>{'적자라 없음' if v['k'] == 'cheap' and v['n'] else '자료 없음'}</span><b></b></div>"
+    return f"<div class='rp-pl' title='{v['n']:,}곳과 비교'><span>{e(v['name'])}</span><span class='tr'><i style='left:{min(97, max(3, v['place']))}%'></i></span><b>{v['place']}등</b></div>"
+
+
+def _spark(rep, W=260, H=44):
+    """장기 주가 한 줄(비율 눈금) — 모양만 보여 주고 숫자는 4쪽에 있다."""
+    p = [math.log(v) for _, v in rep['px_l'] if v > 0]
+    if len(p) < 10:
+        return ''
+    lo, hi = min(p), max(p)
+    X, Y = lambda i: 4 + (W - 10) * i / (len(p) - 1), lambda v: H - 5 - (H - 10) * (v - lo) / ((hi - lo) or 1)
+    return (f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='장기 주가 모양'><polyline points='{' '.join(f'{X(i):.1f},{Y(v):.1f}' for i, v in enumerate(p))}' fill='none' stroke='#93B4F5' stroke-width='1.6' stroke-linejoin='round'/>"
+            f"<circle cx='{X(len(p) - 1):.1f}' cy='{Y(p[-1]):.1f}' r='4' fill='{BLUE}' stroke='#fff' stroke-width='1.5'/></svg>")
+
+
+def _v6(rep, tag='a'):
+    """꼭지 여섯 개의 결론 — 문장은 본문 큰 글씨와 같은 값(rep['v'])이다."""
+    return "<div class='rp-v6'>" + ''.join(
+        f"<{tag} class='rp-v'{f' href=#rp-{v["page"]}' if tag == 'a' else ''}><span class='k'>{v['t']}<i>{v['page']}쪽</i></span><span class='n'>{e(v['big'])}</span><span class='u'>{e(v['sub'])}</span>"
+        f"<span class='t'>{e(v['line'])}</span><span class='bs'>{''.join(_pl(b) for b in v['bars']) or (_spark(rep) if v['k'] == 'px' else '')}</span></{tag}>" for v in rep['v'].values()) + '</div>'
+
+
+def _cmp(rep):
+    n = [v['n'] for v in rep['ranks'].values() if v['n']]
+    m = '한국' if rep['kr'] else '미국'
+    return (f"등수는 {m} 상장사를 100곳으로 줄였을 때의 순서이고 1등이 가장 앞이다. 실제로는 항목마다 값이 있는 {min(n):,}~{max(n):,}곳과 비교했다. 상대 위치일 뿐 좋은 투자라는 뜻이 아니다." if n else '시장 안 등수를 낼 자료가 없다.')
+
+
+def _bb(rep):
+    f = lambda xs: f"<b>{e(xs[0]['t'])}</b><p>{e(xs[0]['d'])}</p>" if xs else '<p>기준을 넘은 숫자가 없다.</p>'
+    return f"<div class='rp-bb'><div><h3>좋게 보면</h3>{f(rep['bull'])}</div><div><h3>나쁘게 보면</h3>{f(rep['bear'])}</div></div>"
+
+
 def page1(rep):
-    kr, nt = rep['kr'], rep['note']
-    ax = ''.join(f"<div><div class='l'>{a['l']}</div><div class='v'><span class='rp-dot' style='background:{TONE[a['tone']]}'></span>{e(a['v'])}</div><div class='d'>{e(a['d'])}</div></div>" for a in rep['axes'])
-    pts = ''.join(f"<div class='rp-pt'><b>{e(p['t'])}</b><p>{e(p['d'])}</p></div>" for p in rep['points']) or "<p>숫자로 말할 수 있는 포인트가 없다.</p>"
-    sd = lambda xs: ''.join(f"<div class='rp-sd'><b>{e(x['t'])}</b><p>{e(x['d'])}</p></div>" for x in xs) or "<p style='color:#5B6678'>기준을 넘은 숫자가 없다.</p>"
-    rb, (ph, _) = rebased(rep), _photo(rep)
-    old = f" · {nt['quarter_end']} 분기 기준 글(새 실적 반영 전)" if rep['note_old'] else ''
-    return f"""<section class='rp-p1' id='rp-1'>{_top(rep)}
+    kr = rep['kr']
+    sub = f"<p class='rp-sub'>{e(rep['sub'])}</p>" if rep['sub'] else ''
+    old = f" 글은 {rep['note']['quarter_end']} 분기까지의 내용(새 실적 반영 전)이다." if rep['note_old'] else ''
+    return f"""<section class='rp-pg p1' id='rp-1'>{_top(rep)}
 <div class='rp-hd'><div class='rp-nm'>{e(rep['name'])}<small>{e(rep['sym'])} · 시총 {won(rep['mcap'], kr)}</small></div><div class='rp-px'>{px(rep['price'], kr)}<small>전일 대비 {pct(rep['chg'], 1)}</small></div></div>
-<h1>{e(rep['head'])}</h1><div class='rp-ax'>{ax}</div>
-<div class='rp-g'><div><h3>핵심 포인트</h3>{pts}
-<div class='rp-2'><div><h3>좋게 보는 이유</h3>{sd(rep['bull'])}</div><div><h3>나쁘게 보는 이유</h3>{sd(rep['bear'])}</div></div>
-<div class='rp-full'><h3>이익과 배수에 따라 주가는 얼마가 되나</h3>{_grid(rep)}</div></div>
-<div class='rp-side'><h3>1년 주가 (1년 전 = 100)</h3>{legend([(n, c) for n, c, _ in rb])}<div class='rp-fig'>{line(rb, W=300, H=165, fs=11.5, pad_r=44)}</div>
-<h3>주요 수치</h3><table><tbody>{''.join(f'<tr><td>{e(a)}</td><td>{e(b)}</td></tr>' for a, b in rep['stats'])}</tbody></table><h3>CANSLIM 점수</h3>{_can(rep)}</div></div>
-<div class='rp-2'><div><h3>실적과 전망</h3>{_annual(rep)}</div>
-<div><h3>이러면 틀린 것</h3>{_breaks(rep['breaks']).replace("class='rp-bk'", "class='rp-bk' style='grid-template-columns:1fr'") if rep['breaks'] else "<p class='rp-tx'>점검 자료가 없다.</p>"}</div></div>
-<p class='rp-src'>{f"글은 {nt['written']} 작성{old}, 출처는 마지막 섹션." if nt else '글은 숫자에서 규칙으로 만든 문장이다.'} 투자 권유가 아니다.</p>
-<nav class='rp-toc'>{''.join(f"<a href='#rp-{k}'>{i}. {t}</a>" for i, (k, t) in enumerate(SECTIONS, 2))}</nav></section>"""
+<h1>{e(rep['head'])}</h1>{sub}{_v6(rep)}{_bb(rep)}<p class='rp-foot'>{_cmp(rep)}{e(old)} 투자 권유가 아니다.</p></section>"""
 
 
-def _wrap(k, title, body):
-    i = [x[0] for x in SECTIONS].index(k)
-    return f"<section class='rp-sec' id='rp-{k}'><div class='k'>{i + 2}. {SECTIONS[i][1]}</div><h2>{e(title)}</h2>{body}</section>"
+def _an(v):
+    """본문 결론 — 1쪽과 같은 숫자, 같은 문장."""
+    return f"<div class='rp-an'><div class='n'>{e(v['big'])}<small>{e(v['sub'])}</small></div><h2>{e(v['line'])}</h2></div>"
+
+
+def _page(rep, n, body, foot, more=''):
+    m = f"<details><summary>더 보기: {more[0]}</summary>{more[1]}</details>" if more and more[1] else ''
+    return f"<section class='rp-pg' id='rp-{n}'><div class='rp-qn'><b>{PAGES[n]}</b><span>{e(rep['name'])} · {n} / 5</span></div>{body}<p class='rp-foot'>{foot}</p>{m}</section>"
+
+
+def _e3(xs):
+    return "<div class='rp-e3'>" + ''.join(f"<div><b>{e(x['t'])}</b><p>{e(x['d'])}</p></div>" for x in xs[:3]) + '</div>' if xs else ''
+
+
+_a = lambda u, t: f"<a href='{e(u)}' target='_blank' rel='noopener'>{e(t)}</a>" if u else e(t or '')
+
+
+# ── 2쪽: 회사 ─────────────────────────────────────────────────────────────
+def _hbar(rows, fmt):
+    mx = max(v for _, v, _ in rows)
+    return ''.join(f"<div style='display:grid;grid-template-columns:minmax(96px,28%) 1fr 78px;gap:10px;align-items:center;padding:4px 0'><span>{e(n)}</span><span style='background:#EEF1F6;height:13px;border-radius:0 4px 4px 0'><span style='display:block;width:{max(1, v / mx * 100):.1f}%;height:13px;background:{BLUE if on else '#93B4F5'};border-radius:0 4px 4px 0'></span></span><b style='text-align:right;white-space:nowrap'>{fmt(v)}</b></div>" for n, v, on in rows)
+
+
+def _segbar(rep):
+    x = sorted(((str(r.get('사업부문')), M.num(r.get('매출비중(%)')), True) for r in rep['segs'] if M.num(r.get('매출비중(%)')) is not None), key=lambda r: -r[1])[:6]
+    return '<h3>사업별 매출 비중(%)</h3>' + _hbar(x, lambda v: f'{v:.0f}') if len(x) > 1 else ''
+
+
+def _capbar(rep):
+    """지도도 사업별 매출도 없는 회사 — 같은 업종 안에서의 덩치."""
+    x = [(M.short_name(p['name']), p['mcap'], p['sym'] == rep['sym']) for p in rep['peers'][:7] if p.get('mcap')]
+    return f"<h3>{e(rep['peer_label'] or '같은 업종')} 안에서의 시총</h3>" + _hbar(sorted(x, key=lambda r: -r[1]), lambda v: won(v, rep['kr'])) if len(x) > 1 else ''
+
+
+def _map(rep, hit):
+    import ui_home as H
+    import ui_industry as I
+    D, R, c = hit
+    side, why = I.neck_side(D, R, c)
+    return (f"{H.CSS}{I.CSS}<h3>{e(D['name'])} 산업 지도에서의 자리</h3><div class='hm im rp-fig rp-map'>{I.map_html(H, D, R, c['sym'])}</div>"
+            f"<p class='rp-src'>단계별 최근 분기 매출 증가율과 1년 이익률의 중앙값({R['asof']}). 병목은 물건이 모자란 단계라는 뜻이다. <b>{e(side)}.</b> {e(why)}</p>")
+
+
+def _peers(rep, full=False):
+    ps, kr = [p for p in rep['peers'] if p.get('mcap')][:8 if full else 5], rep['kr']
+    if len(ps) < 2:
+        return ''
+    r = lambda v, d=0, sg=True: '-' if v is None else f"{v:{'+' if sg else ''},.{d}f}"
+    return ("<table><thead><tr><th>회사</th><th>시총</th><th>매출 증가(%)</th><th>PER(배)</th><th>RS</th></tr></thead><tbody>"
+            + ''.join(f"<tr class='{'me' if x['sym'] == rep['sym'] else ''}'><td>{e(M.short_name(x['name']))}</td><td>{won(x['mcap'], kr)}</td><td>{r(x['매출YoY(%)'])}</td><td>{r(x['PER(배)'], 1, False)}</td><td>{r(x['RS'], 0, False)}</td></tr>" for x in ps) + '</tbody></table>')
+
+
+ROLE = [('chief executive', '최고경영자'), ('ceo', '최고경영자'), ('chief financial', '재무 책임자'), ('cfo', '재무 책임자'), ('chief operating', '운영 책임자'), ('chief technology', '기술 책임자'), ('general counsel', '법무 책임자'), ('operations', '운영 책임자'), ('sales', '영업 책임자'), ('scientist', '연구 책임자'), ('president', '사장'), ('대표이사', '대표이사')]
+
+
+def _people(rep):
+    p = rep['people']
+    off = [(re.sub(r'^(Mr|Ms|Mrs|Dr)\.\s+', '', ' '.join(str(o['name']).split())), next((k for w, k in ROLE if w in str(o.get('title') or '').lower()), o.get('title') or '')) for o in (p.get('officers') or [])[:3]]
+    row = ''.join(f"<tr><td>{e(n)}</td><td>{e(t)}</td></tr>" for n, t in off)
+    row += ''.join(f"<tr><td>{e(h['name'])}</td><td>지분 <b>{h['pct']:.1f}%</b>{f' ({e(h["relate"])})' if h.get('relate') else ''}</td></tr>" for h in (p.get('holders') or [])[:3])
+    row += f"<tr><td>{'최대주주 쪽 합계' if rep['kr'] else '임원·이사 전체'}</td><td>지분 <b>{p['group']:.1f}%</b></td></tr>" if p.get('group') is not None else ''
+    why = f"<p class='rp-src'>{_a(p.get('url'), p['src'])}, {e(p['asof'])}.</p>" if p.get('src') and p.get('holders') else f"<p class='rp-src'>지분: {e(p.get('why') or '자료를 받지 못함')}.</p>"
+    return f"<h3>누가 이끌고, 누가 가지고 있나</h3>{f'<table>{row}</table>' if row else ''}{why}"
+
+
+def _market(rep):
+    m = rep['plan'].get('market')
+    if not m:
+        return "<h3>시장은 얼마나 큰가</h3><p style='color:#5B6678'>출처를 확인한 시장 규모 자료가 없다. 조사 기관마다 차이가 커서 어림값을 적지 않았다.</p>"
+    return f"<h3>시장은 얼마나 큰가</h3><b style='font-size:1.1em'>{e(m['t'])}</b><p style='color:var(--ink2)'>{e(m['d'])}</p><p class='rp-src'>{_a(m['u'], m['src'])}{', ' + _a(m['u2'], m['src2']) if m.get('u2') else ''}</p>"
+
+
+def _bizfig(rep, hit):
+    return _map(rep, hit) if hit else _segbar(rep) or _capbar(rep)
 
 
 def s_biz(rep):
-    raw_en = '(영문 원문' in rep['one'][:12]
-    rep = dict(rep, one='') if raw_en else rep
     ph, hit = _photo(rep)
-    seg = [(str(x.get('사업부문')), M.num(x.get('매출비중(%)'))) for x in rep['segs'] if M.num(x.get('매출비중(%)')) is not None]
-    seg = sorted(seg, key=lambda x: -x[1])[:6]
-    title = f"매출의 {seg[0][1]:.0f}%가 {seg[0][0]}에서 나온다" if seg and len(seg) > 1 else rep['one'].split('. ')[0].rstrip('.') if rep['one'] else '사업 설명을 한글로 정리하지 못했다' if raw_en else '사업 설명 자료를 구하지 못했다'
-    b = f"<p class='rp-tx' style='margin-top:0!important'>{e(rep['one'])}</p>" if rep['one'] and title not in rep['one'][:len(title) + 2] else ''
-    if len(seg) > 1:
-        b += "<h3 style='margin-top:14px'>사업별 매출 비중</h3>" + ''.join(
-            f"<div style='display:grid;grid-template-columns:minmax(110px,30%) 1fr 48px;gap:10px;align-items:center;padding:3px 0'><span>{e(n)}</span><span style='background:#EEF1F6;height:12px;border-radius:0 4px 4px 0'><span style='display:block;width:{max(1, min(100, v)):.1f}%;height:12px;background:{BLUE};border-radius:0 4px 4px 0'></span></span><b style='text-align:right'>{v:.0f}%</b></div>" for n, v in seg)
-        b += f"<p class='rp-src'>{e(rep['seg_meta'].get('src') or '')}</p>"
-    if ph:
-        b += f"<div style='max-width:420px;margin-top:16px'><h3>주요 제품</h3>{ph}</div>"
-    if hit:
-        import ui_home as H
-        import ui_industry as I
-        D, R, c = hit
-        nm = {x['sym']: x['name'] for x in D['companies']}
-        me = next(s for s in D['stages'] if s['id'] == c['stage'])
-        side, why = I.neck_side(D, R, c)
-        say = lambda k, o: ', '.join(dict.fromkeys(f"{nm.get(x[o], x[o])}({x['what']})" for x in D['links'] if x[k] == c['sym'])) or '공시에 적힌 이름 없음'
-        b += (f"<h3 style='margin-top:18px'>{e(D['name'])} 산업에서 어디에 있나</h3><div><p><b>{e(c['product'])}</b></p><p style='color:var(--ink2)'>{e(c['desc'])}</p>"
-              f"<table class='tx' style='margin-top:8px'><tbody><tr><td>단계</td><td style='white-space:normal'>{e(me['name'])}</td></tr><tr><td>사 오는 곳</td><td style='white-space:normal'>{e(say('buyer', 'seller'))}</td></tr><tr><td>파는 곳</td><td style='white-space:normal'>{e(say('seller', 'buyer'))}</td></tr>"
-              f"<tr><td>병목</td><td style='white-space:normal'><b>{e(side)}</b></td></tr></tbody></table><p class='rp-tx'>{e(why)}</p></div>"
-              f"{H.CSS}{I.CSS}<div class='hm im rp-fig' style='margin-top:12px'>{I.map_html(H, D, R, c['sym'])}</div><p class='rp-src'>매출 = 최근 분기, 1년 전 대비. 이익률 = 최근 4분기. 숫자는 단계 중앙값, {R['asof']} 계산. 병목은 물건이 모자란 곳이라는 뜻이지 오를 종목이라는 뜻이 아니다.</p>")
-    else:
-        b += "<p class='rp-tx'>산업 지도에는 아직 없는 종목이다. 지금은 AI 데이터센터의 메모리·GPU·서버 회사만 있다.</p>"
-    return _wrap('biz', title, b)
+    one = '' if '(영문 원문' in rep['one'][:12] or rep['one'].rstrip('.') == rep['v']['biz']['line'].rstrip('.') else rep['one']
+    c = hit[2] if hit else None
+    b = _an(rep['v']['biz']) + (f"<p class='rp-tx' style='margin:0 0 10px!important'>{e(one)}</p>" if one else '')
+    b += f"<div class='rp-fig'>{_bizfig(rep, hit)}</div>"
+    riv = ((rep['note'] or {}).get('canslim') or {})
+    rv = f"<p class='rp-src'>공시에 적힌 경쟁사: {e(', '.join(riv['rivals']))} ({_a(riv['rivals_src'], '원문')}).</p>" if riv.get('rivals') else ''
+    b += f"<div class='rp-2'><div><h3>같은 업종과 비교 ({e(rep['peer_label'] or '업종')})</h3>{_peers(rep) or '<p>비교할 회사가 없다.</p>'}{rv}</div><div>{_market(rep)}</div></div>"
+    b += f"<div class='rp-2'><div>{_people(rep)}</div><div>" + (f"<h3>대표 제품</h3>{ph}<p style='color:var(--ink2);margin-top:5px'>{e(c['product'])}</p>" if ph else _segbar(rep) if hit else '') + '</div></div>'
+    more = _rank(rep) + (_segbar(rep) if hit and ph else '')
+    return _page(rep, 2, b, f"사업별 매출은 {e(rep['seg_meta'].get('src_short') or '자료 없음')}. 매출 증가는 최근 분기, 1년 전 대비. RS는 주가 힘의 순위로 100이 가장 강하다.", ('업종 안 순위', more))
+
+
+# ── 3쪽: 실적과 가격 ──────────────────────────────────────────────────────
+def _qbars(rep, W=480, H=215):
+    qs = rep['quarters']
+    return legend([('매출', '#93B4F5'), ('영업이익', BLUE)], True) + bars([x['lab'] for x in qs], [('매출', '#93B4F5', [x['rev'] for x in qs]), ('영업이익', BLUE, [x['op'] for x in qs])], lambda v: won(v, rep['kr']), W=W, H=H) if qs else ''
+
+
+def _eq(rep):
+    s = rep['split']
+    if not s:
+        return ''
+    p = lambda v: f"<b>{pct(v)}</b>"
+    return f"<div class='rp-eq'><span>{p(s['px'])}1년 주가</span><i>=</i><span>{p(s['e'])}{s['lab']}</span><i>×</i><span>{p(s['m'])}시장이 주는 배수({s['mult']})</span></div>"
 
 
 def _money(rep):
@@ -388,29 +516,12 @@ def _est(rep):
     return b
 
 
-def s_earn(rep):
-    kr, qs = rep['kr'], rep['quarters']
-    if not qs:
-        return _wrap('earn', '분기 실적 자료를 구하지 못했다', '')
-    p = next((x for x in rep['points'] if x['k'] == '실적'), None)
-    f = lambda v: won(v, kr)
-    ok_, op_ = rep['proof']
-    pr = lambda xs: ''.join(f"<div class='rp-sd'><b>{e(x['t'])}</b><p>{e(x['d'])}</p></div>" for x in xs) or "<p style='color:#5B6678'>해당하는 숫자가 없다.</p>"
-    b = f"<div class='rp-2' style='margin-top:0'><div><h3>숫자가 따라오고 있는 것</h3>{pr(ok_)}</div><div><h3>아직 안 풀린 숫자</h3>{pr(op_)}</div></div><div class='rp-2'>"
-    b += f"<div class='rp-fig'><h3>분기 매출과 영업이익</h3>{legend([('매출', '#93B4F5'), ('영업이익', BLUE)], True)}{bars([x['lab'] for x in qs], [('매출', '#93B4F5', [x['rev'] for x in qs]), ('영업이익', BLUE, [x['op'] for x in qs])], f, W=480)}</div>"
-    om = [(x['lab'], x['opm']) for x in qs]
-    ok = [v for _, v in om if v is not None]
-    b += f"<div class='rp-fig'><h3>영업이익률(%)</h3>{line([('영업이익률', BLUE, om)], W=480, H=230, unit='%', xfmt=lambda d: d, zero=min(ok) < 0) if len(ok) > 1 else ''}</div></div>"
+def _qtable(rep):
+    kr, qs, f = rep['kr'], rep['quarters'], lambda v: won(v, rep['kr'])
     q0 = lambda i: " class='only-pc'" if i < len(qs) - 4 else ''      # 폰에서는 최근 4개 분기만
-    b += "<div class='rp-scroll' style='margin-top:12px'><table><thead><tr><th>분기</th>" + ''.join(f"<th{q0(i)}>{x['lab']}</th>" for i, x in enumerate(qs)) + '</tr></thead><tbody>'
-    b += '<tr><td>매출</td>' + ''.join(f"<td{q0(i)}>{f(x['rev'])}</td>" for i, x in enumerate(qs)) + '</tr><tr><td>1년 전 대비</td>' + ''.join(f"<td{q0(i)}>{pct(x['rev_yoy'])}</td>" for i, x in enumerate(qs)) + '</tr>'
-    b += '<tr><td>영업이익</td>' + ''.join(f"<td{q0(i)}>{f(x['op'])}</td>" for i, x in enumerate(qs)) + '</tr><tr><td>영업이익률</td>' + ''.join(f"<td{q0(i)}>{pct(x['opm'], 1, False)}</td>" for i, x in enumerate(qs)) + '</tr></tbody></table></div>'
-    b += f"<p class='rp-src'>{e(rep['q_src'])}</p>{_money(rep)}<h3 style='margin-top:18px'>연간 실적과 전망</h3>{_annual(rep)}"
-    o = next((x for x in rep['points'] if x['k'] == '전망'), None)
-    b += f"<p class='rp-tx'><b>{e(o['t'])}.</b> {e(o['d'])}</p>" if o else "<p class='rp-tx'>이 종목은 내년까지의 증권사 전망치가 없다. 앞으로의 이익은 공시가 나올 때마다 직접 확인해야 한다.</p>"
-    b += f"<p class='rp-tx'>{e(rep['ni_gap'])}</p>" if rep['ni_gap'] else ''
-    b += _est(rep)
-    return _wrap('earn', (p['t'] if p else '최근 분기 실적'), b)
+    row = lambda n, g: f"<tr><td>{n}</td>" + ''.join(f"<td{q0(i)}>{g(x)}</td>" for i, x in enumerate(qs)) + '</tr>'
+    return ("<h3 style='margin-top:14px'>분기 실적</h3><div class='rp-scroll'><table><thead><tr><th>분기</th>" + ''.join(f"<th{q0(i)}>{x['lab']}</th>" for i, x in enumerate(qs)) + '</tr></thead><tbody>'
+            + row('매출', lambda x: f(x['rev'])) + row('1년 전 대비', lambda x: pct(x['rev_yoy'])) + row('영업이익', lambda x: f(x['op'])) + row('영업이익률', lambda x: pct(x['opm'], 1, False)) + f"</tbody></table></div><p class='rp-src'>{e(rep['q_src'])}</p>") if qs else ''
 
 
 def _rank(rep):
@@ -424,134 +535,190 @@ def _rank(rep):
             + ''.join(f"<tr><td>{n} <span style='color:#5B6678'>({o})</span></td><td>{f(r['값'], u)}</td><td>{f(r['업종중앙'], u)}</td><td><b>{r['순위']}</b> / {r['비교수']}</td></tr>" for (n, u, o), r in x) + "</tbody></table><p class='rp-src'>지표마다 값이 없는 회사는 빼서 전체 수가 다르다.</p>")
 
 
-def s_val(rep):
-    p, kr, k = next((x for x in rep['points'] if x['k'] == '가격'), None), rep['kr'], rep['hist_kind'] or next(iter(rep['bands']), None)
-    ax = next((a for a in rep['axes'] if a['l'] == '가격 수준'), None)
-    b = f"<p class='rp-tx' style='margin-top:0!important'>{e(p['d'])}</p>" if p else ''
-    b += f"<h3 style='margin-top:14px'>이익과 배수에 따라 주가는 얼마가 되나</h3>{_grid(rep, True)}"
-    if k and rep['bands'].get(k):
-        x, n = rep['bands'][k], M._MUL[k]
-        b += f"<div class='rp-fig' style='margin-top:18px'><h3>참고: 과거에 받던 {n} (지난 {x['n'] // 12}년 {x['n'] % 12}개월)</h3>{wide([(n, BLUE, x['series'])], unit='배', refs=[(l + ' ' + format(float(x['pct'][q]), '.1f'), float(x['pct'][q])) for l, q in (('상위25%', '75'), ('중간', '50'), ('하위25%', '25'))], ends=False, pad_r=96)}</div>"
-        b += f"<p class='rp-tx'>지금 {n}은 <b>{x['now']:.1f}배</b>로, 기록한 기간의 {x['rank']:.0f}%보다 비싸다. 회사가 커지고 성장 속도가 달라지면 예전 배수로 돌아간다는 보장이 없어 가격 계산에는 쓰지 않았다.</p>"
-    b += _rank(rep)
-    ps = rep['peers']
-    if len(ps) > 1:
-        cap = lambda v: '-' if v is None else f"{v / (1e8 if kr else 1e9):,.0f}"
-        r = lambda v, d=0, sg=True: '-' if v is None else f"{v:{'+' if sg else ''},.{d}f}"
-        b += (f"<h3 style='margin-top:18px'>같은 무리와 비교 ({e(rep['peer_label'] or '업종')}, 시총 큰 순)</h3><div class='rp-scroll'><table><thead><tr><th>종목</th><th>시총({'억원' if kr else '$B'})</th><th>PER(배)</th><th>매출 증가율(%)</th><th>영업이익 증가율(%)</th><th>RS</th></tr></thead><tbody>"
-              + ''.join(f"<tr class='{'me' if x['sym'] == rep['sym'] else ''}'><td>{e(x['name'])}</td><td>{cap(x.get('mcap'))}</td><td>{r(x['PER(배)'], 1, False)}</td><td>{r(x['매출YoY(%)'])}</td><td>{r(x['영업익YoY(%)'])}</td><td>{r(x['RS'], 0, False)}</td></tr>" for x in ps)
-              + "</tbody></table></div><p class='rp-src'>증가율은 최근 분기, 1년 전 대비. RS는 시장 안에서 주가 힘의 순위(100이 가장 강함).</p>")
-    b += f"<h3 style='margin-top:18px'>CANSLIM 점수</h3>{_can(rep, True)}"
-    return _wrap('val', p['t'] if p else f"가격 수준은 {ax['v']}" if ax else '지금 가격은 어느 수준인가', b)
-
-
-def _cycle(rep):
-    c, kr = rep['cycle'], rep['kr']
-    if not c:
+def _band(rep):
+    k = rep['hist_kind'] or next(iter(rep['bands']), None)
+    if not k or not rep['bands'].get(k):
         return ''
+    x, n = rep['bands'][k], M._MUL[k]
+    return (f"<div class='rp-fig' style='margin-top:18px'><h3>참고: 과거에 받던 {n} (지난 {x['n'] // 12}년 {x['n'] % 12}개월)</h3>{wide([(n, BLUE, x['series'])], unit='배', refs=[(l + ' ' + format(float(x['pct'][q]), '.1f'), float(x['pct'][q])) for l, q in (('상위25%', '75'), ('중간', '50'), ('하위25%', '25'))], ends=False, pad_r=96)}</div>"
+            f"<p class='rp-tx'>지금 {n}은 <b>{x['now']:.1f}배</b>로, 기록한 기간의 {x['rank']:.0f}%보다 비싸다. 회사가 커지고 성장 속도가 달라지면 예전 배수로 돌아간다는 보장이 없어 가격 계산에는 쓰지 않았다.</p>")
+
+
+def s_money(rep):
+    v, ev = rep['v'], [x for x in rep['proof'][0] + rep['proof'][1] if x['t'] != '매출']
+    o = next((x for x in rep['points'] if x['k'] == '전망'), None)
+    b = _an(v['earn']) + f"<div class='rp-2 rp-w' style='margin-top:0'><div class='rp-fig'><h3>분기 매출과 영업이익</h3>{_qbars(rep) or '<p>분기 실적 자료가 없다.</p>'}</div><div><h3>연간 실적과 전망</h3>{_annual(rep)}</div></div>{_e3(ev)}"
+    b += f"<p class='rp-tx'><b>{e(o['t'])}.</b> {e(o['d'])}</p>" if o else "<p class='rp-tx'>내년까지의 증권사 전망치가 없다.</p>"
+    b += f"<div class='rp-half'>{_an(v['val'])}</div>{_eq(rep)}{_grid(rep)}"
+    more = _qtable(rep) + _money(rep) + (f"<p class='rp-tx'>{e(rep['ni_gap'])}</p>" if rep['ni_gap'] else '') + _est(rep) + _band(rep)
+    return _page(rep, 3, b, f"실적은 {'DART' if rep['kr'] else 'SEC'} 공시, 전망과 목표주가는 증권사 평균(야후 파이낸스{', FnGuide' if rep['kr'] else ''}). 1년 비교는 그때 이미 공시된 실적만 썼다.", ('분기 표, 현금흐름, 실적 발표 성적, 과거 배수', more))
+
+
+# ── 4쪽: 주가와 수급 ──────────────────────────────────────────────────────
+def _evcard(rep, g, full=True):
+    w = g['w'] or {}
+    fx = [x for x in ('' if g['still'] else f"이익 {pct(g['e'])}" if g['e'] is not None else '', f"매출 {pct(g['r'])}" if g['r'] is not None and not g['still'] else '', f"{rep['ix_name'].split(' ')[0]} {pct(g['index'])}" if g.get('index') is not None else '') if x]
+    x = (w.get('events') or [])[-99 if full else -2:]
+    ev = ''.join(f"<li>{e(i['d'])} {e(i['t'])} {_a(i['u'], i['src'])}</li>" for i in x)
+    no = f"<span class='no'>{g['no']}</span>" if g['no'] else '<span></span>'
+    return (f"<div class='rp-ev'>{no}<div><b>{g['start'][:7].replace('-', '.')} ~ {'지금' if g['live'] else g['end'][:7].replace('-', '.')} <span style='color:{DOWN if g['dir'] == 'down' else UP}'>{pct(g['ret'])}</span></b>"
+            f"<p><b style='color:var(--ink)'>{e(w.get('say') or g['say'])}.</b>{' 그동안 ' + ', '.join(fx) + '.' if fx else ''}</p>{f'<ul>{ev}</ul>' if ev else '<p>뚜렷한 계기를 출처와 함께 확인하지 못했다.</p>'}</div></div>")
+
+
+def _cycstat(rep):
+    c = rep['cycle']
     st, lv = c['st'], c['st']['live']
-    yr = int(c['legs'][-1]['end'][:4]) - int(rep['px_l'][0][0][:4])
-    b = f"<div class='rp-fig'><h3>크게 오르고 내린 구간 (지난 {yr}년)</h3>{legend([('하락 구간', '#EBCFCB'), ('상승 구간', '#CBE3D2')], True)}<div class='only-pc'>{cyc_chart(rep)}</div><div class='only-ph'>{cyc_chart(rep, 360, 270)}</div></div>"
     dd = lambda v: '-' if v is None else f"{v:,.0f}일" if v < 60 else f"{v / 21:,.0f}개월"
     now = lambda k: f"<b>{pct(lv['ret'])}</b>, {dd(lv['days'])}째" if lv and lv['dir'] == k else '-'
-    b += ("<div class='rp-scroll'><table style='margin-top:8px'><thead><tr><th></th><th>횟수</th><th>중간값</th><th>가장 컸을 때</th><th>걸린 기간</th><th>원래 가격 회복</th><th>지금</th></tr></thead><tbody>"
-          + ''.join(f"<tr><td>{n}</td><td>{st[k]['n']}번</td><td>{pct(st[k]['med'])}</td><td>{pct(st[k]['max'])}</td><td>{dd(st[k]['days'])}</td><td>{dd(st[k]['recover']) if k == 'down' else '-'}</td><td>{now(k)}</td></tr>" for n, k in (('하락', 'down'), ('상승', 'up'))) + '</tbody></table></div>')
-    few = min(st['down']['n'], st['up']['n']) < 5
     left = st['down']['n'] - st['down']['recover_n']
-    b += (f"<p class='rp-src'>최고가에서 30% 넘게 빠지면 하락, 최저가에서 30% 넘게 오르면 상승으로 끊었다. 기간은 거래일 기준(중간값), 세로 눈금은 비율. 회복은 떨어지기 전 가격을 되찾은 {st['down']['recover_n']}번의 중간값{f'이고 {left}번은 아직 못 찾았다' if left else ''}. "
-          f"{'횟수가 적어 중간값은 참고만 한다. ' if few else ''}과거만큼 움직였다고 끝난 것은 아니다.</p>")
-    if c['back'] <= -10:
-        b += f"<p class='rp-tx'>지금은 최저점에서 30% 넘게 반등했다가 다시 {abs(c['back']):.0f}% 밀린 상태다. 30% 넘게 빠져야 새 하락으로 세므로 표에는 아직 상승으로 남아 있다. 역대 최고가와 비교하면 <b>{pct(c['off'])}</b>다.</p>"
-    cards = ''
-    for g in c['big']:
-        w = g['w'] or {}
-        fx = [x for x in ('' if g['still'] else f"이익 {pct(g['e'])}" if g['e'] is not None else '이익은 적자가 낀 구간' if g['loss'] else '', f"매출 {pct(g['r'])}" if g['r'] is not None and not g['still'] else '', f"{rep['ix_name'].split(' ')[0]} {pct(g['index'])}" if g.get('index') is not None else '') if x]
-        ev = ''.join(f"<li>{e(x['d'])} {e(x['t'])} <a href='{e(x['u'])}' target='_blank' rel='noopener'>{e(x['src'])}</a></li>" for x in w.get('events') or [])
-        wk = f"가장 크게 움직인 주: {g['weeks'][0][0]} 끝난 주 {pct(g['weeks'][0][1])}. " if g.get('weeks') else ''
-        cards += (f"<div class='rp-ev'><span class='no'>{g['no']}</span><div><b>{g['start'][:7].replace('-', '.')} ~ {'지금' if g['live'] else g['end'][:7].replace('-', '.')} <span style='color:{DOWN if g['dir'] == 'down' else UP}'>{pct(g['ret'])}</span></b>"
-                  f"<p>{e(w.get('say') or g['say'])}. {'그동안 ' + ', '.join(fx) + '. ' if fx else ''}{wk}</p>{f'<ul>{ev}</ul>' if ev else '<p>뚜렷한 계기를 출처와 함께 확인하지 못했다.</p>'}</div></div>")
-    return b + f"<h3 style='margin-top:16px'>그때 무슨 일이 있었나 (차트의 번호)</h3>{cards}<p class='rp-src'>같은 기간에 있었던 일이며, 그 일 때문에 움직였다는 증명은 아니다. 이익과 매출은 그 날짜에 이미 공시된 최근 1년 합계로 비교했다.</p>"
+    return ("<div class='rp-scroll'><table style='margin-top:8px'><thead><tr><th></th><th>횟수</th><th>중간값</th><th>가장 컸을 때</th><th>걸린 기간</th><th>원래 가격 회복</th><th>지금</th></tr></thead><tbody>"
+            + ''.join(f"<tr><td>{n}</td><td>{st[k]['n']}번</td><td>{pct(st[k]['med'])}</td><td>{pct(st[k]['max'])}</td><td>{dd(st[k]['days'])}</td><td>{dd(st[k]['recover']) if k == 'down' else '-'}</td><td>{now(k)}</td></tr>" for n, k in (('하락', 'down'), ('상승', 'up')))
+            + f"</tbody></table></div><p class='rp-src'>기간은 거래일 기준 중간값. 회복은 떨어지기 전 가격을 되찾은 {st['down']['recover_n']}번의 중간값{f'이고 {left}번은 아직 못 찾았다' if left else ''}. {'횟수가 적어 중간값은 참고만 한다. ' if min(st['down']['n'], st['up']['n']) < 5 else ''}과거만큼 움직였다고 끝난 것은 아니다.</p>")
 
 
-def _flows(rep):
-    kr, b = rep['kr'], ''
-    fo, sh, iv = rep['krx'].get('foreign') or [], rep['krx'].get('short') or [], rep['inv'] or {}
-    if fo or sh:
-        b += "<h3 style='margin-top:18px'>외국인과 공매도</h3><div class='rp-2' style='margin-top:0'>"
-        if len(fo) > 1:
-            b += f"<div class='rp-fig'><p class='rp-src'>외국인이 가진 비율(%), {fo[0][1]:.1f}% → {fo[-1][1]:.1f}%</p>{line([('외국인 지분율', BLUE, fo)], W=480, H=180, unit='%')}</div>"
-        if len(sh) > 1:
-            b += f"<div class='rp-fig'><p class='rp-src'>공매도 잔고(전체 주식 대비 %), 지금 {sh[-1][1]:.2f}%, 1년 최고 {max(v for _, v in sh):.2f}%</p>{line([('공매도 잔고', GRAY, sh)], W=480, H=180, unit='%', zero=True)}</div>"
-        b += '</div>'
-        if iv.get('frgn') is not None:
-            t = lambda n, v: f"{n} {abs(v):,.0f}억원 {'순매수' if v >= 0 else '순매도'}"
-            b += f"<p class='rp-tx'>최근 {iv['n']}거래일: {t('외국인', iv['frgn'])}, {t('기관', iv['inst'])}.</p>"
-        b += f"<p class='rp-src'>한국거래소({e((fo or sh)[-1][0])}까지){', 순매매는 네이버(주식수 × 종가 어림)' if iv else ''}.</p>"
-    g = rep['insider']
-    if g and (g['buy'] or g['sell']):
-        w = lambda v: won(v, kr) if v else '없음'
-        pl = f" 판 금액의 {g['plan'] / g['sell'] * 100:.0f}%는 미리 짜 둔 계획(10b5-1)에 따른 매도다." if not kr and g['sell'] else ''
-        b += (f"<h3 style='margin-top:18px'>회사 안 사람들은 사고 있나 (최근 1년)</h3><p class='rp-tx' style='margin-top:0!important'>{'늘린 금액' if kr else '시장에서 산 금액'} <b>{w(g['buy'])}</b>({g['buyers']}명), {'줄인 금액' if kr else '시장에서 판 금액'} <b>{w(g['sell'])}</b>({g['sellers']}명).{pl}</p>"
-              f"<p class='rp-src'>{'DART 임원·주요주주 보고. 주식 보상·증여도 섞여 있고, 금액은 주식수 × 보고일 종가로 어림한 값이다' if kr else 'SEC Form 4 최근 30건 안에서 센 값. 주식 보상으로 받은 것은 뺐다'}.</p>")
-    elif g is not None and not (g['buy'] or g['sell']):
-        b += f"<p class='rp-tx'>최근 1년 동안 확인한 내부자 보고 {g['n']}건 중 시장에서 사고판 것은 없다.</p>"
-    return b
+def _rebfig(rep, W=480, H=165):
+    rb = rebased(rep)
+    return f"<h3>1년 주가 (1년 전 = 100)</h3>{legend([(n, c) for n, c, _ in rb])}{line(rb, W=W, H=H, pad_r=44)}" if rb else ''
+
+
+def _forfig(rep, W=480, H=165):
+    fo = rep['krx'].get('foreign') or []
+    return f"<h3>외국인이 가진 비율(%)</h3>{legend([('외국인 지분율', BLUE)])}{line([('외국인 지분율', BLUE, fo)], W=W, H=H, unit='%')}" if len(fo) > 1 else ''
+
+
+def _insider(rep):
+    g, kr = rep['insider'], rep['kr']
+    if not g:
+        return "<p class='rp-src'>내부자 매매 자료가 없다.</p>"
+    w = lambda v: won(v, kr) if v else '없음'
+    pl = f" 판 금액의 {g['plan'] / g['sell'] * 100:.0f}%는 미리 짜 둔 계획에 따른 매도다." if not kr and g['sell'] else ''
+    return (f"<table><tbody><tr><td>{'늘린 금액' if kr else '시장에서 산 금액'}</td><td><b>{w(g['buy'])}</b> ({g['buyers']}명)</td></tr><tr><td>{'줄인 금액' if kr else '시장에서 판 금액'}</td><td><b>{w(g['sell'])}</b> ({g['sellers']}명)</td></tr></tbody></table>"
+            f"<p class='rp-src'>{'DART 보고. 주식 보상·증여도 섞여 있고 금액은 보고일 종가로 어림했다' if kr else 'SEC Form 4 최근 30건 안에서 센 값. 주식 보상으로 받은 것은 뺐다'}.{pl}</p>")
 
 
 def s_px(rep):
-    a, i = rep['r1']
-    dd = (rep['price'] / rep['hi52'] - 1) * 100
-    t = (f"1년 동안 {pct(a)}, 지금은 52주 최고가" + (' 근처다' if dd > -5 else f"보다 {abs(dd):.0f}% 낮다")) if a is not None else '주가 흐름'
-    b = _cycle(rep)
-    if i is not None and a is not None:
-        b += f"<p class='rp-tx'>같은 1년 동안 {e(rep['ix_name'])}는 {pct(i)}였다. 지수보다 {abs(a - i):,.0f}%p {'더 올랐다' if a >= i else '뒤처졌다'}.</p>"
-    if rep['flow']:
-        b += "<div class='rp-3'>" + ''.join(f"<div><div style='font-size:12.5px;color:var(--ink3)'>{e(c['label'])}</div><b>{e(c['value'])}</b><div style='font-size:12.5px;color:var(--ink2)'>{e(c['sub'])}</div></div>" for c in rep['flow'][:3]) + '</div>'
-    return _wrap('px', t, b + _flows(rep))
+    c, v, more = rep['cycle'], rep['v'], ''
+    b = _an(v['px'])
+    if c:
+        b += (f"<div class='rp-fig'>{legend([('하락 구간', '#EBCFCB'), ('상승 구간', '#CBE3D2')], True)}<div class='only-pc'>{cyc_chart(rep, H=265)}</div><div class='only-ph'>{cyc_chart(rep, 360, 270)}</div></div>"
+              f"<div class='rp-c2'>{''.join(_evcard(rep, g, False) for g in c['big'] if g['no'])}</div>")
+        rest = [g for g in c['big'] if not g['no']]
+        cut = [g for g in c['big'] if g['no'] and len((g['w'] or {}).get('events') or []) > 2]
+        more = _cycstat(rep) + ("<h3 style='margin-top:14px'>다른 큰 구간과 나머지 사건</h3>" + ''.join(_evcard(rep, g) for g in rest + cut) if rest + cut else '')
+        if c['back'] <= -10:
+            more += f"<p class='rp-tx'>지금은 최저점에서 30% 넘게 반등했다가 다시 {abs(c['back']):.0f}% 밀린 상태다. 30% 넘게 빠져야 새 하락으로 세므로 아직 상승으로 표시했다.</p>"
+    fo = _forfig(rep)
+    ins = f"<h3{' style=margin-top:10px' if fo else ''}>회사 안 사람들의 매매</h3>{_insider(rep)}"
+    b += f"<div class='rp-half'>{_an(v['flow'])}</div><div class='rp-2' style='margin-top:0'><div class='rp-fig'>{_rebfig(rep)}</div><div class='rp-fig'>{fo or ins}</div></div>"
+    sh, iv = rep['krx'].get('short') or [], rep['inv'] or {}
+    more += ins if fo else ''
+    if len(sh) > 1:
+        more += f"<div class='rp-fig'><h3 style='margin-top:14px'>공매도 잔고(전체 주식 대비 %)</h3>{wide([('공매도 잔고', GRAY, sh)], H=170, unit='%', zero=True)}</div>"
+    if iv.get('frgn') is not None:
+        t = lambda n, x: f"{n} {abs(x):,.0f}억원 {'순매수' if x >= 0 else '순매도'}"
+        more += f"<p class='rp-tx'>최근 {iv['n']}거래일: {t('외국인', iv['frgn'])}, {t('기관', iv['inst'])}.</p>"
+    src = f" 외국인 지분은 한국거래소 {e(rep['krx']['foreign'][-1][0])}까지." if fo else ''
+    return _page(rep, 4, b, f"최고가에서 30% 넘게 빠지면 하락, 최저가에서 30% 넘게 오르면 상승으로 나눴다. 세로 눈금은 비율. 번호 옆 사건은 같은 기간에 있었던 일이고, 그 일 때문에 움직였다는 증명은 아니다.{src}", ('구간 통계, 다른 구간, 공매도·내부자' if rep['kr'] else '구간 통계, 다른 구간', more))
 
 
-def s_risk(rep):
-    rs, bk, nt = rep['risks'], rep['breaks'], rep['note'] or {}
-    n = sum(r['state'] == 'warn' for r in rs + bk)
-    b = f"<h3>이러면 틀린 것</h3>{_breaks(bk)}<h3 style='margin-top:16px'>종목 자체의 위험</h3>{_breaks(rs)}"
+# ── 5쪽: 유형과 일정 ──────────────────────────────────────────────────────
+def _timeline(rep, n=4):
+    x = rep['sched'][:n]
+    un = (rep['plan'].get('undated') or [])[:max(0, 4 - len(x))]
+    c = ''.join(f"<div><div class='d'>{e(i['lab'])}</div><div class='t'>{e(i['t'])}</div><p>{e(i['x'])} {_a(i.get('u'), i.get('src'))}</p></div>" for i in x)
+    c += ''.join(f"<div class='un'><div class='d'>날짜 미정</div><div class='t'>{e(i['t'])}</div><p>{e(i['x'])} {_a(i['u'], i['src'])}</p></div>" for i in un)
+    return f"<div class='rp-tl' style='grid-template-columns:repeat({len(x) + len(un)},minmax(0,1fr))'>{c}</div>" if c else "<p>확인된 일정이 없다.</p>"
+
+
+def _type(rep):
+    t = rep['type']
+    return (f"<div class='rp-ty'>{t['ko']}</div><p style='color:var(--ink2)'>{e(t['what'])}</p>" + (f"<p style='margin-top:4px'><b>근거</b> {e(t['why'])}. {e(t['also'])}</p>" if t['why'] else '')
+            + ('<ol class=ck>' + ''.join(f'<li>{e(x)}</li>' for x in t['check']) + '</ol>' if t['check'] else ''))
+
+
+def _dil(rep):
     d = rep['dil'] or {}
     if d.get('n_active') and not d.get('pot_pct') and d.get('eb_pct'):
-        b += f"<h3 style='margin-top:16px'>앞으로 풀릴 수 있는 주식</h3><p class='rp-tx' style='margin-top:0!important'>교환사채가 모두 바뀌면 회사가 가진 주식 <b>{d['eb_pct']:.1f}%</b>가 시장에 나올 수 있다. 새 주식을 찍는 것은 아니라 전체 주식 수는 그대로다.</p><p class='rp-src'>DART 발행 공시 {d['n_active']}건 기준. 이미 바꾼 물량은 빼지 못했다.</p>"
-    elif d.get('pot_pct'):
-        b += (f"<h3 style='margin-top:16px'>앞으로 늘어날 수 있는 주식</h3><p class='rp-tx' style='margin-top:0!important'>전환사채 등이 모두 주식으로 바뀌면 지금 주식의 <b>{d['pot_pct']:.1f}%</b>, 주가가 내려 전환가격이 가장 낮아지면 최대 <b>{d['max_pct']:.1f}%</b>가 늘어난다. "
-              f"지금 주가에서 바꾸면 이익인 물량은 {d['itm_pct']:.1f}%다.</p><p class='rp-src'>DART 발행 공시 {d['n_active']}건. 이미 바꾸거나 갚은 물량을 빼지 못해 실제보다 많을 수 있다.</p>")
-    nx = dict(rep['stats']).get('다음 실적 발표')
-    b += f"<p class='rp-tx'>다음 실적 발표: <b>{e(nx)}</b></p>"
-    if nt.get('watch'):
-        b += "<h3 style='margin-top:16px'>다음에 확인할 것</h3>" + ''.join(f"<div class='rp-q'><b>{e(x['t'])}</b> {e(x['d'])}</div>" for x in nt['watch'])
-    return _wrap('risk', f"점검한 {len(rs + bk)}가지 중 {n}가지에 해당한다" if rs + bk else '위험 점검 자료가 없다', b)
+        return f"교환사채가 모두 바뀌면 회사가 가진 주식 {d['eb_pct']:.1f}%가 시장에 나올 수 있다. 새 주식을 찍는 것은 아니라 전체 주식 수는 그대로다"
+    return f"전환사채 등이 모두 주식으로 바뀌면 {d['pot_pct']:.1f}%, 주가가 내려 전환가격이 가장 낮아지면 최대 {d['max_pct']:.1f}% 늘어난다. 이미 바꾸거나 갚은 물량은 빼지 못했다" if d.get('pot_pct') else ''
 
 
 GLOSS = [('PER', '주가가 1년 이익의 몇 배인가. 낮을수록 이익에 비해 싸다.'), ('PBR', '주가가 회사 자본의 몇 배인가. 이익이 크게 출렁이는 회사에 쓴다.'), ('PSR', '주가가 1년 매출의 몇 배인가. 적자 회사에 쓴다.'),
          ('PEG', 'PER을 이익 성장률로 나눈 값. 1보다 낮으면 성장에 비해 싼 편이다.'), ('RS', '시장 전체 종목 중 주가 힘의 순위. 100에 가까울수록 강하다.'), ('영업이익률', '매출 100원에서 영업으로 남긴 돈.'), ('CANSLIM', '이익이 빨리 크는 주도주를 찾는 채점 방식. C는 최근 분기, A는 몇 년 동안, N은 새로운 성장거리.')]
 
 
-def s_src(rep):
+def _source(rep):
     nt, b = rep['note'], ''
     if nt:
-        b += "<h3>글의 근거 (공시 원문)</h3>" + (f"<p class='rp-tx' style='margin:0 0 6px!important'>{e(nt['basis'])}</p>" if nt.get('basis') else '')
+        b += "<h3 style='margin-top:14px'>글의 근거 (공시 원문)</h3>" + (f"<p class='rp-tx' style='margin:0 0 6px!important'>{e(nt['basis'])}</p>" if nt.get('basis') else '')
         for x in nt['bull'] + nt['bear'] + nt.get('watch', []):
             s = nt['sources'][x['src']]
-            b += f"<div class='rp-q'><b>{e(x['t'])}</b> <a href='{e(s['url'])}' target='_blank' rel='noopener'>{e(s['form'])}</a> · {s['date']}<i>“{e(x['quote'])}”</i></div>"
-    miss = [n for n, bad in (('증권사 전망치', not rep['outlook']), ('증권사 목표주가', not rep['cons'].get('base')), ('사업별 매출', len(rep['segs']) < 2), ('이익·배수 가격표', not rep['grid']['ok']), ('비슷한 덩치 회사 비교', not (rep['grid'].get('size') or {}).get('med')), ('남는 현금', not rep['cash']), ('1년 전과 비교할 주가', rep['r1'][0] is None)) if bad]
+            b += f"<div class='rp-q'><b>{e(x['t'])}</b> {_a(s['url'], s['form'])} · {s['date']}<i>“{e(x['quote'])}”</i></div>"
+    miss = [n for n, bad in (('증권사 전망치', not rep['outlook']), ('증권사 목표주가', not rep['cons'].get('base')), ('사업별 매출', len(rep['segs']) < 2), ('이익·배수 가격표', not rep['grid']['ok']), ('비슷한 덩치 회사 비교', not (rep['grid'].get('size') or {}).get('med')), ('남는 현금', not rep['cash']), ('1년 전과 비교할 주가', rep['r1'][0] is None), ('시장 규모', not rep['plan'].get('market')), ('주주 구성', not rep['people'].get('holders'))) if bad]
     ck = [r for r in rep['checks'] if r['state'] == 'warn']
-    b += "<h3 style='margin-top:16px'>숫자의 출처</h3><table class='tx'><tbody>" + ''.join(f"<tr><td>{a}</td><td style='white-space:normal'>{e(c)}</td></tr>" for a, c in (
+    b += "<h3 style='margin-top:16px'>숫자의 출처</h3><table class='tx'><tbody>" + ''.join(f"<tr><td>{a}</td><td>{e(c)}</td></tr>" for a, c in (
         ('실적', rep['q_src']), ('주가', rep['date_lab']), ('전망·목표주가', '야후 파이낸스' + (', FnGuide·네이버' if rep['kr'] else '') + ' 집계(증권사 평균)'),
         ('구하지 못한 것', ', '.join(miss) or '없음'), ('숫자 점검', ', '.join(f"{r['name']}: {r['detail']}" for r in ck) or '이상 없음'))) + '</tbody></table>'
     lk = [(n, rep['links'].get(k)) for n, k in (('회사 홈페이지', 'website'), ('SEC 사업보고서', 'edgar_url'), ('SEC 내부자 보고', 'form4_url'), ('DART 공시 목록', 'dart_url')) if rep['links'].get(k)]
-    b += "<h3 style='margin-top:16px'>원문 바로가기</h3><p>" + ' · '.join(f"<a href='{e(u)}' target='_blank' rel='noopener'>{n}</a>" for n, u in lk) + '</p>' if lk else ''
-    b += "<h3 style='margin-top:16px'>용어</h3><div class='rp-2' style='margin-top:0;gap:0 24px'>" + ''.join(f"<div class='rp-q'><b>{a}</b> {c}</div>" for a, c in GLOSS) + '</div>'
-    b += "<p class='rp-tx'>이 리포트는 공개된 자료를 정리한 것으로 투자 권유가 아니다. 가격표는 가정에 따른 계산값이며 미래를 보장하지 않는다. 투자 판단과 책임은 본인에게 있다.</p>"
-    return _wrap('src', '이 숫자와 글은 어디서 왔나', b)
+    b += "<h3 style='margin-top:16px'>원문 바로가기</h3><p>" + ' · '.join(_a(u, n) for n, u in lk) + '</p>' if lk else ''
+    return b + "<h3 style='margin-top:16px'>용어</h3><div class='rp-2' style='margin-top:0;gap:0 24px'>" + ''.join(f"<div class='rp-q'><b>{a}</b> {c}</div>" for a, c in GLOSS) + '</div>'
+
+
+def s_watch(rep):
+    bk, rs = rep['breaks'], [r for r in rep['risks'] if r['state'] == 'warn']
+    b = _an(rep['v']['next']) + f"<h3>앞으로의 일정</h3>{_timeline(rep)}"
+    b += f"<div class='rp-2'><div><h3>이 주식의 유형</h3>{_type(rep)}</div><div><h3>CANSLIM 점수</h3>{_can(rep)}</div></div>"
+    b += f"<div class='rp-2'><div><h3>이러면 틀린 것</h3>{_breaks(bk).replace("class='rp-bk'", "class='rp-bk' style='grid-template-columns:1fr'") if bk else '<p>점검 자료가 없다.</p>'}</div><div><h3>해당하는 위험</h3>{_breaks(rs).replace("class='rp-bk'", "class='rp-bk' style='grid-template-columns:1fr'") if rs else '<p>기준에 걸린 위험이 없다.</p>'}"
+    b += (f"<p class='rp-src'>{e(_dil(rep))}.</p>" if _dil(rep) else '') + '</div></div>'
+    w = (rep['note'] or {}).get('watch') or []
+    b += "<h3 style='margin-top:14px'>다음 실적에서 확인할 것</h3>" + ''.join(f"<div class='rp-q'><b>{e(x['t'])}.</b> {e(x['d'])}</div>" for x in w[:2]) if w else ''
+    k = [x for x in GLOSS if x[0] in ('RS', rep['grid'].get('mult') or 'PER', 'CANSLIM')]
+    b += "<div class='only-pr'><h3 style='margin-top:14px'>용어</h3>" + ''.join(f"<div class='rp-q'><b>{a}</b> {c}</div>" for a, c in k) + '</div>'
+    more = f"<h3 style='margin-top:14px'>CANSLIM 항목별 근거</h3>{_can(rep, True)}<h3 style='margin-top:16px'>종목 자체의 위험 전체</h3>{_breaks(rep['risks'])}{_source(rep)}"
+    return _page(rep, 5, b, f"주가는 {rep['date_lab']}. 이 리포트는 공개된 자료를 정리한 것으로 투자 권유가 아니다. 가격표는 가정에 따른 계산값이며 미래를 보장하지 않는다. 투자 판단과 책임은 본인에게 있다. 공시 원문과 용어 풀이는 화면의 '더 보기'에 있다.", ('CANSLIM 근거, 출처, 공시 원문, 용어', more))
 
 
 def body(rep):
-    return "<article class='rp'>" + page1(rep) + s_biz(rep) + s_earn(rep) + s_val(rep) + s_px(rep) + s_risk(rep) + s_src(rep) + '</article>'
+    return "<article class='rp'>" + page1(rep) + s_biz(rep) + s_money(rep) + s_px(rep) + s_watch(rep) + '</article>'
+
+
+CARD_CSS = """<style>
+body{margin:0;background:#fff}.rp.cd{width:540px;zoom:2;padding:22px 26px 16px;max-width:none;margin:0;display:flex;flex-direction:column;overflow:hidden}
+.cd .rp-nm{font-size:17px}.cd .rp-hd{padding:9px 0 0}.cd h1{font-size:22px;line-height:1.3;margin:3px 0 7px}.cd .rp-px{font-size:16px}.cd .rp-v6{grid-template-columns:1fr 1fr}
+.cd .rp-v:nth-child(n){padding:6px 12px 5px 0;border-left:0}.cd .rp-v:nth-child(2n){padding:6px 0 5px 14px;border-left:1px solid var(--line)}.cd .rp-v .n{font-size:30px;margin:0}.cd .rp-v .t{font-size:13px;line-height:1.38;margin:2px 0 4px}.cd .rp-v .k i{display:none}
+.cd .rp-pl{grid-template-columns:62px 1fr 34px;line-height:1.6}.cd .rp-an{grid-template-columns:minmax(0,1fr);gap:5px;margin:9px 0 12px}.cd .rp-an .n{font-size:52px}.cd .rp-an .n small{display:inline;font-size:14px;margin-left:9px}.cd .rp-an h2{border:0;padding:0;font-size:20px;line-height:1.38}
+.cd .rp-an.sm{margin:12px 0 4px}.cd .rp-an.sm .n{font-size:36px}.cd .rp-an.sm h2{font-size:16px}.cd .cf{margin-top:auto;padding-top:9px;font-size:11.5px;color:var(--ink3);display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line)}
+.cd .rp-tl{grid-template-columns:minmax(0,1fr)!important;margin:10px 0 0 5px}.cd .rp-tl>div{border-top:0;border-left:2px solid var(--blue);padding:0 0 10px 16px}.cd .rp-tl>div:before{top:6px;left:-8px}.cd .rp-tl .un{border-left-style:dashed}.cd .rp-tl a{display:none}.cd .rp-tl .d{font-size:15px}
+.cd .ln{display:grid;grid-template-columns:26px 1fr auto;gap:7px;font-size:13.5px;line-height:1.4;padding:6px 0;border-bottom:1px solid #EAEDF2;align-items:start}.cd .ln .no{width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:20px}
+.cd.sq h1{font-size:21px;margin:2px 0 8px}.cd.sq .rp-v6{grid-template-columns:repeat(3,1fr)}.cd.sq .rp-v:nth-child(n){padding:7px 11px;border-left:1px solid var(--line)}.cd.sq .rp-v:nth-child(3n+1){padding-left:0;border-left:0}.cd.sq .rp-v:nth-child(3n){padding-right:0}.cd.sq .rp-v .t{display:none}.cd.sq .rp-v .u{margin-bottom:10px}
+.cd.sq .rp-pl{grid-template-columns:1fr auto}.cd.sq .rp-pl .tr{grid-column:1/3;grid-row:2;margin:4px 6px 8px}.cd.sq .rp-an{margin:5px 0 8px}.cd.sq .rp-an .n{font-size:42px}.cd.sq .rp-an h2{font-size:18px}.cd.sq .rp-an.sm .n{font-size:28px}.cd.sq .rp-an.sm h2{font-size:14.5px}.cd.sq .rp-eq{display:none}.cd.sq .rp-tl>div{padding-bottom:7px}
+</style>"""
+
+
+def _card_figs(rep, sq):
+    v, c, hit = rep['v'], rep['cycle'], _photo(rep)
+    small = lambda x: _an(x).replace("class='rp-an'", "class='rp-an sm'")
+    biz = _segbar(rep) or _capbar(rep)
+    m = rep['plan'].get('market')
+    biz += f"<h3 style='margin-top:12px'>시장은 얼마나 큰가</h3><b>{e(m['t'])}</b><p style='color:var(--ink2);font-size:13px'>{e(m['d'])}</p>" if m else ''
+    ph = hit[0] if hit[0] and not sq else ''
+    px_ = f"{legend([('하락 구간', '#EBCFCB'), ('상승 구간', '#CBE3D2')], True)}{cyc_chart(rep, 488, 150 if sq else 205)}" if c else _rebfig(rep, 488, 180)
+    px_ += ''.join(f"<div class='ln'><span class='no'>{g['no']}</span><span>{e((g['w'] or {}).get('say') or g['say'])}</span><b style='color:{DOWN if g['dir'] == 'down' else UP}'>{pct(g['ret'])}</b></div>" for g in (c['big'] if c else []) if g['no'])
+    t = rep['type']
+    return {2: _an(v['biz']) + ph + f"<div style='margin-top:12px'>{biz}</div>",
+            3: _an(v['earn']) + _qbars(rep, 488, 130 if sq else 185) + small(v['val']) + _eq(rep),
+            4: _an(v['px']) + px_ + (small(v['flow']) if not sq else ''),
+            5: _an(v['next']) + _timeline(rep, 3 if sq else 4) + (f"<h3 style='margin-top:8px'>이 주식의 유형</h3><b style='font-size:18px'>{t['ko']}</b><p style='color:var(--ink2);font-size:13px'>{e(t['what'])}{' 이익이 최고일 때 PER이 가장 낮아 싸 보일 수 있다.' if t['k'] == 'cyclical' else ''}</p>" if not sq else '')}
+
+
+def cards(rep, font='', H=1350):
+    """SNS 카드 5장(1080×H) — 리포트 각 쪽의 질문·결론·큰 그림만 다시 배치한다. 파일만 만들고 올리지는 않는다."""
+    sq = H <= 1080
+    wrap = lambda n, x: (f"<article class='rp cd{' sq' if sq else ''}' style='height:{H // 2}px'><div class='rp-qn' style='border-bottom:2px solid var(--ink);padding-bottom:6px'><b>{PAGES.get(n, 'STOCK STUDIAN 종목 리포트')}</b><span>{e(rep['name'])} · {n} / 5</span></div>"
+                         f"{x}<div class='cf'><span>{'등수 = 상장사를 100곳으로 줄였을 때의 순서' if n == 1 else 'STOCK STUDIAN'} · {rep['date_lab']}</span><span>투자 권유가 아님</span></div></article>")
+    kr, figs = rep['kr'], _card_figs(rep, sq)
+    one = f"<div class='rp-hd'><div class='rp-nm'>{e(rep['name'])}<small>{e(rep['sym'])} · 시총 {won(rep['mcap'], kr)}</small></div><div class='rp-px'>{px(rep['price'], kr)}</div></div><h1>{e(rep['head'])}</h1>{_v6(rep, 'div')}"
+    return f"<!doctype html><html lang='ko'><head><meta charset='utf-8'><style>{font}</style>{CSS}{CARD_CSS}</head><body>{wrap(1, one)}{''.join(wrap(n, x) for n, x in figs.items())}</body></html>"
 
 
 def document(rep, font=''):

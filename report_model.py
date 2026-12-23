@@ -577,7 +577,7 @@ def proof(raw):
         if c['years'] is not None:
             op.append(('버틸 수 있는 기간', f"가진 현금 {won(c['have'], kr)}, 지금처럼 쓰면 약 {c['years']:.1f}년" if c['years'] < 30 else f"가진 현금 {won(c['have'], kr)}, 쓰는 속도에 비해 넉넉"))
     if ni is not None and ni <= 0:
-        op.append(('1년 합계 흑자', f"최근 4개 분기 순손실 {won(abs(ni), kr)}"))
+        op.append(('1년을 합치면 아직 적자', f"최근 4개 분기 순손실 {won(abs(ni), kr)}"))
     if sp:
         (ok if sp['beat'] >= 3 and (sp['last'] or 0) >= 0 else op).append(('증권사 예상과 비교', f"최근 {sp['n']}번 중 {sp['beat']}번 예상보다 좋음" + (f", 가장 최근은 주당 이익이 {pct(sp['last'])}" if sp['last'] is not None else '')))
     d = (raw.get('ex') or {}).get('dil') or {}
@@ -595,18 +595,111 @@ def cycle(raw):
         return None
     lg, w = [dict(g) for g in lg], ev.written(raw['sym']).get('legs') or {}
     big = ev.biggest(lg)
-    for i, g in enumerate(big, 1):
+    pick = big[-2:] + [max(x, key=lambda g: abs(math.log(max(1e-6, 1 + g['ret'] / 100))) + 10 * bool(w.get(g['start']))) for x in ([g for g in big[:-2] if g['dir'] == k] for k in ('down', 'up')) if x]
+    no = {g['start']: i for i, g in enumerate(sorted(pick, key=lambda g: g['start']), 1)}     # 번호는 4쪽에 메모를 싣는 구간에만(최대 4개)
+    for g in big:
         a, b = (g.get('net_income') or [None, None])
         c, d = (g.get('revenue') or [None, None])
-        g['no'], g['e'] = i, _yoy(b, a) if a and b and a > 0 and b > 0 else None
+        g['no'], g['e'] = no.get(g['start']), _yoy(b, a) if a and b and a > 0 and b > 0 else None
         g['r'] = _yoy(d, c) if c and d else None
         g['loss'] = a is not None and b is not None and g['e'] is None
         g['still'] = bool(a is not None and [a, c] == [b, d])                    # 그 사이 새 실적이 없었다
         g['say'] = '새 실적이 나오기 전에 움직였다' if g['still'] else move_words(g['ret'], g['e']) if g['e'] is not None else '적자가 낀 구간이라 이익으로는 설명할 수 없다' if g['loss'] else '그때의 실적 기록이 없다'
         g['w'] = w.get(g['start'])
-    st, lv, top = ev.stats(lg), lg[-1], max(g[k] for g in lg for k in ('p0', 'p1'))
+    st, lv, top = ev.stats(lg), lg[-1], max(max(g['p0'], g['p1'], g.get('hi') or 0) for g in lg)
     now = raw['price']
     return {'legs': lg, 'big': big, 'st': st, 'since': lg[0]['start'], 'off': min(0.0, (now / top - 1) * 100), 'back': (now / lv['hi'] - 1) * 100 if lv['dir'] == 'up' and lv['live'] else 0.0}
+
+
+def placed(raw) -> dict:
+    """수집할 때 계산해 둔 등수. 없으면 빈칸으로 둔다."""
+    r = (raw.get('ex') or {}).get('ranks') or {}
+    return {k: dict(r.get(k) or {'v': None, 'n': 0, 'place': None}, k=k, name=n, order=o) for k, n, o in AXES}
+
+
+def contrast(pl: dict) -> str | None:
+    """1쪽 제목 — 네 축(덩치 제외) 가운데 가장 앞과 가장 뒤. 40등 넘게 벌어져야 '엇갈렸다'고 쓴다."""
+    nm = {'grow': '매출 성장', 'margin': '이익률', 'cheap': '싼 순서로는', 'rs': '주가 힘'}
+    x = [(pl[k]['place'], k) for k in nm if pl[k]['place'] is not None]
+    if len(x) < 2:
+        return None
+    (a, i), (b, j) = min(x, key=lambda t: t[0]), max(x, key=lambda t: t[0])
+    s = lambda k, v, p='': f"{nm[k]} {v}등" if not p or k == 'cheap' else f"{_josa(nm[k], p[0], p[1])} {v}등"
+    if b - a >= 40:
+        return f"상장사 100곳 중 {s(i, a)}, {s(j, b)}"
+    if b <= 40:
+        return f"상장사 100곳 중 {s(i, a)}, 가장 뒤처진 {s(j, b, '도도')}"
+    if a >= 60:
+        return f"상장사 100곳 중 모두 뒤쪽, 가장 나은 {s(i, a, '이가')}"
+    return f"상장사 100곳 중 {s(i, a)}부터 {s(j, b)}까지 가운데에 모여 있다"
+
+
+def verdicts(rep: dict, pl: dict) -> dict:
+    """꼭지마다 결론 하나 — 1쪽과 본문이 이 문장을 그대로 함께 쓴다. 문장을 다른 곳에서 다시 만들지 않는다."""
+    kr, out, P = rep['kr'], {}, lambda k: pl[k]['place']
+    put = lambda k, t, page, big, sub, line, bars=(): out.update({k: {'k': k, 't': t, 'page': page, 'big': big, 'sub': sub, 'line': line.rstrip('.') + '.', 'bars': [pl[b] for b in bars]}})
+    seg = sorted(((str(x.get('사업부문')), num(x.get('매출비중(%)'))) for x in rep['segs'] if num(x.get('매출비중(%)')) is not None), key=lambda x: -x[1])
+    one = rep['one'] if '(영문 원문' not in rep['one'][:12] else ''
+    if len(seg) > 1:
+        put('biz', '회사', 2, f'{seg[0][1]:.0f}%', '가장 큰 사업의 매출 비중', f"매출의 {seg[0][1]:.0f}%가 {seg[0][0]}에서 나온다", ['size'])
+    else:
+        put('biz', '회사', 2, f"{P('size')}등" if P('size') else won(rep['mcap'], kr), '회사 덩치(시총)', one.split('. ')[0] or '사업 설명을 한글로 정리하지 못했다', ['size'])
+    l, m = (rep['quarters'] or [{}])[-1], pl['margin']['v']
+    y = l.get('rev_yoy')
+    a = '' if y is None else '매출은 1년 전과 비슷하고' if abs(y) < 1 else f"매출이 1년 새 {abs(y):,.0f}% {'늘었고' if y > 0 else '줄었고'}"
+    b = '' if m is None else f"100원어치 팔면 영업이익이 {m:.0f}원 남는다" if m >= .5 else f"100원어치 팔면 {abs(m):,.0f}원을 손해 본다" if m <= -.5 else '팔아서 남는 돈은 거의 없다'
+    put('earn', '실적', 3, f"{P('margin')}등" if P('margin') else '-', '영업이익률' if m is None else f'영업이익률 {m:.0f}%',
+        ', '.join(x for x in (a, b) if x).replace('늘었고', '늘었고' if b else '늘었다').replace('줄었고', '줄었고' if b else '줄었다') or '최근 분기 실적을 비교할 자료가 없다', ['grow', 'margin'])
+    g = rep['grid']
+    if g['ok']:
+        s, w = g['size'], g['word']
+        t = f"주가는 1년 {_josa(w, '의', '의')} {g['now']:.{0 if g['now'] >= 10 else 1}f}배다" + (f". 비슷한 덩치 {s['n']}곳의 중간값은 {s['med']:.0f}배다" if s['med'] and g['kind'] == 'pe' else '. 1년 합계가 적자라 PER로는 등수를 매길 수 없다' if g['kind'] == 'ps' else '')
+        put('val', '가격', 3, f"{P('cheap')}등" if P('cheap') else f"{g['now']:.0f}배", '싼 순서(PER)' if P('cheap') else f"{g['mult']}, 적자라 등수 없음" if g['kind'] == 'ps' else g['mult'], t, ['cheap'])
+    else:
+        put('val', '가격', 3, '-', '계산 불가', g['why'], ['cheap'])
+    c = rep['cycle']
+    if c:
+        d, off = c['st']['down'], c['off']
+        t = '주가가 역대 최고가 근처에 있다' if off > -5 else f"주가는 역대 최고가보다 {abs(off):.0f}% 낮다"
+        put('px', '주가', 4, pct(off), '역대 최고가 대비', t + (f". 과거 크게 빠졌을 때의 중간값은 {pct(d['med'])}였다" if d['n'] else ''))
+    else:
+        off = (rep['price'] / rep['hi52'] - 1) * 100
+        put('px', '주가', 4, pct(off), '52주 최고가 대비', f"52주 최고가보다 {abs(off):.0f}% 낮다")
+    i, fo = rep['insider'], (rep['krx'].get('foreign') or []) if kr else []
+    y0 = [v for x, v in fo if (pd.Timestamp(fo[-1][0]) - pd.Timestamp(x)).days >= 365]
+    if y0:
+        prev = fo[-2]
+        jump = abs(fo[-1][1] - prev[1]) >= max(1, .8 * abs(fo[-1][1] - y0[-1]))     # 1년 변화가 사실은 마지막 한 달에 생겼으면 그렇게 쓴다
+        fr, ch = (prev[1] if jump else y0[-1]), fo[-1][1] - (prev[1] if jump else y0[-1])
+        t = f"외국인 지분율은 {f'{pd.Timestamp(prev[0]).month}월 말' if jump else '1년 새'} {fr:.1f}%에서{' 최근' if jump else ''} {fo[-1][1]:.1f}%로 " + ('거의 그대로다' if abs(ch) < .5 else '올랐다' if ch > 0 else '내렸다')
+    elif i and (i['buy'] or i['sell']):
+        w = lambda v: won(v, kr)
+        who = '최근 1년 내부자가 보고한 지분 변동은 ' if kr else '최근 보고에서 내부자가 시장에 '     # 한국 보고에는 보상·증여가 섞여 있어 '샀다'고 쓰지 않는다. 미국은 최근 30건까지만 본다
+        t = who + (f"늘린 금액 {w(i['buy'])}, 줄인 금액 {w(i['sell'])}이다" if kr else f"{w(i['sell'])}어치를 팔았고, 산 사람은 없다" if not i['buy'] else f"나온 주식을 {w(i['buy'])}어치 샀고, 판 사람은 없다" if not i['sell'] else
+                   f"{w(i['sell'])}어치를 팔고 {w(i['buy'])}어치를 샀다")
+    else:
+        t = '최근 보고에 내부자가 시장에서 사고판 기록이 없다' if i else '누가 사고파는지 볼 자료가 없다'
+    put('flow', '수급', 4, f"{P('rs')}등" if P('rs') else '-', '주가 힘(RS)', t, ['rs'])
+    rs = rep['breaks'] + rep['risks']
+    n, nx = sum(r['state'] == 'warn' for r in rs), rep['next_earn']
+    dm = re.fullmatch(r'\d{4}-(\d\d)-(\d\d)', nx)
+    sm = re.match(r'(\d+)월 (\d+)일', nx)
+    put('next', '앞으로', 5, f'{int(dm[1])}/{int(dm[2])}' if dm else f'{int(sm[1])}/{int(sm[2])}' if sm else '미정', '다음 실적 발표' + (' (추정)' if '추정' in nx else ''),
+        rep['plan'].get('ahead') or (f"점검한 {len(rs)}가지 중 {n}가지에 해당한다" if rs else '점검할 자료가 없다'))
+    return out
+
+
+def schedule(rep: dict) -> list:
+    """다음 실적 발표 + 공시·기사에서 확인해 적은 일정. 지난 일정은 뺀다."""
+    nx, p = rep['next_earn'], rep['plan']
+    m, sm = re.fullmatch(r'\d{4}-\d\d-\d\d', nx), re.match(r'(\d+)월 (\d+)일', nx)
+    y = int(rep['date'][:4])
+    key = nx if m else (f'{y}-{int(sm[1]):02d}-{int(sm[2]):02d}' if sm else '')
+    if sm and key < rep['date']:
+        key = f'{y + 1}{key[4:]}'
+    out = [{'d': key, 'lab': key.replace('-', '.') + ('' if m else ' 무렵'), 't': '실적 발표', 'x': (p.get('earn') or {}).get('t', ''), 'u': (p.get('earn') or {}).get('u'), 'src': (p.get('earn') or {}).get('src')}] if key else []
+    out += [dict(x, x=x.get('x', '')) for x in p.get('next') or [] if x['end'] >= rep['date'][:len(x['end'])]]
+    return sorted(out, key=lambda x: x['d'])
 
 
 def notes(sym):
@@ -620,7 +713,7 @@ def notes(sym):
 def short_name(n):
     """'MICROSOFT CORP' → 'Microsoft' — 표에서 읽기 쉽게."""
     n = re.sub(r'(?i)[,.]?\s+(incorporated|corporation|corp|inc|co|ltd|plc|holdings?|platforms|company)\b\.?', '', str(n)).strip(' ,.')
-    return ' '.join(w.title() if w.isupper() and len(w) > 3 else w for w in n.split())
+    return ' '.join(w.title() if w.isascii() and w.isupper() and len(w) > 3 else w for w in n.split())
 
 
 def same_basis(raw):
@@ -684,7 +777,17 @@ def build(raw: dict, note: dict | None = None) -> dict:
         'segs': raw.get('segs') or [], 'seg_meta': raw.get('seg_meta') or {}, 'one': (note or {}).get('business') or (raw.get('card') or {}).get('definition') or raw.get('one') or '',
         'card': raw.get('card') or {}, 'flow': ((snap.get('blocks') or {}).get('수급') or {}).get('cards') or [], 'q_src': raw.get('q_src'), 'made': raw.get('made'), 'ni_gap': ni_gap(raw), 'eq_q': [r.get('equity') for r in (raw.get('q') or [])[-20:]], 'ma200': raw.get('ma200'), 'hi52': raw['hi52'],
     }
-    bad = BANNED.search(json.dumps({k: rep[k] for k in ('head', 'points', 'bull', 'bear', 'one')}, ensure_ascii=False))
+    import report_events as ev
+    import report_type as T
+    seg_ko = (note or {}).get('seg_ko') or {}
+    rep['segs'] = [dict(x, **{'사업부문': seg_ko.get(x.get('사업부문'), x.get('사업부문'))}) for x in rep['segs']]
+    pl, rep['plan'] = placed(raw), ev.written(raw['sym'])
+    rep['one'] = rep['plan'].get('one') or rep['one']
+    rep['next_earn'] = str((snap.get('events') or {}).get('next_earnings') or '-')
+    rep['ranks'], rep['head'], rep['sub'] = pl, contrast(pl) or rep['head'], rep['head'] if contrast(pl) else ''
+    rep['v'], rep['sched'], rep['people'], rep['split'] = verdicts(rep, pl), schedule(rep), ex.get('people') or {}, split_move(raw)
+    rep['type'] = T.classify(raw.get('annual') or [], [r.get('op_income') for r in raw.get('q') or []], raw.get('mcap'), num(ex.get('cash')), num(ex.get('debt')), num(vb.get('equity')), f"{raw.get('sector')} {rep['sector']}", lambda v: won(v, kr))
+    bad = BANNED.search(json.dumps({k: rep[k] for k in ('head', 'sub', 'v', 'sched', 'type', 'points', 'bull', 'bear', 'one')}, ensure_ascii=False))
     if bad:
         raise ValueError(f'권유 문구: {bad.group(0)}')
     return rep

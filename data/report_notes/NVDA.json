@@ -3,7 +3,7 @@
  "written": "2026-12-23",
  "quarter_end": "2026-10-25",
  "headline": "매출은 1년 새 두 배, 다음 숙제는 이익률과 고객 쏠림",
- "business": "AI 학습·추론용 GPU와 이를 묶은 서버 랙, 연결 장비를 판다. 데이터센터가 매출의 93%다.",
+ "business": "AI 학습·추론용 GPU와 이를 묶은 서버 랙, 연결 장비를 판다.",
  "bull": [
   {
    "t": "데이터센터 매출이 1년 새 110% 늘었다",
@@ -83,5 +83,9 @@
   ],
   "rivals_note": " 등이 공시에 적은 경쟁사",
   "rivals_src": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm"
+ },
+ "seg_ko": {
+  "Compute And Networking": "AI 연산·네트워크",
+  "Graphics": "그래픽"
  }
 }

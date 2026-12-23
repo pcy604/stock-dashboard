@@ -74,7 +74,93 @@ def test_1쪽과_뒤쪽_숫자가_같다():
     r = M.build(raw(ex=size()), {})
     for x in r['grid']['rows']:
         for v in x['cells']:
-            assert M.px(v, False) in U.page1(r) and M.px(v, False) in U.s_val(r)
+            assert M.px(v, False) in U.s_money(r)
+    _same_words(r)
+
+
+def _same_words(r):
+    """1쪽의 여섯 결론(큰 숫자·문장)이 본문 해당 쪽과 글자까지 같다."""
+    one, pg = U.page1(r), {2: U.s_biz(r), 3: U.s_money(r), 4: U.s_px(r), 5: U.s_watch(r)}
+    assert list(r['v']) == ['biz', 'earn', 'val', 'px', 'flow', 'next']
+    for v in r['v'].values():
+        assert f"<span class='t'>{U.e(v['line'])}</span>" in one and f"<h2>{U.e(v['line'])}</h2>" in pg[v['page']]
+        assert f"<span class='n'>{U.e(v['big'])}</span>" in one and f"<div class='n'>{U.e(v['big'])}<small>" in pg[v['page']]
+
+
+@pytest.mark.parametrize('f', sorted(__import__('glob').glob(os.path.join(ROOT, 'results', 'report', '*.json'))))
+def test_실제_종목도_1쪽과_본문이_같고_다섯_쪽이다(f):
+    r = M.build(json.load(open(f, encoding='utf-8')))
+    _same_words(r)
+    assert U.body(r).count("<section class='rp-pg") == 5 and '총점' not in U.page1(r)
+    assert len([g for g in r['cycle']['big'] if g['no']]) <= 4
+    assert U.cards(r).count("<article class='rp cd") == 5 == U.cards(r).count('투자 권유가 아님')
+
+
+def test_등수는_동점이_같고_적자는_빠진다():
+    b = pd.DataFrame({'시장': ['US'] * 4 + ['KR'], '_mc_local': [100, 50, 50, 10, 999], '매출YoY(%)': [1, None, 3, 4, 9], 'RS': [90, 80, 70, 60, 99]}, index=list('ABCDK'))
+    f = {k: {'ttm_rev': 10, 'ttm_op': v, 'ttm_ni': v} for k, v in zip('ABCD', (5, 1, 2, -1))}
+    r = lambda s, **k: {a: x['place'] for a, x in M.ranks(b, f, s, 'US', **k).items()}
+    assert r('A') == {'size': 25, 'grow': 100, 'margin': 25, 'cheap': 34, 'rs': 25}      # PER 20·50·25
+    assert r('B')['size'] == r('C')['size'] == 50 and r('B')['grow'] is None
+    assert r('D')['cheap'] is None and M.ranks(b, f, 'D', 'US')['cheap']['n'] == 3        # 적자는 등수도 비교 대상도 아니다
+    assert r('D', mcap=1000)['size'] == 25
+
+
+@pytest.mark.parametrize('p,has', [((5, 2, 34, 90), '이익률 2등, 주가 힘 90등'), ((2, 1, 14, 33), '가장 뒤처진 주가 힘도 33등'), ((99, 70, 80, 90), '모두 뒤쪽'), ((45, 50, 55, 60), '가운데'), ((1, 90, None, 50), '이익률 90등')])
+def test_제목은_가장_어긋난_두_등수(p, has):
+    pl = {k: {'place': v} for k, v in zip(('grow', 'margin', 'cheap', 'rs'), p)}
+    assert has in M.contrast(pl) and not M.BANNED.search(M.contrast(pl))
+
+
+def test_등수가_없으면_제목을_만들지_않는다():
+    assert M.contrast({k: {'place': None} for k in ('grow', 'margin', 'cheap', 'rs')}) is None
+
+
+def test_지난_일정은_빠지고_날짜순이다():
+    r = {'next_earn': '2027-02-24', 'date': '2026-12-21', 'plan': {'next': [{'d': '2026-11', 'end': '2026-11', 'lab': 'x', 't': '지난 일'}, {'d': '2026-12', 'end': '2026-12', 'lab': 'x', 't': '이번 달'}, {'d': '2027-03', 'end': '2027-03', 'lab': 'x', 't': '다음'}]}}
+    assert [x['t'] for x in M.schedule(r)] == ['이번 달', '실적 발표', '다음']
+
+
+@pytest.mark.parametrize('f', sorted(__import__('glob').glob(os.path.join(ROOT, 'data', 'report_events', '*.json'))))
+def test_일정과_시장_규모는_링크가_있다(f):
+    d = json.load(open(f, encoding='utf-8'))
+    for x in d.get('next', []) + d.get('undated', []) + [d[k] for k in ('market', 'earn') if d.get(k)]:
+        assert x['u'].startswith('https://') and x['src'] and x['t']
+    assert all(x['d'] and x['end'] and x['lab'] for x in d.get('next', []))
+
+
+def test_종목_유형은_봇과_같다():
+    p = os.path.join(os.path.dirname(ROOT), 'buza-bot', 'decks', 'lynch.py')
+    if not os.path.exists(p):
+        pytest.skip('buza-bot 저장소 없음')
+    import importlib.util
+    import random
+    import report_type as T
+    sp = importlib.util.spec_from_file_location('bot_lynch', p)
+    b = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(b)
+    rnd = random.Random(1)
+    for _ in range(3000):
+        sc, g = rnd.choice([1e8, 1e9, 1e10, 1e11]), rnd.uniform(-.2, .6)
+        ann = [{'period': str(2021 + j), 'revenue': sc * (1 + g) ** j, 'op_income': sc * rnd.uniform(-.1, .4)} for j in range(rnd.randint(1, 5))]
+        q = [rnd.uniform(-.05, .4) * sc / 4 for _ in range(rnd.randint(0, 8))]
+        kw = {k: rnd.choice([None, sc * rnd.random()]) for k in ('cash', 'debt', 'equity')}
+        mc, sec = rnd.choice([None, sc * rnd.uniform(.2, 10)]), rnd.choice(['Semiconductors', 'Software', '반도체', '보안'])
+        o = b.classify({'revenue': {r['period']: r['revenue'] for r in ann}, 'opinc': {r['period']: r['op_income'] for r in ann}}, q, mc, sector=sec, **kw)
+        assert (None if o.get('uncertain') else o['type']) == T.classify(ann, q, mc, sector=sec, money=lambda v: f'{v}달러', **kw)['k']
+
+
+def test_유형_글에_권유가_없다():
+    import report_type as T
+    assert not M.BANNED.search(json.dumps(T.TYPES, ensure_ascii=False))
+
+
+def test_주주_표는_각주_번호를_지분으로_읽지_않는다():
+    import report_people as P
+    row = lambda *c: '<tr>' + ''.join(f'<td>{x}</td>' for x in c) + '</tr>'
+    t = '<table>' + row('Name', 'Shares', 'Percent') + row('Big Fund, Inc.', '(14)', '1,000', '7.43', '%') + row('Jane Doe', '10', '*') + row('All directors and executive officers as a group (14 persons)', '500', '3.94', '%') + '</table>'
+    r = P.parse_proxy(t)
+    assert [(h['name'], h['pct']) for h in r['holders']] == [('Big Fund, Inc.', 7.43)] and r['group'] == 3.94
 
 
 def test_주가_변화는_이익_변화_곱하기_배수_변화():
