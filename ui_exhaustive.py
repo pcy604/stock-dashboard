@@ -33,6 +33,7 @@ import importlib.util
 import json
 import math
 import os
+import re
 
 import numpy as np
 import pandas as pd
@@ -226,6 +227,26 @@ def _mtimes_plan() -> tuple:
     return tuple(round(os.path.getmtime(x), 3) if os.path.exists(x) else 0.0 for x in ps)
 
 
+_UID_RE = re.compile(r'"uid"\s*:\s*"([^"]+)"')
+
+
+def _plan_mk(path: str) -> dict:
+    """그 파일의 (판, 시장)별 줄 수. uid 만 뽑아 센다 — 줄마다 JSON 을 다 풀지 않는다."""
+    out: dict = {}
+    try:
+        with open(path, encoding='utf-8') as f:
+            for line in f:
+                m = _UID_RE.search(line)
+                if not m:
+                    continue
+                q = m.group(1).split('|')
+                if len(q) >= 4:
+                    out[(q[0], q[2])] = out.get((q[0], q[2]), 0) + 1
+    except Exception:
+        pass
+    return out
+
+
 @st.cache_data(ttl=600, show_spinner=False)
 def _oldplan(_key: tuple) -> dict:
     """판을 올렸지만 **새 판이 아직 옛 판보다 얇은** 시장 → 옛 판 보관본을 같이 읽는다.
@@ -234,6 +255,15 @@ def _oldplan(_key: tuple) -> dict:
     판을 올리면 그 시장 장부는 0칸부터다. 그 사이 화면에서 그 시장이 통째로 사라진다
     (US p3→p4 는 다시 재는 데 7시간). 그래서 넘어설 때까지 옛 판을 같이 보여 주고,
     넘어서면 **저절로** 빠진다. 섞은 사실은 숨기지 않는다(행마다 `판` 열 · 화면 안내).
+
+    🚨 2026-12-23 두 번째 판 — 첫 판에 버그가 둘 있었고 **실제로 미국이 화면에서 사라졌다.**
+       ① 보관본을 `archive_p3_US/tried.jsonl` 로 찾았는데, `archive_market_plan` 은
+          **샤드 이름 그대로** 베낀다(실제 파일은 `tried.US.jsonl`). 그래서 못 찾았다.
+       ② 살아 있는 칸 수를 `tried.{시장}.jsonl` 의 **줄 수**로 셌는데, 그 샤드는 그 시장
+          search job 이 돌기 전까지 **옛 판 줄을 그대로 들고 있다**(US 는 p3 68,102줄).
+          그래서 '새 판이 이미 68,102칸'으로 읽혀 보관본을 안 띄웠다.
+       → 이제 ⓐ 보관 폴더의 `tried*.jsonl` 을 **전부** 읽고 ⓑ 살아 있는 칸은 화면이 실제로
+         읽는 통짜 `tried.jsonl` 에서 **그 시장의 현재 판 줄만** 센다.
     """
     out: dict = {}
     try:
@@ -243,24 +273,29 @@ def _oldplan(_key: tuple) -> dict:
     was_all = m.get('plan_was') or {}
     if not was_all:
         return out
-    live = {}
-    for f in os.listdir(DIR):                     # 시장별 샤드로 센다 — 통짜보다 싸다
-        if f.startswith('tried.') and f.endswith('.jsonl') and f != 'tried.part.jsonl':
-            mk = f[len('tried.'):-len('.jsonl')]
-            try:
-                live[mk] = sum(1 for _ in open(os.path.join(DIR, f), encoding='utf-8'))
-            except Exception:
-                live[mk] = 0
+    plans = m.get('plans') or {}
+    live = _plan_mk(TRIED)                        # 화면이 실제로 읽는 파일에서 센다
     for mk, was in was_all.items():
-        f = os.path.join(DIR, f'archive_{was}_{mk}', 'tried.jsonl')
-        if not os.path.exists(f):
+        d = os.path.join(DIR, f'archive_{was}_{mk}')
+        if not os.path.isdir(d):
             continue
-        try:
-            n = sum(1 for _ in open(f, encoding='utf-8'))
-        except Exception:
-            continue
-        if n > live.get(mk, 0):
-            out[mk] = dict(plan=was, n=n, new=live.get(mk, 0), file=f)
+        files = sorted(os.path.join(d, f) for f in os.listdir(d)
+                       if f.startswith('tried') and f.endswith('.jsonl'))
+        n, seen = 0, set()
+        for f in files:                           # 통짜·샤드가 겹칠 수 있으니 uid 로 센다
+            try:
+                for line in open(f, encoding='utf-8'):
+                    g = _UID_RE.search(line)
+                    if not g:
+                        continue
+                    q = g.group(1).split('|')
+                    if len(q) >= 4 and q[0] == was and q[2] == mk and g.group(1) not in seen:
+                        seen.add(g.group(1))
+                        n += 1
+            except Exception:
+                continue
+        if n and n > live.get((plans.get(mk, ''), mk), 0):
+            out[mk] = dict(plan=was, n=n, new=live.get((plans.get(mk, ''), mk), 0), files=files)
     return out
 
 
@@ -289,8 +324,15 @@ def _load(_key: tuple) -> dict:
             return q[2] if len(q) >= 4 else ''
         tried = [r for r in tried if _mk_of(r) not in old_plan]
         for mk, v in old_plan.items():
-            rows, _bad = _readl(v['file'])
-            tried += [r for r in rows if str(r.get('uid') or '').split('|')[:1] == [v['plan']]]
+            seen = set()
+            for f in v['files']:                  # 통짜·샤드가 겹칠 수 있다 — uid 로 한 번만
+                rows, _bad = _readl(f)
+                for r in rows:
+                    u = str(r.get('uid') or '')
+                    q = u.split('|')
+                    if len(q) >= 4 and q[0] == v['plan'] and q[2] == mk and u not in seen:
+                        seen.add(u)
+                        tried.append(r)
 
     # 비어 있어도 **열은 있는** 표를 돌려준다 — 뒤 구역들이 `T['market']` 을 바로 읽기 때문에
     #   빈 DataFrame() 을 주면 KeyError 가 난다(2026-12-16 실측: summary.json 만 있고 장부가

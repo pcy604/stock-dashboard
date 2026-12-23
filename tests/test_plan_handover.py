@@ -28,9 +28,17 @@ def _sb(tmp_path, old_n: int, new_n: int) -> dict:
     oldus = [row(f'p3|2a|US|y:{i}') for i in range(old_n)]
     newus = [row(f'p4|2a|US|z:{i}') for i in range(new_n)]
     (d / 'tried.KR.jsonl').write_text(''.join(kr), encoding='utf-8')
-    (d / 'tried.US.jsonl').write_text(''.join(newus), encoding='utf-8')
+    #   샤드는 그 시장 search job 이 돌기 전까지 **옛 판 줄을 그대로 들고 있다** — 2026-12-23
+    #   사고의 두 번째 원인. 그래서 일부러 옛 판 줄을 샤드에 남겨 둔다(살아 있는 칸은
+    #   통짜 tried.jsonl 의 현재 판 줄로만 세야 한다는 뜻).
+    (d / 'tried.US.jsonl').write_text(''.join(oldus + newus), encoding='utf-8')
     (d / 'tried.jsonl').write_text(''.join(kr + newus), encoding='utf-8')
-    (d / 'archive_p3_US' / 'tried.jsonl').write_text(''.join(oldus), encoding='utf-8')
+    #   ⚠️ 실물 보관본에는 **샤드 이름 파일만** 있다(2026-12-23 `archive_p3_US/` 실측:
+    #      tried.US.jsonl · cand.US.jsonl · alias.US.jsonl — 통짜 `tried.jsonl` 은 없다).
+    #      화면이 `tried.jsonl` 하나로만 찾는 바람에 못 찾아 **미국이 화면에서 사라졌다.**
+    #      그러니 이 fixture 에 통짜 이름을 같이 두면 안 된다 — 두면 버그를 가려 준다.
+    #      (통짜·샤드가 겹치는 경우의 중복 집계는 아래 '쓰는 쪽과 읽는 쪽' 테스트가 본다.)
+    (d / 'archive_p3_US' / 'tried.US.jsonl').write_text(''.join(oldus), encoding='utf-8')
     (d / 'cand.jsonl').write_text('', encoding='utf-8')
     (d / 'manifest.json').write_text(json.dumps(
         dict(end='2026-12-07', plans={'KR': 'p3', 'US': 'p4'}, plan_was={'US': 'p3'},
@@ -58,7 +66,10 @@ def test_다시_재는_동안_그_시장이_사라지지_않는다(tmp_path, mon
     try:
         _patch(_sb(tmp_path, old_n=40, new_n=3))
         op = U._oldplan.__wrapped__(())
-        assert 'US' in op and op['US']['plan'] == 'p3' and op['US']['n'] == 40
+        assert 'US' in op, '보관본을 못 찾았다 — 미국이 화면에서 사라진다'
+        assert op['US']['plan'] == 'p3'
+        assert op['US']['n'] == 40, f"통짜·샤드가 겹치는데 두 번 셌다({op['US']['n']})"
+        assert op['US']['new'] == 3, f"살아 있는 칸을 샤드 줄 수로 셌다({op['US']['new']})"
         T = U._load.__wrapped__(())['tried']
         us = T[T['market'] == 'US']
         assert len(us) == 40, '미국이 화면에서 사라졌다 — 옛 판을 안 이어 붙였다'
@@ -99,3 +110,49 @@ def test_화면이_섞은_사실을_띄운다():
     assert '_op = _oldplan(' in src, '배너가 옛 판을 읽지 않는다'
     assert '옛 판' in src and '새 판이 옛 판보다 많아지면' in src
     assert "d['판'] = p[0]" in src, '행마다 판을 적지 않는다'
+
+
+def test_쓰는_쪽과_읽는_쪽이_같은_파일을_본다(tmp_path):
+    """🚨 2026-12-23 사고의 본질 — `archive_market_plan`(쓰기)은 샤드 이름 그대로 베끼는데
+    화면(`_oldplan`, 읽기)은 `tried.jsonl` 하나만 찾았다. 둘이 어긋나 **미국이 사라졌다.**
+    그래서 파일명을 외워 적지 않고, **실제로 써 보고 실제로 읽어** 맞물리는지 본다.
+    """
+    import research.exhaustive_search as E
+
+    keep_out = E.OUT
+    keep = (U.DIR, U.TRIED, U.CAND, U.SUMMARY, U.MANIFEST)
+    try:
+        out = tmp_path / 'ex'
+        out.mkdir(parents=True)
+        E.OUT = str(out)
+
+        def row(uid):
+            return json.dumps(dict(uid=uid, CAGR=5.0, MDD=-30.0, Sharpe=0.3,
+                                   승률=40.0, 매도=300.0), ensure_ascii=False) + '\n'
+        kr = [row(f'p3|2a|KR|x:{i}') for i in range(5)]
+        oldus = [row(f'p3|2a|US|y:{i}') for i in range(40)]
+        #   실물과 같은 꼴 — 통짜에도 샤드에도 옛 판 줄이 있다
+        (out / 'tried.jsonl').write_text(''.join(kr + oldus), encoding='utf-8')
+        (out / 'tried.US.jsonl').write_text(''.join(oldus), encoding='utf-8')
+        (out / 'tried.KR.jsonl').write_text(''.join(kr), encoding='utf-8')
+
+        moved = E.archive_market_plan('US', 'p3')          # ← 쓰는 쪽
+        assert moved, '보관이 아무것도 베끼지 않았다'
+
+        #   보관 뒤 통짜는 새 판만 남는 상태를 흉내 낸다(merge 가 done 에서 다시 쓴다)
+        (out / 'tried.jsonl').write_text(''.join(kr + [row('p4|0|US|base')]), encoding='utf-8')
+        (out / 'cand.jsonl').write_text('', encoding='utf-8')
+        (out / 'manifest.json').write_text(json.dumps(
+            dict(end='2026-12-07', plans={'KR': 'p3', 'US': 'p4'}, plan_was={'US': 'p3'},
+                 data={'KR': 'aa'}, runs=[]), ensure_ascii=False), encoding='utf-8')
+        _patch(out.parent / 'ex')
+
+        op = U._oldplan.__wrapped__(())                     # ← 읽는 쪽
+        assert 'US' in op, (f'쓰는 쪽이 만든 {sorted(os.listdir(out / "archive_p3_US"))} 를 '
+                            '읽는 쪽이 못 찾았다')
+        assert op['US']['n'] == 40 and op['US']['new'] == 1
+        T = U._load.__wrapped__(())['tried']
+        assert len(T[T['market'] == 'US']) == 40, '미국이 화면에서 사라졌다'
+    finally:
+        E.OUT = keep_out
+        U.DIR, U.TRIED, U.CAND, U.SUMMARY, U.MANIFEST = keep
