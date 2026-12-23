@@ -1570,8 +1570,15 @@ import common_metrics as _cm
 
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _cm_base():
+def _cm_base(stamp):      # stamp = 원천 파일의 수정 시각 — 새 자료가 오면 한 시간을 기다리지 않고 다시 읽는다(2026-12-23)
     return _cm.build(_usdkrw())
+
+
+def _cm_stamp():
+    return tuple(os.path.getmtime(f) if os.path.exists(f) else 0 for f in _CM_SRC)
+
+
+_CM_SRC = ('results/returns.json', 'results/perf_latest.json', 'results/fund_snapshot.json')
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
@@ -1594,7 +1601,7 @@ def _sector_detail():
 
 
 try:
-    _CMB, _CMM = _cm_base()
+    _CMB, _CMM = _cm_base(_cm_stamp())
 except Exception:
     _CMB, _CMM = pd.DataFrame(), {}
 
