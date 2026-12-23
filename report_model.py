@@ -46,6 +46,81 @@ def _frame(d):
     return json.loads(d.to_json(orient='records', force_ascii=False)) if isinstance(d, pd.DataFrame) and len(d) else []
 
 
+def _extra(L, ctx, sym, kr, row, q, name):
+    """종목 화면에 있던 나머지 재료. 하나가 실패해도 나머지는 모으고, 실패는 'fail' 에 남긴다."""
+    import analysis_checks as ac
+    import report_events as ev
+    out, fail = {}, {}
+
+    def put(k, fn):
+        try:
+            out[k] = fn()
+        except Exception as x:
+            out[k], fail[k] = None, f'{type(x).__name__}: {str(x)[:80]}'
+    cl = L.get('_cl')
+    cl = _naive(pd.to_numeric(cl if cl is not None and len(cl) else L['hist']['Close'], errors='coerce').dropna())
+    cl = cl[cl > 0]
+
+    def cycle():
+        ix = ctx['index_hist']('KS11' if kr else 'SPY', 7400)
+        ix = _naive(pd.to_numeric(ix.iloc[:, 0], errors='coerce').dropna()) if ix is not None and len(ix) else pd.Series(dtype=float)
+        rows = [{'end': i.strftime('%Y-%m-%d'), **{k: num(v) for k, v in r.items()}} for i, r in q.iterrows()]
+        lg = ev.facts(ev.legs(cl), cl, ix, rows)
+        out['news'] = ev.news(name, kr, ev.biggest(lg))
+        return lg
+    put('cycle', cycle)
+    put('px_l', lambda: _series(cl.resample('W-FRI').last()))
+
+    def size():
+        c = ctx['CMB']
+        mc, same = num(row.get('_mc_usd')), c[c['시장'] == ('KR' if kr else 'US')]
+        g = same[(same['_mc_usd'] >= mc / 2) & (same['_mc_usd'] <= mc * 2) & (same.index != sym)]
+        with open(os.path.join(ROOT, 'results', 'fund_snapshot.json'), encoding='utf-8') as f:
+            fs = json.load(f)['stocks']
+        ps = {i: r['_mc_local'] / fs[i]['ttm_rev'] for i, r in g.iterrows() if (fs.get(i) or {}).get('ttm_rev')}
+        return {'pe': [[str(r['종목']), num(r['PER(배)'])] for _, r in g.iterrows() if num(r['PER(배)'])], 'ps': [[str(g.loc[i, '종목']), num(v)] for i, v in ps.items() if v > 0]}
+    put('size', size)
+    put('stm', lambda: [{k: num(r.get(k)) if k != 'period' else r.get(k) for k in ('period', 'revenue', 'gross', 'op_income', 'net_income', 'op_cf', 'capex')} for r in (ctx['statements'](sym, kr, 'quarter') or [])[:8]])
+    put('stm_a', lambda: [{k: num(r.get(k)) if k != 'period' else r.get(k) for k in ('period', 'revenue', 'net_income', 'op_cf', 'capex')} for r in (ctx['statements'](sym, kr, 'annual') or [])[:5]])
+    ed = L.get('_ed') or {}
+    put('eps_trend', lambda: json.loads(ed['eps_trend'].to_json(orient='index')) if ed.get('eps_trend') is not None else None)
+    put('eps_rev', lambda: json.loads(ed['eps_revisions'].to_json(orient='index')) if ed.get('eps_revisions') is not None else None)
+    put('profile', lambda: {k: v for k, v in (ctx['profile'](sym, kr) or {}).items() if k in ('website', 'edgar_url', 'form4_url', 'dart_url')})
+    put('cash', lambda: num((L.get('info') or {}).get('totalCash')))
+    if kr:
+        def flow():
+            d = ctx['krx_flow']()
+            d = d[d['sym'] == sym]
+            return {k: [[str(a), num(b)] for a, b in zip(x['date'], x['value'])] for k, x in d.sort_values('date').groupby('kind')}
+        put('krx', flow)
+        put('inv', lambda: ctx['kr_inv'](sym))
+        put('dil', lambda: {k: v for k, v in ac.summarize_dilution(ctx['dilution'](sym)['terms'], shares_out=num(L.get('_shn')), price=float(cl.iloc[-1])).items() if k != 'rows'})
+
+    def insider():
+        rows = ctx['insiders'](sym) if kr else ctx['form4'](sym)
+        cut = (cl.index[-1] - pd.Timedelta(days=365)).strftime('%Y-%m-%d')
+        g = {'n': len(rows or []), 'buy': 0.0, 'sell': 0.0, 'plan': 0.0, 'buyers': set(), 'sellers': set(), 'asof': None}
+        for x in rows or []:
+            d = str(x.get('date') or '')
+            d = f'{d[:4]}-{d[4:6]}-{d[6:8]}' if re.fullmatch(r'\d{8}', d) else d[:10]
+            if d < cut:
+                continue
+            if kr:
+                ch, who = num(x.get('change')), x.get('name')
+                side, amt = ('buy' if (ch or 0) > 0 else 'sell' if (ch or 0) < 0 else None), abs(ch or 0) * (ev._at(cl, d) or 0)
+            else:
+                side, who = {'P': 'buy', 'S': 'sell'}.get(x.get('code')), x.get('owner')
+                amt = (num(x.get('shares')) or 0) * (num(x.get('price')) or 0)
+            if side:
+                g[side] += amt
+                g[side + 'ers'].add(who)
+                g['plan'] += amt if side == 'sell' and x.get('plan_10b5_1') else 0
+                g['asof'] = max(g['asof'] or d, d)
+        return dict(g, buyers=len(g['buyers']), sellers=len(g['sellers']))
+    put('insider', insider)
+    return dict(out, fail=fail)
+
+
 def collect(L: dict, ctx: dict, snap: dict) -> dict:
     import stock_snapshot
     import stock_extras as sx
@@ -87,6 +162,7 @@ def collect(L: dict, ctx: dict, snap: dict) -> dict:
         'eq': _frame(pd.DataFrame((L.get('_eq') or {}).get('rows') or [])), 'peers': peers, 'peer_label': pr.get('sector'), 'peer_n': pr.get('n'),
         'peer_rows': pr.get('rows'), 'snap': snap,
     }
+    raw['ex'] = _extra(L, ctx, sym, kr, row, q, raw['name'])
     return json.loads(json.dumps(stock_snapshot._jsonable(raw), ensure_ascii=False, default=str))
 
 

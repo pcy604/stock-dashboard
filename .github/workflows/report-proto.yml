@@ -3,7 +3,7 @@ name: report-proto
 on:
   push:
     branches: ['claude/sharp-shannon-y0e0uq']
-    paths: ['.github/workflows/report-proto.yml', 'tools/report_codes.txt']
+    paths: ['.github/workflows/report-proto.yml', 'tools/report_codes.txt', 'report_events.py']
 permissions:
   contents: write
 jobs:

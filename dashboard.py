@@ -6129,7 +6129,8 @@ def _an_v2_fill(L: dict):
             print(f'[snap save] {e}')
     if os.environ.get('REPORT_SAVE') == '1':        # 리포트 재료 저장(자동 작업에서만)
         import report_model as _RM
-        print('[report save]', _RM.save(_RM.collect(L, dict(ctx, statements=unified_statements), snap)))
+        print('[report save]', _RM.save(_RM.collect(L, dict(ctx, statements=unified_statements, form4=_form4_rows, insiders=kr_insiders,
+                                                          dilution=kr_dilution, krx_flow=_krx_flow_frame, profile=company_profile), snap)))
     _b2a = getattr(L['_A2'], 'BLOCK_TO_AXIS', {})
     for ax, b in snap['blocks'].items():
         if ax == '깨지는 조건·촉매' and L.get('_V2REF') is not None:
