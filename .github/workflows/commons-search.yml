@@ -1,0 +1,28 @@
+name: commons-search
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/commons-search.yml', 'tools/commons_queries.txt']
+permissions: {contents: write}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'P'
+          import json,urllib.request as u,urllib.parse as p,time
+          H={'User-Agent':'stock-dashboard-image-lookup/1.0 (https://github.com/pcy604/stock-dashboard)'}
+          out={}
+          for q in open('tools/commons_queries.txt').read().split('\n'):
+              if not q.strip(): continue
+              url='https://commons.wikimedia.org/w/api.php?'+p.urlencode(dict(action='query',format='json',generator='search',gsrsearch='filetype:bitmap '+q,gsrnamespace=6,gsrlimit=8,prop='imageinfo',iiprop='url|extmetadata|size',iiurlwidth=640))
+              try:
+                  j=json.load(u.urlopen(u.Request(url,headers=H),timeout=30))
+                  out[q]=[dict(title=x['title'],thumb=i.get('thumburl'),page=i['descriptionurl'],w=i['width'],h=i['height'],lic=(i['extmetadata'].get('LicenseShortName') or {}).get('value'),artist=(i['extmetadata'].get('Artist') or {}).get('value'),desc=((i['extmetadata'].get('ImageDescription') or {}).get('value') or '')[:300]) for x in sorted(j.get('query',{}).get('pages',{}).values(),key=lambda x:x['index']) for i in x['imageinfo']]
+              except Exception as e: out[q]=str(e)
+              time.sleep(1)
+          json.dump(out,open('/tmp/c.json','w'),ensure_ascii=False,indent=1)
+          P
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git checkout --orphan commons-tmp; git rm -rfq --cached . ; cp /tmp/c.json commons.json; git add -f commons.json; git commit -qm "commons search"; git push -qf origin commons-tmp

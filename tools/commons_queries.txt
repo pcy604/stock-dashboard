@@ -1,0 +1,21 @@
+High Bandwidth Memory HBM
+SK hynix HBM3E
+Micron memory chip
+Samsung DRAM module
+SanDisk SSD enterprise
+NVIDIA H100
+NVIDIA DGX
+NVIDIA GB200 NVL72
+NVIDIA Blackwell
+AMD Instinct
+AMD EPYC
+Broadcom Tomahawk switch chip
+Broadcom chip
+Marvell chip
+Intel Xeon
+Intel Gaudi
+Supermicro server
+Dell PowerEdge server
+HPE ProLiant server
+HPE Cray
+Celestica switch
