@@ -151,7 +151,7 @@ def _fill(v: str, vals: list) -> str:
 SEPS = ('\n', ' · ', ' | ', ' / ', ' — ', ' + ', '+', ', ', ' → ', ': ', '·', '~')
 _SIGN = re.compile(r'\+\s?\d[^+]*[가-힣]')        # '+10%·+20%에 25%씩' 의 + 는 나열이 아니라 부호다 — 쪼개면 뜻이 깨진다
 FREE = ('\n', ' · ', ' + ', '+', '~')            # 깊이를 세지 않는 나열
-_LEAD = re.compile(r'^((?:[^\w가-힣₩#+\-−(\[<{"\'“‘*`]|\ufe0f|\u20e3)*)(.*?)(\s*)$', re.S)
+_LEAD = re.compile(r'^((?:[^\w가-힣₩#+\-−(\[<{"\'“‘*`]|\ufe0f|\u20e3)*)(.*?)(\s*[→↗↘]?\s*)$', re.S)      # 끝의 추세 화살표도 떼고 찾는다
 
 
 def _one(s: str, code: str, depth: int = 0):
@@ -160,11 +160,16 @@ def _one(s: str, code: str, depth: int = 0):
     n = s.strip()
     if n not in d and n not in _AMBIG and n in _names(code):
         return s.replace(n, _names(code)[n])
+    m = _MONTH.fullmatch(n) if code == 'en' else None         # 나열 속의 '10월, 12월'
+    if m:
+        return s.replace(n, MONTHS[int(m[1]) - 1])
     key, vals = split_nums(s)
     if not HAN.search(key):
         return _fill(key, vals) if vals else s
     if key in ('월 #', '일 #', '토 #') and ':' not in vals[0]:      # 요일이 아니라 '월 1.2%'(한 달에)
         return f'{vals[0]} a month' if key[0] == '월' else None
+    if key.strip() == '#주' and ',' in vals[0]:                    # '674,356주' 는 주(week)가 아니라 주식 수다
+        return f'{vals[0]} shares'
     if key in d:
         return _fill(d[key], vals)
     lead, core, tail = _LEAD.match(key).groups()        # 앞의 이모지·기호는 떼고 다시 찾는다

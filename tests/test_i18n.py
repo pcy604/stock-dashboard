@@ -87,3 +87,13 @@ def test_plus_sign_is_not_a_list():
     """'+10%·+20%에 25%씩' 을 쪼개 'add 25% each' 를 가운데 끼우던 오역(2026-12-23)."""
     assert I.tr('첫 매수 50% → +10%·+20%에 25%씩 불타기.', 'en') == 'First entry 50%, then add 25% each at +10% and +20%.'
     assert I.HAN.search(I.tr('모르는 말 +3%에 조금씩 사기', 'en'))
+
+
+def test_us_stock_page_phrases():
+    """미국 종목 화면(2026-12-23 실사이트에서 확인) — 주식 수를 주(week)로, 달을 숫자로 읽지 않는다."""
+    T = lambda s: I.tr(s, 'en')
+    assert T('12 · 674,356주') == '12 · 674,356 shares' and T('52주') == '52 wk'
+    assert T('유의한 달: 10월, 12월') == 'significant months: Oct, Dec' and T('유의한 달: 10월') == 'significant months: Oct'
+    assert T('강함 ↗') == 'Strong ↗'
+    r = I.tr_html('<b>▶ 상승 추세</b> (52주 고점 대비 −10% 이내 + 200일선 위) / 조정 (그 사이) / 하락 추세 (52주 고점 대비 −20% 이하 또는 200일선 아래)', 'en')
+    assert not I.HAN.search(r) and 'within −10% of the 52-wk high' in r and '−20% or more from the 52-wk high' in r
