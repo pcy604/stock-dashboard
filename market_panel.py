@@ -17,7 +17,7 @@ import pandas as pd
 
 import market_internals as MI
 
-VERSION = '2026-12-22c'
+VERSION = '2026-12-23a'
 URL = 'https://github.com/pcy604/stock-dashboard/releases/download/price-panel/panel_{m}.npz'
 VIEW_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/price-panel/view_{m}.json'
 SP500 = 'https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv'
@@ -245,12 +245,34 @@ def view(p: dict, group: str = '전체', end=None, period: str = 'd1', start=Non
                 first=str(ix[-k].date()))
 
 
+def index_facts(p: dict, group: str, full: dict | None = None) -> dict:
+    """지수 화면용 — 상위 10종 비중 · 오른/내린 종목 · 52주 신고가/신저가(확정 종가). 비중 분모 = full(거래소 전 종목 시총)이 있으면 그것, 없으면 우리 표."""
+    v = view(p, group)
+    if not v:
+        return {}
+    meta = {s: r for s, r in p['meta'].items() if group in r['grp']}
+    cap = full or {s: r['mc'] for s, r in meta.items()}
+    tot, name = sum(cap.values()), lambda s: (p['meta'].get(s) or {}).get('name') or s
+    top = [[s, name(s), round(cap[s] / tot * 100, 2)] for s in sorted(cap, key=lambda s: -cap[s])[:10]] if tot > 0 else []
+    b, hi, lo = v['m']['breadth_all'], v['m']['new_high_52w'], v['m']['new_low_52w']
+    return dict(asof=v['asof'], n=len(meta), up=b['up'], down=b['down'], flat=b['flat'], hi=hi['n'], lo=lo['n'], top=top)
+
+
+def _listing_cap() -> dict:
+    """{지수: {종목: 시총}} — 한국거래소 상장 전 종목(우리 일봉 표는 코스닥 시총의 약 89%만 담아 비중이 부푼다)."""
+    d = pd.read_csv(os.path.join(MI.BASE, 'data', 'krx_listing_last.csv'), dtype={'Code': str})
+    d = d[d['Marcap'] > 0]
+    return {g: dict(zip(d.loc[d['MarketId'] == m, 'Code'].str.zfill(6), d.loc[d['MarketId'] == m, 'Marcap'].astype(float)))
+            for g, m in (('코스피', 'STK'), ('코스닥', 'KSQ'))}
+
+
 def latest(p: dict) -> dict:
     """'전체·최신' 화면이 바로 읽는 일·주·월 값 — 확정 종가. 16:12(한국)·미국 마감 뒤에 만든다."""
     out = {k: view(p, '전체', None, k) for k in ('d1', 'w1', 'm1')}
     if not all(out.values()):
         raise RuntimeError('최신 보기 계산 실패')
-    return dict(out, asof=out['d1']['asof'], market=p['market'])
+    full = _listing_cap() if p['market'] == 'KR' else {}
+    return dict(out, asof=out['d1']['asof'], market=p['market'], idx={g: index_facts(p, g, full.get(g)) for g in GROUPS[p['market']][1:]})
 
 
 def check_close(v: dict) -> None:
@@ -291,7 +313,9 @@ if __name__ == '__main__':
                 old = None
             p = build(mk, old)
             if old and p['dates'][-1] < old['dates'][-1]:
-                raise RuntimeError(f"받은 마지막 날 {p['dates'][-1]} < 이전 {old['dates'][-1]}")
+                # 야후가 하루 전까지만 줄 때가 있다(2026-12-23 10:13 KST 미국) — 옛 값으로 덮지 않고 이미 가진 표로 화면 파일을 만든다
+                print(f"::warning::{mk} 받은 마지막 날 {p['dates'][-1]} < 이전 {old['dates'][-1]} — 이전 표를 그대로 쓴다")
+                p = old
             dump(p, f'panel_{mk}.tmp.npz')
             with open(f'panel_{mk}.tmp.npz', 'rb') as f:
                 v = latest(parse(f.read()))                # 화면이 읽을 파일 그대로에서 계산 — 두 화면의 값이 갈리지 않게

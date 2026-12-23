@@ -671,6 +671,39 @@ def _gate_or_exit():
         raise SystemExit(0)
 
 
+#   ── 지문이 바뀌어도 이어 가도 된다고 **사람이 판정한** 한 쌍 (2026-12-23 차니 결정) ─────────
+#   관문은 그대로 둔다. 여기 **정확히 적힌 (시장, 옛 지문, 새 지문)** 세 쌍만 통과한다 —
+#   와일드카드도, '차이가 작으면' 같은 자동 판정도 없다. 모르는 변화는 전과 같이 멈춘다.
+#   통과시킬 때는 조용히 넘기지 않는다: 장부 `data_was` 에 옛 지문·근거·회차를 적고, 화면
+#   '측정 조건 고정' 줄에도 띄운다(ui_exhaustive). 측정이 섞였다는 사실을 숨기지 않기 위해서다.
+#   ⚠️ 새 쌍을 넣을 때는 **규모를 먼저 실측한다** — 이미 측정한 칸을 새 자료로 다시 재서
+#      몇 칸이 얼마나 달라지는지. 그 숫자 없이 넣으면 그냥 관문을 끄는 것이다.
+DATA_FP_OK = {
+    ('KR', 'aa33adcd580c12f0', '3c707d2304ae8639'):
+        '2026-12-23 — 미국 시총 수리(7f91250)가 research/quant_panel.py 를 고쳐 quant-panel 이 다시 '
+        '돌았고, 그 워크플로가 **두 시장 패널을 같이** 만들기 때문에 한국 패널도 교체됐다(미국만 '
+        '고쳤는데 한국이 멈췄다). 규모 실측: 한국 쪽 빌드 출력은 run 39·40 이 바이트 단위로 같고'
+        '(3,681종 · 2,453,343행 · 열 커버리지 22항목 동일), 12-19 이후 새 권리락 0종. 이미 측정한 '
+        '150칸을 새 패널로 다시 재니 **149칸 완전 동일**, 1칸만 MDD 0.01%p'
+        '(p3|2a|KR|per:4+ma_x:10-40:5 · -40.52→-40.53 · CAGR 1.13 동일 · 매도 1,644 동일). '
+        'data_fp 가 float32 로 해싱해 마지막 자릿수 한 비트도 지문을 바꾼다. '
+        '근거 docs/research/2026-12-23_한국패널_지문변화.md',
+}
+
+
+#   지수 시계열도 같은 방식으로, 같은 조건(정확한 한 쌍 + 실측 근거)에서만 연다.
+IX_FP_OK = {
+    ('24d258bb4f510276', 'e6abacaf4e4d6d79'):
+        '2026-12-23 — 매일 붙는 data/research/macro_long_px.parquet 의 12-22판(bd16e29)과 '
+        '12-23판(23e9d5b)을 직접 대조했다. 감시 8열(KOSPI·KOSDAQ·SPX·SPXTR·NDX·VIX·VIX3M·USDKRW)의 '
+        '**종료일 2026-12-07 이전 값은 0개가 달랐다**(최대 |차| 0.0000%). 유일한 변화는 '
+        'SPX 가 **1928-01-16 하루를 잃은 것**(24,841→24,840일). 측정 구간은 KR 2004-08-16 · '
+        'US 2014-03-01 부터이고 가장 긴 되돌아보기가 52주라, 1928년 값은 **어떤 칸도 읽을 수 없다.** '
+        'ix_fp 가 날짜 목록까지 해싱해서 지문만 움직였다. '
+        '근거 docs/research/2026-12-23_한국패널_지문변화.md',
+}
+
+
 def ensure_manifest(panels: dict, run_id: str) -> dict:
     """첫 실행: 종료일 = 두 패널 공통 마지막 주에서 2주 앞(마지막 주는 늦게 고쳐지는 일이 있다) · 지문 기록.
     이후 실행: 지문을 다시 재서 다르면 **돌지 않는다**(측정 조건이 섞인 장부를 다시 만들지 않는다)."""
@@ -698,7 +731,16 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         want = (m.get('data') or {}).get(mk)
         got = data_fp(P, m['end'])
         if want and got != want:
-            bad.append(f'{mk} 패널 {want}→{got}')
+            why = DATA_FP_OK.get((mk, want, got))
+            if why:                      # 사람이 판정한 그 한 쌍만 — 아래 else 로 떨어지면 전과 같이 멈춘다
+                m.setdefault('data_was', {}).setdefault(mk, []).append(
+                    dict(old=want, new=got, run=run_id, why=why))
+                m.setdefault('data', {})[mk] = got
+                print(f'🧭 {mk} 패널 지문 {want}→{got} — 사람이 판정해 이어 간다(장부 data_was 에 남김)',
+                      flush=True)
+                print(f'   {why}', flush=True)
+            else:
+                bad.append(f'{mk} 패널 {want}→{got}')
         elif not want:
             m.setdefault('data', {})[mk] = got
     if ix and m.get('index'):
@@ -720,7 +762,16 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
             print(f"🧭 지수 지문 정의 변경(ix_ver→{IX_VER}) — {m['index_was']} → {got_ix} "
                   f"(감시 열 {len(IX_WATCH)}개 · 패널 무관)", flush=True)
         elif got_ix != m['index']:
-            bad.append(f"지수 시계열 {m['index']}→{got_ix}")
+            why_ix = IX_FP_OK.get((m['index'], got_ix))
+            if why_ix:                   # 정확한 한 쌍만 — 모르는 변화는 아래 else 로 떨어져 멈춘다
+                m.setdefault('index_log', []).append(
+                    dict(old=m['index'], new=got_ix, run=run_id, why=why_ix))
+                m['index'] = got_ix
+                print(f"🧭 지수 지문 {m['index_log'][-1]['old']}→{got_ix} — 사람이 판정해 이어 간다"
+                      f"(장부 index_log 에 남김)", flush=True)
+                print(f'   {why_ix}', flush=True)
+            else:
+                bad.append(f"지수 시계열 {m['index']}→{got_ix}")
     m.setdefault('runs', []).append(dict(run=run_id, git=_git_sha(), env=_env(), ok=not bad, 불일치=bad or None))
     m['runs'] = m['runs'][-400:]
     json.dump(m, open(MANIFEST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -883,7 +934,15 @@ def _s4_uids(market: str, done: dict, rng) -> list[str]:
         return []
     out = [f'{PLAN_VER}|4a|{market}|{r["몸통"]}~{k}={v}'
            for r in base for k in AX_ORDER if k in QS.AXES for v in S.SENS.get(k, [])]
-    if [u for u in out if u not in done]:         # 4a 가 다 끝나야 4b 를 짠다(계획표 폭주 방지)
+    #   🚨 2026-12-23 — 관문은 **alias 도 같이 빼야** 한다. 안 그러면 4b·4c 가 **영영 안 열린다.**
+    #     축 값이 바탕의 기본값과 같으면 명세가 바탕과 똑같아져 그 칸은 alias 로 적힌다
+    #     (실측: US 4a 267칸 중 **23칸** — max_pos=10·max_w=0.3·cooldown=2·rebalance=1·init=0.5·
+    #      index_ma=5·rank_out=0·ma_entry=0 이 그렇다. results/exhaustive/alias.US.jsonl 23줄).
+    #     그 23칸은 영원히 `done` 에 안 들어가므로, alias 를 모르는 관문은 매 회차 "4a 가 아직
+    #     안 끝났다"고 보고 4a 만 돌려준다. 그런데 plan() 은 `u not in al` 로 그 23칸을 걸러내
+    #     **0칸**을 받는다 → "✓ US 계획표를 다 끝냈다" 를 찍고 끝난다. run 45~48 이 그랬다.
+    al4 = load_alias()
+    if [u for u in out if u not in done and u not in al4]:   # 4a 가 다 끝나야 4b 를 짠다(계획표 폭주 방지)
         return out
     body = base[0]['몸통']
     moved = moved_axes(done, market)
@@ -896,7 +955,7 @@ def _s4_uids(market: str, done: dict, rng) -> list[str]:
         b4.append(f'{PLAN_VER}|4b|{market}|{body}~'
                   + ','.join(f'{k}={combo[k]}' for k in sorted(combo)))
     out += b4
-    if [u for u in b4 if u not in done]:          # 4b 가 다 끝나야 4c 를 연다(같은 관문)
+    if [u for u in b4 if u not in done and u not in al4]:    # 4b 가 다 끝나야 4c 를 연다(같은 관문·같은 병)
         return out
     # 4c — S4_GRID 축을 **동시에** 건 전수. 키를 정렬해 적는다(_uid_meta 가 그대로 되읽는다).
     ax = [k for k in S4_GRID if k in QS.AXES and S.SENS.get(k)]

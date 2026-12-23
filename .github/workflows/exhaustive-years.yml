@@ -1,0 +1,48 @@
+# 연구실 기간 필터 자료 — 전수 백테스트가 한 회차 끝날 때마다 **새로 잰 칸만** 이어서 잰다 (2026-12-23).
+#   패널은 research-exhaustive 와 같은 것을 써야 한다(quant-panel 릴리스). 지문이 장부와 다르면 저장하지 않는다.
+name: exhaustive-years
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [research-exhaustive]
+    types: [completed]
+permissions:
+  contents: write
+concurrency:
+  group: exhaustive-years
+  cancel-in-progress: false
+jobs:
+  years:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: 새 칸만 재기
+        run: |
+          for m in KR US; do
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id") || aid=
+            if [ -z "$aid" ]; then echo "::warning title=패널 없음::$m"; continue; fi
+            gh api -H "Accept: application/octet-stream" repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
+            python research/exhaustive_years.py --market $m --work /tmp/years_$m.jsonl --budget 9000 --jobs 4 \
+              || echo "::warning title=기간 자료 건너뜀::$m — 장부와 패널이 다르거나 검증 실패(옛 자료 유지)"
+          done
+      - name: 커밋
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A results/exhaustive_years
+          git diff --cached --quiet && { echo "변화 없음"; exit 0; }
+          git commit -m "auto: 연구실 기간 자료 $(date -u +%F\ %H:%M)"
+          for i in 1 2 3; do git pull --rebase --autostash origin main && git push && exit 0; sleep 10; done
+          exit 1

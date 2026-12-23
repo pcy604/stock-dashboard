@@ -545,6 +545,17 @@ h1, h2, h3, h4, h5, h6, [data-testid="stMetricLabel"] p, [data-testid="stMetricV
 .mo-note details > summary::-webkit-details-marker { display: none; }
 .mo-note details[open] > summary { display: block; margin: 0 0 2px; }
 .mo-note code { font-size: 11.5px; }
+/* 2026-12-23 — 🏠 종합 탭 기준으로 공통 빈틈 정리
+   ① 맨 위 '사용법'이 머리 막대 밑으로 10px 들어가 잘렸다  ② 차트는 카드(12px)인데 안쪽 그림 모서리가 각졌다
+   ③ 작은 제목이 바로 아래 카드·버튼에 붙었다  ④ '자세히'가 혼자 한 줄을 먹었다  ⑤ 칩이 넘치면 글자가 잘렸다
+   ⑥ 보조글이 없는 지표 카드만 키가 작았다 */
+.block-container { padding-top: 4.4rem !important; }
+[data-testid="stPlotlyChart"] .main-svg:first-of-type, [data-testid="stPlotlyChart"] .js-plotly-plot { border-radius: var(--radius); }
+[data-testid="stMarkdownContainer"]:has(> :is(h4,h5,h6):last-child),
+[data-testid="stMarkdownContainer"]:has(> [data-testid="stHeadingWithActionElements"]:last-child > :is(h4,h5,h6)) { margin-bottom: 0 !important; }
+.mo-note details:not([open]) { display: inline; }
+[data-testid="stButtonGroup"] [role="toolbar"]:has(> button[data-variant="pills"]) { flex-wrap: wrap !important; overflow: visible !important; }
+@media (min-width: 641px) { [data-testid="stMetric"] { min-height: 118px; } }
 @media (max-width: 640px) { .mo-hero { padding: 18px; } .mo-hero .n { font-size: 22px; }
   .mo-hero .pv { font-size: 26px; } }
 </style>
@@ -793,7 +804,7 @@ if not hasattr(_ac_dil, 'summarize_dilution'):   # 클라우드가 옛 모듈을
     import importlib as _il0
     _ac_dil = _il0.reload(_ac_dil)
 import table_ui as _tui
-_TUI_REQ = 14   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
+_TUI_REQ = 15   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
 if getattr(_tui, 'API_VERSION', 0) < _TUI_REQ:   # 클라우드가 옛 모듈을 메모리에 들고 있으면 다시 읽는다
     import importlib as _il
     _tui = _il.reload(_tui)
@@ -1218,16 +1229,14 @@ if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
 import market_panel as _MP
-if getattr(_MP, 'VERSION', None) != '2026-12-22c':
+if getattr(_MP, 'VERSION', None) != '2026-12-23a':
     _MP = _il_ld.reload(_MP)
+import index_val as _IV
+if getattr(_IV, 'VERSION', None) != '2026-12-23a':
+    _IV = _il_ld.reload(_IV)
 import ui_index as _UIX
-if getattr(_UIX, 'VERSION', None) != '2026-12-22a':
+if getattr(_UIX, 'VERSION', None) != '2026-12-23a':
     _UIX = _il_ld.reload(_UIX)
-# 2026-12-22 차니 — 글로벌 마켓 칸이 여는 지수 화면(?idx=KOSPI). 한 장짜리라 여기서 그리고 끝낸다(다른 탭 계산 없음).
-if st.query_params.get('idx') and st.query_params.get('diag') is None:
-    with guard('지수 차트'):
-        _UIX.render(str(st.query_params.get('idx')).upper(), _UH, fetch_fred, _dpk.period_range)
-    st.stop()
 
 
 def _plan_public(pl: dict) -> dict:
@@ -1296,7 +1305,7 @@ with st.expander("📘 사용법", expanded=False):
 #   없었기 때문**이다(data/portfolio.json 은 git 이력에 한 번도 존재한 적이 없다).
 #   엔진(guardrail.evaluate)과 헬퍼(_fetch_pf_price·_pf_trail)는 내내 살아 있었다.
 # 2026-10-19 — 표의 종목·코드 칸 클릭 → 종목 분석 탭으로. 탭에 key 를 줘야 코드에서 고를 수 있다.
-_MAIN_TAB_ANALYSIS = "🔍 종목 분석"
+_MAIN_TAB_ANALYSIS = "🔍 지수/종목 분석"          # 2026-12-23 차니 — 지수 분석을 같은 탭에
 
 
 def _goto_analysis(code):
@@ -1306,6 +1315,7 @@ def _goto_analysis(code):
     st.session_state['analyze_sym'] = str(code).strip().upper() if not str(code).strip().isdigit() else str(code).strip()
     st.session_state.pop('sym8_cands', None)
     st.session_state['main_tab'] = _MAIN_TAB_ANALYSIS
+    st.session_state['an_mode'] = '종목'
 
 
 _tui.set_nav(_goto_analysis)
@@ -1325,6 +1335,11 @@ _dl_sym = _dl_code(st.query_params.get('sym')) if st.query_params.get('diag') is
 if _dl_sym and st.session_state.get('_dl_done') != _dl_sym:
     st.session_state['_dl_done'] = _dl_sym          # 같은 링크로 한 번만 — 그 뒤 사용자가 다른 종목을 고르면 그대로 둔다
     _goto_analysis(_dl_sym)
+# 2026-12-23 차니 — 글로벌 마켓 칸(?idx=KOSPI) → 이 탭의 지수 화면. 같은 링크로 한 번만(그 뒤 고른 것을 존중)
+_dl_idx = str(st.query_params.get('idx') or '').upper() if st.query_params.get('diag') is None else ''
+if _dl_idx and not _dl_sym and not st.session_state.get('_dl_idx_done'):
+    st.session_state['_dl_idx_done'] = True
+    st.session_state.update(main_tab=_MAIN_TAB_ANALYSIS, an_mode='지수', idx_pick=_UIX.SPEC.get(_dl_idx, _UIX.SPEC['KOSPI'])[0])
 # 2026-11-15 — 종합 '주간 신고가·신저가' 막대 클릭 → 종목 발굴 52주 신고가의 그 주(위젯보다 먼저 적용)
 _pg = st.session_state.pop('_pending_go', None)
 if _pg:
@@ -1472,9 +1487,9 @@ except Exception:
 #   이유: 둘은 같은 일의 두 쪽이다(이미 돌린 3만 칸의 카탈로그 ↔ 내가 조건을 짜서 직접 돌리는 엔진).
 #   따로 두니 같은 설명이 두 번 나왔고, 사용자가 자기 기능을 못 찾았다(1~4·9번 요청이 전부 이미 구현돼 있었다).
 #   공개 범위는 11-22 '실전 원장 전부 공개' 와 같은 방향 — 개별 종목 매수·매도 권유 문구만 그대로 금지.
-_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 종목 분석", "🛡️ 내 포트폴리오", "🔬 연구실"]
+_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", _MAIN_TAB_ANALYSIS, "🛡️ 내 포트폴리오", "🔬 연구실"]
               + (["🏛️ 경영실"] if _IS_LAB else ["💬 VOC"]))
-_OLD_TAB = {'🔎 종목 발굴': '🧭 종목 발굴', '🔭 전수 탐색': '🔬 연구실'}   # 세션에 남은 옛 탭 이름 → 새 이름
+_OLD_TAB = {'🔎 종목 발굴': '🧭 종목 발굴', '🔭 전수 탐색': '🔬 연구실', '🔍 종목 분석': _MAIN_TAB_ANALYSIS}   # 세션에 남은 옛 탭 이름 → 새 이름
 if st.session_state.get('main_tab') in _OLD_TAB:
     st.session_state['main_tab'] = _OLD_TAB[st.session_state['main_tab']]
 _mt = st.tabs(key='main_tab', on_change='rerun', tabs=_MAIN_TABS)
@@ -1542,6 +1557,7 @@ with tab_screen:                           # 데이터를 건드리지 않는 �
                                     label_visibility='collapsed') or _CORE
     _GMKT = _sc_r.segmented_control('시장', ["전체", "KR", "US"], default="전체", key="screen_mkt",
                                     label_visibility='collapsed',
+                                    format_func=lambda v: {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}.get(v, v),   # 다른 탭과 같은 이름(2026-12-23)
                                     help='표에 보일 시장 — 전체 / 한국(KR) / 미국(US)') or "전체"   # 2026-11-16 표준: 택1 = segmented
     t_core = st.container() if _tool == _CORE else None
     if t_core is not None:
@@ -4519,7 +4535,6 @@ def _macro_rules_section(V, _RG):
 
 def _index_valuation_block():
     """2026-11-28 차니 — 지수도 역사 PER·PBR. 장기판(index_valuation_long: 거래소·Shiller) + 패널 합산판(2018~, 보조)."""
-    import plotly.graph_objects as _go
     d = load_json(Path('results/index_valuation.json')) or {}
     L = (load_json(Path('results/index_valuation_long.json')) or {}).get('indices') or {}
     ix = d.get('indices') or {}
@@ -4529,55 +4544,42 @@ def _index_valuation_block():
     _c1, _c2 = st.columns([1, 2])
     _k = _c1.segmented_control('지표', ['PER', 'PBR', 'CAPE'], default='PER', key='ixv_k', label_visibility='collapsed') or 'PER'
     _yr = _c2.segmented_control('기간', ['전체', '30년', '10년'], default='전체', key='ixv_y', label_visibility='collapsed') or '전체'
-    key = _k.lower()
-    # 지수 → (장기 원천 이름, 패널 이름)
-    pairs = [('코스피', '코스피', '코스피'), ('코스닥', '코스닥', '코스닥'), ('S&P500', 'S&P500', '미국 대형 500')]
-    cols = st.columns(len(pairs))
-    for (title, lk, pk), col in zip(pairs, cols):
-        ls = (L.get(lk) or {}).get(key) or []
-        ps = [x for x in ((ix.get(pk) or {}).get('series') or []) if x.get(key)]
-        main = pd.Series({pd.Timestamp(a_): v for a_, v in ls}) if ls else pd.Series({pd.Timestamp(x['date']): x[key] for x in ps})
-        main = main.sort_index()
-        if _yr != '전체' and len(main):
-            main = main[main.index >= main.index[-1] - pd.DateOffset(years=int(_yr[:2]))]
+    cols = st.columns(3)
+    for title, col in zip(('코스피', '코스닥', 'S&P500'), cols):       # 계산·그림은 index_val — 지수 화면(ui_index)과 같은 값
+        r = _IV.read(L, ix, *_IV.NAMES[_UIX.BY_NAME[title]], _k.lower(), None if _yr == '전체' else int(_yr[:2]))
         with col:
-            if len(main) < 20:
-                st.markdown(f"**{title}** · {_k} 자료 없음" + (" — 한국거래소 로그인 필요(KRX_ID·KRX_PW)" if lk in ('코스피', '코스닥') and not ls else ''))
+            if r['pct'] is None:
+                st.markdown(f"**{title}** · {_k} 자료 없음")
                 continue
-            m, sd, cur = float(main.mean()), float(main.std()), float(main.iloc[-1])
-            pct = float((main <= cur).mean() * 100)
-            idx = pd.DatetimeIndex(main.index)
-            fig = _go.Figure()
-            fig.add_trace(_go.Scatter(x=idx, y=[m + sd] * len(idx), line=dict(width=0), showlegend=False, hoverinfo='skip'))
-            fig.add_trace(_go.Scatter(x=idx, y=[m - sd] * len(idx), line=dict(width=0), fill='tonexty',
-                                      fillcolor='rgba(148,163,184,.18)', showlegend=False, hoverinfo='skip'))
-            fig.add_trace(_go.Scatter(x=idx, y=[m] * len(idx), line=dict(color='#94A3B8', dash='dot', width=1), showlegend=False,
-                                      hovertemplate=f'평균 {m:.1f}<extra></extra>'))
-            fig.add_trace(_go.Scatter(x=idx, y=main.values, name='장기(공식)' if ls else '패널 합산', line=dict(color='#2563EB', width=1.6),
-                                      hovertemplate='%{x|%Y-%m} %{y:.1f}배<extra></extra>'))
-            last_txt = ''
-            fp = (L.get(lk) or {}).get('fper') or []
-            if key == 'per' and fp:   # 2026-11-28 추정치 플레이 — 한국거래소 선행PER(컨센서스 추정 이익 기준)
-                fs = pd.Series({pd.Timestamp(a_): v for a_, v in fp}).sort_index()
-                fs = fs[fs.index >= idx[0]]
-                fig.add_trace(_go.Scatter(x=pd.DatetimeIndex(fs.index), y=fs.values, name='선행 PER(추정 이익)',
-                                          line=dict(color='#DC2626', width=1.2, dash='dash'), hovertemplate='%{x|%Y-%m} 선행 %{y:.1f}배<extra></extra>'))
-                last_txt += f" · 선행 **{float(fs.iloc[-1]):.1f}배**(추정 이익 기준)"
-            if ls and ps and key in ('per', 'pbr'):          # 장기 원천이 끊긴 뒤(Shiller 실적 2023-06)는 패널 합산으로 잇는다 — 방법이 달라 색을 나눈다
-                pser = pd.Series({pd.Timestamp(x['date']): x[key] for x in ps}).sort_index()
-                pser = pser[pser.index >= idx[0]]
-                fig.add_trace(_go.Scatter(x=pd.DatetimeIndex(pser.index), y=pser.values, name='우리 합산(적자 포함)',
-                                          line=dict(color='#F59E0B', width=1.2), hovertemplate='%{x|%Y-%m-%d} %{y:.1f}배<extra></extra>'))
-                last_txt += f" · 우리 합산 {float(pser.iloc[-1]):.1f}배"
-            fig.update_layout(height=230, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', y=-0.15, font=dict(size=10)),
-                              showlegend=bool((ls and ps and key in ('per', 'pbr')) or (key == 'per' and fp)))
-            st.markdown(f"**{title}** · {_k} **{cur:.1f}배** ({main.index[-1]:%Y-%m}) · 평균 {m:.1f} (±1σ {m - sd:.1f}~{m + sd:.1f}) · "
+            m, sd, pct = r['mean'], r['sd'], r['pct']
+            last_txt = f" · 선행 **{float(r['fper'].iloc[-1]):.1f}배**(추정 이익 기준)" if len(r['fper']) else ''
+            if len(r['ours']):
+                last_txt += f" · 우리 합산 {float(r['ours'].iloc[-1]):.1f}배"
+            st.markdown(f"**{title}** · {_k} **{r['cur']:.1f}배** ({r['asof']:%Y-%m}) · 평균 {m:.1f} (±1σ {m - sd:.1f}~{m + sd:.1f}) · "
                         f"하위 **{pct:.0f}%**" + (' — 역사 하위 20% 안' if pct <= 20 else ' — 역사 상위 20% 안' if pct >= 80 else '') + last_txt)
-            st.plotly_chart(fig, use_container_width=True, config={'displayModeBar': False})
+            st.plotly_chart(_IV.figure(r), use_container_width=True, config={'displayModeBar': False})
     st.caption("출처: S&P500 = Shiller 월별 자료(1871~, PER = 지수 ÷ 12개월 보고 이익 · CAPE = 10년 실질 이익) · "
                "코스피·코스닥 = 한국거래소 지수 PER·PBR(로그인 설정 전에는 우리 합산만) · 우리 합산 = 시총 합 ÷ 최근 4분기 순이익 합(적자 포함 · 거래소는 직전 사업연도 이익이라 조금 다르다) · "
                f"마지막 갱신: {d.get('made', '-')} · 회색 띠 = 평균 ±1 표준편차 · "
                "⚠️ 낮은 PER 이 곧 싸다는 뜻은 아니다 — 이익이 정점일 때 PER 은 가장 낮게 나온다")
+
+def _krx_sector_table(se: list, _mk: str):
+    """한국거래소 업종별 PER·PBR·배당 — 매크로 탭과 지수 화면이 같이 쓴다."""
+    rows = [x for x in se if x.get('market') == ('KOSPI' if _mk == '코스피' else 'KOSDAQ') and x.get('per')]
+    if rows:
+        _tsrc('한국거래소 업종 지수 PER·PBR·배당수익률(tools/krx_extra.py)', path='results/krx_extra.json')
+        st.dataframe(pd.DataFrame([{'업종': x['name'], 'PER(배)': x.get('per'), '선행PER(배)': x.get('fper'), 'PER 10년 백분위(%)': x.get('per_pct10y'),
+                                    'PER 10년 중앙(배)': x.get('per_med10y'), 'PBR(배)': x.get('pbr'),
+                                    'PBR 10년 백분위(%)': x.get('pbr_pct10y'), '배당수익률(%)': x.get('div')} for x in rows]),
+                     hide_index=True,
+                     column_config={'PER(배)': st.column_config.NumberColumn(format='%.1f'),
+                                    '선행PER(배)': st.column_config.NumberColumn(format='%.1f', help='한국거래소 선행PER — 컨센서스 추정 이익 기준'),
+                                    'PER 10년 중앙(배)': st.column_config.NumberColumn(format='%.1f'),
+                                    'PBR(배)': st.column_config.NumberColumn(format='%.2f'),
+                                    '배당수익률(%)': st.column_config.NumberColumn(format='%.2f'),
+                                    'PER 10년 백분위(%)': st.column_config.NumberColumn(format='%.0f', help='0 = 10년 중 가장 낮은 PER, 100 = 가장 높은 PER'),
+                                    'PBR 10년 백분위(%)': st.column_config.NumberColumn(format='%.0f')})
+
 
 def _krx_block():
     """2026-11-28 차니 '거래소 데이터 다 가져와서 활용' — tools/krx_extra.py(한국거래소, 주 1회)."""
@@ -4629,20 +4631,7 @@ def _krx_block():
     if se:
         st.markdown("##### 업종 밸류에이션 — 지금 값과 10년 안 위치")
         _mk = st.segmented_control('업종 시장', ['코스피', '코스닥'], default='코스피', key='krx_se_mk', label_visibility='collapsed') or '코스피'
-        rows = [x for x in se if x.get('market') == ('KOSPI' if _mk == '코스피' else 'KOSDAQ') and x.get('per')]
-        if rows:
-            _tsrc('한국거래소 업종 지수 PER·PBR·배당수익률(tools/krx_extra.py)', path='results/krx_extra.json')
-            st.dataframe(pd.DataFrame([{'업종': x['name'], 'PER(배)': x.get('per'), '선행PER(배)': x.get('fper'), 'PER 10년 백분위(%)': x.get('per_pct10y'),
-                                        'PER 10년 중앙(배)': x.get('per_med10y'), 'PBR(배)': x.get('pbr'),
-                                        'PBR 10년 백분위(%)': x.get('pbr_pct10y'), '배당수익률(%)': x.get('div')} for x in rows]),
-                         hide_index=True,
-                         column_config={'PER(배)': st.column_config.NumberColumn(format='%.1f'),
-                                        '선행PER(배)': st.column_config.NumberColumn(format='%.1f', help='한국거래소 선행PER — 컨센서스 추정 이익 기준'),
-                                        'PER 10년 중앙(배)': st.column_config.NumberColumn(format='%.1f'),
-                                        'PBR(배)': st.column_config.NumberColumn(format='%.2f'),
-                                        '배당수익률(%)': st.column_config.NumberColumn(format='%.2f'),
-                                        'PER 10년 백분위(%)': st.column_config.NumberColumn(format='%.0f', help='0 = 10년 중 가장 낮은 PER, 100 = 가장 높은 PER'),
-                                        'PBR 10년 백분위(%)': st.column_config.NumberColumn(format='%.0f')})
+        _krx_sector_table(se, _mk)
     tops = [(mk, sh.get(f'{mk}_top') or []) for mk in ('KOSPI', 'KOSDAQ')]
     if any(t for _, t in tops):
         with st.expander(f"공매도 잔고 상위 — 상장주식 대비 비중 · 기준 {sh.get('KOSPI_top_asof', '-')}(2~3거래일 늦게 공시)", expanded=False):
@@ -6222,8 +6211,28 @@ def _an_v2_fill(L: dict):
         L['_V2C'].caption(f"`결론 그리기 실패: {type(e).__name__}: {str(e)[:100]}`")
 
 
-@st.cache_data(ttl=6 * 3600, max_entries=64, show_spinner=False)
+def _etf_ratio(v: dict) -> dict:
+    """야후 funds_data 는 PER·PBR·PSR 을 **역수**(이익/가격)로 준다 — 화면이 'PER 0.0배'였다(2026-12-23 실사이트 SOXX·DIA).
+    PER 이 1 미만인 펀드는 없으므로 그때 셋을 함께 뒤집는다(야후가 배수로 되돌려도 그대로 맞는다)."""
+    pe = v.get('Price/Earnings')
+    if pe is None or not 0 < pe < 1:
+        return v
+    return {k: (1 / x if k.startswith('Price/') and x > 0 else None if k.startswith('Price/') else x) for k, x in v.items()}
+
+
 def _etf_data(sym: str) -> dict:
+    """성공만 6시간 캐시한다 — 전에는 야후가 한 번 거절하면 빈 화면이 6시간 남았다(2026-12-23). 실패는 10분 뒤 다시."""
+    if _recently_failed(f'etf:{sym}'):
+        return dict(err_top='잠시 뒤 다시 시도')
+    try:
+        return _etf_fetch(sym)
+    except Exception as e:
+        _mark_failed(f'etf:{sym}')
+        return dict(err_top=str(e)[:80])
+
+
+@st.cache_data(ttl=6 * 3600, max_entries=64, show_spinner=False)
+def _etf_fetch(sym: str) -> dict:
     """2026-11-28 차니 — ETF 구성 비중·밸류에이션. 야후 funds_data(상위 10종·업종 비중·펀드 PER/PBR)."""
     import yfinance as yf
     fd = yf.Ticker(sym).funds_data
@@ -6241,9 +6250,11 @@ def _etf_data(sym: str) -> dict:
     try:
         eh = fd.equity_holdings
         col = eh.columns[0]
-        out['val'] = {str(k): float(v) for k, v in eh[col].items() if pd.notna(v)}
+        out['val'] = _etf_ratio({str(k): float(v) for k, v in eh[col].items() if pd.notna(v)})
     except Exception:
         pass
+    if not out.get('top') and not out.get('val'):
+        raise RuntimeError(out.get('err_top') or '빈 응답')
     return out
 
 
@@ -6337,6 +6348,33 @@ def _krx_stock_flow(code: str):
 
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def _close_fetch(market: str, ver: str):
+    return _MP.fetch_latest(market)
+
+
+def _index_facts(market: str, group: str) -> dict:
+    """지수별 구성(상위 10종·상승/하락·신고가) — 종합 탭과 같은 확정 종가 파일."""
+    if _recently_failed(f'close:{market}'):
+        return {}
+    try:
+        return (_close_fetch(market, _MP.VERSION).get('idx') or {}).get(group) or {}
+    except Exception as e:
+        _mark_failed(f'close:{market}')
+        st.caption(f'`{type(e).__name__}: {str(e)[:120]}`')
+        return {}
+
+
+def _tab_index(head):
+    """지수 분석 — 차트·밸류에이션·구성. 그리기는 ui_index, 자료는 매크로 탭과 같은 파일."""
+    d = load_json(Path('results/index_valuation.json')) or {}
+    L = load_json(Path('results/index_valuation_long.json')) or {}
+    K = load_json(Path('results/krx_extra.json')) or {}
+    _UIX.render(str(st.query_params.get('idx') or 'KOSPI').upper(), _UH, fetch_fred, _dpk.period_range, head=head,
+                src=dict(long=L.get('indices') or {}, ours=d.get('indices') or {}, krx=K, made=min([x for x in (d.get('made'), L.get('made')) if x] or ['-']),
+                         facts=_index_facts, etf=_etf_data, sectors=lambda g: _krx_sector_table(K.get('sectors') or [], g)))
+
+
 @st.fragment
 def _tab_analysis():
     # 2026-10-15 — 이 탭의 조작(검색·토글·버튼)은 이 탭만 다시 그린다. 예전에는 검색 한 번에
@@ -6345,8 +6383,15 @@ def _tab_analysis():
     with guard('종목 분석'):
         # 2026-11-16 — 한 줄: 제목 · 검색창 · 분석 버튼 · 탭 선택(펀더멘탈·밸류에이션·히스토리·수급)
         # 2026-11-27 차니 — 제목 바로 오른쪽에 검색창, 높이 통일(빈 세 번째 칸 제거). 제목 칸은 글자 폭만(CSS .st-key-an_head)
+        # 2026-12-23 차니 — 제목 자리에 '종목 | 지수' 전환
         _h1, _h2 = st.container(key='an_head').columns([1, 7], vertical_alignment='center', gap='small')
-        _h1.markdown("<div class='an-title'>🔍 종목 분석</div>", unsafe_allow_html=True)
+        _mode = _h1.segmented_control('분석 대상', ['종목', '지수'], default='종목' if 'an_mode' not in st.session_state else None,
+                                      key='an_mode', label_visibility='collapsed') or '종목'
+        if _mode == '지수':
+            _tab_index(_h2)
+            return
+        if st.query_params.get('idx'):
+            del st.query_params['idx']                       # 종목으로 돌아오면 주소의 지수를 지운다
 
         # 2026-10-15 — 모바일에서 검색이 안 되던 문제. 키보드의 '이동/검색'(Enter)은 입력칸만
         #   반영하고 '분석' 버튼은 안 눌린 상태라 아무 일도 없었다. 폼으로 묶어 Enter 도 제출로 친다
@@ -9659,11 +9704,6 @@ def _panel_view(market, group, end, period, start) -> dict:
         _mark_failed(f'panel:{market}')
         st.caption(f'`{type(e).__name__}: {str(e)[:120]}`')
         return {}
-
-
-@st.cache_data(ttl=600, show_spinner=False)
-def _close_fetch(market: str, ver: str):
-    return _MP.fetch_latest(market)
 
 
 def _close_view(market: str, period: str, need: str) -> dict:

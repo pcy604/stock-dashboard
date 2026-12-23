@@ -103,3 +103,12 @@ def test_latest_file_is_the_same_as_the_picked_view(p):
     v = json.loads(json.dumps(P.latest(p), default=float))
     for k in ('d1', 'w1', 'm1'):
         assert v[k] == json.loads(json.dumps(P.view(p, '전체', None, k), default=float))
+
+
+def test_index_facts_match_the_group_view(p):
+    f = P.latest(p)['idx']
+    for g in P.GROUPS[p['market']][1:]:
+        b = P.view(p, g)['m']['breadth_all']
+        assert (f[g]['up'], f[g]['down'], f[g]['flat']) == (b['up'], b['down'], b['flat'])
+        w = [x[2] for x in f[g]['top']]
+        assert w == sorted(w, reverse=True) and 0 < sum(w) <= 100.1
