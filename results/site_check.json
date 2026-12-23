@@ -1,11 +1,11 @@
 {
- "at": "2026-12-23T06:52:45Z",
- "now_kst": "2026-12-23 15:52",
+ "at": "2026-12-23T09:40:04Z",
+ "now_kst": "2026-12-23 18:40",
  "url": "https://stockstudian.streamlit.app/",
  "build": {
-  "sha": "3cc1006314a9",
-  "ts": 1798008420,
-  "at": "2026-12-23 06:47"
+  "sha": "a6548db9e5f8",
+  "ts": 1798018620,
+  "at": "2026-12-23 09:37"
  },
  "screen": {
   "week": "2026-12-18",
@@ -38,8 +38,8 @@
   },
   "kr_date": "12-23",
   "updn": [
-   820,
-   451
+   821,
+   444
   ]
  },
  "results": [
@@ -124,14 +124,26 @@
    "why": "화면 1.27 · 원자료 1.27"
   },
   {
+   "item": "구글 로그인 복귀 주소",
+   "kind": "login",
+   "ok": true,
+   "why": "앱이 보낸 주소 https://stockstudian.streamlit.app/oauth2callback · 사이트 https://stockstudian.streamlit.app/oauth2callback"
+  },
+  {
+   "item": "구글 로그인 화면",
+   "kind": "login",
+   "ok": true,
+   "why": "구글 화면 /v3/signin/identifier"
+  },
+  {
    "item": "상승·하락 종목 수(확정 종가)",
    "ok": true,
-   "why": "2026-12-23 확정판 전 — 비교 안 함(파일 2026-12-22)"
+   "why": "화면 [821, 444] · 확정 [821, 444](2026-12-23)"
   },
   {
    "item": "카나리(점검기 자체)",
    "ok": true,
-   "why": "변조 3종 모두 잡음"
+   "why": "일부러 틀린 값 모두 잡음"
   }
  ],
  "sources": {
