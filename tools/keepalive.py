@@ -30,7 +30,8 @@ def _main_commits(n=300):
 URL = (sys.argv[1] if len(sys.argv) > 1 else
        'https://stockstudian.streamlit.app/').rstrip('/') + '/'
 APP = URL + '~/+/'          # Cloud 래퍼(iframe) 없이 앱 본체
-TABS = ["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 지수/종목 분석", "🛡️ 내 포트폴리오", "🔬 연구실"]
+TABS = ["🏠 종합", "🌍 매크로", "🧭 종목 발굴", "🔍 지수/종목 분석", "🔬 연구실"]
+# 🛡️ 내 포트폴리오는 12-23 부터 로그인한 사람에게만 탭이 생긴다 — 로그인 없이 도는 이 점검에서는 없는 것이 정상
 SYMS = ['TSLA', '005930']
 ERR_RE = re.compile(r'Traceback \(most recent call last\)|KeyError|TypeError|ValueError|'
                     r'AttributeError|NameError|IndexError|StreamlitAPIException|ModuleNotFoundError')
@@ -93,8 +94,13 @@ async def main():
             # 2026-11-06 — 배포 빌드가 main 을 따라오는가(10-31~11-05 배포 정지를 이 점검이 7/7 초록으로 놓쳤다)
             try:
                 # 2026-11-27 — 빌드 줄을 화면에서 숨겼다(display:none). inner_text 는 숨긴 글자를 못 읽어 text_content 로.
-                txt = await pg.locator('[data-testid="stMain"], section.main, body').first.text_content(timeout=15000)
-                dep = build_info.parse_stamp(txt or '')
+                # 2026-12-23 — 배포 직후에는 '실행 중' 표시가 잠깐 꺼진 사이에 읽어 빌드 줄(맨 아래)이 아직 없을 수 있다 → 1분까지 다시 읽는다.
+                for _ in range(12):
+                    txt = await pg.locator('body').first.text_content(timeout=15000)
+                    dep = build_info.parse_stamp(txt or '')
+                    if dep:
+                        break
+                    await pg.wait_for_timeout(5000)
                 v = build_info.lag_verdict(dep, _main_commits(), dt.datetime.now(dt.timezone.utc).timestamp())
                 r = {'page': '배포 빌드 = main', 'ok': v['ok'], 'deployed': dep, **{k: v[k] for k in v if k != 'ok'}}
             except Exception as e:
