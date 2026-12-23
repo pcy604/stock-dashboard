@@ -18,9 +18,11 @@ on:
   workflow_dispatch:
     inputs:
       market:
-        description: '한 시장만 (KR / US / 빈칸=둘 다)'
+        description: '어느 시장'
         required: false
-        default: ''
+        type: choice
+        default: all
+        options: [all, KR, US]
       budget:
         description: '한 회차 측정 예산(초)'
         required: false
@@ -39,15 +41,15 @@ concurrency:
 
 jobs:
   roll:
+    #   수동 실행에서 market 을 고르면 **그 시장 job 만** 돈다(all 이면 둘 다).
+    #   🚨 2026-12-23 — 처음엔 job 레벨 `if` 에 `matrix.market` 을 썼는데 GitHub 이 거부한다
+    #      (`Unrecognized named-value: 'matrix'` · HTTP 422 — job 의 if 는 matrix 가 펼쳐지기
+    #      **전에** 평가된다). 그 바람에 워크플로 파일 자체가 파싱되지 않아 예약 실행까지
+    #      죽는다. 그래서 matrix 를 입력에서 **만들어** 낸다. 입력은 choice 라 임의 값이 못 온다.
     strategy:
       fail-fast: false
       matrix:
-        market: [KR, US]
-    #   수동 실행에서 market 을 주면 **그 시장 job 만** 돈다(빈칸이면 둘 다).
-    #   2026-12-23 실측 — 이 줄이 없어서 `market=US` 로 띄웠는데 KR 도 같이 돌았다.
-    if: >-
-      github.event.inputs.market == '' || github.event.inputs.market == null
-      || github.event.inputs.market == matrix.market
+        market: ${{ (github.event.inputs.market == null || github.event.inputs.market == '' || github.event.inputs.market == 'all') && fromJSON('["KR","US"]') || fromJSON(format('["{0}"]', github.event.inputs.market)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
