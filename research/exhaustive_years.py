@@ -92,6 +92,8 @@ def main():
                 done.setdefault(u, {str(y): x for y, x in zip(m0['years'], v)})
     todo = [u for u in led if u not in done]; todo = todo[:a.limit] if a.limit else todo
     print(f'{mk} 대상 {len(led):,} · 끝냄 {len(set(led) & set(done)):,} · 이번 {len(todo):,}', flush=True)
+    if not todo and not os.path.exists(a.work):
+        print('새 칸 없음 — 파일을 다시 쓰지 않는다'); return
     b = UQ.run_raw(mk, dict(base), P); e, bm = b['equity'], b['bench'].dropna()      # 달력·지수, 그리고 자식이 나눠 쓸 지표 캐시
     ys = sorted({int(y) for y in e.index.year}); axis = (len(e), str(e.index[0])[:10], str(e.index[-1])[:10])
     G.update(X=X, UQ=UQ, P=P, base=base, mk=mk)
