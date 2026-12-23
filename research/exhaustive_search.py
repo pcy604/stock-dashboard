@@ -883,7 +883,15 @@ def _s4_uids(market: str, done: dict, rng) -> list[str]:
         return []
     out = [f'{PLAN_VER}|4a|{market}|{r["몸통"]}~{k}={v}'
            for r in base for k in AX_ORDER if k in QS.AXES for v in S.SENS.get(k, [])]
-    if [u for u in out if u not in done]:         # 4a 가 다 끝나야 4b 를 짠다(계획표 폭주 방지)
+    #   🚨 2026-12-23 — 관문은 **alias 도 같이 빼야** 한다. 안 그러면 4b·4c 가 **영영 안 열린다.**
+    #     축 값이 바탕의 기본값과 같으면 명세가 바탕과 똑같아져 그 칸은 alias 로 적힌다
+    #     (실측: US 4a 267칸 중 **23칸** — max_pos=10·max_w=0.3·cooldown=2·rebalance=1·init=0.5·
+    #      index_ma=5·rank_out=0·ma_entry=0 이 그렇다. results/exhaustive/alias.US.jsonl 23줄).
+    #     그 23칸은 영원히 `done` 에 안 들어가므로, alias 를 모르는 관문은 매 회차 "4a 가 아직
+    #     안 끝났다"고 보고 4a 만 돌려준다. 그런데 plan() 은 `u not in al` 로 그 23칸을 걸러내
+    #     **0칸**을 받는다 → "✓ US 계획표를 다 끝냈다" 를 찍고 끝난다. run 45~48 이 그랬다.
+    al4 = load_alias()
+    if [u for u in out if u not in done and u not in al4]:   # 4a 가 다 끝나야 4b 를 짠다(계획표 폭주 방지)
         return out
     body = base[0]['몸통']
     moved = moved_axes(done, market)
@@ -896,7 +904,7 @@ def _s4_uids(market: str, done: dict, rng) -> list[str]:
         b4.append(f'{PLAN_VER}|4b|{market}|{body}~'
                   + ','.join(f'{k}={combo[k]}' for k in sorted(combo)))
     out += b4
-    if [u for u in b4 if u not in done]:          # 4b 가 다 끝나야 4c 를 연다(같은 관문)
+    if [u for u in b4 if u not in done and u not in al4]:    # 4b 가 다 끝나야 4c 를 연다(같은 관문·같은 병)
         return out
     # 4c — S4_GRID 축을 **동시에** 건 전수. 키를 정렬해 적는다(_uid_meta 가 그대로 되읽는다).
     ax = [k for k in S4_GRID if k in QS.AXES and S.SENS.get(k)]
