@@ -85,13 +85,17 @@ jobs:
       - run: pip install -r requirements.txt
       # 패널은 git 밖이다(54MB·105MB) — quant-panel 워크플로가 릴리스에 올린다.
       #   ui_quant._panel 도 릴리스에서 내려받지만, 비공개 저장소에서는 토큰이 필요해 여기서 받는다.
+      #   2026-12-23 — quant-panel 은 토요일마다(때로 평일에도) 다시 만들어진다. 12-22 재빌드에서 한국 주가의 float32
+      #     끝자리만 바뀌어(최대 상대차 1.2e-7) 지문이 어긋났다. 값이 같아도 매주 멈추므로, 계획표가 끝날 때까지
+      #     p3 를 시작한 그 파일을 quant-panel-p3 릴리스에 고정해 쓴다. 지문 검사는 그대로다. 새 판을 시작하면 이 고정을 푼다.
       - name: 퀀트 패널 내려받기
         run: |
           mkdir -p results
           for m in KR US; do
-            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
+            tag=quant-panel; [ "$m" = KR ] && tag=quant-panel-p3      # 한국은 p3 를 시작한 자료로 고정(내려받기 단계 주석 참고)
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/$tag \
                    --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
-            if [ -z "$aid" ]; then echo "::error title=패널 없음::quant_panel_$m.parquet 이 quant-panel 릴리스에 없다"; exit 1; fi
+            if [ -z "$aid" ]; then echo "::error title=패널 없음::quant_panel_$m.parquet 이 $tag 릴리스에 없다"; exit 1; fi
             gh api -H "Accept: application/octet-stream" \
               repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
           done
@@ -183,7 +187,8 @@ jobs:
         run: |
           mkdir -p results
           for m in KR US; do
-            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
+            tag=quant-panel; [ "$m" = KR ] && tag=quant-panel-p3      # 한국은 p3 를 시작한 자료로 고정(내려받기 단계 주석 참고)
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/$tag \
                    --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
             if [ -n "$aid" ]; then
               gh api -H "Accept: application/octet-stream" \
