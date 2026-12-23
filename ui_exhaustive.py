@@ -971,6 +971,8 @@ def _findings_block(D: dict, F: dict, min_sell: int, cols: int = 2):
     cs = st.columns(cols)
     for i, x in enumerate(f):
         head, _, body = x.partition(' — ')
+        if head.count('**') % 2:                 # 굵게 표시 안에서 갈라지면 '**' 가 그대로 보였다(2026-12-23)
+            head, body = head + '**', body.replace('**', '', 1)
         with cs[i % cols].container(border=True):
             st.markdown(head if body else x)
             if body:
@@ -1177,7 +1179,8 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     # 2026-12-21 — 화면 맨 위 '폐기·보관본' 경고가 **같은 말**(칸마다 종료일이 다르다)을 이미 한다.
     #   노란 상자를 두 개 띄우면 둘 다 안 읽힌다(차니: 중복되는 내용 모두 합칠 것).
     #   보관본일 때는 한 줄 캡션으로 줄이고, 고정 측정(p3)으로 바뀌면 원래대로 경고를 띄운다.
-    if _runs or _no_run:
+    # 2026-12-23 — p3 는 종료일이 고정이라 이 경고가 화면 맨 위 '측정 종료일(모든 칸 동일)'과 어긋났다. 고정이면 띄우지 않는다.
+    if (_runs or _no_run) and not _end_fixed():
         _span = (f'{min(_rd):%m-%d}~{max(_rd):%m-%d}' if len(_rd) >= 2 else (f'{_rd[0]:%m-%d}' if _rd else '미상'))
         _msg = (f'백테스트 끝날이 그 칸을 돌린 날이라, 실행 {len(_runs) or "?"}회({_span})에 걸쳐 쌓인 칸들의 창이 '
                 '며칠씩 어긋나 있습니다. '
@@ -2071,11 +2074,13 @@ def _bins_of(d: pd.DataFrame, key: str, m: str, nb: int) -> list[dict]:
     if not len(d):
         return out
     s = d[(d['tag'] == '1b') & (d['market'] == m)]
+    lab = {}                                     # 칸 이름은 그 칸을 잰 판(p2·p3)의 눈금에서 — 2026-12-23
     for _, r in s.iterrows():
         k, _, c = str(r['uid']).split('|')[-1].rpartition(':')
         if k != key or not c.isdigit():
             continue
-        out.append({'bin': int(c), '구간': _cond_txt(c, nb),
+        lab = lab or _band_labels(key, nb, str(r['uid']).split('|')[0])
+        out.append({'bin': int(c), '구간': lab.get(int(c)) or _cond_txt(c, nb),
                     'CAGR': r['CAGR'], 'MDD': r['MDD'], '매도': r['매도']})
     return sorted(out, key=lambda x: x['bin'])
 
@@ -2158,8 +2163,9 @@ def _qbins(D: dict, F: dict, field: str, market: str, nb: int) -> list[dict]:
     out = []
     if nb == 5:
         d = _fx_rows(D, field)
+        # 2026-12-23 — p3 는 팩터마다 칸 수가 다른데(PER 22칸 …) 전부 5칸으로 보고 ×20 을 해 '140~160%' 가 나왔다.
         for r in _bins_of(d, field, market, 5):
-            out.append({'구간': r['bin'], '이름': f"{int(r['bin'] * 20)}~{int((r['bin'] + 1) * 20)}%",
+            out.append({'구간': r['bin'], '이름': r['구간'],
                         'CAGR': r['CAGR'], 'MDD': r['MDD'], 'Sharpe': None, '승률': None,
                         '매도': r['매도'], 'BM': None, '출처': 'p2'})
         s = d[(d['tag'] == '1b') & (d['market'] == market)] if len(d) else d
@@ -2290,8 +2296,8 @@ def _overview(D: dict, F: dict, mkts: list, min_sell: int, tsrc, nb: int, fields
             rows.append({
                 '시장': MK.get(m, m), '팩터': _fname(f), '분류': g,
                 '유리한 쪽': side, '패턴': pat['패턴'],
-                '5분위 최고': bb5['이름'] if bb5 else '-',
-                '5분위 CAGR(%)': round(float(bb5['CAGR']), 2) if bb5 else None,
+                '기본 칸 최고': bb5['이름'] if bb5 else '-',
+                '기본 칸 CAGR(%)': round(float(bb5['CAGR']), 2) if bb5 else None,
                 '10분위 최고': bb10['이름'] if bb10 else '미실행',
                 '10분위 CAGR(%)': round(float(bb10['CAGR']), 2) if bb10 else None,
                 '20분위 최고': bb20['이름'] if bb20 else '미실행',
@@ -3107,6 +3113,14 @@ def _next(D: dict, min_sell: int):
 
 # ── 진입 ────────────────────────────────────────────────────────────
 MANIFEST = os.path.join(DIR, 'manifest.json')   # p3 전용 — 보관본에는 없다(그 사실을 화면에 적는다)
+
+
+def _end_fixed() -> bool:
+    """지금 장부의 종료일이 manifest 에 고정돼 있나(p3~). 보관본·manifest 없음이면 False."""
+    try:
+        return ACTIVE != ARCH and bool(json.load(open(MANIFEST, encoding='utf-8')).get('end'))
+    except Exception:
+        return False
 
 
 def _conditions_banner():

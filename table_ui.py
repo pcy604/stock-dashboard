@@ -44,7 +44,7 @@ A_MIN, A_MAX = 0.07, 0.48          # 0.48 보다 진하면 검정 글자가 배�
 #   (2026-12-06 전까지는 같은 기준으로 '🔎 필터·정렬' 팝오버를 붙였다. 팝오버는 폐지.)
 MIN_ROWS_FOR_FILTER = 6
 MIN_COLS_FOR_FILTER = 5
-API_VERSION = 14          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 14: 필터 팝오버 폐지(2026-12-06)
+API_VERSION = 15          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 14: 필터 팝오버 폐지(2026-12-06)
 
 # 크기가 의미 없는 열 — 식별자·순번·날짜
 NO_COLOR = {'No.', '회차', '주차', '코드', '종목', '종목명', '연도', '달', '연월', '월', '시장', '섹터',
@@ -592,6 +592,10 @@ def _patch_blocks():
         return dg
     _block._mo_frac = True
     _DG._block = _block
+    if not getattr(_DG.metric, '_mo', False):
+        _DG.metric = _metric_patch(_DG.metric)
+    if not getattr(_DG.plotly_chart, '_mo', False):
+        _DG.plotly_chart = _plotly_patch(_DG.plotly_chart)
 
 
 def avail_px() -> int:
@@ -716,19 +720,83 @@ def clean_num(t):
     return _LONGF.sub(lambda m: f"{float(m.group(1)):,.2f}".rstrip('0').rstrip('.'), t)
 
 
+def md_safe(t, html=False):
+    """글 속 '2016.12~2026.09 … 2021.12~' 의 물결 두 개가 취소선으로, '$B/$M' 가 수식으로 바뀌지 않게 한다.
+    일부러 쓴 취소선(~~)·이미 막은 것(\\~ \\$)·코드(`)·HTML 은 그대로 둔다. 2026-12-23"""
+    if not isinstance(t, str) or html or '`' in t or '$$' in t:
+        return t
+    t = re.sub(r'(?<![\\~])~(?!~)', r'\\~', t)
+    return re.sub(r'(?<![\\\w])\$(?=[BMKT]\b|\d)', r'\\$', t)
+
+
+_SIGNED_IN = re.compile(r'(?<![\w.~%()\-−])([+\-−])(?=\d)')
+
+
+def delta_sign(delta):
+    """지표 카드 보조글 속 숫자의 부호: 1·-1, 부호 있는 숫자가 없으면 0. 부호로 시작하거나 숫자 하나뿐이면 None(원래대로)."""
+    if not isinstance(delta, str) or not delta.strip() or re.match(r'\s*([+\-−]|\$?[\d.,]+\s*[^\s\d]{0,3}\s*$)', delta):
+        return None
+    m = _SIGNED_IN.search(delta)
+    return 0 if not m else (1 if m.group(1) == '+' else -1)
+
+
+def _metric_patch(orig):
+    """'5일 -3.23조원' 처럼 글로 시작하면 Streamlit 은 늘 '오름'으로 보고 ↑·초록을 붙였다(뜻이 반대). 2026-12-23
+    화살표를 직접 정한 호출(delta_arrow)과 off 색은 건드리지 않는다."""
+    def metric(self, label, value, delta=None, delta_color='normal', *a, **kw):
+        if not a and 'delta_arrow' not in kw:
+            s = delta_sign(delta)
+            if s == 0:
+                kw['delta_arrow'] = 'off'
+            elif s == -1:
+                kw['delta_arrow'] = 'down'
+                delta_color = {'normal': 'inverse', 'inverse': 'normal'}.get(delta_color, delta_color)
+        return orig(self, label, value, delta, delta_color, *a, **kw)
+    metric._mo = True
+    return metric
+
+
+#   날짜 간격에만 맞는 범위만 쓴다 — 왼쪽을 None 으로 열면 숫자 축에도 걸린다
+DATE_STOPS = [dict(dtickrange=[86400000, 'M1'], value='%m/%d'), dict(dtickrange=['M1', 'M6'], value='%Y-%m'),
+              dict(dtickrange=['M12', None], value='%Y')]
+
+
+def chart_std(fig):
+    """모든 Plotly 차트 공통 — 날짜 축은 숫자로('Nov 2025' → 2025-11), 오른쪽 축은 자기 눈금(16.99·14.38 같은 값 방지).
+    호출부가 정한 형식은 그대로 둔다. Streamlit 이 템플릿을 자기 것으로 바꿔서 그림에 직접 적는다. 2026-12-23"""
+    try:
+        for ax in fig.select_xaxes():
+            if ax.tickformat is None and not ax.tickformatstops and ax.ticktext is None:
+                ax.tickformatstops = DATE_STOPS
+        for ax in fig.select_yaxes():
+            if ax.overlaying and ax.tickmode is None and ax.tickvals is None:
+                ax.tickmode = 'auto'
+    except AttributeError:                       # Figure 가 아니면(dict 등) 그대로
+        pass
+    return fig
+
+
+def _plotly_patch(orig):
+    def plotly_chart(self, figure_or_data, *a, **kw):
+        return orig(self, chart_std(figure_or_data), *a, **kw)
+    plotly_chart._mo = True
+    return plotly_chart
+
+
 def _text_patch(orig):
     def f(body=None, *a, **kw):
-        return orig(clean_num(body), *a, **kw)
+        return orig(md_safe(clean_num(body), kw.get('unsafe_allow_html')), *a, **kw)
     return f
 
 
 def _caption_patch(st, orig):
     def caption(body, *a, **kw):
-        body = clean_num(body)
+        raw = clean_num(body)
+        body = md_safe(raw, kw.get('unsafe_allow_html'))
         try:
             if a or set(kw) - {'unsafe_allow_html'} or not isinstance(body, str):
                 return orig(body, *a, **kw)
-            t = body.strip()
+            t = raw.strip()
             # 법적 안내(투자 권유 아님·면책)는 접지 않는다 — 다 보여야 한다
             if t.startswith('`') or t.startswith('출처') or '<' in t or '$' in t or '권유' in t or '책임' in t:
                 return orig(body, *a, **kw)
@@ -951,6 +1019,11 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
             '.ag-header-cell.ag-spec-col ~ .ag-header-cell.ag-spec-col': {'box-shadow': 'none'},
             '.ag-root-wrapper': {'font-family': _FONT + ' !important', 'font-size': '14px !important',
                                  'border-radius': '6px !important'},
+            # 2026-12-23 — 줄·머리글에는 그리드 테마가 따로 준 글꼴('Apple SD Gothic Neo' 하나)이 이겨서
+            #   애플 기기가 아니면 표만 명조체로 나왔다. 줄·칸에 직접 지정하고, 표(iframe) 안에서도 글꼴 파일을 읽는다.
+            '@font-face': {'font-family': 'Pretendard', 'font-weight': '100 900', 'font-display': 'swap',
+                           'src': "url('../../app/static/fonts/PretendardVariable.woff2') format('woff2')"},
+            '.ag-row, .ag-header, .ag-cell, .ag-header-cell': {'font-family': _FONT + ' !important'},
             '.ag-cell, .ag-header-cell': {'font-size': '14px !important'},
             '.ag-header': {'background-color': '#F7F8FA !important'},
             '.ag-header-cell-text': {'font-weight': '600 !important'}}
@@ -1155,6 +1228,8 @@ def install(st):
 
     st.dataframe = dataframe
     st.caption = _caption_patch(st, st._main.caption)
+    for _n in ('metric', 'plotly_chart'):        # st.metric 은 import 때 묶인 옛 함수라 클래스만 바꾸면 안 바뀐다
+        setattr(st, _n, getattr(st._main, _n))
     for _n in ('markdown', 'warning', 'info', 'success'):          # 2026-11-08 글 속 긴 소수 정리
         setattr(st, _n, _text_patch(getattr(st._main, _n)))
     st._tbl_patched = True
