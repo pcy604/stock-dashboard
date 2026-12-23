@@ -13,6 +13,7 @@ jobs:
     env:
       DART_KEY: ${{ secrets.DART_KEY }}
       FRED_KEY: ${{ secrets.FRED_KEY }}
+      SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       PYTHONIOENCODING: utf-8
       REPORT_SAVE: '1'
       ANALYSIS_LAYOUT: v2

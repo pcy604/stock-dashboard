@@ -62,7 +62,7 @@ TONE = {'good': UP, 'mid': WARN, 'bad': DOWN, 'na': GRAY}
 
 
 # ── 그림(SVG) ─────────────────────────────────────────────────────────────
-def _nice(lo, hi, n=3):
+def _nice(lo, hi, n=4):
     span = (hi - lo) or abs(hi) or 1
     raw = span / n
     mag = 10 ** math.floor(math.log10(raw))
@@ -239,7 +239,7 @@ def rebased(rep):
 
 
 def _top(rep):
-    return f"<div class='rp-top'><span><b>STOCK STUDIAN</b> 종목 리포트</span><span>{e(rep['sector'])} · {rep['date']} 종가 기준</span></div>"
+    return f"<div class='rp-top'><span><b>STOCK STUDIAN</b> 종목 리포트</span><span>{e(rep['sector'])} · {rep['date_lab']}</span></div>"
 
 
 def page1(rep):
@@ -312,6 +312,7 @@ def s_earn(rep):
     b += f"<p class='rp-src'>{e(rep['q_src'])}</p><h3 style='margin-top:18px'>연간 실적과 전망</h3>{_annual(rep)}"
     o = next((x for x in rep['points'] if x['k'] == '전망'), None)
     b += f"<p class='rp-tx'><b>{e(o['t'])}.</b> {e(o['d'])}</p>" if o else "<p class='rp-tx'>이 종목은 내년까지의 증권사 전망치가 없다. 앞으로의 이익은 공시가 나올 때마다 직접 확인해야 한다.</p>"
+    b += f"<p class='rp-tx'>{e(rep['ni_gap'])}</p>" if rep['ni_gap'] else ''
     return _wrap('earn', (p['t'] if p else '최근 분기 실적'), b)
 
 
@@ -374,7 +375,7 @@ def s_src(rep):
     miss = [n for n, bad in (('증권사 전망치', not rep['outlook']), ('증권사 목표주가', not rep['cons'].get('base')), ('사업별 매출', len(rep['segs']) < 2), ('시나리오 가격', not rep['scen']['ok']), ('1년 전과 비교할 주가', rep['r1'][0] is None)) if bad]
     ck = [r for r in rep['checks'] if r['state'] == 'warn']
     b += "<h3 style='margin-top:16px'>숫자의 출처</h3><table class='tx'><tbody>" + ''.join(f"<tr><td>{a}</td><td style='white-space:normal'>{e(c)}</td></tr>" for a, c in (
-        ('실적', rep['q_src']), ('주가', f"거래소 종가 {rep['date']}"), ('전망·목표주가', '야후 파이낸스' + (', FnGuide·네이버' if rep['kr'] else '') + ' 집계(증권사 평균)'),
+        ('실적', rep['q_src']), ('주가', rep['date_lab']), ('전망·목표주가', '야후 파이낸스' + (', FnGuide·네이버' if rep['kr'] else '') + ' 집계(증권사 평균)'),
         ('구하지 못한 것', ', '.join(miss) or '없음'), ('숫자 점검', ', '.join(f"{r['name']}: {r['detail']}" for r in ck) or '이상 없음'))) + '</tbody></table>'
     b += "<h3 style='margin-top:16px'>용어</h3><div class='rp-2' style='margin-top:0;gap:0 24px'>" + ''.join(f"<div class='rp-q'><b>{a}</b> {c}</div>" for a, c in GLOSS) + '</div>'
     b += "<p class='rp-tx'>이 리포트는 공개된 자료를 정리한 것으로 투자 권유가 아니다. 시나리오 가격은 가정에 따른 계산값이며 미래를 보장하지 않는다. 투자 판단과 책임은 본인에게 있다.</p>"

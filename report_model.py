@@ -56,7 +56,10 @@ def collect(L: dict, ctx: dict, snap: dict) -> dict:
     rows, src = ctx['q_rows_long'](sym, kr)
     q = sx.quarterly_frame(rows)
     shares = num(L.get('_shn')) or num(info.get('sharesOutstanding'))
-    bands = sx.multiple_band(cl, shares, q, 5) if shares else None
+    qb = q.copy()
+    if 'equity' in qb:                                      # 옛 자본은 연말 값만 있다 — 다음 값이 나올 때까지(최대 1년) 마지막으로 알려진 값을 쓴다
+        qb['equity'] = qb['equity'].ffill(limit=4)
+    bands = sx.multiple_band(cl, shares, qb, 5) if shares else None
     ix = ctx['index_hist']('KS11' if kr else 'SPY', 400)
     ix = _naive(pd.to_numeric(ix.iloc[:, 0], errors='coerce').dropna()) if ix is not None and len(ix) else pd.Series(dtype=float)
     peers = []
@@ -188,6 +191,15 @@ def quarters(raw, n=8):
     return out[-n:]
 
 
+def ni_gap(raw):
+    """최근 분기 순이익이 영업이익과 크게 다르면 알린다 — 영업 밖 손익이 크면 PER 이 흔들린다."""
+    l = (quarters(raw) or [{}])[-1]
+    op, ni = l.get('op'), l.get('ni')
+    if not op or op <= 0 or ni is None or .55 <= ni / op <= 1.1:
+        return None
+    return f"최근 분기 순이익은 {won(ni, raw['kr'])}으로 영업이익({won(op, raw['kr'])})과 차이가 크다. 영업 밖에서 생긴 손익이 크다는 뜻이라 PER은 조심해서 읽어야 한다."
+
+
 def ret_1y(raw):
     s, i = raw.get('px_w') or [], raw.get('ix_w') or []
     f = lambda x: (x[-1][1] / x[-53][1] - 1) * 100 if len(x) >= 53 else None
@@ -309,14 +321,73 @@ def annual(raw):
     cols, est = [str(r['period']).replace('.12', '') for r in a], []
     rows = {'매출': [num(r['revenue']) for r in a], '영업이익': [num(r.get('op_income')) for r in a], '순이익': [num(r.get('net_income')) for r in a]}
     for k, lab in (('0y', '올해 전망'), ('1y', '내년 전망')):
-        v = [num(f.get(f'{x}_{k}')) for x in ('revenue', 'op_income', 'net_income')]
-        if any(x is not None for x in v):
+        v = [num(f.get(f'{x}_{k}')) or None for x in ('revenue', 'op_income', 'net_income')]        # 전망 0 = 자료 없음
+        if any(v):
             cols.append(lab)
             est.append(len(cols) - 1)
             for key, x in zip(rows, v):
                 rows[key].append(x)
     opm = [o / r * 100 if o is not None and r else None for o, r in zip(rows['영업이익'], rows['매출'])]
     return {'cols': cols, 'est': est, 'rows': rows, 'opm': opm}
+
+
+BREAKS = {'RS 70': '주가 힘(RS)이 70 아래로 내려감', '52주 고점': '52주 최고가보다 20% 넘게 떨어짐', '컨센서스': '증권사 이익 추정치가 내려감', '소속 지수': '시장 지수가 5주 평균 아래로 내려감'}
+
+
+def _break(r):
+    return dict(r, name=next((v for k, v in BREAKS.items() if r['name'].startswith(k)), r['name']), detail=str(r.get('detail') or '').removeprefix('지금 '))
+
+
+def date_label(raw):
+    """장이 끝나기 전에 만든 리포트의 가격을 '종가'라고 적지 않는다(한국 15:30 · 미국 16시 마감, 여유 있게 UTC 7시·21시)."""
+    d, made = raw['price_date'], str(raw.get('made') or '')
+    live = made[:10] == d and int(made[11:13] or 0) < (7 if raw['kr'] else 21)
+    return f"{d} {'장중 가격' if live else '종가'} 기준"
+
+
+def headline(raw):
+    """쓴 글이 없는 종목의 결론 한 줄 — 실적과 주가가 같은 방향인지 엇갈리는지."""
+    qs, (r1, _) = quarters(raw), ret_1y(raw)
+    l = qs[-1] if qs else {}
+    y, dd = l.get('rev_yoy'), (raw['price'] / raw['hi52'] - 1) * 100
+    ni = [x['ni'] for x in qs[-4:]]
+    loss = len(ni) == 4 and None not in ni and sum(ni) <= 0
+    if loss:
+        return '영업이익은 흑자로 돌아섰지만 1년을 합치면 아직 적자' if (l.get('op') or 0) > 0 else '아직 적자, 매출이 비용을 따라잡는지가 관건'
+    if y is None:
+        return f"52주 최고가보다 {abs(dd):.0f}% 낮은 자리, 실적 비교 자료는 부족" if dd <= -5 else '52주 최고가 근처, 실적 비교 자료는 부족'
+    if dd <= -20:
+        return f"매출은 {y:,.0f}% 늘었는데 주가는 최고가보다 {abs(dd):.0f}% 낮다" if y >= 5 else f"매출은 제자리이거나 줄고, 주가는 최고가보다 {abs(dd):.0f}% 낮다"
+    if y >= 5:
+        return '실적과 주가가 같이 오르고 있다' if (r1 or 0) > 0 else '매출은 늘었는데 주가는 1년 전보다 낮다'
+    return '매출은 제자리이거나 줄었는데 주가는 올랐다' if (r1 or 0) > 10 else '실적도 주가도 큰 변화가 없다'
+
+
+def axes(raw, cards, sc):
+    """판정 3칸 — 이익 방향·수급은 종목 화면의 판정 그대로, 가격 수준은 자기 과거 배수 안의 위치."""
+    if len(cards) < 4:
+        return []
+    qs, out = quarters(raw), []
+    l = qs[-1] if qs else {}
+    peak = '천장권' in str(cards[0].get('sub'))
+    rv = revision(raw)
+    d = ('이익률이 자기 기록에서 가장 높은 구간. 더 오를 수 있는지가 관건' if peak else
+         f"내년 이익 추정치 {pct(rv['chg'], 1)}" if rv and rv['chg'] is not None else f"최근 분기 매출 {pct(l.get('rev_yoy'))}, 1년 전 대비" if l.get('rev_yoy') is not None else '판단할 숫자가 부족')
+    out.append({'l': '이익 방향', 'v': cards[0]['value'] if cards[0]['value'] != '-' else '판단 불가', 'd': d, 'tone': cards[0]['tone']})
+    k = sc.get('kind')
+    b = (raw.get('bands') or {}).get(k)
+    if b and (b.get('n') or 0) >= MIN_MONTHS:
+        r = b['rank']
+        out.append({'l': '가격 수준', 'v': '과거보다 낮음' if r <= 25 else '과거보다 높음' if r >= 75 else '과거의 중간', 'tone': 'good' if r <= 25 else 'bad' if r >= 75 else 'mid',
+                    'd': f"{_MUL[k]} {b['now']:.1f}배, 지난 {b['n'] // 12}년의 {r:.0f}%보다 비쌈"})
+    else:
+        out.append({'l': '가격 수준', 'v': '판단 불가', 'd': '비교할 과거 기록이 3년이 안 됨', 'tone': 'na'})
+    s, i, rs = raw.get('px_w') or [], raw.get('ix_w') or [], num(raw.get('rs'))
+    f = lambda x: x[-1][1] / x[-14][1] - 1
+    rel = (f(s) - f(i)) * 100 if len(s) >= 14 and len(i) >= 14 else None
+    out.append({'l': '수급 (주가 힘)', 'v': cards[3]['value'] if cards[3]['value'] != '-' else '판단 불가', 'tone': cards[3]['tone'],
+                'd': ', '.join(x for x in (f"RS {rs:.0f}" if rs is not None else '', f"최근 13주 지수보다 {rel:+.0f}%p" if rel is not None else '') if x) or '판단할 숫자가 부족'})
+    return out
 
 
 def notes(sym):
@@ -336,27 +407,25 @@ def build(raw: dict, note: dict | None = None) -> dict:
     if note:
         g, b = note['bull'], note['bear']
     old = bool(note and qs and (pd.Timestamp(qs[-1]['end']) - pd.Timestamp(note['quarter_end'])).days > 45)
-    vb, r1 = raw.get('vb') or {}, ret_1y(raw)
+    vb, r1, sc = raw.get('vb') or {}, ret_1y(raw), scenario(raw)
     risks = [r for r in (((snap.get('blocks') or {}).get('깨지는 조건·촉매') or {}).get('detail') or [])]
     peers = raw.get('peers') or []
     rep = {
-        'sym': raw['sym'], 'kr': kr, 'name': raw['name'], 'sector': raw.get('sector') or '-', 'price': raw['price'], 'date': raw['price_date'],
+        'sym': raw['sym'], 'kr': kr, 'name': (note or {}).get('name') or raw['name'], 'sector': (note or {}).get('sector') or raw.get('sector') or '-', 'price': raw['price'], 'date': raw['price_date'],
         'chg': _yoy(raw['price'], num(raw.get('prev'))), 'mcap': raw.get('mcap'),
-        'head': (note or {}).get('headline') or (snap.get('verdict') or {}).get('head') or '-',
-        'axes': [{'l': lab, 'v': c.get('value', '-'), 'd': c.get('sub', ''), 'tone': c.get('tone', 'na')}
-                 for lab, c in zip(('이익 방향', '가격 수준', '수급'), [v[0], v[1], v[3]] if len(v) >= 4 else [])],
-        'points': points(raw), 'bull': g, 'bear': b, 'note': note, 'note_old': old, 'scen': scenario(raw), 'cons': raw.get('cons') or {},
+        'head': (note or {}).get('headline') or headline(raw), 'date_lab': date_label(raw), 'axes': axes(raw, v, sc),
+        'points': points(raw), 'bull': g, 'bear': b, 'note': note, 'note_old': old, 'scen': sc, 'cons': raw.get('cons') or {},
         'annual': annual(raw), 'quarters': qs, 'outlook': outlook(raw), 'rev': revision(raw), 'r1': r1,
         'stats': [('시가총액', won(raw.get('mcap'), kr)), ('52주 최고 / 최저', f"{px(raw['hi52'], kr)} / {px(raw['lo52'], kr)}"),
                   ('1년 수익률', pct(r1[0])), ('PER 최근 1년', f"{vb['per_ttm']:.1f}배" if num(vb.get('per_ttm')) else '-'),
                   ('PER 앞으로 1년', f"{vb['per_12mf']:.1f}배" if num(vb.get('per_12mf')) else '-'), ('PBR', f"{vb['pbr']:.1f}배" if num(vb.get('pbr')) else '-'),
                   ('RS (시장 내 주가 힘)', f"{raw['rs']:.0f} / 100" if num(raw.get('rs')) is not None else '-'),
                   ('다음 실적 발표', (snap.get('events') or {}).get('next_earnings') or '-')],
-        'breaks': [r for r in risks if r.get('grp') == '매도 점검'], 'risks': [r for r in risks if r.get('grp') == '보유 리스크'],
+        'breaks': [_break(r) for r in risks if r.get('grp') == '매도 점검'], 'risks': [r for r in risks if r.get('grp') == '보유 리스크'],
         'checks': [r for r in risks if r.get('grp') == '데이터 점검'], 'peers': peers, 'peer_label': raw.get('peer_label'), 'peer_n': raw.get('peer_n'),
         'peer_rows': raw.get('peer_rows') or [], 'bands': raw.get('bands') or {}, 'px_w': raw['px_w'], 'ix_w': raw.get('ix_w') or [], 'ix_name': raw.get('ix_name'),
         'segs': raw.get('segs') or [], 'seg_meta': raw.get('seg_meta') or {}, 'one': (note or {}).get('business') or (raw.get('card') or {}).get('definition') or raw.get('one') or '',
-        'card': raw.get('card') or {}, 'flow': ((snap.get('blocks') or {}).get('수급') or {}).get('cards') or [], 'q_src': raw.get('q_src'), 'made': raw.get('made'), 'ma200': raw.get('ma200'), 'hi52': raw['hi52'],
+        'card': raw.get('card') or {}, 'flow': ((snap.get('blocks') or {}).get('수급') or {}).get('cards') or [], 'q_src': raw.get('q_src'), 'made': raw.get('made'), 'ni_gap': ni_gap(raw), 'ma200': raw.get('ma200'), 'hi52': raw['hi52'],
     }
     bad = BANNED.search(json.dumps({k: rep[k] for k in ('head', 'points', 'bull', 'bear', 'one')}, ensure_ascii=False))
     if bad:
