@@ -7,6 +7,7 @@ on:
         description: '보낼 문구 (공개 저장소라 실행 기록에 남는다 — 종목·금액·개인정보 금지)'
         required: false
         default: '✅ [시험] stock-dashboard 알림이 이제 부자알람 봇으로 옵니다.'
+permissions: {}
 jobs:
   send:
     runs-on: ubuntu-latest

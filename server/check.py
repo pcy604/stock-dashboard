@@ -70,6 +70,19 @@ def settle_alert(S, now) -> str:
     return f"미확인 {len(names)}건: {', '.join(names)}"
 
 
+def ensure_exec(path) -> str:
+    """run_bot.sh 실행 권한 — 없으면 되살린다.
+    2026-12-23 — 저장소 파일 모드가 644 라 첫 실행의 git reset 이 설치 때 준 권한을 지웠다. 그 뒤 예약 실행은
+    전부 'Permission denied' 로 시작조차 못 했다(12-22 09:10 부터). 점검은 python 으로 불려 정상으로 보였다."""
+    try:
+        if os.access(path, os.X_OK):
+            return '정상'
+        os.chmod(path, os.stat(path).st_mode | 0o111)
+        return '없어서 복구함'
+    except Exception as e:
+        return f'확인 실패({type(e).__name__})'
+
+
 def main(first=False):
     now = datetime.now(KST).strftime('%Y-%m-%d %H:%M KST')
     try:
@@ -106,6 +119,7 @@ def main(first=False):
              f"cron run_bot 줄: {os.popen('crontab -l 2>/dev/null | grep -c run_bot').read().strip()}",
              'cron 시각: ' + ' / '.join(' '.join(x.split()[:5]) for x in os.popen('crontab -l 2>/dev/null').read().splitlines()
                                        if 'run_bot' in x and not x.lstrip().startswith('#')),
+             f"실행 권한: {ensure_exec(ROOT / 'server' / 'run_bot.sh')}",
              f"시간대: {os.popen('date +%Z%z').read().strip()}",
              f'체결 확인: {settle_alert(S, datetime.now(KST))}']
     lines.append('보고: ' + report(lines))

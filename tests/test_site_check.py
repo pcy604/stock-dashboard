@@ -98,3 +98,30 @@ def test_up_down_counts_are_checked_against_the_confirmed_close():
     assert not ok({'updn': [524, 721]}, v, '2026-12-22')              # 마감 직후 값이 남아 있으면 잡는다
     assert not ok({'updn': None}, v, '2026-12-22') and not ok(s, None, '2026-12-22')
     assert ok({'updn': [1, 2]}, v, '2026-12-23')                      # 확정판이 나오기 전에는 비교하지 않는다
+
+
+# ── 구글 로그인(2026-12-23) ──
+U = 'https://stockstudian.streamlit.app/'
+AUTH = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=SECRETISH&redirect_uri={}&state=x'
+GOOD = 'https%3A%2F%2Fstockstudian.streamlit.app%2Foauth2callback'
+
+
+def _login(cb, last):
+    return S.compare_login(S.parse_login([U + '~/+/auth/login?provider=t', AUTH.format(cb), last]), U)
+
+
+def test_login_ok():
+    assert all(r['ok'] for r in _login(GOOD, 'https://accounts.google.com/v3/signin/identifier?x=1'))
+
+
+def test_login_catches_the_two_real_failures():
+    """12-23 실제 사고 — 옛 주소로 돌아감 · redirect_uri_mismatch."""
+    old = _login(GOOD.replace('stockstudian', 'stock-dashboard-old'), 'https://accounts.google.com/v3/signin/identifier')
+    assert not old[0]['ok']
+    assert not _login(GOOD, 'https://accounts.google.com/signin/oauth/error?authError=x')[1]['ok']
+    assert S.canary_login(U) == []
+
+
+def test_login_unreadable_is_failure_and_leaks_nothing():
+    assert not any(r['ok'] for r in S.compare_login({'error': 'TimeoutError'}, U))
+    assert 'SECRETISH' not in str(S.parse_login([AUTH.format(GOOD)]))

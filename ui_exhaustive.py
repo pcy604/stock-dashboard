@@ -594,75 +594,121 @@ def _f1_edges(d: pd.DataFrame, field: str) -> list:
 #   장부(p2 4단계)에 **이미 돌려 둔 축**이다(실측 834칸). uid 꼬리에 `~max_pos=10,trail=20` 처럼 적힌다.
 #   ⚠️ 여기 값은 **장부에 실제로 있는 값만** 보여 준다 — 없는 값을 칸으로 만들어 주지 않는다.
 #      리밸런싱 주기는 **주 단위**다(4주 ≈ 한 달 · 13주 ≈ 한 분기).
-#   ── 구간 선택 (2026-12-22 차니 — "A 라는 사람이 2020~2023 만 궁금할 수도 있잖아") ──────
-#   칸마다 **월간 수익률 전체**가 장부에 있다(`m_from` + `m`, bp 정수) — 그래서 구간 CAGR 은
-#   다시 돌리지 않고 계산된다. **그런데 MDD 는 다르다.** 실측(1,344구간):
-#     · 월말만:            평균 +1.2~6.2%p · **최대 +13.5%p 얕게** (항상 위험을 과소평가)
-#     · 월말+월내 고저:     1,344 중 1,338 정확 · 나머지 최대 +3.8%p 얕게  ← 장부에 없다(p4 과제)
-#     · 주봉 전부:          정확 · 전 칸에 깔면 178MB (저장소 경량화 규칙과 충돌)
-#   원인은 '주 경계가 월말과 안 맞아서'가 **아니다.** 한 달에 4~5주 중 1주만 남기는데 MDD 는
-#   남는 그 한 주가 아니라 극단값에 달려 있다. 실례(US v1.9): 진짜 고점 2021-02-08 3.4096 이
-#   그 달 마지막 주(02-22 2.9598)가 아니라서 버려져 -34.86% → -24.96% 로 얕아졌다.
-#   → 그래서 **목록은 월말 기준이라고 열 이름에 적고**(`MDD(구간·월말·%)`),
-#     정확한 값은 전략 하나를 골라 **그 구간으로 다시 돌려** 낸다(_exact_block · KR 1.3s · US 0.3s).
-#   ⚠️ 월간 곡선은 **후보(cand.jsonl)에만** 있다 — 얇은 줄(tried.jsonl)에는 없다.
-#     없는 칸은 '-' 로 둔다. 지어내지 않는다.
-def _mcurves(D: dict) -> dict:
-    """uid → (첫 달 'YYYY-MM', 월간 수익률 bp 리스트). 후보 장부에 있는 칸만."""
-    C = D.get('cand')
-    if C is None or not len(C) or 'm' not in C.columns or 'm_from' not in C.columns:
-        return {}
+# ── 기간 필터 (2026-12-23 차니 — "연구실 필터에 시작연도 필터") ──────────────
+#   원천 = results/exhaustive_years/<시장>.parquet · .json (research/exhaustive_years.py). 칸마다 연도별 조각 다섯 값이라
+#   어느 연속 구간이든 CAGR 과 **주간 MDD** 가 그대로 나온다. 전체 구간을 합치면 장부와 같은 것을 만들 때 확인한다.
+#   12-22 판은 후보(cand.jsonl) 월간 곡선을 썼다 — 전체 칸의 4% 뿐이고 전체 기간 성적순으로 남긴 것이라 '최근에만 좋은' 칸이
+#   안 보였고, MDD 도 월말이라 최대 13.5%p 얕았다. 그래서 바꿨다.
+YDIR = os.path.join(ROOT, 'results', 'exhaustive_years')
+P_QUICK = {'전체 기간': 0, '최근 10년': 10, '최근 5년': 5, '최근 3년': 3, '직접': -1}
+
+
+def _yr_mod():
+    sp = importlib.util.spec_from_file_location('_yr_ui', os.path.join(ROOT, 'research', 'exhaustive_years.py'))
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
+
+
+def _ykey() -> tuple:
+    fs = [os.path.join(YDIR, m + x) for m in ('KR', 'US') for x in ('.parquet', '.json')]
+    return tuple(round(os.path.getmtime(p), 3) if os.path.exists(p) else 0.0 for p in fs)
+
+
+@st.cache_resource(ttl=3600 * 6, max_entries=1, show_spinner=False)
+def _years(_key: tuple) -> dict:
+    """{시장: dict(uid=Index, A={'r': 칸×연도, …}, meta=…)}. 파일이 없거나 깨진 시장은 빠진다."""
     out = {}
-    for u, f, m in zip(C['uid'], C['m_from'], C['m']):
-        if isinstance(m, (list, tuple)) and len(m) and isinstance(f, str) and len(f) == 7:
-            out[str(u)] = (f, list(m))
+    for m in ('KR', 'US'):
+        try:
+            meta = json.load(open(os.path.join(YDIR, m + '.json'), encoding='utf-8'))
+            d = pd.read_parquet(os.path.join(YDIR, m + '.parquet'))
+            A = {c: d[[f'{c}{y}' for y in meta['years']]].to_numpy() for c in ('r', 'hi', 'lo', 'dd', 'n')}
+            out[m] = dict(uid=pd.Index(d['uid']), A=A, meta=meta)
+        except Exception:
+            continue
     return out
 
 
-def _m_years(cur: dict) -> list:
-    """후보 장부의 월간 곡선이 **실제로 덮는** 연도. 없는 해를 고르게 두지 않는다."""
-    ys = set()
-    for f, m in cur.values():
-        try:
-            y0, m0 = int(f[:4]), int(f[5:7])
-        except Exception:
-            continue
-        ys |= set(range(y0, y0 + (m0 - 1 + len(m)) // 12 + 1))
-    return sorted(ys)
-
-
-def _period_stats(f: str, m: list, y0: int, y1: int) -> dict:
-    """저장된 월간 수익률로 [y0, y1] 구간 성적. MDD 는 **월말 기준**(얕다 — 위 주석)."""
-    try:
-        a0, b0 = int(f[:4]), int(f[5:7])
-    except Exception:
-        return {}
-    idx = pd.period_range(start=pd.Period(f'{a0}-{b0:02d}', 'M'), periods=len(m), freq='M')
-    r = pd.Series(np.asarray(m, dtype='float64') / 1e4, index=idx)
-    r = r[(r.index.year >= y0) & (r.index.year <= y1)]
-    if len(r) < 6:
-        return {}
-    eq = (1.0 + r).cumprod().to_numpy(float)
-    eq = np.concatenate(([1.0], eq))
-    yrs = len(r) / 12.0
-    return {'CAGR': round((eq[-1] ** (1 / yrs) - 1) * 100, 2),
-            'MDD': round(float((eq / np.maximum.accumulate(eq) - 1).min()) * 100, 2),
-            '개월': len(r)}
-
-
-def _period_pick(D: dict, where=None) -> tuple:
-    """구간 고르기. 돌려주는 것 = (y0, y1) 또는 (None, None) = 전체 구간."""
-    cur = _mcurves(D)
-    ys = _m_years(cur)
+def _period_pick(Y: dict, mkts: list) -> tuple:
+    """기간 한 줄. 돌려주는 것 = (y0, y1) 또는 (None, None) = 전체 기간."""
+    ys = sorted({y for m in mkts if m in Y for y in Y[m]['meta']['years']})
     if len(ys) < 3:
-        return (None, None)
-    w = where or st
-    lo, hi = w.select_slider('구간(연)', options=ys, value=(ys[0], ys[-1]), key='exh_period',
-                             format_func=lambda y: str(y),
-                             help='고른 연도만 떼어 성적을 다시 계산합니다. 장부에 월간 곡선이 있는 '
-                                  f'**후보 {len(cur):,}칸**만 계산됩니다 — 나머지는 전체 구간 한 쌍뿐이라 "-" 입니다. '
-                                  '구간 MDD 는 월말 기준이라 실제보다 얕습니다(정확한 값은 표 아래 "정확히 다시 재기").')
-    return (None, None) if (lo == ys[0] and hi == ys[-1]) else (int(lo), int(hi))
+        st.caption(f"📅 기간 필터 — {' · '.join(MK[m] for m in mkts)}은(는) 연도별 자료가 아직 없어 전체 기간만 봅니다.")
+        return None, None
+    c = st.columns([2.4, 2.6], vertical_alignment='center')
+    q = c[0].segmented_control('기간', list(P_QUICK), default='전체 기간', key='exh_per',
+                               help='고른 기간만 떼어 요약 표·산점도·전략 목록을 모두 다시 계산합니다. '
+                                    '연도는 달력 기준이고 올해도 한 해로 셉니다.') or '전체 기간'
+    n = P_QUICK[q]
+    if n == 0:
+        return None, None
+    if n > 0:
+        y0 = max(ys[0], ys[-1] - n + 1)
+        c[1].caption(f'**{y0} ~ {ys[-1]}년**')
+        return y0, ys[-1]
+    a, b = c[1].columns(2)
+    y0 = a.selectbox('시작 연도', ys, index=max(0, len(ys) - 5), key='exh_per_y0')
+    y1 = b.selectbox('끝 연도', [y for y in ys if y >= y0], index=len([y for y in ys if y >= y0]) - 1, key='exh_per_y1')
+    return y0, y1
+
+
+def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
+    """장부 D 를 [y0, y1] 성적으로 바꾼 사본 + 시장별 안내. 아래 화면은 이 사본을 그대로 읽는다.
+
+    구간 값을 다시 만들 수 없는 것(샤프·승률·장세 초과)과 연도별 자료가 없는 칸은 **빈칸**이다(전체 기간 값을 섞지 않는다).
+    """
+    YR, T, base, info = _yr_mod(), D['tried'].copy(), {}, []
+    T['전체CAGR'], T['전체MDD'] = T['CAGR'], T['MDD']
+    new = {c: np.full(len(T), np.nan) for c in ('CAGR', 'MDD', '매도')}
+    mk, uid = T['market'].to_numpy(), T['uid'].to_numpy()
+    for m, y in Y.items():
+        meta, ys = y['meta'], y['meta']['years']
+        a, b = max(y0, ys[0]), min(y1, ys[-1])
+        if a > b:
+            continue
+        days = YR.span_days(meta, a, b)
+        cg, md, n = YR.period(y['A'], ys, a, b, days)
+        at = np.flatnonzero(mk == m)
+        ix = y['uid'].get_indexer(uid[at])
+        ok = ix >= 0
+        for c, val in (('CAGR', cg), ('MDD', md), ('매도', n)):
+            new[c][at[ok]] = np.round(val[ix[ok]], 2)
+        k = y['uid'].get_indexer([u for u, s in zip(uid[at], T['stage'].to_numpy()[at]) if s == 0])
+        bb = {c: np.array([[meta['bench'][str(v)][j] for v in ys]]) for j, c in enumerate(('r', 'hi', 'lo', 'dd'))}
+        bc, bd, _ = YR.period(dict(bb, n=np.zeros((1, len(ys)), int)), ys, a, b, days)
+        base[m] = {'BM_CAGR': round(float(bc[0]), 2), 'BM_MDD': round(float(bd[0]), 2)}
+        if len(k) and k[0] >= 0:
+            base[m].update(CAGR=round(float(cg[k[0]]), 2), MDD=round(float(md[k[0]]), 2))
+        info.append(dict(market=m, 시작=meta['base'][str(a)], 끝=meta['last'][str(b)], 있음=int(ok.sum()), 전체=len(at),
+                         얇음=int((np.nan_to_num(T['매도'].to_numpy(float)[at[~ok]]) < 30).sum()), **base[m]))
+    for c, val in new.items():
+        T[c] = val
+    for c in ('Sharpe', '승률', '장세_상승', '장세_횡보', '장세_하락', '점수', 'Calmar', 'BM_CAGR'):
+        if c in T:
+            T[c] = np.nan
+    S = dict(D['summary'] or {})
+    S['검증'] = dict(S.get('검증') or {}, 기준선=base)
+    S['기간'] = [y0, y1]
+    C = D.get('cand')                            # 자료가 없는 시장의 기준선을 후보 장부(전체 기간)에서 되찾지 않게
+    C = C[C['stage'] != 0] if isinstance(C, pd.DataFrame) and 'stage' in C else C
+    return dict(D, tried=T, cand=C, summary=S), info
+
+
+def _period_note(info: list, mkts: list):
+    """기간을 골랐을 때 한 번만 보이는 설명 — 실제로 잰 날짜, 지수, 빠진 칸."""
+    for x in info:
+        miss = x['전체'] - x['있음'] - x['얇음']
+        st.caption(f"📅 **{MK[x['market']]} {x['시작']} ~ {x['끝']}** · 지수 연 {_fmt(x['BM_CAGR'], 1)}%, 낙폭 {_fmt(x['BM_MDD'], 1)}% · "
+                   f"v1.9 연 {_fmt(x.get('CAGR'), 1)}%, 낙폭 {_fmt(x.get('MDD'), 1)}% · {x['있음']:,}칸 계산"
+                   + (f' · **아직 계산 안 된 칸 {miss:,}개는 빠져 있습니다**' if miss > 0 else ''))
+    none = [MK[m] for m in mkts if m not in {x['market'] for x in info}]
+    if none:
+        st.caption(f"⚠️ {' · '.join(none)}은(는) 이 기간의 연도별 자료가 없어 아래 화면에서 빠집니다.")
+    st.caption('전체 기간을 계속 돌리던 중 **그 기간만 떼어 낸** 성적입니다. 그때 새로 시작한 성적은 목록 아래 “정확히 다시 재기”에서 봅니다. '
+               '샤프·승률·장세별 초과는 기간별 자료가 없어 비웁니다. '
+               '손절은 정한 가격에 바로 팔린 것으로 계산해, 종가로 판정하는 실제 매매보다 좋게 나올 수 있습니다. '
+               '⚠️ 기간을 골라 가며 1등을 찾으면 **우연히 그 기간에만 맞은 전략**이 올라오기 쉽습니다 — 전체 기간 성적을 같이 보세요.')
 
 
 AXES = {
@@ -967,10 +1013,12 @@ def _findings_block(D: dict, F: dict, min_sell: int, cols: int = 2):
     f = _findings(D, F, min_sell)
     if not f:
         return
-    st.markdown('#### 🔎 지금까지 읽어낸 것')
+    st.markdown('#### 🔎 지금까지 읽어낸 것 (전체 기간)')
     cs = st.columns(cols)
     for i, x in enumerate(f):
         head, _, body = x.partition(' — ')
+        if head.count('**') % 2:                 # 굵게 표시 안에서 갈라지면 '**' 가 그대로 보였다(2026-12-23)
+            head, body = head + '**', body.replace('**', '', 1)
         with cs[i % cols].container(border=True):
             st.markdown(head if body else x)
             if body:
@@ -1015,7 +1063,7 @@ def _by_market(D: dict, F: dict, min_sell: int, tsrc):
     bl = ' · '.join(f"{MK[m]} v1.9 {_fmt(_baseline(D, m).get('CAGR'), 1)}%/{_fmt(_baseline(D, m).get('MDD'), 1)}%"
                     for m in ('KR', 'US'))
     nc = [f'{MK[m]} {_fmt(_nocond(F, m), 1)}%' for m in ('KR', 'US') if _nocond(F, m) is not None]
-    if nc:
+    if nc and not S.get('기간'):                 # 이 비교값은 전체 기간뿐이다
         st.caption('⚠️ **장부의 칸들은 v1.9 에서 출발하지 않습니다.** 한 칸 = v1.9 의 매매 방식'
                    '(진입·청산·포트폴리오·시총 하한)만 남기고 **v1.9 의 종목 선정 조건은 뺀 뒤** 조건 하나를 얹은 것입니다. '
                    f'조건을 하나도 걸지 않으면 — {" · ".join(nc)}. '
@@ -1145,7 +1193,12 @@ def _picked(ev, D: dict, EX, tsrc, src: pd.DataFrame | None = None, fasof: str =
 
 
 # ── 구역 3. 성과 분포 (차트) ────────────────────────────────────────
-def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None = None):
+def _ptxt(period: tuple) -> str:
+    return f' · {period[0]}\\~{period[1]}년' if period and period[0] else ''
+
+
+def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None = None,
+            period: tuple = (None, None)):
     T = D['tried']
     if not len(T):
         st.info('아직 읽을 장부가 없습니다. `research/exhaustive_search.py` 가 한 번도 돌지 않았거나 결과가 비어 있습니다.')
@@ -1177,7 +1230,8 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     # 2026-12-21 — 화면 맨 위 '폐기·보관본' 경고가 **같은 말**(칸마다 종료일이 다르다)을 이미 한다.
     #   노란 상자를 두 개 띄우면 둘 다 안 읽힌다(차니: 중복되는 내용 모두 합칠 것).
     #   보관본일 때는 한 줄 캡션으로 줄이고, 고정 측정(p3)으로 바뀌면 원래대로 경고를 띄운다.
-    if _runs or _no_run:
+    # 2026-12-23 — p3 는 종료일이 고정이라 이 경고가 화면 맨 위 '측정 종료일(모든 칸 동일)'과 어긋났다. 고정이면 띄우지 않는다.
+    if (_runs or _no_run) and not _end_fixed():
         _span = (f'{min(_rd):%m-%d}~{max(_rd):%m-%d}' if len(_rd) >= 2 else (f'{_rd[0]:%m-%d}' if _rd else '미상'))
         _msg = (f'백테스트 끝날이 그 칸을 돌린 날이라, 실행 {len(_runs) or "?"}회({_span})에 걸쳐 쌓인 칸들의 창이 '
                 '며칠씩 어긋나 있습니다. '
@@ -1591,7 +1645,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
                                  zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
                       yaxis=dict(title='최대 낙폭 MDD (%) — 아래 = 많이 깨졌다'))
     _bt = _cond_txt() if (anysel if _p2 else fsel) else ''
-    st.markdown(f'**수익 × 낙폭** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
+    st.markdown(f'**수익 × 낙폭{_ptxt(period)}** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
                 + (f' · {_bt} 만 남김(전체 {_tot:,}칸 중)' if only
                    else (f' · 강조 {_bt} {_nhit:,}개' if _bt else '')))
     _ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun',
@@ -1627,6 +1681,8 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     st.caption('분포의 **가운데**가 점선(지수)보다 왼쪽이면, 탐색된 전략 대부분은 그냥 지수를 사는 것보다 못했다는 뜻이다. '
                '오른쪽 꼬리(아주 좋은 칸)만 보고 판단하면 안 되는 이유가 이 그림에 있다.')
 
+    if period[0]:                                       # 기간별 샤프는 자료가 없다 — 빈 그림을 그리지 않는다
+        return
     # ③ 샤프 × 매도 건수
     fig3 = go.Figure()
     for m in mkts:
@@ -1657,8 +1713,8 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
     """산점도 **바로 아래** 전략 목록. 위에서 고른 **눈금**(5분위 / 10·20분위 / 숫자)을 따라간다 —
     그림과 표가 다른 장부를 보여 주면 거짓말이 된다(2026-12-21).
 
-    `period=(y0, y1)` 이면 그 구간 성적 두 열을 **맨 오른쪽에 덧붙인다**(2026-12-22). 전체 구간 열은
-    지우지 않는다 — 둘을 나란히 봐야 '이 구간에만 좋았던 것' 이 보인다.
+    `period=(y0, y1)` 이면 D 는 이미 그 기간 성적이다(_apply_period). 전체 기간 두 열을 옆에 붙인다 —
+    둘을 나란히 봐야 '이 기간에만 좋았던 것' 이 보인다.
     돌려주는 것 = 표에 실제로 실린 (uid, 보이는 이름) 목록 — 아래 '정확히 다시 재기' 가 쓴다.
     """
     T, EX = D['tried'], _ex()
@@ -1673,7 +1729,8 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
     if not len(v):
         st.info('고른 조건에 해당하는 칸이 없습니다.')
         return
-    kind = st.segmented_control('줄 세우는 기준', list(_TOPS), default='🏅 파레토 앞면',
+    _y0, _y1 = period
+    kind = st.segmented_control('줄 세우는 기준', [k for k in _TOPS if not (_y0 and _TOPS[k][0] == 'Sharpe')], default='🏅 파레토 앞면',
                                 key='exh_top_kind', label_visibility='collapsed') or '🏅 파레토 앞면'
     key, asc = _TOPS[kind]
     x = v.copy()
@@ -1695,8 +1752,6 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
 
     base = {m: _baseline(D, m) for m in mkts}
     bmc = {m: base[m].get('BM_CAGR') for m in mkts}
-    _y0, _y1 = period
-    _cur = _mcurves(D) if (_y0 and _y1) else {}
     rows, shown = [], []
     for _, r in x.iterrows():
         m = r['market']
@@ -1725,37 +1780,29 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
             '조합 키': short,
         })
         shown.append((str(r['uid']), human, str(r['market'])))
-        if _y0 and _y1:
-            #   구간 열은 **맨 오른쪽**에 붙인다(CLAUDE.md 표 규칙: 목록 고유 열은 오른쪽).
-            #   월간 곡선이 없는 칸(얇은 줄)은 None → 화면에 '-'. 지어내지 않는다.
-            _ps = _period_stats(*_cur[str(r['uid'])], _y0, _y1) if str(r['uid']) in _cur else {}
-            rows[-1][f'CAGR {_y0}~{_y1}(%)'] = _ps.get('CAGR')
-            rows[-1][f'MDD {_y0}~{_y1}(월말·%)'] = _ps.get('MDD')
+        if _y0:                                  # 기간 성적 바로 옆에 전체 기간 — 없는 값(샤프·승률·장세)은 열째 뺀다
+            o = {k: x for k, x in rows[-1].items() if '장초과' not in k and k not in ('샤프', '승률(%)', '매도(건)')}
+            head = {k: o.pop(k) for k in ('쌍둥이', '시장', '전략 조건', 'CAGR(%)', 'MDD(%)')}
+            rows[-1] = {**head, '전체기간 CAGR(%)': round(float(r['전체CAGR']), 2), '전체기간 MDD(%)': round(float(r['전체MDD']), 2),
+                        '매도(건)': int(r['매도']), **o}
     df = pd.DataFrame(rows)
-    tsrc((SRC if _p2 else SRC_F) + ' · 상위 30칸 · 단위 %/%p/건',
+    tsrc((SRC if _p2 else SRC_F) + ' · 상위 30칸' + (f' · {_y0}~{_y1}년' if _y0 else '') + ' · 단위 %/%p/건',
          asof=_asof(D) if _p2 else (_fasof(F) if F else '미상'))
     st.dataframe(df, hide_index=True, height=min(640, 60 + 30 * len(df)),
                  column_config={c: _num(c) for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')})
     if (df['쌍둥이'] == '↔').any():
         st.caption('↔ = 조건의 **순서만 다른 같은 전략**이 장부에 따로 있습니다(탐색기가 순서를 맞추지 않습니다). '
                    '성적이 똑같은 행이 둘씩 보이는 이유이고, 서로 다른 전략 두 개가 아닙니다.')
-    if _y0 and _y1:
-        _hv = int(df[f'CAGR {_y0}~{_y1}(%)'].notna().sum()) if f'CAGR {_y0}~{_y1}(%)' in df else 0
-        st.caption(f'📅 **{_y0}~{_y1} 구간 성적**을 맨 오른쪽 두 열에 덧붙였습니다 — 이 표 {len(df)}칸 중 '
-                   f'**{_hv}칸**만 계산됩니다(장부에 월간 곡선이 있는 후보만, 나머지는 "-"). '
-                   '**구간 MDD 는 월말 기준이라 실제보다 얕습니다** — 한 달에 4~5주 중 1주만 남기는데 '
-                   'MDD 는 남는 그 한 주가 아니라 고점·바닥에 달려 있기 때문입니다(실측 최대 13.5%p 얕음). '
-                   '정확한 값은 바로 아래에서 그 구간으로 **다시 돌려** 봅니다.')
     st.caption('**CAGR 이 가장 높은 칸을 “최적 전략”이라고 읽지 마세요.** 이 표는 2만 칸 중 상위 30칸이고, '
                '표본을 2만 번 뒤지면 상위 몇십 칸은 실력 없이도 나옵니다. '
-               '장세초과 세 칸(상승장·횡보장·하락장)이 **전부 플러스**가 아니면 특정 장세에만 통한 규칙입니다. '
-               '이 중 개별 검증(종목 반분할)을 받은 전략은 아래 ⚠️ 신뢰도 점검의 결선 표에만 있습니다.')
+               + ('전체기간 성적이 나쁘면 고른 기간에만 통한 규칙일 수 있습니다. ' if _y0 else
+                  '장세초과 세 칸(상승장·횡보장·하락장)이 **전부 플러스**가 아니면 특정 장세에만 통한 규칙입니다. ')
+               + '이 중 개별 검증(종목 반분할)을 받은 전략은 아래 ⚠️ 신뢰도 점검의 결선 표에만 있습니다.')
     return shown
 
 
 #   ── 정확히 다시 재기 (2026-12-22) ──────────────────────────────────────────
-#   목록의 구간 MDD 는 월말 기준이라 **항상 얕다**(실측 최대 13.5%p). 전 칸의 주봉 곡선을 들고 있으면
-#   178MB 라 저장소 경량화 규칙과 충돌한다. 그래서 **한 전략을 고를 때만** 그 구간으로 다시 돌린다 —
+#   목록은 장부 값이다. 여기서는 **고른 한 전략만** 다시 돌려 '떼어내기' 와 '새로 시작' 을 나란히 본다 —
 #   `spec_of(uid, base)` 가 uid 에서 명세를 되살리므로 장부에 명세를 적어 둘 필요가 없다.
 #   실측 속도: KR 1.3초 · US 0.3초.
 #   ⚠️ 배포 앱의 한국 패널은 **2013년부터**만 올라온다(P6-4 · 상주 메모리 381MB). 그보다 앞을
@@ -1767,9 +1814,7 @@ def _rerun_exact(uid: str, market: str, y0, y1) -> dict:
     ⚠️ 2026-12-22 실측으로 알게 된 것 — **구간 성적에는 서로 다른 질문 두 개가 있다.**
       ① 떼어내기: 전체 구간을 계속 돌리던 중 그 구간이 어땠나 (US 2020~2023 → CAGR 16.62%)
       ② 새로 시작: 그 구간에 처음 들어갔다면 어땠나        (같은 칸 → CAGR 17.43%)
-    둘은 0.8%p 다르다. 들고 있던 종목·현금이 다르기 때문이다. 목록 표의 월말 근사치는 ①이므로,
-    ①을 **같은 질문의 정확한 답**으로 내고 ②는 따로 적는다. 둘을 '근사 vs 정확' 으로 뭉뚱그리면
-    거짓말이 된다 — 하나는 정밀도 차이, 다른 하나는 질문 자체가 다르다.
+    둘은 0.8%p 다르다. 들고 있던 종목·현금이 다르기 때문이다. 목록 표는 ①이다. 질문이 다르므로 ②는 따로 적는다.
     """
     EX = _ex_mod()
     if EX is None:
@@ -1812,16 +1857,15 @@ def _rerun_exact(uid: str, market: str, y0, y1) -> dict:
         return {'오류': f'{type(e).__name__}: {e}'}
 
 
-def _exact_block(D: dict, shown: list, period: tuple):
-    """전략 하나를 골라 **그 구간으로 정확히** 다시 재는 칸. 목록의 월말 근사치와 나란히 보여 준다."""
+def _exact_block(shown: list, period: tuple):
+    """전략 하나를 골라 **그 구간으로** 다시 재는 칸 — 떼어내기와 새로 시작을 나란히 보여 준다."""
     if not shown:
         return
     y0, y1 = period
     with st.expander('🎯 정확히 다시 재기 — 고른 전략을 **실제로 다시 돌립니다**'
                      + (f' ({y0}~{y1})' if y0 and y1 else ' (전체 구간)')):
-        st.caption('위 표의 구간 MDD 는 **월말 기준**이라 실제보다 얕습니다(한 달에 4~5주 중 1주만 남는데 '
-                   'MDD 는 고점·바닥에 달려 있기 때문 · 실측 최대 13.5%p). 여기서는 그 전략을 **실제로 다시 '
-                   '돌려** 정확한 값을 냅니다(한국 약 1.3초 · 미국 약 0.3초). 장부는 고치지 않습니다.')
+        st.caption('그 전략을 이 자리에서 다시 돌려, 위 표의 값(①)과 **그 기간에 새로 시작했을 때**(②)를 나란히 봅니다'
+                   '(한국 1~3초 · 미국 약 0.3초). 장부는 고치지 않습니다.')
         _nm = {f'{n}  ·  {MK.get(m, m)}': (u, m) for u, n, m in shown}
         pick = st.selectbox('전략', list(_nm), key='exh_exact_pick')
         if not st.button('▶ 다시 돌리기', key='exh_exact_go'):
@@ -1832,18 +1876,12 @@ def _exact_block(D: dict, shown: list, period: tuple):
         if got.get('오류'):
             st.error(f"다시 돌리지 못했습니다 — {got['오류']}")
             return
-        cur = _mcurves(D).get(uid)
-        apx = _period_stats(*cur, y0, y1) if (cur and y0 and y1) else {}
         rows = []
         if got.get('떼어내기'):
             g = got['떼어내기']
             rows.append({'보는 법': f'① {y0}~{y1} 만 떼어내기 (전체를 계속 돌리던 중 그 구간)',
                          'CAGR(%)': g['CAGR'], 'MDD(%)': g['MDD'],
                          '실제 구간': f"{g['시작']} ~ {g['끝']}", '주수': g['주수']})
-            if apx.get('CAGR') is not None:
-                rows.append({'보는 법': '　└ 위 표의 월말 근사치 (같은 질문 · 거친 답)',
-                             'CAGR(%)': apx['CAGR'], 'MDD(%)': apx['MDD'],
-                             '실제 구간': f"{apx['개월']}개월(월말)", '주수': None})
         if got.get('새로시작'):
             g = got['새로시작']
             rows.append({'보는 법': f'② {y0}~{y1} 에 **새로 시작**했다면 (다른 질문)',
@@ -1856,9 +1894,6 @@ def _exact_block(D: dict, shown: list, period: tuple):
                      src='quant_engine (이 화면에서 방금 다시 돌린 값)',
                      asof=pd.Timestamp.now().strftime('%Y-%m-%d %H:%M'),
                      column_config={'CAGR(%)': _num('CAGR(%)'), 'MDD(%)': _num('MDD(%)')})
-        if got.get('떼어내기') and apx.get('MDD') is not None:
-            st.caption(f"**월말 근사치는 MDD 를 {apx['MDD'] - got['떼어내기']['MDD']:+.2f}%p 얕게** 봤습니다"
-                       f" (CAGR 은 {apx['CAGR'] - got['떼어내기']['CAGR']:+.2f}%p).")
         if got.get('새로시작') and got.get('떼어내기'):
             st.caption('①과 ②가 다른 이유 — ①은 그 구간 **시작 시점에 이미 들고 있던 종목**에서 출발하고, '
                        '②는 현금에서 출발합니다. 정밀도 차이가 아니라 **질문이 다릅니다.** '
@@ -2071,11 +2106,13 @@ def _bins_of(d: pd.DataFrame, key: str, m: str, nb: int) -> list[dict]:
     if not len(d):
         return out
     s = d[(d['tag'] == '1b') & (d['market'] == m)]
+    lab = {}                                     # 칸 이름은 그 칸을 잰 판(p2·p3)의 눈금에서 — 2026-12-23
     for _, r in s.iterrows():
         k, _, c = str(r['uid']).split('|')[-1].rpartition(':')
         if k != key or not c.isdigit():
             continue
-        out.append({'bin': int(c), '구간': _cond_txt(c, nb),
+        lab = lab or _band_labels(key, nb, str(r['uid']).split('|')[0])
+        out.append({'bin': int(c), '구간': lab.get(int(c)) or _cond_txt(c, nb),
                     'CAGR': r['CAGR'], 'MDD': r['MDD'], '매도': r['매도']})
     return sorted(out, key=lambda x: x['bin'])
 
@@ -2158,8 +2195,9 @@ def _qbins(D: dict, F: dict, field: str, market: str, nb: int) -> list[dict]:
     out = []
     if nb == 5:
         d = _fx_rows(D, field)
+        # 2026-12-23 — p3 는 팩터마다 칸 수가 다른데(PER 22칸 …) 전부 5칸으로 보고 ×20 을 해 '140~160%' 가 나왔다.
         for r in _bins_of(d, field, market, 5):
-            out.append({'구간': r['bin'], '이름': f"{int(r['bin'] * 20)}~{int((r['bin'] + 1) * 20)}%",
+            out.append({'구간': r['bin'], '이름': r['구간'],
                         'CAGR': r['CAGR'], 'MDD': r['MDD'], 'Sharpe': None, '승률': None,
                         '매도': r['매도'], 'BM': None, '출처': 'p2'})
         s = d[(d['tag'] == '1b') & (d['market'] == market)] if len(d) else d
@@ -2290,8 +2328,8 @@ def _overview(D: dict, F: dict, mkts: list, min_sell: int, tsrc, nb: int, fields
             rows.append({
                 '시장': MK.get(m, m), '팩터': _fname(f), '분류': g,
                 '유리한 쪽': side, '패턴': pat['패턴'],
-                '5분위 최고': bb5['이름'] if bb5 else '-',
-                '5분위 CAGR(%)': round(float(bb5['CAGR']), 2) if bb5 else None,
+                '기본 칸 최고': bb5['이름'] if bb5 else '-',
+                '기본 칸 CAGR(%)': round(float(bb5['CAGR']), 2) if bb5 else None,
                 '10분위 최고': bb10['이름'] if bb10 else '미실행',
                 '10분위 CAGR(%)': round(float(bb10['CAGR']), 2) if bb10 else None,
                 '20분위 최고': bb20['이름'] if bb20 else '미실행',
@@ -3109,6 +3147,14 @@ def _next(D: dict, min_sell: int):
 MANIFEST = os.path.join(DIR, 'manifest.json')   # p3 전용 — 보관본에는 없다(그 사실을 화면에 적는다)
 
 
+def _end_fixed() -> bool:
+    """지금 장부의 종료일이 manifest 에 고정돼 있나(p3~). 보관본·manifest 없음이면 False."""
+    try:
+        return ACTIVE != ARCH and bool(json.load(open(MANIFEST, encoding='utf-8')).get('end'))
+    except Exception:
+        return False
+
+
 def _conditions_banner():
     """측정 조건 한 줄 — 이 화면의 모든 숫자가 **같은 종료일·같은 데이터**에서 나왔다는 근거(12-20 p3).
     manifest 가 없으면 '확인 불가'로 적는다(추측하지 않는다)."""
@@ -3123,10 +3169,29 @@ def _conditions_banner():
         return
     runs = m.get('runs') or []
     bad = [r for r in runs if not r.get('ok')]
+    #   2026-12-23 — 지문이 한 번 바뀐 시장은 **그 사실을 숨기지 않는다.** 관문이 멈췄고, 사람이
+    #   규모를 실측한 뒤 그 한 쌍만 통과시켰다(exhaustive_search.DATA_FP_OK). 근거를 접어서 같이 둔다.
+    _was = m.get('data_was') or {}
+    _ixl = m.get('index_log') or []
     st.caption(f"📏 **측정 조건 고정** — 계획표 {m.get('plan')} · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
-               f"데이터 지문 " + ' · '.join(f'{k} `{v}`' for k, v in (m.get('data') or {}).items()) +
+               f"데이터 지문 " + ' · '.join(
+                   f'{k} `{v}`' + (f'(지문 {len(_was[k])}회 바뀜)' if k in _was else '')
+                   for k, v in (m.get('data') or {}).items()) +
+               (f" · 지수 `{m.get('index')}`" + (f'(지문 {len(_ixl)}회 바뀜)' if _ixl else '')
+                if m.get('index') else '') +
                f" · 실행 {len(runs)}회" + (f" · ⛔ 조건 불일치로 거부 {len(bad)}회" if bad else '') +
                ' · 배당 미반영(가격 수익률)')
+    if _ixl:
+        _was = dict(_was); _was['지수 시계열'] = _ixl
+    if _was:
+        n = sum(len(v) for v in _was.values())
+        with st.expander(f"⚠️ 측정 도중 데이터 지문이 바뀐 적이 있습니다 ({n}회) — 무엇이 얼마나 바뀌었나", expanded=False):
+            st.caption("관문은 그때마다 측정을 **멈췄습니다.** 아래는 사람이 규모를 실측한 뒤 "
+                       "'이어 가도 된다'고 판정한 기록입니다. 그 판정이 없으면 지금도 멈춰 있습니다.")
+            for k, lst in _was.items():
+                for e in lst:
+                    st.markdown(f"**{k}** · `{e.get('old')}` → `{e.get('new')}` · 회차 `{e.get('run')}`")
+                    st.caption(e.get('why') or '근거 없음 — 이건 기록 쪽 문제입니다')
 
 
 def render(tsrc, market: str | None = None, section: str = 'map'):
@@ -3196,28 +3261,34 @@ def render(tsrc, market: str | None = None, section: str = 'map'):
     mkts = have_m if msel == '전체' else [m for m in have_m if MK[m] == msel]
     stages = [s for s in have_s if STAGE_TXT[s] in ssel]
 
+    _per, DP, _info = (None, None), D, []
+    if section != 'factor' and ACTIVE == DIR:    # 기간 — 요약 표·산점도·목록이 모두 따른다
+        Y = _years(_ykey())
+        _per = _period_pick(Y, mkts)
+        if _per[0] and (st.session_state.get('exh_sc_gran') or '5분위') != '5분위':
+            st.info('기간 필터는 **5분위** 눈금에서만 됩니다. 지금 눈금(정밀 격자)은 전체 기간 성적뿐이라 전체 기간으로 보여 드립니다.')
+            _per = (None, None)
+        if _per[0]:
+            DP, _info = _apply_period(D, Y, *_per)
+            _period_note([x for x in _info if x['market'] in mkts], mkts)
+
     if section == 'factor':                      # 🧩 팩터별 보기 — 팩터 한 개를 파고드는 쪽
         _factor(D, F, mkts, int(mins), tsrc)
         st.divider()
         _spectrum(D, tsrc)                       # '무엇을 어디까지 돌려 봤나' — 같은 주제라 한 화면에
         return
 
-    _by_market(D, F, int(mins), tsrc)            # ① 요약 테이블
+    _by_market(DP, F, int(mins), tsrc)           # ① 요약 테이블
     st.divider()
 
     # 2026-12-21 차니 — 안쪽 탭 6개를 없앴다("쓸데없는 탭 비치가 너무 많음").
     #   같은 장부를 여섯 번 나눠 설명하던 것을 **한 줄 흐름**으로 세운다:
     #   ② 산점도(전체를 한눈에 — "산점도 무조건 있어야 된다") → ③ 바로 아래 전략 목록 표
     #   → ④ 읽어낸 것·신뢰도·다음 방향은 접은 보고 카드. 팩터별 보기는 옆 탭(section='factor').
-    _charts(D, mkts, stages, int(mins), tsrc, F)  # ② 산점도 — F = 정밀 격자(10·20분위·숫자 눈금)
+    _charts(DP, mkts, stages, int(mins), tsrc, F, period=_per)  # ② 산점도 — F = 정밀 격자(10·20분위·숫자 눈금)
     st.divider()
-    #   2026-12-22 차니 — "A 라는 사람이 2020~2023 까지의 결과만 궁금하다고 할 수도 있잖아".
-    #   구간은 **표 바로 위 한 줄**에 둔다(CLAUDE.md: 표마다 위젯을 새로 붙이지 말 것 — 이건 표가
-    #   아니라 구역 전체의 축이라 한 줄을 쓴다). 산점도는 전체 구간 그대로 둔다 —
-    #   장부에 전체 구간 한 쌍만 있는 칸이 대부분이라, 산점도까지 구간으로 바꾸면 점이 대부분 사라진다.
-    _per = _period_pick(D)
-    shown = _tops(D, mkts, stages, int(mins), tsrc, F, period=_per)  # ③ 전략 목록 표
-    _exact_block(D, shown or [], _per)            # ③-b 고른 전략을 그 구간으로 정확히 다시 재기
+    shown = _tops(DP, mkts, stages, int(mins), tsrc, F, period=_per)  # ③ 전략 목록 표
+    _exact_block(shown or [], _per)               # ③-b 고른 전략을 그 구간으로 정확히 다시 재기
     st.divider()
     _findings_block(D, F, MIN_SELL)              # ④ 보고 카드
     with st.expander('⚠️ 신뢰도 점검 — 이 숫자를 얼마나 믿어도 되나'):

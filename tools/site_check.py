@@ -13,6 +13,9 @@
   ③ 화면 ↔ 정답: 주봉 기준 주 · 판정 문구 · 코스피/코스닥 주봉 종가·5주선 · 일간 종가 · 52주 고점 대비.
   ④ **카나리**: 매번 일부러 틀린 화면 값(종가 +5%, 주 −7일)을 비교기에 넣어 '불일치'가 나오는지 본다.
      안 나오면 점검기 고장 → 실패. 조용함이 '문제없음'이 아니라 '점검기 죽음'일 수 있어서.
+  ⑤ **구글 로그인**(2026-12-23): 로그인 단추를 실제로 눌러 구글 계정 입력 화면이 뜨는지, 로그인 뒤 돌아올 주소가
+     지금 사이트 주소인지 본다. 12-22 사이트 주소를 바꾼 뒤 로그인이 막혔는데 화면 숫자 점검은 계속 통과였다.
+     계정 정보는 넣지 않는다 — 구글의 계정 입력 화면까지만 간다.
   읽지 못한 칸은 통과가 아니라 **실패**다.
 
 결과: results/site_check.json (워크플로가 app-health 브랜치로) · 실패면 exit 1 → 텔레그램.
@@ -24,6 +27,7 @@ import os
 import re
 import sys
 import xml.etree.ElementTree as ET
+from urllib.parse import parse_qs, urlsplit
 
 import pandas as pd
 
@@ -249,6 +253,56 @@ def canary_index(screen: dict, long: dict) -> list:
     return [x['item'] + ' +10%' for x in r if x['ok']]
 
 
+# ── 구글 로그인 ────────────────────────────────────────────────────────
+def parse_login(urls: list) -> dict:
+    """로그인 단추를 누른 뒤 지나간 주소들 → {'callback': 앱이 구글에 보낸 복귀 주소, 'page': 마지막 구글 화면}.
+    client_id·state 같은 나머지 값은 결과에 남기지 않는다(결과 파일은 공개 브랜치에 있다)."""
+    out = {'callback': None, 'page': None}
+    for u in urls:
+        p = urlsplit(u)
+        if p.hostname != 'accounts.google.com':
+            continue
+        if p.path.startswith('/o/oauth2/') and out['callback'] is None:
+            out['callback'] = (parse_qs(p.query).get('redirect_uri') or [None])[0]
+        out['page'] = p.path
+    return out
+
+
+def compare_login(login: dict, url: str) -> list:
+    """kind='login' — 화면 숫자와 무관한 항목이라 방문자용 '숫자 확인 중' 표시에서는 뺀다(dashboard._site_check_word)."""
+    want = url.rstrip('/') + '/oauth2callback'
+    cb, page = login.get('callback'), login.get('page') or ''
+    why = login.get('error') or ''
+    if '/oauth/error' in page:
+        why = '구글이 거부함 — 구글 콘솔의 승인된 리디렉션 URI 와 클라이언트를 확인'
+    return [{'item': '구글 로그인 복귀 주소', 'kind': 'login', 'ok': cb == want, 'why': f"앱이 보낸 주소 {cb} · 사이트 {want}"},
+            {'item': '구글 로그인 화면', 'kind': 'login', 'ok': '/signin/identifier' in page, 'why': why or f"구글 화면 {page or '못 읽음'}"}]
+
+
+def canary_login(url: str) -> list:
+    """12-23 에 실제로 난 두 고장(옛 주소로 복귀 · 구글이 거부)을 넣으면 잡는가."""
+    a = compare_login({'callback': 'https://old-address.streamlit.app/oauth2callback', 'page': '/v3/signin/identifier'}, url)
+    b = compare_login({'callback': url.rstrip('/') + '/oauth2callback', 'page': '/signin/oauth/error'}, url)
+    return (['로그인 옛 주소'] if a[0]['ok'] else []) + (['로그인 구글 거부'] if b[1]['ok'] else [])
+
+
+async def _read_login(b, url: str) -> dict:
+    """새 창에서 화면 오른쪽 위 로그인 단추를 누른다. 계정 입력 화면이 뜨면 멈춘다."""
+    ctx = await b.new_context(viewport={'width': 1400, 'height': 1000}, locale='ko-KR')
+    urls = []
+    try:
+        pg = await ctx.new_page()
+        pg.on('request', lambda r: urls.append(r.url) if r.is_navigation_request() and r.frame == pg.main_frame else None)
+        await pg.goto(url.rstrip('/') + '/~/+/', timeout=120000)
+        await pg.get_by_role('button', name='구글로 로그인').first.click(timeout=120000)
+        await pg.wait_for_url(re.compile(r'^https://accounts\.google\.com/.*(/signin/identifier|/oauth/error)'), timeout=60000)
+        return parse_login(urls + [pg.url])
+    except Exception as e:
+        return dict(parse_login(urls), error=f'{type(e).__name__}: {str(e).splitlines()[0][:120]}')
+    finally:
+        await ctx.close()
+
+
 def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
     """일부러 틀린 화면을 넣어 비교기가 잡는지. 잡지 못한 변조 목록(비어 있어야 정상)."""
     import copy
@@ -277,7 +331,7 @@ def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
 
 
 # ── 실행 ───────────────────────────────────────────────────────────────
-def read_site(url: str) -> tuple[str, dict, str]:
+def read_site(url: str) -> tuple[str, dict, str, dict]:
     import asyncio
     sys.path.insert(0, ROOT)          # build_info.py 는 저장소 루트에 있다
     import build_info
@@ -308,8 +362,12 @@ def read_site(url: str) -> tuple[str, dict, str]:
                 idx = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
             except Exception as e:
                 print('  지수 화면 읽기 실패:', type(e).__name__, str(e)[:120])
+            login = await _read_login(b, url)
+            if not all(r['ok'] for r in compare_login(login, url)):      # 일시 지연으로 울리지 않게 한 번 더
+                print('  로그인 점검 다시 시도:', login)
+                login = await _read_login(b, url)
             await b.close()
-            return txt, build_info.parse_stamp(raw or ''), idx
+            return txt, build_info.parse_stamp(raw or ''), idx, login
     return asyncio.run(go())
 
 
@@ -320,7 +378,7 @@ def main(argv):
     now = pd.Timestamp.now(tz=KST).tz_localize(None)
     out = {'at': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'now_kst': str(now)[:16], 'url': url}
     try:
-        txt, build, idx_txt = read_site(url)
+        txt, build, idx_txt, login = read_site(url)
         out['build'] = build
     except Exception as e:
         txt = idx_txt = ''
@@ -335,6 +393,8 @@ def main(argv):
         si = parse_index(idx_txt)
         res += compare_index(si, long)
         miss += canary_index(si, long)
+        res += compare_login(login, url)
+        miss += canary_login(url)
     if txt:
         try:
             import requests
@@ -346,7 +406,7 @@ def main(argv):
         res += compare_updn(screen, v, kr_last)
         if v and v['asof'] >= (kr_last or '') and compare_updn(dict(screen, updn=[(screen.get('updn') or [0])[0] + 1, 0]), v, kr_last)[0]['ok']:
             miss.append('상승 종목 수 +1')
-    res.append({'item': '카나리(점검기 자체)', 'ok': not miss, 'why': '변조 3종 모두 잡음' if not miss else f'못 잡음: {miss}'})
+    res.append({'item': '카나리(점검기 자체)', 'ok': not miss, 'why': '일부러 틀린 값 모두 잡음' if not miss else f'못 잡음: {miss}'})
     out.update(screen={k: v for k, v in screen.items()}, results=res,
                sources={k: {'src': v.get('src'), 'agree_max_pct': v.get('agree_max_pct'), 'last': (str(v['daily'].index[-1].date()) if 'daily' in v else None)} for k, v in tr.items()},
                ok=all(r['ok'] for r in res))
