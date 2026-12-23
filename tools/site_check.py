@@ -287,14 +287,13 @@ def canary_login(url: str) -> list:
 
 
 async def _read_login(b, url: str) -> dict:
-    """새 창에서 포트폴리오 탭 → 로그인 단추. 계정 입력 화면이 뜨면 멈춘다."""
+    """새 창에서 화면 오른쪽 위 로그인 단추를 누른다. 계정 입력 화면이 뜨면 멈춘다."""
     ctx = await b.new_context(viewport={'width': 1400, 'height': 1000}, locale='ko-KR')
     urls = []
     try:
         pg = await ctx.new_page()
         pg.on('request', lambda r: urls.append(r.url) if r.is_navigation_request() and r.frame == pg.main_frame else None)
         await pg.goto(url.rstrip('/') + '/~/+/', timeout=120000)
-        await pg.get_by_role('tab', name='내 포트폴리오').first.click(timeout=120000)
         await pg.get_by_role('button', name='구글로 로그인').first.click(timeout=120000)
         await pg.wait_for_url(re.compile(r'^https://accounts\.google\.com/.*(/signin/identifier|/oauth/error)'), timeout=60000)
         return parse_login(urls + [pg.url])
