@@ -43,6 +43,10 @@ _MEMT.tune()
 
 st.set_page_config(page_title="Stock Dashboard", page_icon="assets/studian_mark.png", layout="wide")
 import i18n as _I18N          # 화면 언어 — 나가는 메시지만 바꾼다. 한국어면 아무 일도 하지 않는다
+_I18N_REQ = 3                  # i18n.VERSION 과 같이 올린다 — 배포 뒤 옛 번역 모듈이 메모리에 남는다(실측 2026-12-23)
+if getattr(_I18N, 'VERSION', 0) < _I18N_REQ:
+    import importlib as _il_i18n
+    _I18N = _il_i18n.reload(_I18N)
 _I18N.install()
 _I18N.begin(st)
 
@@ -807,7 +811,7 @@ if not hasattr(_ac_dil, 'summarize_dilution'):   # 클라우드가 옛 모듈을
     import importlib as _il0
     _ac_dil = _il0.reload(_ac_dil)
 import table_ui as _tui
-_TUI_REQ = 15   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
+_TUI_REQ = 16   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
 if getattr(_tui, 'API_VERSION', 0) < _TUI_REQ:   # 클라우드가 옛 모듈을 메모리에 들고 있으면 다시 읽는다
     import importlib as _il
     _tui = _il.reload(_tui)
@@ -1225,6 +1229,9 @@ def _ob_go(name):
 _PF_TAB = "🛡️ 내 포트폴리오"
 try:
     import access as _acc_top
+    if not hasattr(_acc_top, 'account'):                  # 배포 직후 클라우드가 옛 access 를 들고 있으면 다시 읽는다(실측 12-23: 로그인 단추가 안 떴다)
+        import importlib as _il_acc
+        _acc_top = _il_acc.reload(_acc_top)
     _HAS_PF = _acc_top.allowed()
 except Exception:
     _HAS_PF = False
@@ -6047,6 +6054,8 @@ def _bot_status(sym: str) -> tuple[str, str]:
 
 
 import sym_search as _symsrch       # 2026-11-07: 검색 로직은 공유(ui_cycle.py도 씀) — 여기 두 함수는 얇은 별칭
+if not hasattr(_symsrch, '_english'):                # 클라우드가 옛 모듈을 들고 있으면(영문명 검색 2026-12-23)
+    _symsrch = _il_ld.reload(_symsrch)
 _name_index = _symsrch.name_index
 _resolve_symbol = _symsrch.resolve_symbol
 

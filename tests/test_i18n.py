@@ -87,3 +87,48 @@ def test_plus_sign_is_not_a_list():
     """'+10%·+20%에 25%씩' 을 쪼개 'add 25% each' 를 가운데 끼우던 오역(2026-12-23)."""
     assert I.tr('첫 매수 50% → +10%·+20%에 25%씩 불타기.', 'en') == 'First entry 50%, then add 25% each at +10% and +20%.'
     assert I.HAN.search(I.tr('모르는 말 +3%에 조금씩 사기', 'en'))
+
+
+def test_us_stock_page_phrases():
+    """미국 종목 화면(2026-12-23 실사이트에서 확인) — 주식 수를 주(week)로, 달을 숫자로 읽지 않는다."""
+    T = lambda s: I.tr(s, 'en')
+    assert T('12 · 674,356주') == '12 · 674,356 shares' and T('52주') == '52 wk'
+    assert T('유의한 달: 10월, 12월') == 'significant months: Oct, Dec' and T('유의한 달: 10월') == 'significant months: Oct'
+    assert T('강함 ↗') == 'Strong ↗'
+    r = I.tr_html('<b>▶ 상승 추세</b> (52주 고점 대비 −10% 이내 + 200일선 위) / 조정 (그 사이) / 하락 추세 (52주 고점 대비 −20% 이하 또는 200일선 아래)', 'en')
+    assert not I.HAN.search(r) and 'within −10% of the 52-wk high' in r and '−20% or more from the 52-wk high' in r
+
+
+def test_markdown_bold_links_and_escapes():
+    """마크다운 원문 — 굵게(**)·링크·\\$ 이스케이프가 있어도 찾고, 기호는 그대로 남긴다."""
+    M = lambda s: I.tr_md(s, 'en')
+    assert M('**👥 주요 고객(매출처)**') == '**👥 Major customers**'
+    assert M('**공식 공시·IR**: [🌐 홈페이지/IR](https://a.b/c)  ·  [👤 EDGAR Form4(내부자)](https://x.y)') == \
+        '**Official filings & IR**: [🌐 Website/IR](https://a.b/c)  ·  [👤 EDGAR Form4 (insiders)](https://x.y)'
+    assert M('✅ 검산: 부문 매출 합 = 연결 매출 \\$479B (차이 +0.0%)') == '✅ Check: sum of segments = consolidated revenue \\$479B (difference +0.0%)'
+    r = M('**2021.12~2026.12 주가 +93%** = P/E +38% × 이익(TTM 순이익) +40% → 주된 동력 **이익 증가** · 월간 변화 상관 0.94')
+    assert not I.HAN.search(r) and r.startswith('**2021.12~2026.12 price +93%** = P/E +38%') and '**earnings growth**' in r
+    assert M('**없는말임** 그리고 [홈페이지/IR](u)') == '**없는말임** 그리고 [홈페이지/IR](u)'      # 반만 바꾸지 않는다
+
+
+def test_dashboard_reloads_old_module():
+    src = open(os.path.join(I.ROOT, 'dashboard.py'), encoding='utf-8').read()
+    assert int(re.search(r'^_I18N_REQ = (\d+)', src, re.M).group(1)) == I.VERSION
+
+
+def test_new_module_replaces_old_hooks():
+    """배포로 새 모듈이 오면 옛 모듈이 걸어 둔 고리를 갈아 끼운다 — 겹겹이 쌓지도, 옛것을 남기지도 않는다."""
+    import importlib.util
+    import streamlit.delta_generator as DG
+    keep = {n: getattr(DG.DeltaGenerator, n) for n in ('selectbox', 'radio')}, DG._enqueue_message
+    mods = []
+    for i in range(2):
+        sp = importlib.util.spec_from_file_location(f'i18n_copy{i}', os.path.join(I.ROOT, 'i18n.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); m.install(); mods.append(m)
+        assert DG._enqueue_message.__globals__ is vars(m)
+        assert DG.DeltaGenerator.selectbox.__closure__ and m._bare(DG.DeltaGenerator.selectbox, 'f')[1]
+    I.install()
+    base = I._bare(DG._enqueue_message, 'orig')
+    assert base[1] and DG._enqueue_message.__globals__ is vars(I)
+    raw = DG._enqueue_message.__closure__[DG._enqueue_message.__code__.co_freevars.index('orig')].cell_contents
+    assert not getattr(raw, '_i18n', None), '고리가 겹겹이 쌓였다'

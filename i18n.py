@@ -20,11 +20,12 @@ import os
 import re
 import sys
 
+VERSION = 3                     # 이 파일의 동작을 고치면 올린다(dashboard 의 _I18N_REQ 와 같이) — 클라우드는 배포해도 옛 모듈을 들고 있다
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LANGS = {'ko': '한국어', 'en': 'English'}
 HAN = re.compile('[가-힣]')
 MISS: dict = {}                 # 사전에 없던 문구 → 횟수. I18N_MISS=파일 이면 거기에 쌓는다(점검용)
-BACK: dict = {}                 # 번역된 탭 이름 → 원래 이름
+BACK: dict = globals().get('BACK', {})                 # 번역된 탭 이름 → 원래 이름
 
 # ── 언어 고르기 ─────────────────────────────────────────
 
@@ -151,7 +152,7 @@ def _fill(v: str, vals: list) -> str:
 SEPS = ('\n', ' · ', ' | ', ' / ', ' — ', ' + ', '+', ', ', ' → ', ': ', '·', '~')
 _SIGN = re.compile(r'\+\s?\d[^+]*[가-힣]')        # '+10%·+20%에 25%씩' 의 + 는 나열이 아니라 부호다 — 쪼개면 뜻이 깨진다
 FREE = ('\n', ' · ', ' + ', '+', '~')            # 깊이를 세지 않는 나열
-_LEAD = re.compile(r'^((?:[^\w가-힣₩#+\-−(\[<{"\'“‘*`]|\ufe0f|\u20e3)*)(.*?)(\s*)$', re.S)
+_LEAD = re.compile(r'^((?:[^\w가-힣₩#+\-−(\[<{"\'“‘*`]|\ufe0f|\u20e3)*)(.*?)(\s*[→↗↘]?\s*)$', re.S)      # 끝의 추세 화살표도 떼고 찾는다
 
 
 def _one(s: str, code: str, depth: int = 0):
@@ -160,11 +161,16 @@ def _one(s: str, code: str, depth: int = 0):
     n = s.strip()
     if n not in d and n not in _AMBIG and n in _names(code):
         return s.replace(n, _names(code)[n])
+    m = _MONTH.fullmatch(n) if code == 'en' else None         # 나열 속의 '10월, 12월'
+    if m:
+        return s.replace(n, MONTHS[int(m[1]) - 1])
     key, vals = split_nums(s)
     if not HAN.search(key):
         return _fill(key, vals) if vals else s
     if key in ('월 #', '일 #', '토 #') and ':' not in vals[0]:      # 요일이 아니라 '월 1.2%'(한 달에)
         return f'{vals[0]} a month' if key[0] == '월' else None
+    if key.strip() == '#주' and ',' in vals[0]:                    # '674,356주' 는 주(week)가 아니라 주식 수다
+        return f'{vals[0]} shares'
     if key in d:
         return _fill(d[key], vals)
     lead, core, tail = _LEAD.match(key).groups()        # 앞의 이모지·기호는 떼고 다시 찾는다
@@ -297,6 +303,34 @@ def tr_html(s: str, code: str) -> str:
 _MD_LEAD = re.compile(r'^(\s*(?:#{1,6}\s+|[-*]\s+|\d+\.\s+|>\s*)?)(.*?)(\s*)$', re.S)
 
 
+_MD_INL = re.compile(r'(\*\*|\[(?=[^\]]*\]\()|\]\([^)]*\))')      # 굵게 · 링크
+
+
+def _md_line(b: str, code: str) -> str:
+    """마크다운 한 줄 — 그대로 찾고, 없으면 이스케이프(\\$ \\~)를 풀고, 굵은 글씨 자리를 <A><B> 로 바꿔 찾고, 끝으로 토막마다(전부 있을 때만)."""
+    r = tr(b, code)
+    if r != b or not HAN.search(b):
+        return r
+    esc = [c for c in '$~' if '\\' + c in b]
+    p = b
+    for c in esc:
+        p = p.replace('\\' + c, c)
+
+    def back(x):
+        for c in esc:
+            x = x.replace(c, '\\' + c)
+        return x
+    r = _one(p, code) if esc else None
+    if r is None and '**' in p and p.count('**') % 2 == 0 and p.count('**') <= 26:
+        n = iter(range(26))
+        r = _one(re.sub(r'\*\*', lambda m: f'<{chr(65 + next(n))}>', p), code)
+        r = None if r is None else re.sub(r'<[A-Z]>', '**', r)
+    if r is None and _MD_INL.search(p):
+        ps = [x if i % 2 or not HAN.search(x) else _one(x, code) for i, x in enumerate(_MD_INL.split(p))]
+        r = None if any(x is None for x in ps) else ''.join(ps)
+    return b if r is None else back(r)
+
+
 def tr_md(s: str, code: str) -> str:
     """마크다운 — 통째로 먼저 찾고, 없으면 줄마다(머리표·글머리표는 남긴다)."""
     if not HAN.search(s):
@@ -305,7 +339,7 @@ def tr_md(s: str, code: str) -> str:
         return tr_html(s, code)
     if '\n' not in s:
         a, b, c = _MD_LEAD.match(s).groups()
-        return a + tr(b, code) + c
+        return a + _md_line(b, code) + c
     whole = _one(s.strip(), code)
     if whole is not None:
         return whole
@@ -315,7 +349,7 @@ def tr_md(s: str, code: str) -> str:
             rows.append('|'.join(x if not HAN.search(x) else re.match(r'\s*', x)[0] + tr(x.strip(), code) + ' ' for x in ln.split('|')))
         else:
             a, b, c = _MD_LEAD.match(ln).groups()
-            rows.append(a + (tr(b, code) if b else '') + c)
+            rows.append(a + (_md_line(b, code) if b else '') + c)
     return '\n'.join(rows)
 
 
@@ -388,11 +422,23 @@ def _grid(a: dict, code: str) -> dict:
     return go(a)
 
 
+def _bare(f, var: str):
+    """이미 걸린 고리를 벗긴다 → (원래 함수, 지금 이 모듈의 고리인가). 배포하면 새 모듈이 와도 streamlit 에는 옛 모듈의 고리가 남는다(실측 2026-12-23)."""
+    if getattr(f, '_i18n', None) is _HOOK:
+        return f, True
+    while getattr(f, '_i18n', None):
+        f = f.__closure__[f.__code__.co_freevars.index(var)].cell_contents
+    return f, False
+
+
+_HOOK = object()                # 이 모듈(다시 읽을 때마다 새것)이 건 고리라는 표시
+
+
 def install():
     """한 번만. 버전이 바뀌어 길목이 없어지면 한국어로 남는다(화면을 죽이지 않는다)."""
     import streamlit.delta_generator as DG
-    if not getattr(DG._enqueue_message, '_i18n', False):
-        orig = DG._enqueue_message
+    orig, mine = _bare(DG._enqueue_message, 'orig')
+    if not mine:
 
         def send(msg):
             code = lang()
@@ -402,25 +448,26 @@ def install():
                 except Exception as e:
                     print(f'[i18n] {type(e).__name__}: {e}', file=sys.stderr)
             return orig(msg)
-        send._i18n = True
+        send._i18n = _HOOK
         DG._enqueue_message = send
     from streamlit.elements import layouts as L
     T = getattr(L, '_TabsSerde', None)
-    if T is not None and not getattr(T.deserialize, '_i18n', False):
-        od = T.deserialize
+    od, mine = _bare(T.deserialize, 'od') if T is not None else (None, True)
+    if not mine:
 
         def de(self, ui_value):
             return od(self, BACK.get((lang(), ui_value), ui_value))
-        de._i18n = True
+        de._i18n = _HOOK
         T.deserialize = de
     C = DG.DeltaGenerator
     for n in ('selectbox', 'segmented_control', 'pills', 'radio', 'multiselect', 'select_slider'):
-        f = getattr(C, n, None)
-        if f is None or getattr(f, '_i18n', False):
+        now = getattr(C, n, None)
+        f, mine = _bare(now, 'f') if now is not None else (None, True)
+        if mine:
             continue
         setattr(C, n, _options(f))
         import streamlit as st
-        if getattr(getattr(st, n, None), '__func__', None) is f:      # st.selectbox 는 import 때 묶인 옛 함수다
+        if getattr(getattr(st, n, None), '__func__', None) in (now, f):      # st.selectbox 는 import 때 묶인 옛 함수다
             setattr(st, n, getattr(st._main, n))
 
 
@@ -435,7 +482,7 @@ def _options(f):
             if len(set(shown)) == len(shown):           # 번역이 겹치면(둘 다 같은 영어) 어느 것을 눌렀는지 모른다 → 한국어로 둔다
                 k['format_func'] = lambda o: tr(str(ff(o)), code)
         return f(self, label, options, *a, **k)
-    w._i18n = True
+    w._i18n = _HOOK
     return w
 
 
