@@ -34,8 +34,14 @@ def E(tmp_path):
     return m
 
 
+def _uid(mk, body):
+    #   2026-12-23 — 판을 'p3' 로 못박지 않는다. 판은 **시장마다** 다를 수 있고
+    #   (미국 시총 수리로 US 만 p4), load() 는 그 시장의 지금 판만 싣는다.
+    return f'{_ex().plan_ver(mk)}|1b|{mk}|{body}'
+
+
 def _row(mk, body, **kw):
-    return dict(uid=f'p3|1b|{mk}|{body}', market=mk, stage=1, tag='1b',
+    return dict(uid=_uid(mk, body), market=mk, stage=1, tag='1b',
                 CAGR=1.0, MDD=-2.0, 매도=99, **kw)
 
 
@@ -71,7 +77,7 @@ def test_샤드는_자기_시장_줄만_쓴다(E):
     E.use_shard('KR')
     E.save_all({r['uid']: r for r in [_row('KR', 'per:3'), _row('US', 'psr:1')]})
     rows = [json.loads(l) for l in open(E.TRIED, encoding='utf-8')]
-    assert [r['uid'] for r in rows] == ['p3|1b|KR|per:3']
+    assert [r['uid'] for r in rows] == [_uid('KR', 'per:3')]
 
 
 def test_옛_통짜_장부를_이어_읽는다(E):
@@ -81,8 +87,8 @@ def test_옛_통짜_장부를_이어_읽는다(E):
     E.use_shard('US')
     E.save_all({r['uid']: r for r in [_row('US', 'psr:1')]})
     d = E.load()
-    assert 'p3|1b|KR|per:9' in d, '옛 통짜 장부를 잃었다'
-    assert 'p3|1b|US|psr:1' in d
+    assert _uid('KR', 'per:9') in d, '옛 통짜 장부를 잃었다'
+    assert _uid('US', 'psr:1') in d
 
 
 def test_워크플로가_matrix_로_돌고_합치기_job_이_있다():
