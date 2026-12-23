@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""한국 종목 외국인·기관 순매매 (2026-11-16 · 종목 분석 수급 탭) — 네이버 금융 '외국인·기관 순매매' 페이지.
+"""한국 종목 외국인·기관 순매매 (2026-11-16 · 종목 분석 수급 탭) — 네이버 증권 모바일 JSON.
 
 반환 DataFrame(최근 → 과거 아님, 날짜 오름차순): 날짜·종가·기관(주)·외국인(주)·외국인보유율(%)
 금액(억원) = 순매매 주식수 × 그날 종가 ÷ 1e8 (근사 — 네이버 표는 주식수만 준다).
@@ -13,6 +13,7 @@ import pandas as pd
 import requests
 
 URL = 'https://finance.naver.com/item/frgn.naver'
+API = 'https://m.stock.naver.com/api/stock/{}/trend'
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36',
       'Referer': 'https://finance.naver.com/'}
 
@@ -43,24 +44,22 @@ def parse(html: str) -> pd.DataFrame:
     return pd.DataFrame()
 
 
+def parse_api(rows: list) -> pd.DataFrame:
+    """모바일 JSON 행 → parse() 와 같은 열."""
+    out = pd.DataFrame([{'날짜': pd.to_datetime(r.get('bizdate'), format='%Y%m%d', errors='coerce'), '종가': _num(r.get('closePrice')), '기관': _num(r.get('organPureBuyQuant')),
+                         '외국인': _num(r.get('foreignerPureBuyQuant')), '외국인보유율': _num(r.get('foreignerHoldRatio'))} for r in rows or []])
+    return out.dropna(subset=['날짜', '종가']).sort_values('날짜').reset_index(drop=True) if len(out) else out
+
+
 def fetch(code: str, pages: int = 3, timeout: int = 8) -> pd.DataFrame | None:
-    """최근 약 60거래일(페이지당 20일)."""
-    fr = []
+    """최근 약 60거래일(페이지당 20일). 2026-12-23: 옛 PC 페이지(frgn.naver)가 새 사이트로 넘어가 표가 사라졌다 → 모바일 JSON."""
     try:
-        for p in range(1, pages + 1):
-            r = requests.get(URL, params={'code': str(code).zfill(6), 'page': p}, headers=UA, timeout=timeout)
-            r.raise_for_status()
-            r.encoding = 'euc-kr'
-            d = parse(r.text)
-            if d.empty:
-                break
-            fr.append(d)
+        r = requests.get(API.format(str(code).zfill(6)), params={'pageSize': min(60, pages * 20)}, headers=UA, timeout=timeout)
+        r.raise_for_status()
+        d = parse_api(r.json())
     except Exception:
-        if not fr:
-            return None
-    if not fr:
         return None
-    return pd.concat(fr).drop_duplicates('날짜').sort_values('날짜').reset_index(drop=True)
+    return None if d.empty else d
 
 
 def summary(df: pd.DataFrame | None, n: int = 20) -> dict | None:

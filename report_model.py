@@ -131,6 +131,28 @@ def _extra(L, ctx, sym, kr, row, q, name):
                 g['asof'] = max(g['asof'] or d, d)
         return dict(g, buyers=len(g['buyers']), sellers=len(g['sellers']))
     put('insider', insider)
+
+    def tech():
+        """차트 위치 — 50·200일 평균과의 거리, 최근 5일 거래량이 그 앞 60일 평균의 몇 배인가."""
+        v = pd.to_numeric(L['hist'].get('Volume'), errors='coerce').dropna() if L['hist'].get('Volume') is not None else []
+        ma = lambda n: (float(cl.iloc[-1]) / float(cl.iloc[-n:].mean()) - 1) * 100 if len(cl) >= n else None
+        return {'d50': ma(50), 'd200': ma(200), 'vol': float(v.iloc[-5:].mean() / v.iloc[-65:-5].mean()) if len(v) >= 65 and v.iloc[-65:-5].mean() > 0 else None}
+    put('tech', tech)
+
+    def weekly():
+        with open(os.path.join(ROOT, 'results', 'weekly_top.json'), encoding='utf-8') as f:
+            w = json.load(f)
+        g = w['KR' if kr else 'US']
+        return {'asof': w['weeks'][-1], 'weeks': len(w['weeks']), 'n': g['n'], 'v': g['stocks'].get(sym), 'top20': [d for d, x in g['top20'].items() if sym in x]}
+    put('weekly', weekly)
+
+    def payback():
+        """최근 4개 분기에 자사주 매입과 배당으로 쓴 돈. 4개 분기가 다 있는 항목만."""
+        import yfinance as yf
+        d = yf.Ticker((L.get('info') or {}).get('symbol') or (sym + '.KS' if kr else sym)).quarterly_cashflow
+        g = lambda *ks: next((float(-d.loc[k].iloc[:4].sum()) for k in ks if k in d.index and d.loc[k].iloc[:4].notna().sum() == 4), None)
+        return {'buy': g('Repurchase Of Capital Stock'), 'div': g('Cash Dividends Paid', 'Common Stock Dividend Paid'), 'end': str(d.columns[0])[:10]}
+    put('payback', payback)
     return dict(out, fail=fail)
 
 

@@ -3,7 +3,7 @@ name: report-proto
 on:
   push:
     branches: ['claude/sharp-shannon-y0e0uq']
-    paths: ['.github/workflows/report-proto.yml', 'tools/report_codes.txt', 'report_events.py']
+    paths: ['.github/workflows/report-proto.yml', 'tools/report_codes.txt', 'report_events.py', 'kr_investor.py']
 permissions:
   contents: write
 jobs:
@@ -24,6 +24,7 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: pip install -q -r requirements.txt
+      - run: python tools/weekly_top.py
       - name: 모으기
         run: |
           python - <<'PY'
@@ -42,6 +43,6 @@ jobs:
           PY
       - name: 저장
         run: |
-          mkdir -p /tmp/r && cp results/report/*.json /tmp/r/ && git checkout -- . && git clean -fdq
+          mkdir -p /tmp/r && cp results/report/*.json /tmp/r/ && cp results/weekly_top.json /tmp/ && git checkout -- . && git clean -fdq
           git config user.name github-actions && git config user.email actions@github.com
-          mkdir -p results/report && cp /tmp/r/*.json results/report/ && git add results/report && git commit -m "리포트 시안 재료(임시)" && git pull --rebase && git push
+          mkdir -p results/report && cp /tmp/r/*.json results/report/ && cp /tmp/weekly_top.json results/ && git add results/report results/weekly_top.json && git commit -m "리포트 시안 재료(임시)" && git pull --rebase && git push
