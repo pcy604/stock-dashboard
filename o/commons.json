@@ -1,0 +1,24 @@
+{
+ "File:SK Hynix DDR5 form factors.jpg": [
+  {
+   "title": "File:SK Hynix DDR5 form factors.jpg",
+   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/SK_Hynix_DDR5_form_factors.jpg/960px-SK_Hynix_DDR5_form_factors.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:SK_Hynix_DDR5_form_factors.jpg",
+   "w": 5815,
+   "lic": "CC BY 4.0",
+   "artist": "<a href=\"//commons.wikimedia.org/wiki/User:4300streetcar\" title=\"User:4300streetcar\">4300streetcar</a>",
+   "desc": "Various DDR5 memory form factors, as shown by SK Hynix at Computex 2025"
+  }
+ ],
+ "File:HPE ProLiant DL360 Gen10 nodes in MAM cluster.jpg": [
+  {
+   "title": "File:HPE ProLiant DL360 Gen10 nodes in MAM cluster.jpg",
+   "thumb": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/HPE_ProLiant_DL360_Gen10_nodes_in_MAM_cluster.jpg/960px-HPE_ProLiant_DL360_Gen10_nodes_in_MAM_cluster.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+   "page": "https://commons.wikimedia.org/wiki/File:HPE_ProLiant_DL360_Gen10_nodes_in_MAM_cluster.jpg",
+   "w": 4624,
+   "lic": "CC BY-SA 4.0",
+   "artist": "<a href=\"//commons.wikimedia.org/w/index.php?title=User:Btrs&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:Btrs (page does not exist)\">Btrs</a>",
+   "desc": "Media asset management system powered by 4 (of 8 total) HPE ProLiant DL360 Gen10 servers.\n<p>Configuration example of each node:\n</p>\n<ul><li>Dual Intel Xeon Gold 6226R CPU (16 physical cores - 2.9 GHz base clock speed - 3.9 GHz turbo)</li>\n<li>128 GB DDR4-RAM</li>\n<li>2x 1.92 TB SATA SSDs attached "
+  }
+ ]
+}
