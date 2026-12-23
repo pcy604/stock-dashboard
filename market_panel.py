@@ -313,7 +313,9 @@ if __name__ == '__main__':
                 old = None
             p = build(mk, old)
             if old and p['dates'][-1] < old['dates'][-1]:
-                raise RuntimeError(f"받은 마지막 날 {p['dates'][-1]} < 이전 {old['dates'][-1]}")
+                # 야후가 하루 전까지만 줄 때가 있다(2026-12-23 10:13 KST 미국) — 옛 값으로 덮지 않고 이미 가진 표로 화면 파일을 만든다
+                print(f"::warning::{mk} 받은 마지막 날 {p['dates'][-1]} < 이전 {old['dates'][-1]} — 이전 표를 그대로 쓴다")
+                p = old
             dump(p, f'panel_{mk}.tmp.npz')
             with open(f'panel_{mk}.tmp.npz', 'rb') as f:
                 v = latest(parse(f.read()))                # 화면이 읽을 파일 그대로에서 계산 — 두 화면의 값이 갈리지 않게
