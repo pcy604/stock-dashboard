@@ -1,0 +1,115 @@
+# 롤포워드 — 전수 장부의 **모든 칸을 최신 종료일로 다시 잰다** (2026-12-23 차니 지시)
+#
+# 왜 따로 있나: 전수 탐색(research-exhaustive)은 측정 종료일을 고정한다(manifest.end).
+#   그래야 88,000칸을 서로 비교할 수 있다. 하지만 고정은 곧 낡음이다 — 주차가 지나도
+#   화면 숫자가 안 움직인다. 차니: "결국은 다해야지."
+#   전부 다시 재면 KR 26.4시간 · US 9.5시간이다. merge 잡의 900초로는 어림없어서
+#   **시장별 job 에 제 예산(330분)을 준다.** 공개 저장소라 Actions 분은 무료다.
+#
+# 파일 소유: 이 워크플로만 `rollfwd.{시장}.jsonl` 과 `rollfwd_manifest.{시장}.json` 을 쓴다.
+#   시장마다 파일이 달라 두 job 이 겹치지 않는다 — 같은 파일을 고치면
+#   `git pull --rebase -X theirs` 때문에 에러도 없이 한쪽이 사라진다(exhaustive_merge 의 그 사고).
+#
+# 고정 장부(tried.*)는 **절대 건드리지 않는다.** rollforward.py 가 쓰는 파일은 위 둘뿐이고,
+#   tests/test_rollforward.py 가 그 사실을 본문에서 검사한다.
+name: research-rollforward
+
+on:
+  workflow_dispatch:
+    inputs:
+      market:
+        description: '어느 시장'
+        required: false
+        type: choice
+        default: all
+        options: [all, KR, US]
+      budget:
+        description: '한 회차 측정 예산(초)'
+        required: false
+        default: '19800'
+  schedule:
+    #   전수 탐색(17 */2)과 시각을 어긋나게 둔다 — 같은 순간에 커밋하면 rebase 가 잦아진다.
+    #   🚨 2026-12-23 실측 — 처음엔 3시간마다(43 1,4,7,…)로 뒀는데 **16:43 이 그냥 안 떴다**
+    #      (회차 3개 전부 수동·푸시). 이 저장소에서 이미 실측된 일이다 —
+    #      research-exhaustive 주석: "오늘 하루 cron 은 7번 중 2번만 떴다"(cron 워크플로 25개).
+    #      거기서 쓴 해법 그대로 **간격을 당겨 기회를 늘린다.** 한 회차가 최대 330분이라
+    #      2시간마다면 대개 앞 회차가 돌고 있고, 겹치는 건 concurrency 가 대기시킨다
+    #      (cancel-in-progress: false — 대기 자리는 하나뿐이라 쌓이지 않는다).
+    #      결과적으로 '거의 끊기지 않게' 돈다 — 차니 "결국은 다해야지".
+    - cron: '43 */2 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: research-rollforward
+  cancel-in-progress: false
+
+jobs:
+  roll:
+    #   수동 실행에서 market 을 고르면 **그 시장 job 만** 돈다(all 이면 둘 다).
+    #   🚨 2026-12-23 — 처음엔 job 레벨 `if` 에 `matrix.market` 을 썼는데 GitHub 이 거부한다
+    #      (`Unrecognized named-value: 'matrix'` · HTTP 422 — job 의 if 는 matrix 가 펼쳐지기
+    #      **전에** 평가된다). 그 바람에 워크플로 파일 자체가 파싱되지 않아 예약 실행까지
+    #      죽는다. 그래서 matrix 를 입력에서 **만들어** 낸다. 입력은 choice 라 임의 값이 못 온다.
+    strategy:
+      fail-fast: false
+      matrix:
+        market: ${{ (github.event.inputs.market == null || github.event.inputs.market == '' || github.event.inputs.market == 'all') && fromJSON('["KR","US"]') || fromJSON(format('["{0}"]', github.event.inputs.market)) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      PYTHONIOENCODING: utf-8
+      PYTHONUNBUFFERED: '1'
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      # 종료일은 **두 패널의 공통 주**에서 뽑는다(엔진 ensure_manifest 와 같은 식). 그래서
+      #   한 시장만 재는 job 도 두 패널을 다 받는다. 2026-12-23 실측 — 제 패널만 보고 뽑았더니
+      #   US 패널이 2주 짧아 US 만 2026-11-30, KR 은 2026-12-07 이 나왔다(비교가 깨진다).
+      #   내 시장 패널이 없으면 실패, 다른 시장 패널이 없으면 경고만 하고 넘어간다.
+      - name: 퀀트 패널 내려받기(두 시장)
+        run: |
+          mkdir -p results
+          for m in KR US; do
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
+                   --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
+            if [ -z "$aid" ]; then
+              if [ "$m" = "${{ matrix.market }}" ]; then
+                echo "::error title=패널 없음::quant_panel_$m.parquet 이 릴리스에 없다"; exit 1
+              fi
+              echo "::warning title=패널 없음::quant_panel_$m.parquet 이 없다 — 종료일을 ${{ matrix.market }} 기준으로 뽑는다"
+              continue
+            fi
+            gh api -H "Accept: application/octet-stream" \
+              repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
+          done
+      - name: 롤포워드(전부 · 중요한 칸부터)
+        run: |
+          python research/rollforward.py --market ${{ matrix.market }} --cap 0 \
+            --budget ${{ github.event.inputs.budget || '19800' }}
+      - name: 결과 커밋
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          #   2026-12-23 실측 — 잴 칸이 0이면 파일이 아예 없고, 없는 경로를 git add 하면
+          #   `fatal: pathspec ... did not match any files` 로 **exit 128** 이다(회차가 빨갛게 뜬다).
+          #   그래서 있는 것만 더한다. 고정 장부(tried.*)는 여기서 절대 건드리지 않는다.
+          n=0
+          for f in results/exhaustive/rollfwd.${{ matrix.market }}.jsonl \
+                   results/exhaustive/rollfwd_manifest.${{ matrix.market }}.json; do
+            [ -f "$f" ] && { git add -A "$f"; n=$((n+1)); }
+          done
+          [ "$n" = 0 ] && { echo "::notice title=변화 없음::쓸 파일이 없다(잴 칸 0)"; exit 0; }
+          git diff --cached --quiet && { echo "::notice title=변화 없음::새로 잰 칸이 없다"; exit 0; }
+          git commit -m "auto: 롤포워드 ${{ matrix.market }} $(date -u +%F\ %H:%M)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin main && git push && break
+            sleep 15
+          done

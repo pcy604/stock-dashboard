@@ -130,7 +130,27 @@ def use_shard(market: str = None) -> None:
     REPORT = _shard_path(os.path.join(OUT, 'REPORT.md'))
     ALIAS = _shard_path(os.path.join(OUT, 'alias.jsonl'))
 
-PLAN_VER = 'p3'          # 계획표를 바꾸면 올린다 — uid 가 달라져 처음부터 다시 돈다
+PLAN_VER = 'p3'          # 기본 판. 계획표를 바꾸면 올린다 — uid 가 달라져 처음부터 다시 돈다
+#   ── 시장별 판 (2026-12-23 차니 결정) ──────────────────────────────────────
+#   판을 통째로 올리면 uid 가 전부 바뀌어 **자료가 멀쩡한 시장의 장부까지 버려진다.**
+#   12-22 미국 시총 수리로 US 패널 과거값만 바뀌었는데, p4 로 통째 올리면 한국 19,969칸이
+#   같이 날아간다("기존 p3 결과는 절대 버리지 말라" — 차니 12-22). 그래서 시장마다 판을 둔다.
+#   uid 첫 칸이 이미 판이라 p3·p4 가 한 저장소에 섞여도 읽힌다(_uid_meta 가 plan=p[0] 을 읽는다).
+PLAN_MARKET = {'US': 'p4'}
+#   눈금이 p3 와 **같은** 판들. p4 는 미국 패널만 다시 재는 판이라 눈금은 건드리지 않았다.
+#   ⚠️ 여기에 안 넣으면 bins_of 가 p2 의 5분위 눈금을 씌워 **없는 성적을 지어낸다.**
+PLAN_SAME_GRID = ('p3', 'p4')
+
+
+def plan_ver(market: str | None = None) -> str:
+    """그 시장의 지금 판. 시장을 안 주면 기본 판."""
+    return PLAN_MARKET.get((market or '').strip().upper(), PLAN_VER)
+
+
+def plan_live(uid: str) -> bool:
+    """이 uid 가 **그 시장의 지금 판**인가 — 옛 판 줄은 장부에서 뺀다(섞지 않는다)."""
+    p = uid.split('|')
+    return len(p) >= 4 and p[0] == plan_ver(p[2])
 # 2026-12-20 p3 — 측정 조건을 한 번 고정하고 다시 잰다(차니: "한 번 하고 진짜 안 한다").
 #   p2·f1 은 ① 종료일 = 실행일(8개 측정창 혼합) ② 데이터 버전 미기록 ③ 같은 명세가 다른 uid 로 중복(11.6%)
 #   ④ 2b uid 팩터 순서 미정규화 ⑤ f1 칸이 DSR 시도 N 밖 — 이었다. p2 장부는 archive_p2/ 에 보존(읽기 전용).
@@ -448,7 +468,7 @@ def bins_of(field: str, plan: str | None = None) -> list[tuple]:
        보관본(archive_p2)을 읽을 때 p3 눈금을 씌우면 **없는 성적을 지어내게 된다.**
        그래서 uid 의 첫 조각으로 판을 보고 눈금을 고른다.
     """
-    if (plan or PLAN_VER) != 'p3':
+    if (plan or PLAN_VER) not in PLAN_SAME_GRID:
         return [('pct', lo, hi) for lo, hi in PCT_BINS]
     return GRID.get(field) or P10
 
@@ -550,6 +570,28 @@ def _manifest() -> dict:
         return {}
 
 
+def mark_plan_done(market: str) -> str:
+    """그 시장이 **지금 판의 계획표를 다 끝냈다**고 장부에 적는다 → `plans_done[시장] = 판`.
+
+    🚨 2026-12-23 — 판 넘기기(화면이 옛 판을 함께 보여 주는 장치)의 전환 조건을
+       '새 판 칸 수 > 옛 판 칸 수'로 뒀는데, **그게 성립하지 않을 수 있다.**
+       2b·3·4a 는 앞 단계 생존자에서 뽑히므로 목표 칸 수가 판마다 다르다
+       (실측: US 2b 목표 p3 34,883 → p4 35,109 — 이번엔 늘었지만 줄 수도 있다).
+       새 판이 옛 판보다 적게 끝나면 옛 판이 **영영 안 빠진다.**
+       그래서 칸 수로 넘겨짚지 않고, 엔진이 '다 끝냈다'고 아는 그 순간에 적는다.
+       화면은 이 값이 현재 판과 같으면 옛 판을 뺀다(칸 수 비교는 보조로 남긴다).
+    """
+    m = _manifest()
+    want = plan_ver(market)
+    cur = (m.get('plans_done') or {}).get(market)
+    if cur == want:
+        return want                      # 이미 적혀 있다 — 회차마다 다시 쓰지 않는다
+    m.setdefault('plans_done', {})[market] = want
+    json.dump(m, open(MANIFEST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'🏁 {market} 판 {want} 완주를 장부에 적었다(plans_done)', flush=True)
+    return want
+
+
 def _manifest_end() -> str | None:
     m = _manifest()
     return m.get('end') if m.get('plan') == PLAN_VER else None
@@ -606,6 +648,31 @@ def data_fp(P, end: str, extra: dict | None = None) -> str:
 #   ⚠️ 새 명세가 여기 없는 지수 열을 쓰기 시작하면 **여기에 먼저 추가할 것.**
 #      그러지 않으면 그 열이 바뀌어도 장부가 안 멈춘다(tests/test_index_watch.py 가 검사한다).
 IX_WATCH = ('KOSPI', 'KOSDAQ', 'SPX', 'SPXTR', 'NDX', 'VIX', 'VIX3M', 'USDKRW')
+#   지문의 **정의**가 바뀔 때마다 올린다(열 목록이든 계산법이든) — 장부가 한 번만 다시 적는다.
+IX_VER = 2
+
+
+def ix_fp(end: str, ix: dict | None) -> str:
+    """지수 시계열만의 지문 — **패널(시장)과 무관하다.**
+
+    🚨 2026-12-22 2차 사고 — 전에는 `data_fp(패널, end, ix)` 로 쟀다. 그런데 data_fp 는
+       패널의 종목·날짜·열도 같이 해싱하므로 **같은 지수 자료라도 KR 패널로 재면 be6eac5c,
+       US 패널로 재면 c9c18bf8** 이 나온다. 원래 코드는 그걸 알고 '장부의 첫 시장 패널로 잴
+       때만 비교' 하는 단서를 달아 두었는데(= US job 에서는 지수를 **아예 검사하지 않았다**),
+       내가 감시 열을 좁히며 넣은 이주 코드에는 그 단서를 안 달았다. 그래서
+       **US job 이 자기 패널로 잰 값(c9c18bf8)을 장부에 덮어썼고, 다음 KR job 이 그 값과
+       안 맞아 또 멈췄다**(run 45·46 KR 실패).
+    → 지수 지문은 **지수 자료만** 해싱한다. 그러면 두 시장 job 이 같은 값을 얻고,
+      '첫 시장일 때만' 같은 단서가 필요 없어진다 — US 에서도 비로소 검사가 돈다(구멍 메움).
+    """
+    h = hashlib.sha256()
+    e = pd.Timestamp(end)
+    for k, ser in sorted((ix or {}).items()):
+        v = ser[ser.index <= e]
+        h.update(k.encode())
+        h.update(np.nan_to_num(v.to_numpy('float64'), nan=-9.87e30).tobytes())
+        h.update(','.join(v.index.strftime('%Y-%m-%d')).encode())
+    return h.hexdigest()[:16]
 
 
 def _index_series() -> dict:
@@ -646,6 +713,81 @@ def _gate_or_exit():
         raise SystemExit(0)
 
 
+#   ── 지문이 바뀌어도 이어 가도 된다고 **사람이 판정한** 한 쌍 (2026-12-23 차니 결정) ─────────
+#   관문은 그대로 둔다. 여기 **정확히 적힌 (시장, 옛 지문, 새 지문)** 세 쌍만 통과한다 —
+#   와일드카드도, '차이가 작으면' 같은 자동 판정도 없다. 모르는 변화는 전과 같이 멈춘다.
+#   통과시킬 때는 조용히 넘기지 않는다: 장부 `data_was` 에 옛 지문·근거·회차를 적고, 화면
+#   '측정 조건 고정' 줄에도 띄운다(ui_exhaustive). 측정이 섞였다는 사실을 숨기지 않기 위해서다.
+#   ⚠️ 새 쌍을 넣을 때는 **규모를 먼저 실측한다** — 이미 측정한 칸을 새 자료로 다시 재서
+#      몇 칸이 얼마나 달라지는지. 그 숫자 없이 넣으면 그냥 관문을 끄는 것이다.
+DATA_FP_OK = {
+    ('KR', 'aa33adcd580c12f0', '3c707d2304ae8639'):
+        '2026-12-23 — 미국 시총 수리(7f91250)가 research/quant_panel.py 를 고쳐 quant-panel 이 다시 '
+        '돌았고, 그 워크플로가 **두 시장 패널을 같이** 만들기 때문에 한국 패널도 교체됐다(미국만 '
+        '고쳤는데 한국이 멈췄다). 규모 실측: 한국 쪽 빌드 출력은 run 39·40 이 바이트 단위로 같고'
+        '(3,681종 · 2,453,343행 · 열 커버리지 22항목 동일), 12-19 이후 새 권리락 0종. 이미 측정한 '
+        '150칸을 새 패널로 다시 재니 **149칸 완전 동일**, 1칸만 MDD 0.01%p'
+        '(p3|2a|KR|per:4+ma_x:10-40:5 · -40.52→-40.53 · CAGR 1.13 동일 · 매도 1,644 동일). '
+        'data_fp 가 float32 로 해싱해 마지막 자릿수 한 비트도 지문을 바꾼다. '
+        '근거 docs/research/2026-12-23_한국패널_지문변화.md',
+}
+
+
+#   지수 시계열도 같은 방식으로, 같은 조건(정확한 한 쌍 + 실측 근거)에서만 연다.
+IX_FP_OK = {
+    ('24d258bb4f510276', 'e6abacaf4e4d6d79'):
+        '2026-12-23 — 매일 붙는 data/research/macro_long_px.parquet 의 12-22판(bd16e29)과 '
+        '12-23판(23e9d5b)을 직접 대조했다. 감시 8열(KOSPI·KOSDAQ·SPX·SPXTR·NDX·VIX·VIX3M·USDKRW)의 '
+        '**종료일 2026-12-07 이전 값은 0개가 달랐다**(최대 |차| 0.0000%). 유일한 변화는 '
+        'SPX 가 **1928-01-16 하루를 잃은 것**(24,841→24,840일). 측정 구간은 KR 2004-08-16 · '
+        'US 2014-03-01 부터이고 가장 긴 되돌아보기가 52주라, 1928년 값은 **어떤 칸도 읽을 수 없다.** '
+        'ix_fp 가 날짜 목록까지 해싱해서 지문만 움직였다. '
+        '근거 docs/research/2026-12-23_한국패널_지문변화.md',
+}
+def archive_market_plan(market: str, old: str) -> dict:
+    """그 시장의 **옛 판** 줄을 보관본으로 **베껴 둔다**(원본은 건드리지 않는다). 파일별 줄 수.
+
+    🚨 2026-12-23 — 이게 없으면 판을 올린 시장의 장부가 **조용히 사라진다.**
+       `save_all()` 은 장부를 `done` 에서 통째로 다시 쓰는데, `load()` 가 옛 판 줄을 거르면
+       다음 회차가 그 줄들을 원본에 안 적는다. p2 보관은 사람이 손으로 옮겼기에 이 구멍이
+       드러나지 않았다. 보관을 코드가 하게 해서 두 번 다시 손에 맡기지 않는다.
+
+    ⚠️ **원본에서 지우지 않는다 — 지울 필요가 없고, 지우면 위험하다.**
+       ① 지울 필요 없음: `save_all()` 이 샤드를, `exhaustive_merge` 가 통짜 파일을 각각
+          `done` 에서 다시 쓰므로 옛 판 줄은 저절로 빠진다.
+       ② 지우면 위험: 통짜 `tried.jsonl` 에는 **다른 시장 줄도 들어 있다.** 시장 job 이
+          그 파일을 고치면 워크플로의 `git pull --rebase -X theirs` 때문에
+          **에러도 없이 한쪽이 사라진다**(exhaustive_merge 머리말의 바로 그 사고).
+       그래서 읽기만 하고, 새로 만드는 `archive_{판}_{시장}/` 에만 쓴다.
+
+    이미 보관된 파일은 건너뛴다(먼저 쓴 것이 이긴다) — 회차마다 돌아도 줄이 겹쳐 쌓이지 않는다.
+    """
+    dst = os.path.join(OUT, f'archive_{old}_{market}')
+    moved: dict = {}
+    for nm in ('tried.jsonl', 'tried.part.jsonl', 'cand.jsonl', 'alias.jsonl'):
+        for src in shard_paths(os.path.join(OUT, nm)):
+            out = os.path.join(dst, os.path.basename(src))
+            if os.path.exists(out):
+                continue                     # 이미 보관했다 — 덧쓰지 않는다
+            gone = []
+            for line in open(src, encoding='utf-8'):
+                try:
+                    q = json.loads(line).get('uid', '').split('|')
+                except Exception:
+                    continue
+                if len(q) >= 4 and q[0] == old and q[2] == market:
+                    gone.append(line)
+            if not gone:
+                continue
+            os.makedirs(dst, exist_ok=True)
+            tmp = out + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                f.writelines(gone)
+            os.replace(tmp, out)             # 통째로 바꾼다 — 반쯤 쓴 보관본을 남기지 않는다
+            moved[os.path.basename(src)] = len(gone)
+    return moved
+
+
 def ensure_manifest(panels: dict, run_id: str) -> dict:
     """첫 실행: 종료일 = 두 패널 공통 마지막 주에서 2주 앞(마지막 주는 늦게 고쳐지는 일이 있다) · 지문 기록.
     이후 실행: 지문을 다시 재서 다르면 **돌지 않는다**(측정 조건이 섞인 장부를 다시 만들지 않는다)."""
@@ -658,9 +800,10 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         end = pd.Timestamp(common[-3] if len(common) >= 3 else common[-1]).strftime('%Y-%m-%d')
         UQ, _QS = _uq()
         start = {mk: (UQ.fin_start(P, mk) if mk == 'KR' else '2014-03-01') for mk, P in panels.items()}
-        m = dict(plan=PLAN_VER, end=end, start=start, created=run_id, git=_git_sha(), env=_env(),
+        m = dict(plan=PLAN_VER, plans={mk: plan_ver(mk) for mk in panels},
+                 end=end, start=start, created=run_id, git=_git_sha(), env=_env(),
                  data={mk: data_fp(P, end) for mk, P in panels.items()},
-                 index=data_fp(next(iter(panels.values())), end, ix) if ix else None,
+                 index=ix_fp(end, ix) if ix else None, ix_ver=IX_VER, ix_cols=list(IX_WATCH),
                  note='종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.', runs=[])
     FROZEN['end'] = m['end']
     for mk, P in panels.items():                 # 나중에 붙는 시장(첫 실행이 한 시장만 실은 경우)도 시작일을 한 번만 적는다
@@ -668,39 +811,76 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
             UQ, _QS = _uq()
             m.setdefault('start', {})[mk] = UQ.fin_start(P, mk) if mk == 'KR' else '2014-03-01'
     FROZEN['start'] = dict(m.get('start') or {})
+    #   ── 시장별 판 (2026-12-23) ───────────────────────────────────────────
+    #   한 시장만 판을 올리면 **그 시장만** 처음부터 다시 잰다. 다른 시장의 장부·지문·
+    #   시작일은 손대지 않는다. 옛 판 줄은 먼저 보관본으로 옮긴다(안 옮기면 save_all 이 지운다).
+    #   판을 올리는 것은 되돌릴 수 없으니, 처음 고정할 때와 **같은 관문**(data_final)을 지난다.
+    plans = dict(m.get('plans') or {})
+    for mk in panels:
+        was, want = plans.get(mk, m.get('plan')), plan_ver(mk)
+        if was == want:
+            plans.setdefault(mk, want)
+            continue
+        _gate_or_exit()
+        mv = archive_market_plan(mk, was)   # 베끼기만 — save_all·merge 가 원본에서 빼 준다
+        m.setdefault('data', {}).pop(mk, None)    # 그 시장 지문만 지운다 → 아래에서 새로 적힌다
+        m.setdefault('plan_was', {})[mk] = was
+        plans[mk] = want
+        print(f'🧭 {mk} 판 {was}→{want} — 그 시장만 처음부터 다시 잰다 · 옛 장부 보관 {mv}', flush=True)
+    m['plans'] = plans
     bad = []
     for mk, P in panels.items():
         want = (m.get('data') or {}).get(mk)
         got = data_fp(P, m['end'])
         if want and got != want:
-            bad.append(f'{mk} 패널 {want}→{got}')
+            why = DATA_FP_OK.get((mk, want, got))
+            if why:                      # 사람이 판정한 그 한 쌍만 — 아래 else 로 떨어지면 전과 같이 멈춘다
+                m.setdefault('data_was', {}).setdefault(mk, []).append(
+                    dict(old=want, new=got, run=run_id, why=why))
+                m.setdefault('data', {})[mk] = got
+                print(f'🧭 {mk} 패널 지문 {want}→{got} — 사람이 판정해 이어 간다(장부 data_was 에 남김)',
+                      flush=True)
+                print(f'   {why}', flush=True)
+            else:
+                bad.append(f'{mk} 패널 {want}→{got}')
         elif not want:
             m.setdefault('data', {})[mk] = got
     if ix and m.get('index'):
-        got_ix = data_fp(next(iter(panels.values())), m['end'], ix)
-        #   2026-12-22 — 감시할 열을 좁혔다(IX_WATCH). 장부에 적힌 지문은 17열 전체로 잰
-        #   옛 값이라 당연히 안 맞는다. **자료가 바뀐 게 아니라 지문의 정의가 바뀐 것**이므로
-        #   한 번만 다시 적고 그 사실을 runs 에 남긴다(조용히 덮지 않는다).
-        #   근거: 좁힌 열로 재면 12-20 판과 12-22 판이 be6eac5ceb4c4754 로 같다 — 즉 이미 잰
-        #   칸과 앞으로 잴 칸이 같은 지수 자료를 본다. 자세한 것은 IX_WATCH 주석.
-        if m.get('ix_cols') != list(IX_WATCH):
+        got_ix = ix_fp(m['end'], ix)
+        #   지문의 **정의**가 바뀌면(감시 열·계산법) 한 번만 다시 적고 그 사실을 장부에 남긴다
+        #   — 조용히 덮지 않는다. 자료가 바뀐 게 아니다.
+        #   ix_ver 1 → 2 (2026-12-22): 감시 열을 측정이 읽는 8열로 좁히고, 계산을 패널과
+        #   떼어냈다. 근거와 사고 경위는 IX_WATCH · ix_fp 주석.
+        if m.get('ix_ver') != IX_VER:
             m['index_was'] = m.get('index')
             m['index'] = got_ix
+            m['ix_ver'] = IX_VER
             m['ix_cols'] = list(IX_WATCH)
-            m['ix_note'] = ('2026-12-22 — 감시 열을 측정이 읽는 것만으로 좁혔다. '
-                            'TLT·IEF·HYG 는 배당 ETF 라 분배금마다 수정종가가 과거까지 '
-                            '재조정되는데 어떤 명세도 읽지 않는다. 좁힌 열로는 옛 판과 새 판의 '
-                            '지문이 같다(be6eac5ceb4c4754).')
-            print(f"🧭 지수 지문 정의 변경 — {m['index_was']} → {got_ix} (감시 열 {len(IX_WATCH)}개)", flush=True)
-        # 지수 지문은 첫 패널의 종목·날짜도 섞으므로 같은 시장 패널로 잴 때만 비교한다
-        elif next(iter(panels)) == next(iter(m.get('data') or {'': 0})) and got_ix != m['index']:
-            bad.append(f"지수 시계열 {m['index']}→{got_ix}")
+            m['ix_note'] = ('2026-12-22 — ① 감시 열을 측정이 읽는 8열로 좁혔다(TLT·IEF·HYG 는 '
+                            '배당 ETF 라 분배금마다 수정종가가 과거까지 재조정되는데 어떤 명세도 '
+                            '읽지 않는다 · 좁힌 열로는 12-20 판과 12-22 판의 지문이 같다). '
+                            '② 지문을 패널과 떼어냈다 — 전에는 시장마다 다른 값이 나와 US job 이 '
+                            '덮어쓴 값에 KR 이 멈췄다(run 45·46).')
+            print(f"🧭 지수 지문 정의 변경(ix_ver→{IX_VER}) — {m['index_was']} → {got_ix} "
+                  f"(감시 열 {len(IX_WATCH)}개 · 패널 무관)", flush=True)
+        elif got_ix != m['index']:
+            why_ix = IX_FP_OK.get((m['index'], got_ix))
+            if why_ix:                   # 정확한 한 쌍만 — 모르는 변화는 아래 else 로 떨어져 멈춘다
+                m.setdefault('index_log', []).append(
+                    dict(old=m['index'], new=got_ix, run=run_id, why=why_ix))
+                m['index'] = got_ix
+                print(f"🧭 지수 지문 {m['index_log'][-1]['old']}→{got_ix} — 사람이 판정해 이어 간다"
+                      f"(장부 index_log 에 남김)", flush=True)
+                print(f'   {why_ix}', flush=True)
+            else:
+                bad.append(f"지수 시계열 {m['index']}→{got_ix}")
     m.setdefault('runs', []).append(dict(run=run_id, git=_git_sha(), env=_env(), ok=not bad, 불일치=bad or None))
     m['runs'] = m['runs'][-400:]
     json.dump(m, open(MANIFEST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     if bad:
         raise SystemExit('::error title=측정 조건 불일치::' + ' · '.join(bad) +
-                         f' — 종료일 {m["end"]} 이전 데이터가 바뀌었다. 같은 계획표로 섞지 않는다(PLAN_VER 를 올릴 것).')
+                         f' — 종료일 {m["end"]} 이전 데이터가 바뀌었다. 같은 계획표로 섞지 않는다'
+                         ' — 그 시장만 PLAN_MARKET 에서 판을 올릴 것(다른 시장 장부는 그대로 둔다).')
     return m
 
 
@@ -720,7 +900,7 @@ def load_alias() -> dict:
 
 def baseline(done: dict, market: str) -> dict | None:
     """0단계 출발 v1.9 — 장세 합격선이자 **지배 판정의 자리표**."""
-    return done.get(f'{PLAN_VER}|0|{market}|base')
+    return done.get(f'{plan_ver(market)}|0|{market}|base')
 
 
 def regime_pass(r: dict, base: dict | None) -> bool | None:
@@ -779,8 +959,8 @@ def _s1_uids(market: str) -> list[str]:
     """
     out = []
     for _g, f in FIELDS:
-        out += [f'{PLAN_VER}|1b|{market}|{f}:{i}' for i in range(len(bins_of(f)))]
-        out += [f'{PLAN_VER}|1c|{market}|{f}:{op}{c}' for c in PCT_CUTS for op in ('pct<=', 'pct>=')]
+        out += [f'{plan_ver(market)}|1b|{market}|{f}:{i}' for i in range(len(bins_of(f)))]
+        out += [f'{plan_ver(market)}|1c|{market}|{f}:{op}{c}' for c in PCT_CUTS for op in ('pct<=', 'pct>=')]
     return out
 
 
@@ -790,7 +970,7 @@ def _s2_pair_uids(market: str) -> list[str]:
     p1 은 상위 8필드의 최량 구간만 짝지어 131칸(2.3%)을 돌리고 '전수' 라고 적었다.
     """
     fs = [f for _g, f in FIELDS]
-    return [f'{PLAN_VER}|2a|{market}|{a}:{i}+{b}:{j}'
+    return [f'{plan_ver(market)}|2a|{market}|{a}:{i}+{b}:{j}'
             for a, b in itertools.combinations(fs, 2)
             for i in range(len(bins_of(a))) for j in range(len(bins_of(b)))]
 
@@ -817,7 +997,7 @@ def _s2_triple_uids(market: str, done: dict) -> list[str]:
                 continue
             for k in range(len(bins_of(c))):
                 parts = sorted(r['몸통'].split('+') + [f'{c}:{k}'], key=lambda x: x.split(':')[0])
-                out.append(f'{PLAN_VER}|2b|{market}|' + '+'.join(parts))
+                out.append(f'{plan_ver(market)}|2b|{market}|' + '+'.join(parts))
     return list(dict.fromkeys(out))
 
 
@@ -845,7 +1025,7 @@ def _s3_uids(market: str, done: dict) -> list[str]:
         if not b0:
             return []
         base = [b0]
-    return [f'{PLAN_VER}|3|{market}|{r.get("몸통") or "base"}~{"+".join(s)}' for r in base for s in sets]
+    return [f'{plan_ver(market)}|3|{market}|{r.get("몸통") or "base"}~{"+".join(s)}' for r in base for s in sets]
 
 
 def _s4_uids(market: str, done: dict, rng) -> list[str]:
@@ -855,9 +1035,17 @@ def _s4_uids(market: str, done: dict, rng) -> list[str]:
     base = survivors(done, market, ('3',), 3) or survivors(done, market, ('2a', '2b'), 3)
     if not base:
         return []
-    out = [f'{PLAN_VER}|4a|{market}|{r["몸통"]}~{k}={v}'
+    out = [f'{plan_ver(market)}|4a|{market}|{r["몸통"]}~{k}={v}'
            for r in base for k in AX_ORDER if k in QS.AXES for v in S.SENS.get(k, [])]
-    if [u for u in out if u not in done]:         # 4a 가 다 끝나야 4b 를 짠다(계획표 폭주 방지)
+    #   🚨 2026-12-23 — 관문은 **alias 도 같이 빼야** 한다. 안 그러면 4b·4c 가 **영영 안 열린다.**
+    #     축 값이 바탕의 기본값과 같으면 명세가 바탕과 똑같아져 그 칸은 alias 로 적힌다
+    #     (실측: US 4a 267칸 중 **23칸** — max_pos=10·max_w=0.3·cooldown=2·rebalance=1·init=0.5·
+    #      index_ma=5·rank_out=0·ma_entry=0 이 그렇다. results/exhaustive/alias.US.jsonl 23줄).
+    #     그 23칸은 영원히 `done` 에 안 들어가므로, alias 를 모르는 관문은 매 회차 "4a 가 아직
+    #     안 끝났다"고 보고 4a 만 돌려준다. 그런데 plan() 은 `u not in al` 로 그 23칸을 걸러내
+    #     **0칸**을 받는다 → "✓ US 계획표를 다 끝냈다" 를 찍고 끝난다. run 45~48 이 그랬다.
+    al4 = load_alias()
+    if [u for u in out if u not in done and u not in al4]:   # 4a 가 다 끝나야 4b 를 짠다(계획표 폭주 방지)
         return out
     body = base[0]['몸통']
     moved = moved_axes(done, market)
@@ -867,16 +1055,16 @@ def _s4_uids(market: str, done: dict, rng) -> list[str]:
             break
         ks = rng.sample(moved, rng.randint(2, min(4, len(moved))))
         combo = {k: rng.choice(S.SENS[k]) for k in ks}
-        b4.append(f'{PLAN_VER}|4b|{market}|{body}~'
+        b4.append(f'{plan_ver(market)}|4b|{market}|{body}~'
                   + ','.join(f'{k}={combo[k]}' for k in sorted(combo)))
     out += b4
-    if [u for u in b4 if u not in done]:          # 4b 가 다 끝나야 4c 를 연다(같은 관문)
+    if [u for u in b4 if u not in done and u not in al4]:    # 4b 가 다 끝나야 4c 를 연다(같은 관문·같은 병)
         return out
     # 4c — S4_GRID 축을 **동시에** 건 전수. 키를 정렬해 적는다(_uid_meta 가 그대로 되읽는다).
     ax = [k for k in S4_GRID if k in QS.AXES and S.SENS.get(k)]
     for vals in itertools.product(*[S.SENS[k] for k in ax]):
         c = dict(zip(ax, vals))
-        out.append(f'{PLAN_VER}|4c|{market}|{body}~'
+        out.append(f'{plan_ver(market)}|4c|{market}|{body}~'
                    + ','.join(f'{k}={c[k]}' for k in sorted(c)))
     return out
 
@@ -924,8 +1112,8 @@ def deferred_uids(market: str, P, uids) -> set:
 def plan(market: str, P, done: dict) -> list[str]:
     """이 시장에서 **아직 안 돌린** uid 들. 단계는 앞 단계가 끝나야 열린다(관문).
     명세는 돌릴 때 `spec_of(uid, base)` 로 만든다 — 계획표는 uid 목록일 뿐이다."""
-    rng = random.Random(f'{PLAN_VER}|{market}')
-    u0 = f'{PLAN_VER}|0|{market}|base'
+    rng = random.Random(f'{plan_ver(market)}|{market}')
+    u0 = f'{plan_ver(market)}|0|{market}|base'
     if u0 not in done:
         return [u0]
     for maker in (lambda: _s1_uids(market),
@@ -1323,20 +1511,19 @@ def load() -> dict:
     """얇은 줄로 전 칸을 싣고, 두꺼운 줄(후보)이 있으면 그 위에 덮는다.
     p1 장부(trials.jsonl)는 읽기만 한다 — PLAN_VER 가 달라 계획표에는 안 쓰이고, 보고서에서 뺀다."""
     done: dict[str, dict] = {}
-    pre = f'{PLAN_VER}|'
     #   2026-12-22 — **통짜 파일 + 시장별 샤드를 전부** 읽는다(uid 가 열쇠라 겹쳐도 안전하다).
     #   병렬로 갈라 쓰기 전의 tried.jsonl(KR 1단계 657칸)이 여기서 그대로 살아난다.
     for src in shard_paths(TRIED):
         for o in _readl(src):
-            if o.get('uid', '').startswith(pre):   # 12-20: 다른 판의 줄은 절대 섞지 않는다
+            if plan_live(o.get('uid', '')):   # 12-20: 다른 판의 줄은 절대 섞지 않는다
                 done[o['uid']] = _unslim(o)
     for src in shard_paths(JOURNAL):                 # 저널 — 못 끝낸 회차의 칸
         for o in _readl(src):
-            if o.get('uid', '').startswith(pre):
+            if plan_live(o.get('uid', '')):
                 done.setdefault(o['uid'], _unslim(o))
     for src in shard_paths(CAND):          # 두꺼운 줄이 이긴다(월간곡선·반분할)
         for r in _readl(src):
-            if r.get('uid', '').startswith(pre):
+            if plan_live(r.get('uid', '')):
                 done[r['uid']] = dict(done.get(r['uid']) or {}, **r)
     return done
 
@@ -1415,7 +1602,7 @@ def _dsr_true(OV, r_sel, sr, n_true: int) -> dict:
 # ── 검증 ────────────────────────────────────────────────────────────
 def _fine_n(mk: str) -> int:
     """정밀격자(f1, research/factor_fine.py) 중 이 판의 고유 칸 수 — DSR 분모에 넣는다."""
-    pre = f'{PLAN_VER}f|'
+    pre = f'{plan_ver(mk)}f|'
     return sum(1 for o in _readl(os.path.join(OUT, 'fine.jsonl'))
                if o.get('uid', '').startswith(pre) and f'|{mk}|' in o['uid'] and not o.get('오류'))
 
@@ -1505,7 +1692,8 @@ def report(done: dict, val: dict, prog: dict) -> str:
     A = L.append
     A('# 무인 전수 백테스트 — 누적 보고서')
     A('')
-    A(f"마지막 갱신 {time.strftime('%Y-%m-%d %H:%M')} UTC · 계획표 {PLAN_VER} · "
+    A(f"마지막 갱신 {time.strftime('%Y-%m-%d %H:%M')} UTC · "
+      f"계획표 {' · '.join(f'{mk} {plan_ver(mk)}' for mk in MARKETS)} · "
       f"누적 시도 {len(done):,}건 · 원천 `results/exhaustive/tried.jsonl`(전 칸) · "
       f"`cand.jsonl`(후보·월간곡선)")
     A('')
@@ -1724,6 +1912,7 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
             units = plan(mk, P, done)
             if not units:
                 print(f'✓ {mk} 계획표를 다 끝냈다', flush=True)
+                mark_plan_done(mk)
                 break
             st_now = (_uid_meta(units[0]).get('stage') or 0)
             k = f'{mk}|{st_now}'
@@ -1794,10 +1983,11 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
     nc = compact(done)
     val = validate(done, panels)
     save_all(done)
-    summary = dict(run=run_id, plan=PLAN_VER, 끝낸칸=len(done), 이번칸=len(done) - n0,
+    summary = dict(run=run_id, plan=PLAN_VER,
+                   plans={mk: plan_ver(mk) for mk in MARKETS}, 끝낸칸=len(done), 이번칸=len(done) - n0,
                    압축=nc, elapsed_s=round(time.time() - t0, 1), 진행=prog, 검증=val,
                    남은칸={mk: {'이번단계': len(plan(mk, panels[mk], done)),
-                               '확정': sum(1 for u in [f'{PLAN_VER}|0|{mk}|base']
+                               '확정': sum(1 for u in [f'{plan_ver(mk)}|0|{mk}|base']
                                          + _s1_uids(mk) + _s2_pair_uids(mk) if u not in done)}
                         for mk in panels} if panels else {})
     # '남은칸' 은 두 가지다 — 이번 단계의 남은 칸과, **확정 계획표**(0·1·2a = 시장마다 6,282칸)의 남은 칸.

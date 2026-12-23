@@ -72,7 +72,10 @@ PRESETS = {
         exposure=dict(index='IDX', ma=5, below=0.0, mode='entry'),
         exit=dict(stop=0, trail=[[0, 20]], cooldown=2,
                   signals=[dict(type='field', field='rs', op='<', value=70)])),
-    # ── ⓒ 는 **이번 검증 과정을 전부 통과한 유일한 조건**이다(2026-12-07).
+    # ── ⓒ 는 12-07 검증 과정을 전부 통과한 유일한 조건이었다. **2026-12-22 — 미국 쪽 통과는 취소.**
+    #    미국 시총 오류(us_capfix)를 고치고 다시 돌리니 '매년 다시 고르기'가 vs출발 +4.90 → -0.90 · vs무작위 +6.00 → -3.15 로
+    #    탈락했다. 전 구간 CAGR 은 14.63 → 14.92%(지수 13.18%)로 그대로지만 '그 값을 고를 수 있었나'의 근거가 없어졌다.
+    #    한국은 시총 원천이 달라 영향 없음. 근거 docs/research/2026-12-22_미국_시총오류_영향.md
     #    S5 조밀곡선 → S7 2팩터 격자 → 섭동 12축 → 연도 집중 → 두 시장 → 워크포워드 →
     #    **매년 다시 고르기 + vs무작위**. 마지막 관문이 중요하다 — '출발을 이겼다'가 아니라
     #    '**조밀한 격자로 고른 그 값**이 아무 값이나 집는 것보다 나은가'를 묻는다.
@@ -88,7 +91,7 @@ PRESETS = {
     #       근거: docs/research/2026-12-07_오차막대_분위밴드.md · research/band_sweep.py
     #    ⚠️ 공짜가 아니다 — 2023 -26.4%p · 2024 -39.9%p 를 내주고 2022 +15.7 · 2026 +18.1 을 번다.
     #       폭락장·폭등장에 벌고 **중간장을 내주는** 교환이다. 받을지는 차니 결정 사항이다.
-    '후보 ⓒ 실전 규칙 + PSR 상한 (한국 1.68 · 미국 7.24 · ⚠️ 분위로 바꾸면 무너진다 — 절대 밸류에이션 의존)': dict(
+    '후보 ⓒ 실전 규칙 + PSR 상한 (한국 1.68 · 미국 7.24 · ⚠️ 미국은 재검증 탈락 · 분위로 바꾸면 무너진다)': dict(
         filters=[dict(field='marcap', op='>=', value='LIQ'), dict(field='rs', op='>=', value=80),
                  dict(field='op_turn', op='==', value=1), dict(field='ma_gap:5', op='>', value=0),
                  dict(field='psr', op='<=', value='PSR_WF')],
@@ -420,15 +423,15 @@ def _easy(m):
     cur_rk = base['rank']['field']
     cur_b = cur_rk.split(':')[0]
     rk_k = next((k for k in rk_keys if k.split(':')[0] == cur_b), rk_keys[0])
-    r1, r2, r3 = c0[1].columns([2.2, 1, 1])
+    r1, r2, r3 = c0[1].columns([2, .7, 1.6])
     rkf = r1.selectbox('순위 기준 (무엇부터 살까)', rk_keys, index=rk_keys.index(rk_k), key=f'qb_easy_rk|{pname}',
                        format_func=lambda k: Q.FIELDS[k][0])
     rkn = None
     if ':' in rkf:
         rkn = r2.text_input('n', cur_rk.split(':')[1] if ':' in cur_rk and cur_b == rkf.split(':')[0] else str(_NUM_N.get(rkf.split(':')[0], 13)),
                             key=f'qb_easy_rkn|{pname}')
-    desc = r3.radio('방향', [True, False], index=0 if base['rank'].get('desc', True) else 1, key=f'qb_easy_rkd|{pname}',
-                    format_func=lambda v: '높은 순' if v else '낮은 순')
+    _dsc0 = '높은 순' if base['rank'].get('desc', True) else '낮은 순'
+    desc = (r3.segmented_control('방향', ['높은 순', '낮은 순'], default=_dsc0, key=f'qb_easy_rkd|{pname}') or _dsc0) == '높은 순'
     base['rank'] = dict(field=(f"{rkf.split(':')[0]}:{(rkn or '').strip() or _NUM_N.get(rkf.split(':')[0], 13)}" if ':' in rkf else rkf), desc=bool(desc))
     c = st.columns([1, 1, 1, 1.3, 1, 1.2])
     rb = c[2].number_input('리밸런싱 (주마다)', 1, 52, int(base.get('rebalance') or 4), 1, key=f'qb_easy_rb|{pname}',
@@ -610,7 +613,7 @@ def _filter_bar(m, base, pname):
         lg0 = base.get('logic') or ''
         modes = ['모두 만족 (AND)', '하나라도 (OR)', '결합식 직접']
         g1, g2 = st.columns([2, 3])
-        mode = g1.radio('결합', modes, index=2 if lg0 else 0, horizontal=True, key=f'{K}|mode', label_visibility='collapsed')
+        mode = g1.segmented_control('결합', modes, default=modes[2 if lg0 else 0], key=f'{K}|mode', label_visibility='collapsed') or modes[2 if lg0 else 0]
         logic = ''
         if mode == modes[1] and len(out) > 1:
             logic = ' OR '.join(str(i) for i in range(1, len(out) + 1))

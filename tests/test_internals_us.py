@@ -61,7 +61,8 @@ def test_schema_matches_korea():
     import market_internals as MI
     skip = {'themes_top', 'themes_bottom', 'periods', 'breadth_hist_w', 'breadth_hist_m',
             'turnover_txt', 'turnover_top', 'megacaps', 'since', 'asof', 'k', 'big_n',
-            'hist_universe', 'new_low_52w'}
+            'hist_universe', 'new_low_52w',
+            'hilo_hist'}   # 2026-12-22 일별 신고가·신저가 추이 — 주간 산출물판(us_internals_from_artifacts)엔 일봉 고저가가 없다. 화면은 perf_latest 로 대신 그린다(dashboard._hilo_hist)
     missing = sorted(set(kr) - set(MI.us_internals_from_artifacts()) - skip)
     assert missing == [], f'한국엔 있고 미국엔 없는 키: {missing}'
 

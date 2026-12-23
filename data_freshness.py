@@ -225,12 +225,12 @@ SOURCES = [
     # 2026-10-19 — 07-24 한 번 쌓이고 석 달 멈춰 있었는데 감시 목록에 없었다.
     dict(path='results/consensus_history.jsonl', label='KR 컨센서스 주간 스냅샷',
          cycle='주 1회 (월 · 놓치면 다음 날 자동)', max_age=8, producer='consensus_snapshot.py',
-         job='daily-refresh (월요일)', used_by='🔍 종목 분석 → 컨센서스 추세(KR)',
+         job='daily-refresh (월요일)', used_by='🔍 지수/종목 분석 → 컨센서스 추세(KR)',
          getter=_jsonl_max_date, raw=True),
     # 2026-10-21 — 애널 추정이 없는 종목 목록(화면이 '수집 대상 아님'과 '추정 없음'을 구분). 첫 수집은 10-26(월).
     dict(path='data/krx_stock_flow.parquet', label='종목별 외국인 지분율·공매도 잔고', cycle='주 1회 (토)', max_age=9,
          producer='tools/krx_extra.py', job='index-valuation-long (토 14:23 KST)',
-         used_by='🔍 종목 분석 → 외국인 지분율·공매도 잔고', getter=_parquet_max('date'), raw=True),
+         used_by='🔍 지수/종목 분석 → 외국인 지분율·공매도 잔고', getter=_parquet_max('date'), raw=True),
     dict(path='results/krx_extra.json', label='한국거래소 업종 밸류·배당·외국인·공매도', cycle='주 1회 (토)', max_age=9,
          producer='tools/krx_extra.py', job='index-valuation-long (토 14:23 KST)',
          used_by='🌍 매크로 → 한국 시장 — 한국거래소 자료', getter=_key('made')),
@@ -244,26 +244,26 @@ SOURCES = [
     # 2026-10-23 — 분기 컨센서스(발표 직전 값). 실적 vs 컨센서스 비교의 유일한 원천. 첫 수집 10-26(월).
     dict(path='results/consensus_q.json', label='KR 분기 컨센서스(발표 직전)',
          cycle='주 1회 (월 · 놓치면 다음 날 자동)', max_age=8, producer='consensus_snapshot.py',
-         job='daily-refresh (월요일)', used_by='🔍 종목 분석 → 실적 발표 · 서프라이즈(KR)',
+         job='daily-refresh (월요일)', used_by='🔍 지수/종목 분석 → 실적 발표 · 서프라이즈(KR)',
          getter=_cq_max_date, raw=True),
     # 2026-10-27 — 세부 업종(KR 네이버 테마·업종 · US 야후 산업). 종목 분석 🏁 업종 내 순위의 '비교할 무리'.
     dict(path='data/sector_detail.json', label='세부 업종(네이버 테마·야후 산업)',
          cycle='주 1회 (일)', max_age=10, producer='tools/sector_detail.py',
-         job='sector-detail', used_by='🔍 종목 분석 → 🏁 업종 내 순위',
+         job='sector-detail', used_by='🔍 지수/종목 분석 → 🏁 업종 내 순위',
          getter=_key('asof')),
     # 2026-10-27 — 공통 재무 스냅샷(종목 목록 표 공통 열 · 종목 분석 🏁 업종 내 순위). 감시 누락이던 것.
     dict(path='results/fund_snapshot.json', label='공통 재무 스냅샷(매출·영업익 YoY·PER)',
          cycle='주 1회 (금)', max_age=10, producer='tools/fund_snapshot.py',
-         job='weekly-accel · turnaround-refresh', used_by='모든 종목 목록 표 · 🔍 종목 분석 → 🏁 업종 내 순위',
+         job='weekly-accel · turnaround-refresh', used_by='모든 종목 목록 표 · 🔍 지수/종목 분석 → 🏁 업종 내 순위',
          getter=_key('date')),
     # 2026-10-27 — 전 종목 스윙 정류장 지도(종목 분석 🚏). 월 1회(첫 일요일).
     dict(path='results/swing_stations.json', label='전 종목 스윙 정류장 지도',
          cycle='월 1회 (첫 일요일)', max_age=40, producer='tools/swing_stations.py',
-         job='swing-stations', used_by='🔍 종목 분석 → 🎯 매매 판단 → 🚏 정류장',
+         job='swing-stations', used_by='🔍 지수/종목 분석 → 🎯 매매 판단 → 🚏 정류장',
          getter=_key('asof')),
     dict(path='results/consensus_nocover.json', label='KR 컨센서스 미커버 종목',
          cycle='주 1회 (월 · 놓치면 다음 날 자동)', max_age=8, producer='consensus_snapshot.py',
-         job='daily-refresh (월요일)', used_by='🔍 종목 분석 → 컨센서스 추세(KR)',
+         job='daily-refresh (월요일)', used_by='🔍 지수/종목 분석 → 컨센서스 추세(KR)',
          getter=_key('date')),
     dict(path='results/new_high_ai.json', label='52주 신고가 AI 공통점 요약',
          cycle='매일 06:00 (평일)', max_age=4, producer='new_high_ai.py',
@@ -286,7 +286,7 @@ SOURCES = [
     # 2026-10-21 — 이번 주 판정 단일 출처. 멈추면 상단 배지·🏠 종합이 라이브 계산으로 넘어가고
     #   시황 리포트·주간 포트폴리오·executor 는 낡은 판정을 읽는다.
     dict(path='results/kr_flow.json', label='한국 수급 (외국인·신용잔고)',
-         cycle='평일 17:47 KST', max_age=5, producer='tools/kr_flow.py',
+         cycle='평일 07:43·17:47 KST', max_age=5, producer='tools/kr_flow.py',
          job='kr-flow', used_by='🌍 매크로 · 🇰🇷 한국 블록', getter=_key('generated')),
     dict(path='results/macro.json', label='이번 주 판정 (코어 200일선 스위치)',
          cycle='매일 06:00', max_age=5, producer='verdict.py',

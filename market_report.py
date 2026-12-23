@@ -256,7 +256,7 @@ def index_facts():
                     import verdict as _V
                     g = _V.weekly_gate(s)
                     if g:
-                        out[-1]["gate5w"] = {k: g.get(k) for k in ("on", "gap", "week", "partial", "live_on", "live_gap")}
+                        out[-1]["gate5w"] = {k: g.get(k) for k in ("on", "close", "ma", "gap", "week", "partial", "live_on", "live_gap")}
                 except Exception as e:
                     print("  5주선 게이트 생략:", str(e)[:60])
                 try:
@@ -723,6 +723,16 @@ def us_rule_checks(idx_rows, us=None, events=None) -> list[str]:
     return out
 
 
+def kr_breadth_facts(f) -> dict:
+    """한국 종목 facts 에 **시총 1,000억+ 상승 종목 수**를 얹는다(2026-12-22 — 화면 40%, 숫자 조건 37% 로 갈렸다).
+    같은 날 계산(internals_kr)이 없으면 있는 대로 둔다."""
+    kr = (f.get('stocks') or {}).get('KR') or {}
+    ik = f.get('internals_kr') or {}
+    if ik.get('breadth_all') and str(ik.get('asof') or '')[:10] >= str(kr.get('asof') or '')[:10]:
+        return dict(kr, breadth_all=ik['breadth_all'])
+    return kr
+
+
 def _kr_rule_checks(f):
     """facts(kind='kr') 에 rule_checks 를 싣는다 — 봇이 AI 체크포인트 대신 쓴다. 실패해도 리포트는 나간다."""
     try:
@@ -737,7 +747,7 @@ def _kr_rule_checks(f):
         except Exception:
             evs = None
         idx = [x for x in f.get('indices') or [] if x.get('name') in ('코스피', '코스닥')]
-        return rule_checks(idx, (f.get('stocks') or {}).get('KR') or {}, flow_sum, evs)
+        return rule_checks(idx, kr_breadth_facts(f), flow_sum, evs)
     except Exception as e:
         print('  숫자 체크포인트 생략:', str(e)[:100])
         return []
@@ -1343,7 +1353,7 @@ def unbacked_pcts(md, f):
     return bad
 
 
-_AI_DROP = {"spark", "breadth_hist_w", "breadth_hist_m", "heatmap", "members", "breadth_hist", "hist", "turnover_top", "periods", "KR_mkt", "internals_kr"}
+_AI_DROP = {"spark", "breadth_hist_w", "breadth_hist_m", "hilo_hist", "heatmap", "members", "breadth_hist", "hist", "turnover_top", "periods", "KR_mkt", "internals_kr"}
 
 
 def _ai_slim(x):
@@ -1666,7 +1676,7 @@ def chat_context(extra_rows=None, max_chars=12000):
     db = _j("results/market_report.json") or {}
     # 2026-11-23: internals_kr(22만 자 — periods·heatmap·업종 구성종목)가 stocks 밖에 붙으면서 다시 themes_top 이
     #   6,000자 밖으로 밀려 잘렸다 → stocks.* 와 internals_* 모두 같은 규칙으로 줄이고, 업종은 구성종목을 뺀다.
-    drop = {"heatmap", "turnover_top", "limit_up", "breadth_hist", "breadth_hist_w", "breadth_hist_m", "periods"}
+    drop = {"heatmap", "turnover_top", "limit_up", "breadth_hist", "breadth_hist_w", "breadth_hist_m", "hilo_hist", "periods"}
     first = ("themes_top", "themes_bottom", "new_high_52w", "breadth_all", "top", "bottom")
 
     def _thin(m):

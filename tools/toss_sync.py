@@ -21,7 +21,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 import pf_vault
-from executor.broker_toss import TossReader, TossError
+from executor.broker_toss import TossReader, TossError, add_flows
 
 D = ROOT / "data"
 F_ID, F_SECRET, F_PW = D / ".toss_client_id", D / ".toss_client_secret", D / ".pf_password"
@@ -90,7 +90,8 @@ def main():
         print("[toss_sync] 키 또는 비밀번호 없음 → 건너뜀 (처음이면: python tools/toss_sync.py --setup)")
         return 0
     try:
-        snap = TossReader(cid, sec).snapshot()
+        _r = TossReader(cid, sec)
+        snap = add_flows(_r, _r.snapshot())      # 입출금 내역 = 투자 원금(2026-12-23)
     except TossError as e:
         print("[toss_sync] 실패:", e)
         _alert(f"🔐 [screener] 토스 계좌 동기화 실패\n{str(e)[:300]}")

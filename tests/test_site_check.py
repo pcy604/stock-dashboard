@@ -58,3 +58,70 @@ def test_unreadable_is_failure():
 
 def test_canary_catches_planted_errors():
     assert S.canary(S.parse_screen(TXT), _truth(5160.4, 748.1), NOW) == []
+
+
+def test_hero_current_close_is_checked():
+    """신호 카드의 큰 숫자(지금)도 원자료와 맞춰 본다 — 2026-12-22 두 칸 구성."""
+    s = S.parse_screen(TXT)
+    assert s['now'] == {'코스피': 5150.48, '코스닥': 746.92} and s['kr_date'] == '12-18'
+    r = {x['item']: x for x in S.compare(s, _truth(), NOW)}
+    assert r['코스피 신호 카드 일간 종가']['ok']
+    s['now']['코스피'] *= 1.03
+    assert not {x['item']: x for x in S.compare(s, _truth(), NOW)}['코스피 신호 카드 일간 종가']['ok']
+
+
+def test_parser_reads_what_hero_draws(monkeypatch):
+    """문구를 바꾸면 여기서 먼저 깨진다 — 파서와 화면이 따로 놀지 않게 실제 hero 출력으로 읽는다."""
+    import re
+    import ui_home as U
+    got = []
+    monkeypatch.setattr(U, '_html', got.append)
+    for d, word in (('2026-12-18', '확정'), ('2026-12-25', '진행 중')):
+        got.clear()
+        row = lambda lab, ok: dict(lab=lab, last=5150.48, ma=5050.4, rule_ok=ok, date=d)   # noqa: E731
+        U.hero(dict(rows=[row('코스피', True), row('코스닥', False)], head='부분 허용 — 코스피 소속 종목만 신규 매수', tone='y'),
+               {'코스피': dict(close=5173.41, gap=0.8), '코스닥': dict(close=750.0, gap=None)}, today='2026-12-22')
+        h = got[0].split('</style>')[-1]
+        t = re.sub(r'\n\s*\n+', '\n', re.sub(r'<[^>]+>', '', re.sub(r'</(div|h3|p)>|</span>(?=<span)', '\n', h)))
+        s = S.parse_screen(t)
+        assert word in t and s['week'] == d and s['head'].startswith('부분 허용 — 코스피')
+        assert s['now'] == {'코스피': 5173.41, '코스닥': 750.0}
+        assert s['rows']['코스피'] == {'close': 5150.48, 'ma': 5050.4, 'above': True} and not s['rows']['코스닥']['above']
+
+
+def test_up_down_counts_are_checked_against_the_confirmed_close():
+    v = {'asof': '2026-12-22', 'd1': {'m': {'breadth_all': {'up': 566, 'down': 684, 'flat': 60}}}}
+    s = S.parse_screen('43%\n상승 566 · 보합 60 · 하락 684\n')
+    assert s['updn'] == [566, 684]
+    ok = lambda scr, vv, d: S.compare_updn(scr, vv, d)[0]['ok']
+    assert ok(s, v, '2026-12-22')
+    assert not ok({'updn': [524, 721]}, v, '2026-12-22')              # 마감 직후 값이 남아 있으면 잡는다
+    assert not ok({'updn': None}, v, '2026-12-22') and not ok(s, None, '2026-12-22')
+    assert ok({'updn': [1, 2]}, v, '2026-12-23')                      # 확정판이 나오기 전에는 비교하지 않는다
+
+
+# ── 구글 로그인(2026-12-23) ──
+U = 'https://stockstudian.streamlit.app/'
+AUTH = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=SECRETISH&redirect_uri={}&state=x'
+GOOD = 'https%3A%2F%2Fstockstudian.streamlit.app%2Foauth2callback'
+
+
+def _login(cb, last):
+    return S.compare_login(S.parse_login([U + '~/+/auth/login?provider=t', AUTH.format(cb), last]), U)
+
+
+def test_login_ok():
+    assert all(r['ok'] for r in _login(GOOD, 'https://accounts.google.com/v3/signin/identifier?x=1'))
+
+
+def test_login_catches_the_two_real_failures():
+    """12-23 실제 사고 — 옛 주소로 돌아감 · redirect_uri_mismatch."""
+    old = _login(GOOD.replace('stockstudian', 'stock-dashboard-old'), 'https://accounts.google.com/v3/signin/identifier')
+    assert not old[0]['ok']
+    assert not _login(GOOD, 'https://accounts.google.com/signin/oauth/error?authError=x')[1]['ok']
+    assert S.canary_login(U) == []
+
+
+def test_login_unreadable_is_failure_and_leaks_nothing():
+    assert not any(r['ok'] for r in S.compare_login({'error': 'TimeoutError'}, U))
+    assert 'SECRETISH' not in str(S.parse_login([AUTH.format(GOOD)]))

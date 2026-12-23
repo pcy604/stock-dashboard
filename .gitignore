@@ -6,6 +6,7 @@
 #   공개: live/public_perf.json · live/plan_public.json      — tools/publish_live.py 가 만든다(금액 없음)
 # ⚠️ live/ 에 새 파일을 만들면 **금액·체결·사람이 들어가는지 먼저 보고** 여기 추가할지 정할 것.
 live/ledger.json
+live/toss_account.json
 live/trades.jsonl
 live/plan_latest.json
 live/plan_latest.md
@@ -126,6 +127,7 @@ results/quant_panel_*.parquet
 
 # 2026-12-20 Release kr-bulk 원본(px·multi_acnt·dart_hist·krx_fund) — 받아서 쓰기만, git 에 안 올린다
 data/kr_bulk/
+data/hist/us_actions.parquet
 data/sec_fsds/
 results/prev/
 data/kr_fund_unified.parquet

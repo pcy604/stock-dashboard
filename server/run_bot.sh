@@ -26,4 +26,7 @@ fi
 cat live/bot_last.txt >> "$LOG"
 
 "$PY" tools/state_store.py push >>"$LOG" 2>&1 || tg "⚠️ [서버] 원장 올리기 실패 — 다음 실행에서 다시 시도"
+# 화면용 계좌 자료(잔고·입출금 = 투자 원금) — 주문이 다 끝난 뒤, 조회만. 실패해도 매매와 무관.
+timeout 300 "$PY" tools/toss_account.py >>"$LOG" 2>&1 || tg "⚠️ [서버] 토스 잔고·입출금 동기화 실패(매매와 무관) — bot.log 확인"
+
 tail -n 3000 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"

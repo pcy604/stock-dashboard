@@ -57,10 +57,10 @@ jobs:
           if pa == pb and a.get('ok') == b.get('ok'):
               raise SystemExit(0)
           if b.get('ok'):
-              print('🟢 실사이트 검증 복구 — 화면 숫자가 거래소 원자료와 다시 일치합니다.')
+              print('🟢 실사이트 검증 복구 — 화면 숫자와 구글 로그인이 모두 정상입니다.')
           else:
               lines = [f"❌ {r['item']}: {r['why']}" for r in b['results'] if not r['ok']][:8]
-              print('🔴 실사이트 검증 실패 — 사이트 화면 숫자가 원자료와 다릅니다\n' + '\n'.join(lines))
+              print('🔴 실사이트 검증 실패 — 아래 항목이 어긋났습니다\n' + '\n'.join(lines))
           EOF
           )
           [ -n "$MSG" ] || exit 0

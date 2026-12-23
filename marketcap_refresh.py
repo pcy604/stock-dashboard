@@ -304,6 +304,21 @@ def _pull_splits(sym):
     return out
 
 
+def merge_splits(new):
+    """기존 us_splits.csv 와 합침 — 10일 안의 같은 배수는 같은 분할(원천마다 하루이틀 다르게 적는다)."""
+    old = pd.read_csv(SPLITS, keep_default_na=False) if os.path.exists(SPLITS) else pd.DataFrame(columns=["sym", "date", "ratio"])
+    a = pd.concat([old, new], ignore_index=True)
+    a["ratio"] = pd.to_numeric(a.ratio, errors="coerce")
+    a = a[a.ratio > 0].sort_values(["sym", "date"], kind="stable")
+    keep, last = [], {}
+    for s, d, r in zip(a.sym, pd.to_datetime(a.date), a.ratio):
+        dup = any(abs((d - d0).days) <= 10 and abs(r / r0 - 1) < 0.05 for d0, r0 in last.get(s, ()))
+        keep.append(not dup)
+        if not dup:
+            last.setdefault(s, []).append((d, r))
+    return a[keep].reset_index(drop=True)
+
+
 def cmd_splits(syms):
     print(f"분할 이력 조회 {len(syms)}종", flush=True)
     rows, n = [], {"i": 0}
@@ -319,6 +334,12 @@ def cmd_splits(syms):
         for r in ex.map(work, syms):
             rows += r
     d = pd.DataFrame(rows, columns=["sym", "date", "ratio"])
+    # 2026-12-22 — 덮지 않고 합친다. 야후가 막힌 날 통째로 비는 것과, 상폐로 사라진 종목의 기록을 잃는 것을 막는다.
+    #   (이 파일은 08-14 이후 아무도 갱신하지 않았다 — SITM·SNDK·V 시총이 분할 배수만큼 틀렸다)
+    print(f"  새로 받은 분할 {len(d)}건", flush=True)
+    if len(syms) >= 500 and len(d) < 200:
+        print(f"::error title=분할 이력 수집 실패::{len(syms)}종에서 {len(d)}건뿐 — 기존 파일만 유지", flush=True)
+    d = merge_splits(d)
     d.to_csv(SPLITS, index=False)
     print(f"→ {SPLITS}  ({len(d)}건 · {d.sym.nunique() if len(d) else 0}종)", flush=True)
 
@@ -480,11 +501,39 @@ def latest_shares(d, sym="") -> float:
     return new
 
 
+def today_shares(d, sym="", splits=()) -> float:
+    """오늘 시총 = 이 값 × 오늘 주가. latest_shares 에 셋을 더한다(2026-12-22).
+      ① 그 공시 **뒤에** 일어난 주식 분할 — V 는 마지막 공시가 2010년이라 2015년 4:1 분할이 빠져 $203B(실제 ~$800B)로 나왔다.
+         스핀오프는 야후가 '분할'로 적지만 주식수는 그대로다(us_capfix.split_kinds 가 가른다 — CTVA 6.665).
+      ② ADS 비율(ONC 1 ADS = 보통주 13주 — $665B 로 미국 16위에 올라 있었다)
+      ③ 천 배로 적힌 공시 — $1 넘는 미국 종목 중 주식수 400억을 넘는 곳은 없다(RPAY 835억 주 → $301B)."""
+    import us_capfix as F
+    n = latest_shares(d, sym)
+    g = d.assign(end=pd.to_datetime(d.end)).sort_values(["end", "filed"])
+    real, _ = F.split_kinds(list(splits), g.end, g.shares)
+    if real:
+        end = g.end[g.shares.astype(float) == n].max()
+        c = pd.Series(F.clean_shares(g.end, g.shares, real), index=g.index)
+        hit = c[(g.end == end) & (g.shares.astype(float) == n)].dropna()
+        k = 1.0
+        for t, r in real:
+            k *= r if t > end else 1.0
+        n = float(hit.iloc[-1]) if len(hit) and 0.99 < hit.iloc[-1] / (n * k) < 1.01 else (n * k if not len(hit) else float(hit.iloc[-1]))
+    return n / F.ADS.get(sym, 1.0)
+
+
+def split_events():
+    """{sym: [(날짜, 배수)]} — data/us_splits.csv."""
+    return {s: list(zip(pd.to_datetime(g.date), g.ratio.astype(float))) for s, g in split_factors().items()}
+
+
 def split_factors():
     """{sym: DataFrame(date, ratio)} — 그 날짜 '이전' 주식수에 곱해야 오늘 기준이 된다."""
     if not os.path.exists(SPLITS):
         return {}
-    d = pd.read_csv(SPLITS)
+    d = pd.read_csv(SPLITS, keep_default_na=False)
+    d["ratio"] = pd.to_numeric(d.ratio, errors="coerce")
+    d = d[d.ratio > 0]
     return {s: g.sort_values("date") for s, g in d.groupby("sym")} if len(d) else {}
 
 
@@ -627,7 +676,8 @@ def _drop_untrustworthy(m):
 
 def cmd_build(net_price=False):
     sh = load_shares_series()
-    sp = split_factors()
+    import us_capfix
+    sp, spe = split_factors(), split_events()
     dom = load_domicile()
     if not dom:
         print("⚠️ data/us_domicile.csv 없음 — 외국 발행사(ADR)를 못 거른다. "
@@ -794,17 +844,16 @@ def cmd_build(net_price=False):
         px, pxd = _LC.get(sym, (None, None))
         if px is None:
             px, pxd = prices.get(sym, (None, None))
-        latest = latest_shares(d, sym)
+        latest = today_shares(d, sym, spe.get(sym, ()))
+        if px and px >= 1 and latest > 4e10:
+            latest /= 1e3                      # 천 배로 적힌 공시(RPAY) — today_shares ③
 
         # ── 과거 주식수를 '오늘 기준'으로 환산 (분할 보정) ──
         # 가격 캐시는 소급 분할조정돼 있는데 SEC 주식수는 그때 그대로다.
         # 분할일 t 의 비율 r 은 t 이전 공시 주식수에 곱해야 오늘 기준이 된다.
         adj = d.shares.astype(float).copy()
-        g = sp.get(sym)
-        if g is not None:
-            for _, e in g.iterrows():
-                m = d.filed < str(e["date"])
-                adj = adj.where(~m, adj * float(e["ratio"]))
+        for t, r in us_capfix.split_kinds(spe.get(sym, []), pd.to_datetime(d.end), d.shares)[0]:   # 스핀오프는 주식수가 안 변한다
+            adj = adj.where(~(d.filed < str(t.date())), adj * r)
         for k in range(len(d)):
             ts_rows.append(dict(sym=sym, filed=d.filed.iloc[k], end=d.end.iloc[k],
                                 shares=float(d.shares.iloc[k]),

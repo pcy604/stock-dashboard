@@ -144,6 +144,16 @@ def _():
     return not bad and not stray, f"범위 밖 {bad or '없음'} · 대표 아닌 티커 {stray or '없음'}"
 
 
+@check('미국 유니버스', '분할·ADS·단위 오류로 시총이 몇 배씩 틀린 종목이 없는가 (V·ONC·RPAY·COKE)')
+def _():
+    # 2026-12-22 — V $203B(2015 분할 누락) · ONC $665B(보통주×ADS 가격, 미국 16위) · RPAY $301B(주식수 천 배)
+    m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv')).set_index('Symbol').marketcap
+    want = {'V': (4e11, 1.5e12), 'ONC': (1e10, 1.5e11), 'RPAY': (5e7, 5e9), 'COKE': (6e9, 6e10)}
+    bad = {k: round(m[k] / 1e9, 1) for k, (lo, hi) in want.items() if k in m and not lo <= m[k] <= hi}
+    n = sum(k in m for k in want)
+    return n >= 2 and not bad, f"확인 {n}종 · 범위 밖($B) {bad or '없음'}"
+
+
 @check('미국 유니버스', '티커 첫 글자 A~W 가 고르게 있는가 (순서 편향 결손 감지)')
 def _():
     m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv'))
@@ -170,7 +180,8 @@ def _():
     m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv')).set_index('Symbol').shares
     s = pd.read_csv(os.path.join(BASE, 'data/us_shares.csv'), usecols=['sym', 'filed', 'end', 'shares'])
     s = s[s.sym.isin(m.index)].dropna().sort_values(['sym', 'filed'])
-    bad = [k for k, g in s.groupby('sym', sort=False) if abs(m[k] / M.latest_shares(g, k) - 1) > 0.005]
+    sp, unit = M.split_events(), {'RPAY'}                 # RPAY 는 공시가 천 배로 적혀 시총 계산에서 나눈다
+    bad = [k for k, g in s.groupby('sym', sort=False) if k not in unit and abs(m[k] / M.today_shares(g, k, sp.get(k, ())) - 1) > 0.005]
     return len(bad) <= len(m) * 0.01, f"{len(m):,}종 중 어긋남 {len(bad)}종 {bad[:5] if bad else ''}"
 
 
@@ -556,6 +567,28 @@ def _():
     return ok and age <= 14, f"코스피 {k.get('per')} · 미국 {u.get('per')} · {k['date']}({age}일 전)"
 
 
+@check('지수 밸류에이션(적자 포함)', '우리 합산 PER 이 거래소 공식 PER 과 최근 12개월 중앙값으로 25% 안인가 — 적자를 빼면 코스닥이 1/3 로 줄어든다')
+def _():
+    d = json.load(open(os.path.join(BASE, 'results/index_valuation.json'), encoding='utf-8'))['indices']
+    o = json.load(open(os.path.join(BASE, 'results/index_valuation_long.json'), encoding='utf-8'))['indices']
+    out, ok = [], True
+    for n in ('코스피', '코스닥'):
+        mine = {x['date'][:7]: x['per'] for x in d[n]['series'] if x.get('per')}          # 그 달 마지막 주
+        gap = [mine[m[:7]] / v - 1 for m, v in o[n]['per'][-12:] if v and m[:7] in mine]
+        g = float(pd.Series(gap).median()) if gap else float('nan')
+        ok &= len(gap) >= 6 and abs(g) <= .25
+        out.append(f'{n} {g * 100:+.0f}%({len(gap)}개월)')
+    return ok, ' · '.join(out)
+
+
+@check('지수 밸류에이션(나스닥)', '나스닥 우리 합산 PER 이 10~80배이고 최근 2주 안 값인가 — 구성 목록을 못 받으면 빈칸이 된다')
+def _():
+    s = json.load(open(os.path.join(BASE, 'results/index_valuation.json'), encoding='utf-8'))['indices'].get('나스닥', {}).get('series') or []
+    x = s[-1] if s else {}
+    age = (pd.Timestamp.today() - pd.Timestamp(x['date'])).days if x else 999
+    return bool(x.get('per')) and 10 <= x['per'] <= 80 and age <= 14, f"{x.get('per')}배 · {x.get('n')}종 · {x.get('date')}"
+
+
 def run():
     out = []
     for area, q, fn in CHECKS:
@@ -862,8 +895,12 @@ def _():
         q = u.split('|')
         if len(q) >= 4:
             cells.setdefault((q[1], q[2]), []).append('|'.join(q[3:]))
-    # ① 1단계 띠(1b)는 필드마다 5분위가 **전부** 있어야 한다 — 하나 빠지면 안 돌린 구간을 모른 채 결론을 낸다
-    gaps = []
+    # 2026-12-23 — 칸 수는 측정 코드의 눈금(bins_of)을 그대로 읽는다. p2 의 5분위가 박혀 있어 p3(지표별 10~22칸)에서
+    #   다 돌았는데도 '10/5 빠짐'으로 실패했다. 모자란 칸도, 눈금에 없는 칸도 잡는다.
+    sys.path.insert(0, os.path.join(BASE, 'research'))
+    from exhaustive_search import bins_of
+    # ① 1단계 띠(1b)는 필드마다 눈금이 **전부** 있어야 한다 — 하나 빠지면 안 돌린 구간을 모른 채 결론을 낸다
+    gaps, held = [], []
     for (tag, mk), bodies in sorted(cells.items()):
         if tag != '1b':
             continue
@@ -872,8 +909,14 @@ def _():
             f_, _, v = b.rpartition(':')
             by.setdefault(f_, set()).add(v)
         for f_, seen in sorted(by.items()):
-            if len(seen) != 5:
-                gaps.append(f'{mk}/{f_} {len(seen)}/5')
+            want = {str(i) for i in range(len(bins_of(f_)))}
+            # 적자·자본잠식(flag) 칸은 플래그 자료가 얇은 시장에서 측정 코드가 일부러 재지 않는다(missing_flags) — 빠짐이 아니라 보류
+            hold = {i for i in want - seen if bins_of(f_)[int(i)][0] == 'flag'}
+            held += [f'{mk}/{f_}:{i}' for i in sorted(hold)]
+            want -= hold
+            if seen != want:
+                gaps.append(f'{mk}/{f_} {len(seen & want)}/{len(want)}'
+                            + (f' · 모르는 칸 {len(seen - want)}' if seen - want else ''))
     # ② 조건은 전부 **분위**여야 한다 — 절대값으로 자르면 종목이 아니라 시기를 고른다(12-07 함정)
     bad_abs = []
     for (tag, mk), bodies in sorted(cells.items()):
@@ -890,7 +933,7 @@ def _():
                 bad_abs.append(f'{mk}/{b}')
     ok = (not gaps) and (not bad_abs) and (len(err) / len(rows) < 0.1) and bool(traded)
     return ok, (f"{len(rows):,}칸 · 매도 30건+ {len(traded):,}칸 · 오류 {len(err)}칸 · "
-                f"구간 빠짐 {gaps[:3] or '없음'} · 절대값 혼입 {bad_abs[:3] or '없음'}")
+                f"구간 빠짐 {gaps[:3] or '없음'} · 보류(플래그 자료 부족) {held or '없음'} · 절대값 혼입 {bad_abs[:3] or '없음'}")
 
 
 # ───────────────────────── 한국 가격제한폭 (2026-12-15) ─────────────────────────

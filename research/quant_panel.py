@@ -272,6 +272,25 @@ def _us_carry():
     return _f32(d)
 
 
+def _rebase(old, prev, new):
+    """직전 패널의 과거 구간을 오늘 주가 기준으로 — 그 뒤 분할·배당이 나면 수정주가는 과거까지 바뀌는데
+    이어 붙이는 구간은 옛 기준 그대로라 이음매에서 어긋난다(2026-12-22). 겹치는 첫 26주의 종가 비율 중앙값을 곱한다."""
+    m = prev[["sym", "date", "close"]].merge(new[["sym", "date", "close"]], on=["sym", "date"], suffixes=("_p", "_n"))
+    m = m.sort_values("date").groupby("sym").head(26)
+    k = (m.close_n / m.close_p).groupby(m.sym).median()
+    k = old.sym.map(k).fillna(1.0).astype(float)
+    old = old.copy()
+    for c in ("open", "high", "low", "close"):
+        if c in old.columns:
+            old[c] = old[c] * k
+    big = np.abs(np.log(k)) > np.log(1.2)                 # 분할 크기의 변화만 거래량에 반대로(배당 조정은 거래량과 무관)
+    if "volume" in old.columns:
+        old["volume"] = np.where(big, old.volume / k, old.volume)
+    n = int(old.sym[big].nunique())
+    print(f"[US] 이음매 주가 기준 맞춤 — 분할 크기 {n}종 · 0.5% 넘게 {int(old.sym[np.abs(k - 1) > 0.005].nunique())}종", flush=True)
+    return old
+
+
 def _us_splice_prev(d):
     """통째 판(v13y)이 DB 에 없으면 증분 판(v1)은 2018~ 뿐이다 → 직전 패널의 **그 앞 구간**을 붙인다.
     그러지 않으면 미국 패널이 2014~ 에서 2018~ 로 줄어 과거가 바뀐다(12-20 v13y 캐시 소실)."""
@@ -284,6 +303,12 @@ def _us_splice_prev(d):
     if old.empty:
         return d
     old = old[[c for c in d.columns if c in old.columns]]
+    old = _rebase(old, p[p.date >= cut], d)
+    import us_capfix
+    # 과거 구간의 옛 시총도 새 계산으로(12-22). **전 기간을 이어서** 넣어야 한다 — 앞 구간만 떼어 넣으면 2018년 이후 배당을
+    #   2017년 주가로 되돌려 과거 시총이 약 17% 부푼다(MSFT 2014-03 $369B, 실제 $314B).
+    old = us_capfix.fix(pd.concat([old, d], ignore_index=True, sort=False), ratios=("per", "pbr", "psr"))
+    old = old[old.date < cut].drop(columns=["_capfix", "_capbad"])
     out = pd.concat([old, d], ignore_index=True, sort=False)
     SEAM.update(prev_spliced=dict(rows=int(len(old)), start=str(old.date.min().date()), end=str(old.date.max().date())))
     print(f"[US] 통째 판 없음 → 직전 패널 {SEAM['prev_spliced']['start']}~{SEAM['prev_spliced']['end']} "
@@ -326,12 +351,18 @@ def us():
     # 2026-11-08 시총 정합(us_capfix) — 분할 직후 주식수 기준 어긋남(TSLA 2022-08 $281B·GOOGL 2022-07 $73B·PER 1.0)·
     #   역분할 초소형주 부풀림(SLS 2017 $35.5B)·단위 ×1,000 오류·ADR 배수, 빈 시총 채움. PER·PBR·PSR 도 같은 배수.
     import us_capfix
+    if us_capfix.load_events() is None:
+        raise SystemExit("[US] 분할·배당 기록(data/hist/us_actions.parquet)이 없다 — 옛 방식으로 만들면 과거 시총이 다시 틀린다")
     d = us_capfix.fix(d, ratios=("per", "pbr", "psr"))
     print(f"[US] 시총 정합: 1.5배 넘게 고친 칸 {int((np.abs(np.log(d._capfix)) > np.log(1.5)).sum()):,} · "
           f"{d.loc[np.abs(np.log(d._capfix)) > np.log(1.5), 'sym'].nunique()}종 · 회전율로 비운 칸 {int(d._capbad.sum()):,}"
           f"({d.loc[d._capbad, 'sym'].nunique()}종)", flush=True)
     _chk = {("TSLA", "2022-08-29"): (5e11, 1.5e12), ("GOOGL", "2022-07-11"): (8e11, 2.5e12), ("NVDA", "2023-01-02"): (2e11, 6e11),
-            ("AAPL", "2020-08-24"): (1.5e12, 2.8e12)}
+            ("AAPL", "2020-08-24"): (1.5e12, 2.8e12),
+            # 2026-12-22 — 진짜 증자(PCG·TDOC·BYND) · 배당주(T·MO) · 특별배당(KDP) · 스핀오프(DD) · ADS(ONC)
+            ("PCG", "2019-03-04"): (6e9, 1.5e10), ("TDOC", "2018-11-26"): (3e9, 6.5e9), ("BYND", "2020-08-03"): (5e9, 1.2e10),
+            ("T", "2018-07-30"): (1.6e11, 2.8e11), ("MO", "2018-01-08"): (1e11, 1.7e11), ("KDP", "2018-06-25"): (1.5e10, 3e10),
+            ("DD", "2018-07-02"): (1.1e11, 2e11), ("ONC", "2022-08-01"): (1e10, 3e10)}
     for (s_, dt), (lo, hi) in _chk.items():
         v = d.loc[(d.sym == s_) & (d.date == pd.Timestamp(dt)), "marcap"]
         if len(v) and not (lo <= float(v.iloc[0]) <= hi):
@@ -394,6 +425,11 @@ def us():
     print(f"[US] 주간 ×5↑·÷5↓ 급변 {int(bad.sum())}칸 → {len(bad_syms)}종 제외 {bad_syms[:20]} · $1 미만 행 제외")
     if "v13y" not in vers:
         d = _us_splice_prev(d)
+    for (s_, dt), (lo, hi) in {("MSFT", "2014-03-03"): (2.9e11, 3.4e11), ("AAPL", "2014-03-03"): (4.4e11, 5.1e11),
+                               ("JNJ", "2014-03-03"): (2.4e11, 2.9e11), ("KDP", "2016-05-23"): (1.4e10, 2e10)}.items():
+        v = d.loc[(d.sym == s_) & (d.date == pd.Timestamp(dt)), "marcap"]
+        if len(v) and not (lo <= float(v.iloc[0]) <= hi):
+            raise SystemExit(f"[US] 이어 붙인 과거 구간 시총 점검 실패: {s_} {dt} = {float(v.iloc[0]) / 1e9:,.0f}B (기대 {lo / 1e9:,.0f}~{hi / 1e9:,.0f}B)")
     print(f"[US] {'+'.join(vers)} {d.date.min().date()}~{d.date.max().date()} · {d.sym.nunique():,}종 · {len(d):,}행")
     return _f32(d)
 

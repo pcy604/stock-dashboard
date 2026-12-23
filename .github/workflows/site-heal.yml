@@ -1,0 +1,46 @@
+# 사이트 자동 복구 (2026-12-22) — 멈춘 사이트(502·503)를 사람 없이 다시 켠다. 규칙·안전장치는 tools/site_heal.py 머리말.
+#   예약은 10분마다지만 GitHub 가 자주 건너뛴다(실측 site-check 5~7시간 공백) → 사이트가 멈추기 쉬운 '배포 직후'에도 돈다.
+#   자동 커밋(GITHUB_TOKEN)은 push 이벤트를 만들지 않으므로 자기 복구 커밋으로 되돌이하지 않는다.
+#   2026-12-22 — 15분마다 정시 실행은 Cloudflare(buza-bot webhook/worker.js)가 깨운다. 아래 예약은 예비.
+name: site-heal
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+permissions:
+  contents: write
+  actions: write          # 운영 보고 깨우기(tools/ops_wake.py)
+concurrency:
+  group: site-heal
+  cancel-in-progress: false
+jobs:
+  heal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: 배포가 끝날 때까지 기다림
+        if: github.event_name == 'push'
+        run: sleep 240
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tools/site_heal.py
+            telegram_notifier.py
+            tools/ops_wake.py
+            results/ops_report.json
+          sparse-checkout-cone-mode: false
+      - run: pip install -q requests
+      - name: 점검·복구
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python tools/site_heal.py
+      - name: 운영 일보·주간 보고 깨우기      # GitHub 예약이 밤새 밀려서 정시에 도는 여기서 부른다(2026-12-23)
+        if: always() && github.event_name != 'push'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/ops_wake.py

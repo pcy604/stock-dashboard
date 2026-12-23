@@ -2,6 +2,7 @@
 name: tg-test
 on:
   workflow_dispatch:
+permissions: {}
 jobs:
   send:
     runs-on: ubuntu-latest

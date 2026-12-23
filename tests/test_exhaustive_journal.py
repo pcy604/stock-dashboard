@@ -78,8 +78,12 @@ def test_workflow_commits_the_journal_and_budget_fits_timeout():
     assert budget + 900 <= timeout_s, (
         f'예산 {budget:.0f}초 + 여유 900초 > 타임아웃 {timeout_s}초 — 타임아웃이 잦아진다')
 
-    #   스케줄러가 이벤트를 떨어뜨리므로 cron 은 요청일 뿐이다. 그래도 요청은 3시간마다여야 한다.
-    assert {'cron': '17 */3 * * *'} in w[True]['schedule']
+    #   스케줄러가 이벤트를 떨어뜨리므로 cron 은 요청일 뿐이다 — 2026-12-22 실측으로 하루 7번 중
+    #   2번만 떴다. 그래서 ① 요청은 2시간마다 ② **회차당 예산이 4시간 이상**이어야 한다.
+    #   회차가 드물게 떠도 한 번에 많이 재게 하는 쪽이, 자주 떠 주길 비는 것보다 확실하다.
+    assert {'cron': '17 */2 * * *'} in w[True]['schedule']
+    assert budget >= 4 * 3600, (
+        f'회차당 예산이 {budget / 3600:.1f}시간뿐이다 — cron 이 걸러지면 그만큼 논다')
 
 
 def test_결과_커밋이_폴더째_스테이징한다():

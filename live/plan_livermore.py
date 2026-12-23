@@ -10,7 +10,7 @@
 규칙(사전 등록):
   매수 후보 = 시총 1,000억+ & 26주 변동성 모수 하위 60% & 매출 YoY ≥ 20%, RS 순, 빈 칸만, 주당 신규 2종목,
              소속 시장 지수(코스피/코스닥) 주봉 종가 > 5주선 일 때만, 판 뒤 14일 냉각.
-  첫 매수 = 랩 자산 5% · 불타기 = 그 주 52주 신고가 & 진입가 대비 +5/+10/+15% → 5%씩(주 1단계, 종목 상한 20%)
+  첫 매수 = 랩 자산 5% · 불타기 = 그 주 **종가**가 52주 최고 종가 & 진입가 대비 +5/+10/+15% → 5%씩(주 1단계, 종목 상한 20%)
   매도 = 10주선 하향 돌파(금요일 종가) → 다음 거래일 시가 · 손절(최고 종가 −15%)은 봇이 매일 본다.
 """
 import argparse
@@ -43,7 +43,7 @@ def _panel():
         r = requests.get(PANEL_URL, timeout=120)
         r.raise_for_status()
         open(p, "wb").write(r.content)
-    return pd.read_parquet(p, columns=["date", "sym", "name", "high", "close", "marcap", "rev_yoy", "market"])
+    return pd.read_parquet(p, columns=["date", "sym", "name", "close", "marcap", "rev_yoy", "market"])
 
 
 def _ledger():
@@ -75,7 +75,9 @@ def gate(now=None):
     for b, k in (("KR", "KOSPI"), ("KQ", "KOSDAQ")):
         w = _m.weekly_close(ix[k].dropna(), now)
         last, ma = float(w.iloc[-1]), float(w.tail(RULE["ix_weeks"]).mean())
-        out[b] = dict(index=k, close=round(last, 2), ma5w=round(ma, 2), ok=last > ma, asof=str(w.index[-1].date()))
+        why = _m.kr_unconfirmed(ix, k, now) or _m.kr_split(ix, k, last, ma)      # 그 주 종가를 확인 못 했으면 사지 않는다
+        out[b] = dict(index=k, close=round(last, 2), ma5w=round(ma, 2), ok=last > ma and not why, asof=str(w.index[-1].date()),
+                      **({"why": why} if why else {}))
     return out
 
 
@@ -95,13 +97,10 @@ def build(now=None):
     in_week = label <= pd_ <= fri + pd.Timedelta(days=2)
     pick = lambda k: pd.Series({s: v.get(k) for s, v in kr.items()}).reindex(C.columns)
     if label in C.index:
-        H = d.pivot(index="date", columns="sym", values="high").sort_index()
         mc = d[d.date == label].set_index("sym").marcap.reindex(C.columns).where(C.columns.isin(list(kr))).astype(float)
-        # 신고가 정의는 perf_run 과 같다: 그 주 고가 > 직전 52주 고가(상장 9주부터)
-        nh = (H.iloc[-1] > H.iloc[-53:-1].max()) & (H.count() >= 9)
     elif in_week:                                     # 패널이 아직 그 주를 안 담았으면 perf_latest(그 주 종가)로 채운다
         C.loc[label] = pick("curr_price").astype(float).values
-        mc, nh = pick("marcap").astype(float), pick("new_high").eq(True)
+        mc = pick("marcap").astype(float)
     else:
         raise RuntimeError(f"{fri.date()} 주봉 종가가 없다 — 패널 {C.index.max().date()} · perf {pf['date']}. 다른 주로 판정하지 않는다")
     asof = str(min(pd_, fri).date()) if in_week else str(fri.date())
@@ -109,6 +108,9 @@ def build(now=None):
     mk = d.groupby("sym").market.last()
     rv = d.pivot(index="date", columns="sym", values="rev_yoy").ffill().iloc[-1]
     c = C.iloc[-1]
+    # 2026-12-22 차니 — 신고가 = 주봉 **종가**가 최근 52주 최고 종가(백테스트 quant_engine 'nh:52' 와 같은 식). 전에는 주중 고가로 봤다.
+    y = C.tail(52)
+    nh = (c >= y.max()) & (y.count() >= 26)
     vol = np.log(C / C.shift(1)).rolling(RULE["vol_weeks"], min_periods=20).std().iloc[-1]
     elig = (mc >= RULE["min_mc"]) & c.notna() & vol.notna()
     r = lambda n: C.iloc[-1] / C.iloc[-1 - n] - 1
@@ -136,7 +138,7 @@ def build(now=None):
         k = int(p.get("adds", 0))
         if k < len(RULE["add_steps"]) and bool(nh.get(s)) and c[s] >= p["first_px"] * (1 + RULE["add_steps"][k]) and g[brd[s]]["ok"]:
             adds.append(dict(sym=s, name=p.get("name") or nm.get(s), step=k + 1, w=RULE["add_w"], close=float(c[s]),
-                             why=f"불타기 {k + 1}차: 52주 신고가 & 진입가 대비 +{RULE['add_steps'][k] * 100:.0f}% 이상"))
+                             why=f"불타기 {k + 1}차: 주봉 종가 52주 신고가 & 진입가 대비 +{RULE['add_steps'][k] * 100:.0f}% 이상"))
 
     free = RULE["slots"] - len(pos) + len(exits)
     cand = [s for s in vq.index if vq[s] <= RULE["vol_pct"] and np.isfinite(rv.get(s, np.nan)) and rv[s] >= RULE["rev_yoy"]]
@@ -151,7 +153,7 @@ def build(now=None):
         if s in cool:
             why = "손절·매도 후 14일 냉각"
         elif not g[brd[s]]["ok"]:
-            why = f"{g[brd[s]]['index']} 5주선 아래 — 신규 중지"
+            why = f"{g[brd[s]]['index']} 지수 확인 못 함 — 신규 보류" if g[brd[s]].get("why") else f"{g[brd[s]]['index']} 5주선 아래 — 신규 중지"
         if why:
             if len(skipped) < 8:
                 skipped.append(dict(sym=s, name=nm.get(s), rs=round(float(rs[s]), 1), why=why))
@@ -166,7 +168,7 @@ def build(now=None):
 def render(P):
     L = [f"# 리버모어 랩 계획표 — 판정 {P['asof']} 종가 · 작성 {P['made']}", ""]
     for b, x in P["index"].items():
-        L.append(f"- {x['index']} {x['close']:,} {'>' if x['ok'] else '<'} 5주선 {x['ma5w']:,} → {'신규 가능' if x['ok'] else '신규 중지'}")
+        L.append(f"- {x['index']} {x['close']:,} {'>' if x['ok'] else '<'} 5주선 {x['ma5w']:,} → {'신규 가능' if x['ok'] else '⚠️ 지수 확인 못 함(' + x['why'] + ') — 신규 보류' if x.get('why') else '신규 중지'}")
     L += ["", f"## 매도 ({len(P['exits'])})"] + [f"- {e['name']}({e['sym']}) — {e['why']}" for e in P["exits"]]
     L += ["", f"## 불타기 ({len(P['adds'])})"] + [f"- {a['name']}({a['sym']}) +{a['w'] * 100:.0f}% — {a['why']}" for a in P["adds"]]
     L += ["", f"## 신규 매수 ({len(P['buys'])}, 후보 {P['n_cand']})"] + [f"- {b['name']}({b['sym']}) 랩 자산 {b['w'] * 100:.0f}% — {b['why']}" for b in P["buys"]]

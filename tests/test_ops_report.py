@@ -105,7 +105,7 @@ def test_지적_대장_경과일_해소_확인불가():
 
 
 def test_대표_확인은_현황_표에서도():
-    md = '| O2 | 규칙 검증 — 설명 | Claude → 차니 | 대기 |\n| O5 | 법률 검토를 2분기 초로 당기기 | 차니 | 제안 |\n| O6 | 이미 정한 것 | 차니 | 2027-04 |\n| P1 | x | 차니 | y |'
+    md = '| O2 | 규칙 검증 — 설명 | Claude → 차니 | 대기 |\n| O5 | 법률 검토를 2분기 초로 당기기 | 차니 | 제안 |\n| O6 | 이미 정한 것 | 차니 | 2027-04 |\n| O8 | 끝난 것 | 차니 | ✅ 완료 |\n| P1 | x | 차니 | y |'
     rm = {'decisions': [dict(id='D9', title='결정', status='대기', due='2026-12-31'), dict(id='D8', title='끝', status='승인')],
           'wbs': [dict(id=11, owner='차니', status='대기', task='OAuth', due='2027-01-10'), dict(id=3, owner='차니', status='진행', task='가까움', due='2026-12-24')]}
     assert [x['id'] for x in R.owner_items(TUE, rm, md)] == ['D9', 'WBS 3', 'O5']
@@ -183,3 +183,23 @@ def test_매매계획_입력_작업의_실패는_바로_알린다():
         jobs = yaml.safe_load((ROOT / f'.github/workflows/{w}.yml').read_text(encoding='utf-8'))['jobs']
         st = [s for j in jobs.values() for s in j['steps'] if 'notify_ci_failure' in str(s.get('run'))]
         assert st and all(s['env'].get('OPS_ALERT_NOW') == '1' for s in st), w
+
+
+def test_정시_깨우기는_그날_보고가_없을_때만():
+    """예약이 밤새 밀려 12-23 저녁 일보가 비었다 — 19시·일요일 09시에 한 번 깨우고, 이미 냈으면 조용히 끝난다."""
+    import datetime as dt
+    import ops_wake as W
+    t = lambda *a: dt.datetime(2026, 12, *a)                   # noqa: E731
+    old = {'daily': {'date': '2026-12-22'}, 'weekly': {'week': '2026-12-14'}}
+    assert W.due(t(23, 19, 5), old) == 'daily'
+    assert W.due(t(23, 19, 5), {}) == 'daily'
+    assert W.due(t(23, 19, 5), {'daily': {'date': '2026-12-23'}}) is None
+    assert W.due(t(23, 18, 50), old) is None and W.due(t(23, 19, 35), old) is None
+    assert W.due(t(27, 9, 5), old) == 'weekly' and W.due(t(27, 19, 5), old) is None
+    assert W.due(t(27, 9, 5), {'weekly': {'week': '2026-12-21'}}) is None
+
+
+def test_차니_조치_행은_상태가_날짜여도_일보에_나온다():
+    """12-23 실측 — 주문 봇 정지(차니 서버 명령 필요)가 상태 칸이 '12-24 …확인'이라 대표 확인에서 빠졌다."""
+    md = '| O11 | **서버 주문 봇 정지** — 원인 | 차니(서버 명령) · Claude | 12-24 08:40 확인 |\n| O5 | 법률 검토 | 차니 | 2027-04 |'
+    assert [(x['kind'], x['id']) for x in R.owner_items(__import__('datetime').date(2026, 12, 23), {}, md)] == [('조치', 'O11')]
