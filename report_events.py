@@ -25,7 +25,8 @@ def legs(close: pd.Series) -> list:
     for r in C.swing_rows(close, PCT).to_dict('records'):
         s = C.build_segment(close, r['라벨'], r['시작일'], r['종료일'])
         if s:
-            out.append({'dir': 'up' if s['direction'] == '상승' else 'down', 'start': str(s['start']), 'end': str(s['end']), 'days': s['days'], 'ret': s['ret'],
+            w = close.loc[pd.Timestamp(s['start']):pd.Timestamp(s['end'])]
+            out.append({'hi': float(w.max()), 'lo': float(w.min()), 'dir': 'up' if s['direction'] == '상승' else 'down', 'start': str(s['start']), 'end': str(s['end']), 'days': s['days'], 'ret': s['ret'],
                         'recover': s['recover'], 'live': '진행' in r['라벨'], 'p0': float(close.loc[pd.Timestamp(s['start'])]), 'p1': float(close.loc[pd.Timestamp(s['end'])])})
     return out
 
@@ -55,11 +56,13 @@ def facts(lg: list, close: pd.Series, index: pd.Series, q: list) -> list:
 
 
 def biggest(lg: list, n=TOP) -> list:
-    """차트에 번호를 달 구간 — 움직인 비율(로그)이 큰 순으로 n 개, 지금 구간은 꼭 넣는다. 시간순."""
+    """차트에 번호를 달 구간 — 하락·상승에서 큰 것을 절반씩(한쪽만 뽑히면 대하락이나 대시세가 빠진다), 지금 구간과 바로 앞 구간은 꼭 넣는다. 시간순."""
     size = lambda g: abs(math.log(max(1e-6, 1 + g['ret'] / 100)))
-    live = [g for g in lg if g['live']]
-    rest = sorted((g for g in lg if not g['live']), key=size, reverse=True)[:n - len(live)]
-    return sorted(rest + live, key=lambda g: g['start'])
+    out = lg[-2:]
+    for k in ('down', 'up'):
+        have = sum(g['dir'] == k for g in out)
+        out += sorted((g for g in lg if g['dir'] == k and g not in out), key=size, reverse=True)[:n // 2 - have]
+    return sorted(out, key=lambda g: g['start'])
 
 
 def news(name: str, kr: bool, lg: list, limit=8) -> dict:

@@ -86,7 +86,7 @@ def letters(raw: dict, ex: dict) -> list:
         t = inv['frgn'] + inv['inst']
         out.append({'name': 'S·I 수급 (외국인+기관, 20일)', 'state': 'ok' if t > 0 else 'warn', 'detail': f"{'순매수' if t > 0 else '순매도'} {abs(t):,.0f}억원"})
     else:
-        out.append({'name': 'S·I 수급 (기관 매매)', 'state': 'na', 'detail': '미국은 하루 단위 무료 자료가 없음'})
+        out.append({'name': 'S·I 수급 (기관 매매)', 'state': 'na', 'detail': '자료를 받지 못함' if raw['kr'] else '미국은 하루 단위 무료 자료가 없음'})
     if len(m) >= 41:
         avg = sum(v for _, v in m[-40:]) / 40
         out.append({'name': 'M 시장 (지수가 40주 평균 위)', 'state': 'ok' if m[-1][1] > avg else 'warn', 'detail': f"{raw.get('ix_name', '').split(' ')[0]} {(m[-1][1] / avg - 1) * 100:+.0f}%"})
