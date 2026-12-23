@@ -43,7 +43,7 @@ def test_적자는_매출과_PSR():
     for x in r['q']:
         x['net_income'] = -1.0
     s = M.grid(r)                                                          # 매출 400 ÷ 10주 = 40 · 100 ÷ 40 = 2.5배
-    assert s['mult'] == 'PSR' and [round(v, 6) for v in s['rows'][1]['cells']] == [70, 100, 120] and round(s['rows'][2]['cells'][1], 6) == 200
+    assert s['mult'] == 'PSR' and [round(v, 6) for v in s['rows'][1]['cells'][:2]] == [70, 100] and s['size']['med'] == 3 and s['rows'][1]['cells'][2] is None and round(s['rows'][2]['cells'][1], 6) == 200
 
 
 @pytest.mark.parametrize('kw', [{}, {'ex': size(v=(10, 20, 30, 40))}])

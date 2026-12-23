@@ -71,5 +71,17 @@
   }
  },
  "name": "엔비디아",
- "sector": "반도체"
+ "sector": "반도체",
+ "canslim": {
+  "rivals": [
+   "AMD",
+   "인텔",
+   "화웨이",
+   "브로드컴",
+   "구글",
+   "아마존"
+  ],
+  "rivals_note": " 등이 공시에 적은 경쟁사",
+  "rivals_src": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm"
+ }
 }

@@ -34,7 +34,7 @@ CSS = """<style>
 .rp-pt{margin-bottom:12px}.rp-pt b{font-size:16px;line-height:1.4;display:block}.rp-pt p,.rp-sd p{color:var(--ink2)}
 .rp-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:17px}
 .rp-sd{margin-bottom:9px;line-height:1.5}.rp-sd b{display:block}.rp-sd p{font-size:13px}
-.rp-side h3{margin-top:15px}.rp-side h3:first-child{margin-top:0}
+.rp-side{min-width:0}.rp-side h3{margin-top:15px}.rp .rp-side td:first-child{white-space:normal}.rp-side h3:first-child{margin-top:0}
 .rp table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin:0}
 .rp td,.rp th{padding:5px 0 5px 8px;border:0;border-bottom:1px solid #EAEDF2;text-align:right;font-weight:400;white-space:nowrap}
 .rp td:first-child,.rp th:first-child{text-align:left;padding-left:0;color:var(--ink2);white-space:nowrap}.rp thead th{color:var(--ink3);font-size:12.5px;border-bottom:1px solid var(--ink3)}
@@ -51,16 +51,16 @@ CSS = """<style>
 .rp-3{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);margin-top:12px}.rp-3>div{padding:9px 14px}.rp-3>div:first-child{padding-left:0}.rp-3>div+div{border-left:1px solid var(--line)}
 .rp-q{font-size:13px;padding:7px 0;border-bottom:1px solid #EAEDF2}.rp-q i{display:block;font-style:normal;color:var(--ink3);font-size:12px;line-height:1.5}
 .rp-lg{display:flex;gap:14px;font-size:12px;color:var(--ink2);margin-bottom:3px}.rp-lg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}.rp-lg i.b{height:9px;width:9px;vertical-align:0}
-.rp-gr td,.rp-gr th{text-align:center!important;padding:6px 4px!important;white-space:normal!important}.rp-gr td:first-child,.rp-gr th:first-child{text-align:left!important;width:27%}.rp-gr td small,.rp-gr th small{display:block;color:var(--ink3);font-weight:400;font-size:12px}.rp-gr .now{background:#E8EEFB}
+.rp-gr td b{white-space:nowrap}.rp-gr td,.rp-gr th{text-align:center!important;padding:6px 4px!important;white-space:normal!important}.rp-gr td:first-child,.rp-gr th:first-child{text-align:left!important;width:27%}.rp-gr td small,.rp-gr th small{display:block;color:var(--ink3);font-weight:400;font-size:12px}.rp-gr .now{background:#E8EEFB}
 .rp-sc{display:grid;grid-template-columns:22px 1fr 52px;gap:8px;align-items:center;font-size:13px;padding:2px 0}.rp-sc i{display:block;height:9px;background:#EEF1F6;border-radius:0 4px 4px 0}.rp-sc i i{background:var(--blue)}.rp-sc b{text-align:right}
 .rp-ev{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid #EAEDF2}.rp-ev .no{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font-size:12.5px;font-weight:700;text-align:center;line-height:22px}
 .rp-ev p{color:var(--ink2);font-size:13px}.rp-ev ul{margin:3px 0 0;padding-left:16px;font-size:13px;color:var(--ink2)}.rp-ev li{margin:1px 0}
 .rp .only-ph{display:none}
-@media screen and (max-width:760px){.rp .only-ph{display:block}.rp .only-pc{display:none}.rp-bk .x{max-width:52%}.rp{padding:16px 15px 24px;font-size:15px}.rp h1{font-size:24px}.rp-g,.rp-2,.rp-bk{grid-template-columns:minmax(0,1fr)}.rp-ax,.rp-3{grid-template-columns:minmax(0,1fr)}
+@media screen and (max-width:760px){.rp .only-ph{display:block}.rp .only-pc{display:none}.rp-bk .x{max-width:52%}.rp{padding:16px 15px 24px;font-size:15px}.rp .rp-gr td b{font-size:13px}.rp .rp-gr td:first-child{font-size:12.5px;width:23%}.rp h1{font-size:24px}.rp-g,.rp-2,.rp-bk{grid-template-columns:minmax(0,1fr)}.rp-ax,.rp-3{grid-template-columns:minmax(0,1fr)}
  .rp-ax>div,.rp-3>div{padding:8px 0}.rp-ax>div+div,.rp-3>div+div{border-left:0;border-top:1px solid var(--line)}.rp-sd p,.rp-bk>div,.rp table{font-size:14px}.rp-scroll{overflow-x:auto}.rp-top{flex-wrap:wrap}}
 @media print{@page{size:A4;margin:11mm 12mm}.rp{max-width:none;padding:0;font-size:11.4px;line-height:1.5}.rp h1{font-size:22px;margin-bottom:9px}.rp-hd{padding-top:9px}.rp-nm,.rp-px{font-size:15px}.rp-g{grid-template-columns:minmax(0,1fr) 205px;gap:20px;margin-top:11px}
  .rp-ax .v{font-size:14px}.rp-ax .l,.rp-ax .d,.rp-top,.rp-lg,.rp-sec>.k{font-size:10.2px}.rp-ax>div{padding:5px 10px}.rp h3{font-size:11.8px;margin-bottom:5px;padding-bottom:3px}.rp-pt{margin-bottom:6px}.rp-pt b{font-size:12.8px}.rp-2{margin-top:9px;gap:18px}.rp-sd{margin-bottom:5px}
- .rp-sd p,.rp table,.rp-bk>div,.rp-toc,.rp-q,.rp-sc,.rp-ev p,.rp-ev ul{font-size:10.6px}.rp-gr td,.rp-gr th{padding:3px 3px!important}.rp-gr td small,.rp-gr th small{font-size:9.4px}.rp-ev{padding:5px 0;break-inside:avoid}.rp td,.rp th{padding:2.6px 0 2.6px 6px}.rp thead th{font-size:10.2px}.rp-full{margin-top:10px}.rp-src,.rp-q i,.rp-ph figcaption{font-size:9.4px;margin-top:3px!important}.rp-ph img{max-height:88px}.rp-side h3{margin-top:9px}.rp-bk>div{padding:2.6px 0}
+ .rp-sd p,.rp table,.rp-bk>div,.rp-toc,.rp-q,.rp-sc,.rp-ev p,.rp-ev ul{font-size:10.6px}.rp-gr td,.rp-gr th{padding:3px 3px!important}.rp-gr td small,.rp-gr th small{font-size:9.4px}.rp-ev{padding:5px 0;break-inside:avoid}.rp td,.rp th{padding:2.6px 0 2.6px 6px}.rp thead th{font-size:10.2px}.rp-full{margin-top:10px}.rp-src,.rp-q i,.rp-ph figcaption{font-size:9.4px;margin-top:3px!important}.rp-ph img{max-height:none}.rp-ph{max-width:62%}.rp-3 div{font-size:10.6px!important}.rp-side h3{margin-top:9px}.rp-bk>div{padding:2.6px 0}
  .rp-toc{display:none}.rp-p1{break-after:page}.rp-sec{margin-top:20px}.rp-sec>.k{break-after:avoid}.rp table{break-inside:avoid}.rp h2{font-size:16.5px;margin-bottom:8px;break-after:avoid}.rp h3{break-after:avoid}.rp-fig,.rp tr,.rp-q,.rp-3,.rp-ph{break-inside:avoid}.rp-tx{margin-top:7px!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>"""
 
@@ -78,6 +78,8 @@ def _nice(lo, hi, n=4):
 
 
 def _lab(v):
+    if 0 < abs(v) < 1:
+        return f'{v:.2f}'
     return f"{v:,.0f}" if abs(v) >= 10 or v == int(v) else f"{v:,.1f}"
 
 
@@ -182,12 +184,13 @@ def cyc_chart(rep, W=960, H=300, fs=12):
     lab = lambda v: (f"{v / 1e4:g}만" if v >= 1e4 else f'{v:,.0f}') if big else f'{v:,.0f}' if v >= 1 else f'{v:g}'
     g += ''.join(f"<line x1='{L}' x2='{R}' y1='{Y(t):.1f}' y2='{Y(t):.1f}' stroke='#DDE2EA'/><text x='{L - 6}' y='{Y(t) + 4:.1f}' font-size='{fs}' fill='#5B6678' text-anchor='end'>{lab(t)}</text>" for t in tk)
     g += f"<polyline points='{' '.join(f'{X(a):.1f},{Y(v):.1f}' for a, (_, v) in zip(o, px_))}' fill='none' stroke='{BLUE}' stroke-width='{1.8 if W > 500 else 1.4}' stroke-linejoin='round'/>"
-    last = -99
-    for k in c['big']:                                     # 번호는 구간 끝에. 붙으면 위로 비켜 놓는다
-        x, y = X((od(k['start']) + od(k['end'])) / 2), Y(k['p1'])
+    xs, nx = [], R - 11                                    # 오른쪽부터 자리를 잡아 겹치면 왼쪽으로 민다
+    for k in c['big'][::-1]:
+        xs.append(min(X((od(k['start']) + od(k['end'])) / 2), nx))
+        nx = xs[-1] - 22
+    for k, x in zip(c['big'], xs[::-1]):                                     # 번호는 구간 끝에. 붙으면 위로 비켜 놓는다
+        y = Y(k['p1'])
         y = max(T + 11, y - 16) if k['dir'] == 'up' else min(B - 11, y + 16)
-        x = max(x, last + 23)
-        last = x
         g += f"<circle cx='{x:.1f}' cy='{y:.1f}' r='9.5' fill='#0F172A' stroke='#fff' stroke-width='2'/><text x='{x:.1f}' y='{y + 4:.1f}' font-size='12' font-weight='700' fill='#fff' text-anchor='middle'>{k['no']}</text>"
     y0, y1 = int(px_[0][0][:4]), int(px_[-1][0][:4])
     st = max(1, round((y1 - y0) / (8 if W > 500 else 4)))
@@ -364,7 +367,7 @@ def _money(rep):
     if len(x) > 1:
         d = (f"<div class='rp-fig'><h3>영업으로 번 현금과 설비투자 (연간)</h3>{legend([('영업으로 번 현금', '#93B4F5'), ('설비투자 뒤 남은 현금', BLUE)], True)}"
              + bars([str(r['period']).split('.')[0] for r in x], [('영업으로 번 현금', '#93B4F5', [r['op_cf'] for r in x]), ('설비투자 뒤 남은 현금', BLUE, [r['op_cf'] - abs(r['capex']) for r in x])], lambda v: won(v, kr), W=480, H=205) + '</div>')
-    t = f"<p class='rp-tx'>{e(c['src'])} 기준 영업으로 {won(c['op'], kr)}을 벌고 설비에 {won(abs(c['capex']), kr)}을 써서 <b>{won(c['free'], kr)}</b>이 {'남았다' if c['free'] >= 0 else '모자랐다'}.</p>" if c else ''
+    t = f"<p class='rp-tx'>{e(c['src'])} 기준 영업에서 {won(abs(c['op']), kr)}이 {'들어오고' if c['op'] >= 0 else '빠져나가고'} 설비에 {won(abs(c['capex']), kr)}을 써서 <b>{won(abs(c['free']), kr)}</b>이 {'남았다' if c['free'] >= 0 else '모자랐다'}.</p>" if c else ''
     return (f"<div class='rp-2'>{a}{d}</div>" if a and d else a + d) + t
 
 
@@ -380,7 +383,7 @@ def _est(rep):
     rows = [x for x in rows if M.num(x[1].get('current')) is not None]
     if rows:
         n0 = lambda x: '-' if M.num(x) is None else f'{float(x):.0f}'
-        b += ("<h3 style='margin-top:18px'>주당 이익 전망은 어떻게 바뀌었나</h3><div class='rp-scroll'><table><thead><tr><th></th>" + ''.join(f'<th>{n}</th>' for n, _ in cols) + "<th>30일 동안 올린 / 내린 곳</th></tr></thead><tbody>"
+        b += ("<h3 style='margin-top:18px'>주당 이익 전망은 어떻게 바뀌었나</h3><div class='rp-scroll'><table><thead><tr><th></th>" + ''.join(f'<th>{n}</th>' for n, _ in cols) + "<th>올림 / 내림(30일)</th></tr></thead><tbody>"
               + ''.join(f"<tr><td>{n}</td>" + ''.join(f"<td>{px(t.get(k), kr)}</td>" for _, k in cols) + f"<td>{n0(u.get('upLast30days'))} / {n0(u.get('downLast30days'))}</td></tr>" for n, t, u in rows) + "</tbody></table></div><p class='rp-src'>증권사 평균, 야후 파이낸스 집계.</p>")
     return b
 

@@ -74,5 +74,17 @@
    "date": "2026-12-18",
    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm"
   }
+ },
+ "canslim": {
+  "rivals": [
+   "삼성전자",
+   "마이크론",
+   "키옥시아",
+   "샌디스크",
+   "창신메모리",
+   "양쯔메모리"
+  ],
+  "rivals_note": "(마이크론이 공시에 적은 메모리 경쟁사)",
+  "rivals_src": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000023/mu-20260903.htm"
  }
 }

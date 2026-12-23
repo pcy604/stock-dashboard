@@ -200,7 +200,7 @@ def size_mult(raw, kind):
     x = [[n, v] for n, v in (((raw.get('ex') or {}).get('size') or {}).get(kind) or []) if num(v)]
     v = sorted(b for _, b in x)
     n = len(v)
-    return {'n': n, 'names': [a for a, _ in x], 'med': None if n < MIN_SIZE else v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2}
+    return {'n': n, 'names': [short_name(a) for a, _ in x], 'med': None if n < MIN_SIZE else v[n // 2] if n % 2 else (v[n // 2 - 1] + v[n // 2]) / 2}
 
 
 def grid(raw: dict) -> dict:
@@ -394,6 +394,9 @@ def points(raw):
     if len(out) < 3 and a is not None:
         d = f"52주 최고가보다 {abs((raw['price'] / raw['hi52'] - 1) * 100):.0f}% 낮고, 최저가보다 {(raw['price'] / raw['lo52'] - 1) * 100:,.0f}% 높다"
         t = f"주가는 1년 새 {abs(a):,.0f}% {'올랐다' if a >= 0 else '내렸다'}" + (f"({raw['ix_name'].split(' ')[0]} {pct(i)})" if i is not None else '')
+        if sp:                                             # 바로 위 문장이 이미 1년 등락을 말했다 — 되풀이하지 않는다
+            t = f"52주 최고가보다 {abs((raw['price'] / raw['hi52'] - 1) * 100):.0f}% 낮다"
+            d = f"최저가보다는 {(raw['price'] / raw['lo52'] - 1) * 100:,.0f}% 높다" + (f". 같은 1년 동안 {raw['ix_name'].split(' ')[0]}는 {pct(i)}였다" if i is not None else '')
         out.append({'k': '주가', 't': t, 'd': d + '.'})
     return out[:3]
 
@@ -580,6 +583,12 @@ def notes(sym):
         return None
 
 
+def short_name(n):
+    """'MICROSOFT CORP' → 'Microsoft' — 표에서 읽기 쉽게."""
+    n = re.sub(r'(?i)[,.]?\s+(incorporated|corporation|corp|inc|co|ltd|plc|holdings?|platforms|company)\b\.?', '', str(n)).strip(' ,.')
+    return ' '.join(w.title() if w.isupper() and len(w) > 3 else w for w in n.split())
+
+
 def same_basis(raw):
     """시총·PER·PBR 을 리포트에 적힌 가격 × 공시 주식수 하나로 다시 계산한다(야후 시총은 가격과 시점이 달라 5%쯤 어긋난 적이 있다)."""
     p, sh = num(raw.get('price')), num(raw.get('shares'))
@@ -613,6 +622,8 @@ def build(raw: dict, note: dict | None = None) -> dict:
     old = bool(note and qs and (pd.Timestamp(qs[-1]['end']) - pd.Timestamp(note['quarter_end'])).days > 45)
     vb, r1, sc = raw.get('vb') or {}, ret_1y(raw), grid(raw)
     import report_canslim as CL
+    if (raw.get('peer_label') or '').isascii() and raw.get('sector'):           # 미국 업종은 한글 업종 이름으로
+        raw = dict(raw, peer_label=(note or {}).get('sector') or raw['sector'])
     ex, cy = raw.get('ex') or {}, cycle(raw)
     can = CL.grade(raw, note)
     dn = cy['st']['down'] if cy else {}
@@ -623,7 +634,7 @@ def build(raw: dict, note: dict | None = None) -> dict:
         'chg': _yoy(raw['price'], num(raw.get('prev'))), 'mcap': raw.get('mcap'),
         'head': (note or {}).get('headline') or headline(raw), 'date_lab': date_label(raw), 'axes': axes(raw, v, sc),
         'points': points(raw), 'bull': g, 'bear': b, 'note': note, 'note_old': old, 'grid': sc, 'hist_kind': hist_kind(raw), 'canslim': can, 'letters': CL.letters(raw, ex), 'cycle': cy, 'px_l': ex.get('px_l') or raw['px_w'],
-        'proof': proof(raw), 'cash': cash(raw), 'surprise': surprise(raw), 'stm': (ex.get('stm') or [None])[0], 'stm_a': ex.get('stm_a') or [], 'eps_trend': ex.get('eps_trend'), 'eps_rev': ex.get('eps_rev'),
+        'proof': (lambda a, b: (a, b or [{'t': x['t'], 'd': x['d']} for x in (note or {}).get('bear', [])[:2]]))(*proof(raw)), 'cash': cash(raw), 'surprise': surprise(raw), 'stm': (ex.get('stm') or [None])[0], 'stm_a': ex.get('stm_a') or [], 'eps_trend': ex.get('eps_trend'), 'eps_rev': ex.get('eps_rev'),
         'krx': ex.get('krx') or {}, 'inv': ex.get('inv'), 'dil': ex.get('dil'), 'insider': ex.get('insider'), 'links': ex.get('profile') or {}, 'fail': ex.get('fail') or {}, 'cons': raw.get('cons') or {},
         'annual': annual(raw), 'quarters': qs, 'outlook': outlook(raw), 'rev': revision(raw), 'r1': r1,
         'stats': [('시가총액', won(raw.get('mcap'), kr)), ('52주 최고 / 최저', f"{px(raw['hi52'], kr)} / {px(raw['lo52'], kr)}"),
