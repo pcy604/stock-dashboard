@@ -668,7 +668,8 @@ def verdicts(rep: dict, pl: dict) -> dict:
         put('biz', '회사', 2, f"{P('size')}등" if P('size') else won(rep['mcap'], kr), '회사 덩치(시총)', one.split('. ')[0] or '사업 설명을 한글로 정리하지 못했다', ['size'])
     l, m = (rep['quarters'] or [{}])[-1], pl['margin']['v']
     y = l.get('rev_yoy')
-    a = '' if y is None else '매출은 1년 전과 비슷하고' if abs(y) < 1 else f"매출이 1년 새 {abs(y):,.0f}% {'늘었고' if y > 0 else '줄었고'}"
+    small = kr and y is not None and y > 300 and (l.get('rev') or 0) < 1e10      # 4억 → 39억을 '886% 늘었다'고만 쓰면 크게 들린다
+    a = f"매출이 1년 새 {won(l['rev'] / (1 + y / 100), kr)}에서 {won(l['rev'], kr)}으로 늘었고" if small else '' if y is None else '매출은 1년 전과 비슷하고' if abs(y) < 1 else f"매출이 1년 새 {abs(y):,.0f}% {'늘었고' if y > 0 else '줄었고'}"
     b = '' if m is None else f"100원어치 팔면 영업이익이 {m:.0f}원 남는다" if m >= .5 else f"100원어치 팔면 {abs(m):,.0f}원을 손해 본다" if m <= -.5 else '팔아서 남는 돈은 거의 없다'
     put('earn', '실적', 3, f"{P('margin')}등" if P('margin') else '-', '영업이익률' if m is None else f'영업이익률 {m:.0f}%',
         ', '.join(x for x in (a, b) if x).replace('늘었고', '늘었고' if b else '늘었다').replace('줄었고', '줄었고' if b else '줄었다') or '최근 분기 실적을 비교할 자료가 없다', ['grow', 'margin'])
@@ -683,25 +684,23 @@ def verdicts(rep: dict, pl: dict) -> dict:
     if c:
         d, off = c['st']['down'], c['off']
         t = '주가가 역대 최고가 근처에 있다' if off > -5 else f"주가는 역대 최고가보다 {abs(off):.0f}% 낮다"
-        put('px', '주가', 4, pct(off), '역대 최고가 대비', t + (f". 과거 크게 빠졌을 때의 중간값은 {pct(d['med'])}였다" if d['n'] else ''))
+        put('px', '주가', 4, pct(off), '역대 최고가 대비', t + (f". 과거 크게 빠졌을 때의 중간값은 {pct(d['med'])}였다" if d['n'] else ''), ['rs'])
     else:
         off = (rep['price'] / rep['hi52'] - 1) * 100
-        put('px', '주가', 4, pct(off), '52주 최고가 대비', f"52주 최고가보다 {abs(off):.0f}% 낮다")
-    i, fo = rep['insider'], (rep['krx'].get('foreign') or []) if kr else []
-    y0 = [v for x, v in fo if (pd.Timestamp(fo[-1][0]) - pd.Timestamp(x)).days >= 365]
-    if y0:
-        prev = fo[-2]
-        jump = abs(fo[-1][1] - prev[1]) >= max(1, .8 * abs(fo[-1][1] - y0[-1]))     # 1년 변화가 사실은 마지막 한 달에 생겼으면 그렇게 쓴다
-        fr, ch = (prev[1] if jump else y0[-1]), fo[-1][1] - (prev[1] if jump else y0[-1])
-        t = f"외국인 지분율은 {f'{pd.Timestamp(prev[0]).month}월 말' if jump else '1년 새'} {fr:.1f}%에서{' 최근' if jump else ''} {fo[-1][1]:.1f}%로 " + ('거의 그대로다' if abs(ch) < .5 else '올랐다' if ch > 0 else '내렸다')
-    elif i and (i['buy'] or i['sell']):
-        w = lambda v: won(v, kr)
-        who = '최근 1년 내부자가 보고한 지분 변동은 ' if kr else '최근 보고에서 내부자가 시장에 '     # 한국 보고에는 보상·증여가 섞여 있어 '샀다'고 쓰지 않는다. 미국은 최근 30건까지만 본다
-        t = who + (f"늘린 금액 {w(i['buy'])}, 줄인 금액 {w(i['sell'])}이다" if kr else f"{w(i['sell'])}어치를 팔았고, 산 사람은 없다" if not i['buy'] else f"나온 주식을 {w(i['buy'])}어치 샀고, 판 사람은 없다" if not i['sell'] else
-                   f"{w(i['sell'])}어치를 팔고 {w(i['buy'])}어치를 샀다")
+        put('px', '주가', 4, pct(off), '52주 최고가 대비', f"52주 최고가보다 {abs(off):.0f}% 낮다", ['rs'])
+    i, iv, w = rep['insider'], rep['inv'] or {}, lambda v: won(v, kr)
+    sg = lambda v: ('+' if v > 0 else '') + w(v)
+    if kr and iv.get('frgn') is not None:                      # 큰 숫자와 문장이 같은 이야기를 하게 — 한국은 외국인·기관, 미국은 내부자
+        f, o = iv['frgn'] * 1e8, iv['inst'] * 1e8
+        act = lambda v: '샀다' if v >= 0 else '팔았다'
+        t = (f"최근 {iv['n']}거래일에 외국인이 {w(abs(f))}, 기관이 {w(abs(o))}어치 {act(f)}" if (f >= 0) == (o >= 0) else
+             f"최근 {iv['n']}거래일에 외국인은 {w(abs(f))}어치 {'사고' if f >= 0 else '팔고'}, 기관은 {w(abs(o))}어치 {act(o)}")
+        put('flow', '수급', 4, sg(f), f"외국인 {iv['n']}거래일 순매매", t)
+    elif not kr and i and (i['buy'] or i['sell']):             # 최근 신고 30건까지만 본 값이라 기간을 '1년'이라고 쓰지 않는다
+        t = '최근 보고에서 내부자가 시장에 ' + (f"{w(i['sell'])}어치를 팔았고, 산 사람은 없다" if not i['buy'] else f"나온 주식을 {w(i['buy'])}어치 샀고, 판 사람은 없다" if not i['sell'] else f"{w(i['sell'])}어치를 팔고 {w(i['buy'])}어치를 샀다")
+        put('flow', '수급', 4, sg(i['buy'] - i['sell']), '내부자 순매매(최근 보고)', t)
     else:
-        t = '최근 보고에 내부자가 시장에서 사고판 기록이 없다' if i else '누가 사고파는지 볼 자료가 없다'
-    put('flow', '수급', 4, f"{P('rs')}등" if P('rs') else '-', '주가 힘(RS)', t, ['rs'])
+        put('flow', '수급', 4, '-', '자료 없음', '최근 보고에 내부자가 시장에서 사고판 기록이 없다' if i and not kr else '누가 사고파는지 볼 자료를 받지 못했다')
     rs = rep['breaks'] + rep['risks']
     n, nx = sum(r['state'] == 'warn' for r in rs), rep['next_earn']
     dm = re.fullmatch(r'\d{4}-(\d\d)-(\d\d)', nx)
@@ -709,6 +708,86 @@ def verdicts(rep: dict, pl: dict) -> dict:
     put('next', '앞으로', 5, f'{int(dm[1])}/{int(dm[2])}' if dm else f'{int(sm[1])}/{int(sm[2])}' if sm else '미정', '다음 실적 발표' + (' (추정)' if '추정' in nx else ''),
         rep['plan'].get('ahead') or (f"점검한 {len(rs)}가지 중 {n}가지에 해당한다" if rs else '점검할 자료가 없다'))
     return out
+
+
+def why(sp) -> str:
+    """1쪽 부제목 — 제목의 엇갈림이 왜 생겼나. 1년 주가 = 이익(매출) 변화 × 배수 변화."""
+    if not sp:
+        return ''
+    e_, m_, up = sp['e'], sp['m'], lambda v: v >= 0
+    a = f"1년 새 {_josa(sp['lab'], '은', '는')} {abs(e_):,.0f}% " + (('늘었지만' if up(e_) else '줄었지만') if up(e_) != up(m_) else ('늘고' if up(e_) else '줄고'))
+    return f"{a} 시장이 주는 배수가 {abs(m_):,.0f}% {'올라' if up(m_) else '내려'} 주가는 {abs(sp['px']):,.0f}% {'올랐다' if up(sp['px']) else '내렸다'}"
+
+
+TRAP = {'cyclical': '이익이 최고일 때는 PER이 낮다. 싸 보인다는 이유만으로 바닥이라고 믿기 쉽다.', 'turnaround': '한 분기 흑자를 회복으로 믿기 쉽다. 1년 합계와 남은 현금을 함께 본다.', 'fast': '지금 성장률이 계속된다고 믿기 쉽다.',
+        'asset': '자산이 많으면 언젠가 값이 오른다고 믿기 쉽다. 드러날 계기가 없으면 오래 싸게 남는다.', 'stalwart': '좋은 회사면 값은 상관없다고 믿기 쉽다.', 'slow': '배당이 계속된다고 믿기 쉽다.'}
+
+
+def place_words(t) -> tuple | None:
+    """차트 위치를 사실로만 적는다 — 좋고 나쁨이나 다음 방향을 뜻하지 않는다."""
+    a, b = (t or {}).get('d50'), (t or {}).get('d200')
+    if a is None or b is None:
+        return None
+    n = '단기간에 많이 오른 자리' if a >= 25 else '오름세 안' if a >= 0 and b >= 0 else '오름세 속 쉬는 자리' if b >= 0 else '내림세 속 반등' if a >= 0 else '내림세 안'
+    return n, f"50일 평균보다 {pct(a)}, 200일 평균보다 {pct(b)}" + (f". 최근 5일 거래량은 평소의 {t['vol']:.1f}배" if t.get('vol') else '')
+
+
+def signals(rep, raw) -> list:
+    """4쪽 사실 세 칸 — 반복해서 오르나 · 차트의 어디인가 · 최근 누가 샀나."""
+    out, w, kr = [], (raw.get('ex') or {}).get('weekly') or {}, rep['kr']
+    if w.get('v'):
+        ps = [p for p in rep['peers'] if p.get('RS') is not None and p['sym'] != rep['sym']]
+        s = sum(p['RS'] >= 70 for p in ps)
+        out.append({'t': f"{w['weeks']}주 중 {w['v'][1]}번 상위 20%", 'd': f"주간 상승률 기준. 우연이면 2~3번이다. 상위 20위 안에는 {w['v'][0]}번" + (f". 같은 업종 {len(ps)}곳 중 {s}곳이 강세(RS 70 이상)" if ps else '')})
+    p = place_words((raw.get('ex') or {}).get('tech'))
+    if p:
+        out.append({'t': p[0], 'd': p[1]})
+    iv = rep['inv'] or {}
+    if kr and iv.get('frgn5') is not None:
+        x = lambda n, v: f"{n} {'+' if v > 0 else ''}{won(v * 1e8, True)}"
+        h = f". 외국인 지분율 {iv['hold_now']:.1f}% (20일 새 {iv['hold_chg']:+.1f}%p)" if iv.get('hold_chg') is not None else ''
+        out.append({'t': '최근 5일 수급', 'd': f"{x('외국인', iv['frgn5'])}, {x('기관', iv['inst5'])}{h}"})
+    return out
+
+
+def margin_break(qs) -> dict | None:
+    """실적이 꺾이는 조건 — 영업이익률이 두 분기 연속 내려갔나."""
+    m = [x.get('opm') for x in qs][-3:]
+    if len(m) < 3 or None in m:
+        return None
+    return {'grp': '매도 점검', 'name': '영업이익률이 2분기 연속 내려감', 'state': 'warn' if m[2] < m[1] < m[0] else 'ok', 'detail': ' → '.join(f'{v:.0f}%' for v in m)}
+
+
+def payback(rep, raw) -> dict | None:
+    p = rep['plan'].get('ret')
+    if p:
+        return p
+    x = (raw.get('ex') or {}).get('payback') or {}
+    b, d = x.get('buy'), x.get('div')
+    a = [f"{n} {won(v, rep['kr'])}" for n, v in (('자사주', b), ('배당', d)) if v and v > 0]
+    return {'t': f"최근 1년 {', '.join(a)}을 주주에게 돌려줬다", 'src': '현금흐름표(야후 파이낸스)', 'u': None} if a else None
+
+
+LOG = os.path.join(ROOT, 'data', 'report_log')
+
+
+def log_read(sym) -> list:
+    try:
+        with open(os.path.join(LOG, f'{sym}.json'), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return []
+
+
+def log_next(rows: list, rep: dict) -> list:
+    """업데이트 기록 — 새 분기가 나왔거나 '이러면 틀린 것'의 상태가 바뀐 날에만 한 줄 쌓는다. 지난 줄은 고치지 않는다."""
+    hit = sorted(r['name'] for r in rep['breaks'] if r['state'] == 'warn')
+    x = {'d': rep['date'], 'px': rep['price'], 'q': (rep['quarters'] or [{}])[-1].get('lab'), 'hit': hit, 'n': len(rep['breaks'])}
+    if not rows:
+        return [dict(x, t='첫 작성')]
+    p = rows[-1]
+    say = ([f"{x['q']} 실적 반영"] if x['q'] != p['q'] else []) + [f'{k} 새로 해당' for k in hit if k not in p['hit']] + [f'{k} 벗어남' for k in p['hit'] if k not in hit]
+    return rows + [dict(x, t=', '.join(say))] if say and x['d'] > p['d'] else rows
 
 
 def schedule(rep: dict) -> list:
@@ -806,10 +885,14 @@ def build(raw: dict, note: dict | None = None) -> dict:
     pl, rep['plan'] = placed(raw), ev.written(raw['sym'])
     rep['one'] = rep['plan'].get('one') or rep['one']
     rep['next_earn'] = str((snap.get('events') or {}).get('next_earnings') or '-')
-    rep['ranks'], rep['head'], rep['sub'] = pl, contrast(pl) or rep['head'], rep['head'] if contrast(pl) else ''
+    rep['ranks'], rep['head'], rep['sub'] = pl, contrast(pl) or rep['head'], why(split_move(raw)) or (rep['head'] if contrast(pl) else '')
+    rep['inv'] = rep['inv'] or {}
+    mb = margin_break(rep['quarters'])
+    rep['breaks'] = rep['breaks'] + ([mb] if mb else [])
     rep['v'], rep['sched'], rep['people'], rep['split'] = verdicts(rep, pl), schedule(rep), ex.get('people') or {}, split_move(raw)
     rep['type'] = T.classify(raw.get('annual') or [], [r.get('op_income') for r in raw.get('q') or []], raw.get('mcap'), num(ex.get('cash')), num(ex.get('debt')), num(vb.get('equity')), f"{raw.get('sector')} {rep['sector']}", lambda v: won(v, kr))
-    bad = BANNED.search(json.dumps({k: rep[k] for k in ('head', 'sub', 'v', 'sched', 'type', 'points', 'bull', 'bear', 'one')}, ensure_ascii=False))
+    rep['signals'], rep['ret'], rep['trap'], rep['log'] = signals(rep, raw), payback(rep, raw), TRAP.get(rep['type']['k'], ''), log_next(log_read(raw['sym']), rep)
+    bad = BANNED.search(json.dumps({k: rep[k] for k in ('head', 'sub', 'v', 'sched', 'type', 'plan', 'signals', 'ret', 'trap', 'points', 'bull', 'bear', 'one')}, ensure_ascii=False))
     if bad:
         raise ValueError(f'권유 문구: {bad.group(0)}')
     return rep

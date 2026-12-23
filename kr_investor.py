@@ -67,9 +67,9 @@ def summary(df: pd.DataFrame | None, n: int = 20) -> dict | None:
     if df is None or df.empty:
         return None
     t = df.tail(n)
-    amt = lambda c: float((t[c].fillna(0) * t['종가']).sum() / 1e8)
+    amt = lambda c, x=t: float((x[c].fillna(0) * x['종가']).sum() / 1e8)
     hr = df['외국인보유율'].dropna() if '외국인보유율' in df else pd.Series(dtype=float)
-    return {'n': len(t), 'frgn': amt('외국인'), 'inst': amt('기관'),
+    return {'n': len(t), 'frgn': amt('외국인'), 'inst': amt('기관'), 'frgn5': amt('외국인', t.tail(5)), 'inst5': amt('기관', t.tail(5)),
             'hold_now': float(hr.iloc[-1]) if len(hr) else None,
             'hold_chg': float(hr.iloc[-1] - hr.iloc[-min(len(hr), n)]) if len(hr) >= 2 else None,
             'hold_series': [round(float(x), 2) for x in hr.tail(60)],

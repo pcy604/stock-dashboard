@@ -297,3 +297,53 @@ def test_구간_메모는_날짜와_링크가_있고_그_구간_안의_일이다
             assert x['u'].startswith('https://') and x['src'] and x['t']
             assert pd.Timestamp(k) - pd.Timedelta(days=14) <= pd.Timestamp(x['d']) <= pd.Timestamp(g['end']) + pd.Timedelta(days=14)
     assert not M.BANNED.search(json.dumps(d, ensure_ascii=False))
+
+
+@pytest.mark.parametrize('px,e_,m,has', [(-26, 128, -67, '이익은 128% 늘었지만 시장이 주는 배수가 67% 내려 주가는 26% 내렸다'), (127, 114, 6, '이익은 114% 늘고 시장이 주는 배수가 6% 올라 주가는 127% 올랐다'), (10, -20, 38, '이익은 20% 줄었지만')])
+def test_부제목은_왜_엇갈렸나를_말한다(px, e_, m, has):
+    assert has in M.why({'px': px, 'e': e_, 'm': m, 'lab': '이익'})
+    assert M.why(None) == ''
+
+
+def test_수급의_큰_숫자와_문장이_같은_이야기다():
+    inv = lambda f, o: {'n': 20, 'frgn': f, 'inst': o, 'frgn5': 1.0, 'inst5': -1.0, 'hold_now': 10.0, 'hold_chg': 1.0}
+    v = lambda **k: M.build(raw(kr=True, ex=dict(size(), **k)), {})['v']['flow']
+    a = v(inv=inv(-30377, -35602))
+    assert a['big'] == '-3.0조원' and '외국인이 3.0조원, 기관이 3.6조원어치 팔았다' in a['line']
+    assert '외국인은 100억원어치 사고, 기관은 50억원어치 팔았다' in v(inv=inv(100, -50))['line']
+    assert v()['big'] == '-' and '자료를 받지 못했다' in v()['line']
+
+
+def test_업데이트_기록은_달라진_날에만_쌓인다():
+    r = {'date': '2026-12-21', 'price': 10.0, 'quarters': [{'lab': '26.3Q'}], 'breaks': [{'name': 'A', 'state': 'warn'}, {'name': 'B', 'state': 'ok'}]}
+    one = M.log_next([], r)
+    assert len(one) == 1 and one[0]['hit'] == ['A']
+    assert M.log_next(one, dict(r, date='2026-12-22')) == one                         # 그대로면 쌓지 않는다
+    two = M.log_next(one, dict(r, date='2026-12-22', breaks=[{'name': 'A', 'state': 'ok'}, {'name': 'B', 'state': 'warn'}]))
+    assert two[:1] == one and two[1]['t'] == 'B 새로 해당, A 벗어남'
+    assert M.log_next(two, dict(r, date='2027-02-01', quarters=[{'lab': '26.4Q'}], breaks=[{'name': 'B', 'state': 'warn'}]))[-1]['t'] == '26.4Q 실적 반영'
+
+
+def test_이익률이_두_분기_연속_내려야_해당():
+    f = lambda *m: M.margin_break([{'opm': x} for x in m])
+    assert f(50, 45, 40)['state'] == 'warn' and f(50, 55, 40)['state'] == 'ok' and f(50, None, 40) is None and f(1, 2) is None
+
+
+@pytest.mark.parametrize('a,b,w', [(30, 50, '많이 오른'), (5, 9, '오름세 안'), (-5, 9, '쉬는'), (5, -9, '반등'), (-5, -9, '내림세 안')])
+def test_차트_위치_말(a, b, w):
+    assert w in M.place_words({'d50': a, 'd200': b})[0] and M.place_words({'d50': a, 'd200': None}) is None
+
+
+def test_작은_매출은_금액으로_적는다():
+    r = raw(kr=True)
+    for x in r['q']:
+        x['revenue'] = 4e8
+    r['q'][-1]['revenue'] = 39e8
+    assert '4억원에서 39억원으로' in M.build(r, {})['v']['earn']['line']
+
+
+@pytest.mark.parametrize('f', sorted(__import__('glob').glob(os.path.join(ROOT, 'data', 'report_events', '*.json'))))
+def test_오해와_이익의_출처에도_링크가_있다(f):
+    d = json.load(open(f, encoding='utf-8'))
+    for x in d.get('myth', []) + [d[k] for k in ('moat', 'cust', 'ret') if d.get(k)]:
+        assert x['u'].startswith('https://') and x['src']

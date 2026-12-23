@@ -10,7 +10,7 @@ from datetime import date
 
 import report_model as M
 
-VERSION = '2026-12-23c'
+VERSION = '2026-12-23d'
 PAGES = {2: '무엇으로 돈을 버나', 3: '잘 벌고 있고, 가격은 어떤가', 4: '주가는 왜 움직였고, 누가 사고 있나', 5: '어떤 주식이고, 무엇을 지켜봐야 하나'}
 BLUE, GRAY, UP, DOWN, WARN = '#2453C8', '#8A94A6', '#15803D', '#B42318', '#B45309'
 e = lambda s: html.escape(str(s))
@@ -83,6 +83,7 @@ CSS += """<style>
 .rp-c2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.rp-c2 .rp-ev{align-content:start}
 .rp-tl{display:grid;gap:0;margin:16px 0 4px}.rp-tl>div{border-top:2px solid var(--blue);padding:14px 14px 0 0;position:relative}.rp-tl>div:before{content:'';position:absolute;top:-8px;left:0;width:10px;height:10px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 0 0 1px var(--blue)}
 .rp-tl .un{border-top-style:dashed;border-color:var(--ink3)}.rp-tl .un:before{background:#fff;box-shadow:0 0 0 1.5px var(--ink3)}.rp-tl .d{font-size:17px;font-weight:800;line-height:1.3}.rp-tl .t{font-weight:700;font-size:14px;line-height:1.4}.rp-tl p{font-size:13px;color:var(--ink2);line-height:1.5}
+.rp-my td:first-child{width:30%;font-weight:600}.rp-lo td:nth-child(3),.rp-lo th:nth-child(3){text-align:left;white-space:normal}
 .rp-ty{font-size:24px;font-weight:800;line-height:1.3}.rp ol.ck{margin:7px 0 0;padding-left:20px;font-size:13.5px}.rp ol.ck li{margin:2px 0}
 .rp-foot{font-size:12px;color:var(--ink3);line-height:1.5;margin-top:12px!important}
 .rp .only-pr{display:none}
@@ -429,12 +430,18 @@ def _peers(rep, full=False):
     ps, kr = [p for p in rep['peers'] if p.get('mcap')][:8 if full else 5], rep['kr']
     if len(ps) < 2:
         return ''
+    ps = [dict(p, **{'PER(배)': None}) if (p.get('PER(배)') or 9) < 1 else p for p in ps]     # 1배 미만은 자회사 이익 전부를 더한 지배회사 값이라 비교가 안 된다(다우데이타 0.6배)
     r = lambda v, d=0, sg=True: '-' if v is None else f"{v:{'+' if sg else ''},.{d}f}"
     return ("<table><thead><tr><th>회사</th><th>시총</th><th>매출 증가(%)</th><th>PER(배)</th><th>RS</th></tr></thead><tbody>"
             + ''.join(f"<tr class='{'me' if x['sym'] == rep['sym'] else ''}'><td>{e(M.short_name(x['name']))}</td><td>{won(x['mcap'], kr)}</td><td>{r(x['매출YoY(%)'])}</td><td>{r(x['PER(배)'], 1, False)}</td><td>{r(x['RS'], 0, False)}</td></tr>" for x in ps) + '</tbody></table>')
 
 
 ROLE = [('chief executive', '최고경영자'), ('ceo', '최고경영자'), ('chief financial', '재무 책임자'), ('cfo', '재무 책임자'), ('chief operating', '운영 책임자'), ('chief technology', '기술 책임자'), ('general counsel', '법무 책임자'), ('operations', '운영 책임자'), ('sales', '영업 책임자'), ('scientist', '연구 책임자'), ('president', '사장'), ('대표이사', '대표이사')]
+
+
+def _cust(rep):
+    c = rep['plan'].get('cust')
+    return f"<p style='margin-top:7px'><b>주요 고객</b> {e(c['t'])} {_a(c['u'], c['src'])}</p>" if c else ''
 
 
 def _people(rep):
@@ -466,14 +473,14 @@ def s_biz(rep):
     b += f"<div class='rp-fig'>{_bizfig(rep, hit)}</div>"
     riv = ((rep['note'] or {}).get('canslim') or {})
     rv = f"<p class='rp-src'>공시에 적힌 경쟁사: {e(', '.join(riv['rivals']))} ({_a(riv['rivals_src'], '원문')}).</p>" if riv.get('rivals') else ''
-    b += f"<div class='rp-2'><div><h3>같은 업종과 비교 ({e(rep['peer_label'] or '업종')})</h3>{_peers(rep) or '<p>비교할 회사가 없다.</p>'}{rv}</div><div>{_market(rep)}</div></div>"
+    b += f"<div class='rp-2'><div><h3>같은 업종과 비교 ({e(rep['peer_label'] or '업종')})</h3>{_peers(rep) or '<p>비교할 회사가 없다.</p>'}{rv}</div><div>{_market(rep)}{_cust(rep)}</div></div>"
     b += f"<div class='rp-2'><div>{_people(rep)}</div><div>" + (f"<h3>대표 제품</h3>{ph}<p style='color:var(--ink2);margin-top:5px'>{e(c['product'])}</p>" if ph else _segbar(rep) if hit else '') + '</div></div>'
     more = _rank(rep) + (_segbar(rep) if hit and ph else '')
     return _page(rep, 2, b, f"사업별 매출은 {e(rep['seg_meta'].get('src_short') or '자료 없음')}. 매출 증가는 최근 분기, 1년 전 대비. RS는 주가 힘의 순위로 100이 가장 강하다.", ('업종 안 순위', more))
 
 
 # ── 3쪽: 실적과 가격 ──────────────────────────────────────────────────────
-def _qbars(rep, W=480, H=215):
+def _qbars(rep, W=480, H=180):
     qs = rep['quarters']
     return legend([('매출', '#93B4F5'), ('영업이익', BLUE)], True) + bars([x['lab'] for x in qs], [('매출', '#93B4F5', [x['rev'] for x in qs]), ('영업이익', BLUE, [x['op'] for x in qs])], lambda v: won(v, rep['kr']), W=W, H=H) if qs else ''
 
@@ -544,10 +551,30 @@ def _band(rep):
             f"<p class='rp-tx'>지금 {n}은 <b>{x['now']:.1f}배</b>로, 기록한 기간의 {x['rank']:.0f}%보다 비싸다. 회사가 커지고 성장 속도가 달라지면 예전 배수로 돌아간다는 보장이 없어 가격 계산에는 쓰지 않았다.</p>")
 
 
+def _q3(rep):
+    """직전 분기 · 최근 분기 · 1년 전 대비."""
+    q, f = rep['quarters'], lambda v: won(v, rep['kr'])
+    if len(q) < 5:
+        return ''
+    a, b, y = q[-2], q[-1], q[-5]
+    yo = lambda k: '흑자 전환' if (y[k] or 0) < 0 < (b[k] or 0) else '적자' if (b[k] or 0) < 0 else pct((b[k] / y[k] - 1) * 100) if b[k] is not None and y[k] and y[k] > 0 else '-'
+    dm = f"{b['opm'] - y['opm']:+,.0f}%p" if None not in (b['opm'], y['opm']) else '-'
+    row = lambda n, *c: f"<tr><td>{n}</td>" + ''.join(f'<td>{x}</td>' for x in c) + '</tr>'
+    return (f"<table style='margin-top:10px'><thead><tr><th></th><th>직전 분기({a['lab']})</th><th>최근 분기({b['lab']})</th><th>1년 전 대비</th></tr></thead><tbody>" + row('매출', f(a['rev']), f"<b>{f(b['rev'])}</b>", yo('rev')) + row('영업이익', f(a['op']), f"<b>{f(b['op'])}</b>", yo('op'))
+            + row('영업이익률', pct(a['opm'], 1, False), f"<b>{pct(b['opm'], 1, False)}</b>", dm) + '</tbody></table>')
+
+
+def _moat(rep):
+    m, r = rep['plan'].get('moat'), rep['ret']
+    x = [f"<b>이익은 어디서 나오나: {e(m['t'])}.</b> {e(m['d'])} {_a(m['u'], m['src'])}"] if m else []
+    x += [f"<b>주주에게 돌려준 돈:</b> {e(r['t'])}. {_a(r['u'], r['src'])}"] if r else []
+    return ''.join(f"<p class='rp-tx' style='margin-top:7px!important'>{t}</p>" for t in x)
+
+
 def s_money(rep):
-    v, ev = rep['v'], [x for x in rep['proof'][0] + rep['proof'][1] if x['t'] != '매출']
+    v, ev = rep['v'], [x for x in rep['proof'][0] + rep['proof'][1] if x['t'] not in ('매출', '영업이익률')]
     o = next((x for x in rep['points'] if x['k'] == '전망'), None)
-    b = _an(v['earn']) + f"<div class='rp-2 rp-w' style='margin-top:0'><div class='rp-fig'><h3>분기 매출과 영업이익</h3>{_qbars(rep) or '<p>분기 실적 자료가 없다.</p>'}</div><div><h3>연간 실적과 전망</h3>{_annual(rep)}</div></div>{_e3(ev)}"
+    b = _an(v['earn']) + f"<div class='rp-2 rp-w' style='margin-top:0'><div class='rp-fig'><h3>분기 매출과 영업이익</h3>{_qbars(rep) or '<p>분기 실적 자료가 없다.</p>'}</div><div><h3>연간 실적과 전망</h3>{_annual(rep)}</div></div>{_q3(rep)}{_e3(ev)}{_moat(rep)}"
     b += f"<p class='rp-tx'><b>{e(o['t'])}.</b> {e(o['d'])}</p>" if o else "<p class='rp-tx'>내년까지의 증권사 전망치가 없다.</p>"
     b += f"<div class='rp-half'>{_an(v['val'])}</div>{_eq(rep)}{_grid(rep)}"
     more = _qtable(rep) + _money(rep) + (f"<p class='rp-tx'>{e(rep['ni_gap'])}</p>" if rep['ni_gap'] else '') + _est(rep) + _band(rep)
@@ -578,7 +605,7 @@ def _cycstat(rep):
 
 def _rebfig(rep, W=480, H=165):
     rb = rebased(rep)
-    return f"<h3>1년 주가 (1년 전 = 100)</h3>{legend([(n, c) for n, c, _ in rb])}{line(rb, W=W, H=H, pad_r=44)}" if rb else ''
+    return f"<h3>1년 주가 (1년 전 = 100){f', 주가 힘 {rep["ranks"]["rs"]["place"]}등' if rep['ranks']['rs']['place'] else ''}</h3>{legend([(n, c) for n, c, _ in rb])}{line(rb, W=W, H=H, pad_r=44)}" if rb else ''
 
 
 def _forfig(rep, W=480, H=165):
@@ -600,7 +627,7 @@ def s_px(rep):
     c, v, more = rep['cycle'], rep['v'], ''
     b = _an(v['px'])
     if c:
-        b += (f"<div class='rp-fig'>{legend([('하락 구간', '#EBCFCB'), ('상승 구간', '#CBE3D2')], True)}<div class='only-pc'>{cyc_chart(rep, H=265)}</div><div class='only-ph'>{cyc_chart(rep, 360, 270)}</div></div>"
+        b += (f"<div class='rp-fig'>{legend([('하락 구간', '#EBCFCB'), ('상승 구간', '#CBE3D2')], True)}<div class='only-pc'>{cyc_chart(rep, H=240)}</div><div class='only-ph'>{cyc_chart(rep, 360, 270)}</div></div>"
               f"<div class='rp-c2'>{''.join(_evcard(rep, g, False) for g in c['big'] if g['no'])}</div>")
         rest = [g for g in c['big'] if not g['no']]
         cut = [g for g in c['big'] if g['no'] and len((g['w'] or {}).get('events') or []) > 2]
@@ -609,7 +636,7 @@ def s_px(rep):
             more += f"<p class='rp-tx'>지금은 최저점에서 30% 넘게 반등했다가 다시 {abs(c['back']):.0f}% 밀린 상태다. 30% 넘게 빠져야 새 하락으로 세므로 아직 상승으로 표시했다.</p>"
     fo = _forfig(rep)
     ins = f"<h3{' style=margin-top:10px' if fo else ''}>회사 안 사람들의 매매</h3>{_insider(rep)}"
-    b += f"<div class='rp-half'>{_an(v['flow'])}</div><div class='rp-2' style='margin-top:0'><div class='rp-fig'>{_rebfig(rep)}</div><div class='rp-fig'>{fo or ins}</div></div>"
+    b += f"<div class='rp-half'>{_an(v['flow'])}</div>{_e3(rep['signals'])}<div class='rp-2' style='margin-top:0'><div class='rp-fig'>{_rebfig(rep)}</div><div class='rp-fig'>{fo or ins}</div></div>"
     sh, iv = rep['krx'].get('short') or [], rep['inv'] or {}
     more += ins if fo else ''
     if len(sh) > 1:
@@ -634,6 +661,25 @@ def _type(rep):
     t = rep['type']
     return (f"<div class='rp-ty'>{t['ko']}</div><p style='color:var(--ink2)'>{e(t['what'])}</p>" + (f"<p style='margin-top:4px'><b>근거</b> {e(t['why'])}. {e(t['also'])}</p>" if t['why'] else '')
             + ('<ol class=ck>' + ''.join(f'<li>{e(x)}</li>' for x in t['check']) + '</ol>' if t['check'] else ''))
+
+
+def _myth(rep):
+    """흔한 생각과 확인된 사실 — 사실에는 출처를 단다. '흔한 생각'은 우리가 정리한 것이다."""
+    x = rep['plan'].get('myth') or []
+    t = ("<table class='tx rp-my'><thead><tr><th>흔한 생각</th><th style='text-align:left'>확인된 사실</th></tr></thead><tbody>" + ''.join(f"<tr><td>{e(m['old'])}</td><td>{e(m['now'])}. {_a(m['u'], m['src'])}</td></tr>" for m in x[:2]) + '</tbody></table>') if x else ''
+    p = f"<p style='margin-top:6px'><b>반대로 빠지기 쉬운 착각</b> {e(rep['trap'])}</p>" if rep['trap'] else ''
+    return f"<h3 style='margin-top:14px'>많이 하는 오해</h3>{t}{p}" if t or p else ''
+
+
+def _log(rep):
+    r = lambda x: f"<tr><td>{e(x['d'])}</td><td>{px(x['px'], rep['kr'])}</td><td>{e(x['t'])}</td><td>{x['n']}개 중 {len(x['hit'])}개 해당</td></tr>"
+    return "<h3 style='margin-top:14px'>업데이트 기록</h3><table class='rp-lo'><thead><tr><th>날짜</th><th>주가</th><th>달라진 것</th><th>이러면 틀린 것</th></tr></thead><tbody>" + ''.join(r(x) for x in rep['log'][-3:][::-1]) + '</tbody></table>'
+
+
+def _risk3(rep):
+    """핵심 위험 최대 3개 — 공시를 읽고 쓴 것 먼저, 모자라면 자동 점검에서 걸린 것."""
+    x = [(b['t'], b['d']) for b in (rep['note'] or {}).get('bear', [])] + [(r['name'], r.get('detail') or '') for r in rep['risks'] if r['state'] == 'warn']
+    return '<ol class=ck>' + ''.join(f'<li><b>{e(a)}.</b> {e(b)}</li>' for a, b in x[:3]) + '</ol>' if x else '<p>기준에 걸린 위험이 없다.</p>'
 
 
 def _dil(rep):
@@ -665,16 +711,15 @@ def _source(rep):
 
 
 def s_watch(rep):
-    bk, rs = rep['breaks'], [r for r in rep['risks'] if r['state'] == 'warn']
+    bk = rep['breaks']
     b = _an(rep['v']['next']) + f"<h3>앞으로의 일정</h3>{_timeline(rep)}"
     b += f"<div class='rp-2'><div><h3>이 주식의 유형</h3>{_type(rep)}</div><div><h3>CANSLIM 점수</h3>{_can(rep)}</div></div>"
-    b += f"<div class='rp-2'><div><h3>이러면 틀린 것</h3>{_breaks(bk).replace("class='rp-bk'", "class='rp-bk' style='grid-template-columns:1fr'") if bk else '<p>점검 자료가 없다.</p>'}</div><div><h3>해당하는 위험</h3>{_breaks(rs).replace("class='rp-bk'", "class='rp-bk' style='grid-template-columns:1fr'") if rs else '<p>기준에 걸린 위험이 없다.</p>'}"
-    b += (f"<p class='rp-src'>{e(_dil(rep))}.</p>" if _dil(rep) else '') + '</div></div>'
+    b += _myth(rep)
+    b += f"<div class='rp-2'><div><h3>이러면 틀린 것</h3>{_breaks(bk).replace("class='rp-bk'", "class='rp-bk' style='grid-template-columns:1fr'") if bk else '<p>점검 자료가 없다.</p>'}</div><div><h3>핵심 위험</h3>{_risk3(rep)}"
+    b += (f"<p class='rp-src'>{e(_dil(rep))}.</p>" if _dil(rep) else '') + f'</div></div>{_log(rep)}'
     w = (rep['note'] or {}).get('watch') or []
-    b += "<h3 style='margin-top:14px'>다음 실적에서 확인할 것</h3>" + ''.join(f"<div class='rp-q'><b>{e(x['t'])}.</b> {e(x['d'])}</div>" for x in w[:2]) if w else ''
-    k = [x for x in GLOSS if x[0] in ('RS', rep['grid'].get('mult') or 'PER', 'CANSLIM')]
-    b += "<div class='only-pr'><h3 style='margin-top:14px'>용어</h3>" + ''.join(f"<div class='rp-q'><b>{a}</b> {c}</div>" for a, c in k) + '</div>'
-    more = f"<h3 style='margin-top:14px'>CANSLIM 항목별 근거</h3>{_can(rep, True)}<h3 style='margin-top:16px'>종목 자체의 위험 전체</h3>{_breaks(rep['risks'])}{_source(rep)}"
+    wt = "<h3 style='margin-top:14px'>다음 실적에서 확인할 것</h3>" + ''.join(f"<div class='rp-q'><b>{e(x['t'])}.</b> {e(x['d'])}</div>" for x in w) if w else ''
+    more = f"{wt}<h3 style='margin-top:14px'>CANSLIM 항목별 근거</h3>{_can(rep, True)}<h3 style='margin-top:16px'>종목 자체의 위험 전체</h3>{_breaks(rep['risks'])}{_source(rep)}"
     return _page(rep, 5, b, f"주가는 {rep['date_lab']}. 이 리포트는 공개된 자료를 정리한 것으로 투자 권유가 아니다. 가격표는 가정에 따른 계산값이며 미래를 보장하지 않는다. 투자 판단과 책임은 본인에게 있다. 공시 원문과 용어 풀이는 화면의 '더 보기'에 있다.", ('CANSLIM 근거, 출처, 공시 원문, 용어', more))
 
 
