@@ -581,6 +581,14 @@ def _():
     return ok, ' · '.join(out)
 
 
+@check('지수 밸류에이션(나스닥)', '나스닥 우리 합산 PER 이 10~80배이고 최근 2주 안 값인가 — 구성 목록을 못 받으면 빈칸이 된다')
+def _():
+    s = json.load(open(os.path.join(BASE, 'results/index_valuation.json'), encoding='utf-8'))['indices'].get('나스닥', {}).get('series') or []
+    x = s[-1] if s else {}
+    age = (pd.Timestamp.today() - pd.Timestamp(x['date'])).days if x else 999
+    return bool(x.get('per')) and 10 <= x['per'] <= 80 and age <= 14, f"{x.get('per')}배 · {x.get('n')}종 · {x.get('date')}"
+
+
 def run():
     out = []
     for area, q, fn in CHECKS:

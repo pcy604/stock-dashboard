@@ -13,6 +13,7 @@
   · 이익 합이 0 이하인 주는 PER 이 없다. 자본잠식 종목은 자본의 크기를 몰라 빠진다(n_unknown_loss).
   ⚠️ 거래소는 직전 사업연도 이익, 여기는 최근 4분기 이익이라 완전히 같지는 않다.
   미국 = 그 주 시총 상위 500(S&P500 근사 — 공식 구성 종목 아님).
+  나스닥 = 지금 상장 종목으로 **마지막 주 한 칸만**(2026-12-23). 지금 목록으로 과거를 그리면 그 사이 상장폐지된 회사가 빠져 왜곡된다.
 선행 PER(추정치): 한국은 results/consensus_q.json 의 컨센서스 순이익이 있으면 dashboard 가 따로 붙인다.
 """
 import json
@@ -72,6 +73,19 @@ def stats(s: list) -> dict:
                 pct=round(float((v <= cur).mean() * 100), 0), lo=round(float(v.min()), 2), hi=round(float(v.max()), 2))
 
 
+def nasdaq_last(us: pd.DataFrame, members: set) -> list:
+    """마지막 주의 나스닥 합산. 구성은 일봉 표(Release price-panel)의 상장 거래소."""
+    g = us[(us['date'] == us['date'].max()) & us['sym'].isin(members)]
+    return series(g) if len(g) >= 500 else []
+
+
+def nasdaq_members() -> set:
+    import sys
+    sys.path.insert(0, ROOT)
+    import market_panel
+    return {s for s, r in market_panel.fetch('US')['meta'].items() if '나스닥' in r['grp']}
+
+
 def main():
     res = {}
     kr = prepare(pd.read_parquet(os.path.join(PANEL, 'quant_panel_KR.parquet'), columns=COLS), True)
@@ -79,13 +93,19 @@ def main():
         s = series(kr[kr['market'] == mk])
         res[name] = dict(series=s, stats=stats(s))
     us = prepare(pd.read_parquet(os.path.join(PANEL, 'quant_panel_US.parquet'), columns=COLS), False)
+    try:
+        s = nasdaq_last(us, nasdaq_members())
+    except Exception as e:                                  # 구성 목록을 못 받으면 지난 값을 지금 값인 척 두지 않는다
+        print('  나스닥 합산 실패:', type(e).__name__, str(e)[:100])
+        s = []
+    res['나스닥'] = dict(series=s, stats={})
     us = us[us.groupby('date')['marcap'].rank(ascending=False) <= 500]
     s = series(us)
     res['미국 대형 500'] = dict(series=s, stats=stats(s))
     json.dump(dict(made=str(pd.Timestamp.today().date()), method='합산 PER·PBR(적자 포함) · 주간 · quant_panel',
                    indices=res), open(OUT, 'w', encoding='utf-8'), ensure_ascii=False)
     for k, v in res.items():
-        print(k, v['series'][-1], v['stats'])
+        print(k, (v['series'] or ['없음'])[-1], v['stats'])
 
 
 if __name__ == '__main__':
