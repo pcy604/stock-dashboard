@@ -45,4 +45,4 @@ jobs:
         run: |
           mkdir -p /tmp/r && cp results/report/*.json /tmp/r/ && cp results/weekly_top.json /tmp/ && git checkout -- . && git clean -fdq
           git config user.name github-actions && git config user.email actions@github.com
-          mkdir -p results/report && cp /tmp/r/*.json results/report/ && cp /tmp/weekly_top.json results/ && git add results/report results/weekly_top.json && git commit -m "리포트 시안 재료(임시)" && git pull --rebase && git push
+          mkdir -p results/report && cp /tmp/r/*.json results/report/ && cp /tmp/weekly_top.json results/ && git add results/report && git add results/weekly_top.json && git commit -m "리포트 시안 재료(임시)" && git pull --rebase && git push

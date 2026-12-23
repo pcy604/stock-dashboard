@@ -78,7 +78,7 @@ CSS += """<style>
 .rp-pl{display:grid;grid-template-columns:66px 1fr 34px;gap:8px;align-items:center;font-size:12.5px;color:var(--ink2);line-height:1.7}.rp-pl .tr{position:relative;height:4px;border-radius:2px;background:#DDE3EC}.rp-pl .tr i{position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 0 0 1px var(--blue)}.rp-pl b{text-align:right;color:var(--ink)}
 .rp-sub{font-size:16px;color:var(--ink2);margin:-8px 0 16px!important}
 .rp-bb{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:16px}.rp-bb h3{border-bottom-width:2px}.rp-bb b{font-size:15.5px;line-height:1.4;display:block}.rp-bb p{color:var(--ink2);font-size:13.5px}
-.rp-e3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:12px}.rp-e3>div{padding:9px 14px}.rp-e3>div:first-child{padding-left:0}.rp-e3>div+div{border-left:1px solid var(--line)}.rp-e3 b{display:block;font-size:14px;line-height:1.4}.rp-e3 p{font-size:13px;color:var(--ink2);line-height:1.5}
+.rp-e3{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:12px}.rp-e3>div{padding:9px 14px}.rp-e3>div:first-child{padding-left:0}.rp-e3>div+div{border-left:1px solid var(--line)}.rp-e3 b{display:block;font-size:14px;line-height:1.4}.rp-e3 p{font-size:13px;color:var(--ink2);line-height:1.5}
 .rp-eq{display:flex;align-items:baseline;justify-content:center;gap:14px;flex-wrap:wrap;padding:8px 0;font-size:13px;color:var(--ink3)}.rp-eq b{display:block;font-size:25px;line-height:1.15;color:var(--ink);letter-spacing:-.02em}.rp-eq span{text-align:center}.rp-eq i{font-style:normal;font-size:20px}
 .rp-c2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.rp-c2 .rp-ev{align-content:start}
 .rp-tl{display:grid;gap:0;margin:16px 0 4px}.rp-tl>div{border-top:2px solid var(--blue);padding:14px 14px 0 0;position:relative}.rp-tl>div:before{content:'';position:absolute;top:-8px;left:0;width:10px;height:10px;border-radius:50%;background:var(--blue);border:2px solid #fff;box-shadow:0 0 0 1px var(--blue)}
@@ -91,7 +91,7 @@ CSS += """<style>
 @media screen and (max-width:760px){.rp-v6{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-v:nth-child(n){padding:11px 12px 12px 0;border-left:0}.rp-v:nth-child(2n){padding:11px 0 12px 12px;border-left:1px solid var(--line)}.rp-v .n{font-size:35px}.rp-v .t{font-size:14px}.rp-pl{grid-template-columns:1fr auto}.rp-pl .tr{grid-column:1/3;grid-row:2;margin:3px 6px 9px}
  .rp-an{grid-template-columns:minmax(0,1fr);gap:4px}.rp-an h2{border:0;padding:0}.rp-an .n small{display:inline;margin-left:8px}.rp-bb,.rp-c2,.rp-e3{grid-template-columns:minmax(0,1fr)}.rp-bb{gap:14px}.rp-e3>div{padding:8px 0}.rp-e3>div+div{border-left:0;border-top:1px solid var(--line)}
  .rp-tl{grid-template-columns:minmax(0,1fr)!important;margin-left:5px}.rp-2 td:first-child{white-space:normal;word-break:break-word}.rp-2 table td,.rp-2 table th{padding-left:5px}.rp-2 table td:first-child{padding-left:0}.rp-tl>div{border-top:0;border-left:2px solid var(--blue);padding:0 0 16px 18px}.rp-tl .un{border-left-style:dashed}.rp-tl>div:before{top:5px;left:-8px}.rp h2{font-size:20px}}
-@media print{.rp-pg,.rp-pg.p1{zoom:1.1;height:248mm;overflow:hidden;margin:0;padding:0;border:0;display:flex;flex-direction:column;break-after:page}.rp .only-pr{display:block}.rp-pg:last-child{break-after:auto}.rp details{display:none}.rp-qn,.rp-foot{font-size:10.4px}.rp-foot{margin-top:auto!important;padding-top:8px;border-top:1px solid var(--line)}
+@media print{.rp-pg,.rp-pg.p1{zoom:1.1;height:248mm;overflow:hidden;margin:0;padding:0;border:0;display:flex;flex-direction:column;break-after:page}.rp .only-pr{display:block}.rp .no-pr{display:none}.rp-tx{font-size:12px;margin-top:5px!important}.rp-pg:last-child{break-after:auto}.rp details{display:none}.rp-qn,.rp-foot{font-size:10.4px}.rp-foot{margin-top:auto!important;padding-top:8px;border-top:1px solid var(--line)}
  .rp-pg>.rp-qn{border-bottom:2px solid var(--ink);padding-bottom:5px}.rp h1{font-size:30px;margin:8px 0 12px;line-height:1.25}.rp-sub{font-size:14px;margin:-4px 0 16px!important}.rp-nm,.rp-px{font-size:17px}
  .rp-v6{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-v:nth-child(n){padding:11px 20px 13px 0;border-left:0}.rp-v:nth-child(2n){padding:11px 0 13px 20px;border-left:1px solid var(--line)}.rp-v .n{font-size:46px}.rp-v .t{font-size:14px;margin:7px 0 13px}.rp-v .u,.rp-v .k,.rp-pl{font-size:11.6px}
  .rp-bb{margin-top:15px}.rp-bb b{font-size:14px}.rp-bb p{font-size:12px}.rp-bb h3{font-size:12px}
@@ -394,7 +394,7 @@ def _page(rep, n, body, foot, more=''):
 
 
 def _e3(xs):
-    return "<div class='rp-e3'>" + ''.join(f"<div><b>{e(x['t'])}</b><p>{e(x['d'])}</p></div>" for x in xs[:3]) + '</div>' if xs else ''
+    return f"<div class='rp-e3' style='--n:{min(3, len(xs))}'>" + ''.join(f"<div><b>{e(x['t'])}</b><p>{e(x['d'])}</p></div>" for x in xs[:3]) + '</div>' if xs else ''
 
 
 _a = lambda u, t: f"<a href='{e(u)}' target='_blank' rel='noopener'>{e(t)}</a>" if u else e(t or '')
@@ -480,7 +480,7 @@ def s_biz(rep):
 
 
 # ── 3쪽: 실적과 가격 ──────────────────────────────────────────────────────
-def _qbars(rep, W=480, H=180):
+def _qbars(rep, W=480, H=170):
     qs = rep['quarters']
     return legend([('매출', '#93B4F5'), ('영업이익', BLUE)], True) + bars([x['lab'] for x in qs], [('매출', '#93B4F5', [x['rev'] for x in qs]), ('영업이익', BLUE, [x['op'] for x in qs])], lambda v: won(v, rep['kr']), W=W, H=H) if qs else ''
 
@@ -572,10 +572,10 @@ def _moat(rep):
 
 
 def s_money(rep):
-    v, ev = rep['v'], [x for x in rep['proof'][0] + rep['proof'][1] if x['t'] not in ('매출', '영업이익률')]
+    v, ev = rep['v'], [x for x in rep['proof'][0] + rep['proof'][1] if x['t'] not in ('매출', '영업이익률') and x['t'] not in {y['t'] for y in (rep['note'] or {}).get('bull', []) + (rep['note'] or {}).get('bear', [])}]
     o = next((x for x in rep['points'] if x['k'] == '전망'), None)
     b = _an(v['earn']) + f"<div class='rp-2 rp-w' style='margin-top:0'><div class='rp-fig'><h3>분기 매출과 영업이익</h3>{_qbars(rep) or '<p>분기 실적 자료가 없다.</p>'}</div><div><h3>연간 실적과 전망</h3>{_annual(rep)}</div></div>{_q3(rep)}{_e3(ev)}{_moat(rep)}"
-    b += f"<p class='rp-tx'><b>{e(o['t'])}.</b> {e(o['d'])}</p>" if o else "<p class='rp-tx'>내년까지의 증권사 전망치가 없다.</p>"
+    b += f"<p class='rp-tx'><b>{e(o['t'])}.</b><span class='no-pr'> {e(o['d'])}</span></p>" if o else "<p class='rp-tx'>내년까지의 증권사 전망치가 없다.</p>"
     b += f"<div class='rp-half'>{_an(v['val'])}</div>{_eq(rep)}{_grid(rep)}"
     more = _qtable(rep) + _money(rep) + (f"<p class='rp-tx'>{e(rep['ni_gap'])}</p>" if rep['ni_gap'] else '') + _est(rep) + _band(rep)
     return _page(rep, 3, b, f"실적은 {'DART' if rep['kr'] else 'SEC'} 공시, 전망과 목표주가는 증권사 평균(야후 파이낸스{', FnGuide' if rep['kr'] else ''}). 1년 비교는 그때 이미 공시된 실적만 썼다.", ('분기 표, 현금흐름, 실적 발표 성적, 과거 배수', more))
@@ -627,7 +627,7 @@ def s_px(rep):
     c, v, more = rep['cycle'], rep['v'], ''
     b = _an(v['px'])
     if c:
-        b += (f"<div class='rp-fig'>{legend([('하락 구간', '#EBCFCB'), ('상승 구간', '#CBE3D2')], True)}<div class='only-pc'>{cyc_chart(rep, H=240)}</div><div class='only-ph'>{cyc_chart(rep, 360, 270)}</div></div>"
+        b += (f"<div class='rp-fig'>{legend([('하락 구간', '#EBCFCB'), ('상승 구간', '#CBE3D2')], True)}<div class='only-pc'>{cyc_chart(rep, H=228)}</div><div class='only-ph'>{cyc_chart(rep, 360, 270)}</div></div>"
               f"<div class='rp-c2'>{''.join(_evcard(rep, g, False) for g in c['big'] if g['no'])}</div>")
         rest = [g for g in c['big'] if not g['no']]
         cut = [g for g in c['big'] if g['no'] and len((g['w'] or {}).get('events') or []) > 2]
