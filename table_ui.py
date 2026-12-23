@@ -901,9 +901,11 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
     import i18n as _I
     _en = _I.lang() != 'ko'
     _hn = _I.tr if _en else str                         # 머리글 표시 이름(열 이름 자체는 한국어 그대로)
-    if _en:                                             # 칸 값도 표시용 사본만 — 종목 이름은 그대로 둔다
+    if _en:                                             # 칸 값도 표시용 사본만 — 종목 이름은 회사 이름 사전으로
         for c in data.columns:
-            if not str(c).startswith('__') and c not in ('종목', '종목명', '코드') and data[c].dtype == object:
+            if c in ('종목', '종목명'):
+                data[c] = [_I.company(v) for v in data[c]]
+            elif not str(c).startswith('__') and c != '코드' and data[c].dtype == object:
                 q = str(c) == '분위'                      # 분위 '열'의 10분위 = 10번째 백분위(연구실의 '10분위로 나눔'과 뜻이 다르다)
                 data[c] = [(_I.pct(v) if q else _I.tr(v)) if isinstance(v, str) else v for v in data[c]]
     if select:

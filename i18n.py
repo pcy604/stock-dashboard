@@ -81,6 +81,28 @@ def _dict(code: str) -> tuple:
         return {}, []
 
 
+# 보통 낱말과 글자가 같은 회사 이름 — 표의 종목 칸에서만 회사로 읽는다
+_AMBIG = {'대상', '신흥', '동서', '원'}
+
+
+@functools.lru_cache(maxsize=2)
+def _names(code: str) -> dict:
+    """한글 회사 이름 → 영문(tools/build_names_en.py). 사람이 다듬은 사전 쪽 이름이 이긴다."""
+    try:
+        with open(os.path.join(ROOT, 'locales', f'names_{code}.json'), encoding='utf-8') as f:
+            n = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    d = _dict(code)[0]
+    return {k: d[k] if k in d and k not in _AMBIG else v for k, v in n.items()}
+
+
+def company(s, code: str | None = None):
+    """표의 종목 칸 — 회사 이름으로만 찾는다. 없으면 한국어 그대로."""
+    code = code or lang()
+    return s if code == 'ko' or not isinstance(s, str) else _names(code).get(s.strip(), s)
+
+
 # ── 숫자·금액 ──────────────────────────────────────────
 
 _N = r'\d[\d,]*(?:\.\d+)?'
@@ -118,12 +140,16 @@ def split_nums(s: str) -> tuple:
 def _fill(v: str, vals: list) -> str:
     """번역문의 #1·#2 = 원문 n번째 숫자. 번호 없는 # 는 차례대로."""
     it = iter(vals)
-    return re.sub(r'#(\d?)', lambda m: vals[int(m[1]) - 1] if m[1] and int(m[1]) <= len(vals) else next(it, ''), v)
+    r = re.sub(r'#(\d?)', lambda m: vals[int(m[1]) - 1] if m[1] and int(m[1]) <= len(vals) else next(it, ''), v)
+    r = re.sub(r'%(?: ?pp|p)\b', ' pp', r)                                    # 1.2%p = 1.2 pp
+    r = re.sub(r'\b((?:19|20)\d\d)(?:Y| yrs?)\b', r'\1', r)                  # '#년' 은 기간(5Y)이지만 2026년은 해 이름이다
+    return re.sub(r'(?<![\d.,/–~-])1 (quarter|stock|point|run|exit|entry|trade|note|segment)s\b', r'1 \1', r)
 
 
 # ── 문장 하나 ──────────────────────────────────────────
 
 SEPS = ('\n', ' · ', ' | ', ' / ', ' — ', ' + ', '+', ', ', ' → ', ': ', '·', '~')
+_SIGN = re.compile(r'\+\s?\d[^+]*[가-힣]')        # '+10%·+20%에 25%씩' 의 + 는 나열이 아니라 부호다 — 쪼개면 뜻이 깨진다
 FREE = ('\n', ' · ', ' + ', '+', '~')            # 깊이를 세지 않는 나열
 _LEAD = re.compile(r'^((?:[^\w가-힣₩#+\-−(\[<{"\'“‘*`]|\ufe0f|\u20e3)*)(.*?)(\s*)$', re.S)
 
@@ -131,9 +157,14 @@ _LEAD = re.compile(r'^((?:[^\w가-힣₩#+\-−(\[<{"\'“‘*`]|\ufe0f|\u20e3)*
 def _one(s: str, code: str, depth: int = 0):
     """문구 하나의 번역. 없으면 None."""
     d, pats = _dict(code)
+    n = s.strip()
+    if n not in d and n not in _AMBIG and n in _names(code):
+        return s.replace(n, _names(code)[n])
     key, vals = split_nums(s)
     if not HAN.search(key):
         return _fill(key, vals) if vals else s
+    if key in ('월 #', '일 #', '토 #') and ':' not in vals[0]:      # 요일이 아니라 '월 1.2%'(한 달에)
+        return f'{vals[0]} a month' if key[0] == '월' else None
     if key in d:
         return _fill(d[key], vals)
     lead, core, tail = _LEAD.match(key).groups()        # 앞의 이모지·기호는 떼고 다시 찾는다
@@ -156,7 +187,7 @@ def _one(s: str, code: str, depth: int = 0):
                 v2 = _fill(v, rest)
                 return re.sub(r'\{(\d)\}', lambda q: parts[int(q[1]) - 1], v2)
         for sep in SEPS:                                # 나열은 조각이 **모두** 있을 때만
-            if sep in s:
+            if sep in s and not (sep.strip() == '+' and _SIGN.search(s)):
                 ps = [x if not HAN.search(x) else _one(x, code, depth + (sep not in FREE)) for x in s.split(sep)]
                 if all(p is not None for p in ps):
                     return sep.join(ps)
@@ -199,6 +230,10 @@ def tr(s, code: str | None = None, depth: int = 0) -> str:
     m = _MONTH.fullmatch(s) if code == 'en' else None
     if m:
         return MONTHS[int(m[1]) - 1]
+    m = _DATE.fullmatch(s) if code == 'en' else None        # '2026년 11월 3일' → 'Nov 3, 2026'
+    if m and (m[1] or m[2]):
+        md = (MONTHS[int(m[2]) - 1] + (f' {m[3]}' if m[3] else '')) if m[2] else ''
+        return f"{md}{',' if m[3] and m[1] else ''} {m[1] or ''}".strip()
     p = os.path.join(ROOT, 'locales', f'{code}.json')
     return _tr(s, code, depth, os.path.getmtime(p) if os.path.exists(p) else 0)
 
@@ -208,6 +243,7 @@ def tr(s, code: str | None = None, depth: int = 0) -> str:
 _TAG = re.compile(r'(<style.*?</style>|<script.*?</script>|<!--.*?-->|<[a-zA-Z/][^>]*>)', re.S | re.I)
 _ATTR = re.compile(r'\b(title|alt|aria-label|data-tip|placeholder)=(["\'])(.*?)\2', re.S)
 _MONTH = re.compile(r'(1[0-2]|[1-9])월')
+_DATE = re.compile(r'(?:((?:19|20)\d\d)년)?\s*(?:(1[0-2]|0?[1-9])월(?:\s*(\d{1,2})일)?)?')
 MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 _CONTENT = re.compile(r'(content:\s*["\'])([^"\']*[가-힣][^"\']*)(["\'])')
 _HREF = re.compile(r'(href=["\'])\?(?!lang=)')

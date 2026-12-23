@@ -1220,6 +1220,18 @@ def _ob_go(name):
     st.session_state['main_tab'] = name
 
 
+# 2026-12-23 차니 — 내 포트폴리오는 로그인한 사람에게만 탭이 생긴다. 방문자에게는 '로그인하세요' 한 장짜리 탭이었다.
+#   로그인은 화면 오른쪽 위(access.account). 저장된 보유 종목·실전 원장·봇 연결은 그대로 이 탭에 있다.
+_PF_TAB = "🛡️ 내 포트폴리오"
+try:
+    import access as _acc_top
+    _HAS_PF = _acc_top.allowed()
+except Exception:
+    _HAS_PF = False
+if not _HAS_PF and st.session_state.get('main_tab') == _PF_TAB:
+    st.session_state['main_tab'] = '🏠 종합'
+
+
 _ob_cur = st.session_state.get('main_tab') or '🏠 종합'
 import ui_home as _UH
 import live_data as _LD   # 2026-11-30 원장·계획표 읽기 한 곳(공개 저장소에서 분리)
@@ -1270,10 +1282,18 @@ except Exception:
 #   카드·운용 루틴이 차지해요. 오늘의 시장 신호는 한참 스크롤해야 나와요."
 #   쇼츠 CTA 가 "전체 히트맵은 프로필 링크" 인데 눌러서 사용법이 뜨면 약속과 다른 것이 나온다.
 #   설명이 필요한 사람은 📘 를 누른다 — 누르는 비용보다 결론이 안 보이는 비용이 크다.
+st.html('''<style>
+[data-testid="stHorizontalBlock"].st-key-lang_pick { flex-direction: row !important; flex-wrap: nowrap !important; justify-content: flex-end !important; }
+[data-testid="stHorizontalBlock"].st-key-lang_pick > div { width: auto !important; min-width: 0 !important; flex: 0 0 auto !important; }
+</style>''')                                              # 휴대폰에서 단추가 위아래로 쌓이지 않게
 with st.container(key='lang_pick', horizontal=True, horizontal_alignment='right'):
     _lg = 'en' if _I18N.lang() == 'ko' else 'ko'
     st.button(_I18N.LANGS[_lg], key='lang_btn', type='tertiary', icon=':material/language:',
               on_click=_I18N.choose, args=(st, _lg))
+    try:
+        _acc_top.account(st, lambda: _ob_go(_PF_TAB))
+    except Exception as _e:                               # 계정 단추가 고장 나도 화면은 떠야 한다
+        print(f'[access] 계정 단추 실패 {type(_e).__name__}: {_e}', flush=True)
 with st.expander("📘 사용법", expanded=False):
   with st.container(key='mn_tabs'):                         # 2026-11-16 — 텔레그램 탭 로고 CSS 의 기준점
     st.html(_UH.tab_icon_css())
@@ -1283,7 +1303,7 @@ with st.expander("📘 사용법", expanded=False):
             _UH.section_panel(_sid)
     with _gts[0]:
         _UH.tour_head()
-        _caps = _UH.MN.caps()
+        _caps = [c for c in _UH.MN.caps() if _HAS_PF or c[0] != _PF_TAB]
         for _i, (_col, (_tab, _q, _d, _feats)) in enumerate(zip(st.columns(len(_caps)), _caps), 1):
             with _col, st.container(key=f'obc_{_i}'):           # 카드 전체가 버튼(투명 버튼을 겹침) — 2026-11-15
                 _UH.tour_card(_i, _tab, _q, _d, _feats, _tab == _ob_cur)
@@ -1494,15 +1514,17 @@ except Exception:
 #   이유: 둘은 같은 일의 두 쪽이다(이미 돌린 3만 칸의 카탈로그 ↔ 내가 조건을 짜서 직접 돌리는 엔진).
 #   따로 두니 같은 설명이 두 번 나왔고, 사용자가 자기 기능을 못 찾았다(1~4·9번 요청이 전부 이미 구현돼 있었다).
 #   공개 범위는 11-22 '실전 원장 전부 공개' 와 같은 방향 — 개별 종목 매수·매도 권유 문구만 그대로 금지.
-_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", _MAIN_TAB_ANALYSIS, "🛡️ 내 포트폴리오", "🔬 연구실"]
+_MAIN_TABS = (["🏠 종합", "🌍 매크로", "🧭 종목 발굴", _MAIN_TAB_ANALYSIS] + ([_PF_TAB] if _HAS_PF else []) + ["🔬 연구실"]
               + (["🏛️ 경영실"] if _IS_LAB else ["💬 VOC"]))
 _OLD_TAB = {'🔎 종목 발굴': '🧭 종목 발굴', '🔭 전수 탐색': '🔬 연구실', '🔍 종목 분석': _MAIN_TAB_ANALYSIS}   # 세션에 남은 옛 탭 이름 → 새 이름
 if st.session_state.get('main_tab') in _OLD_TAB:
     st.session_state['main_tab'] = _OLD_TAB[st.session_state['main_tab']]
 _mt = st.tabs(key='main_tab', on_change='rerun', tabs=_MAIN_TABS)
-tab_home, tab4, tab_screen, tab7, tab_pf, tab_lab = _mt[:6]
-tab_gov = _mt[6] if _IS_LAB else None
-tab_voc = None if _IS_LAB else _mt[6]
+tab_home, tab4, tab_screen, tab7 = _mt[:4]
+tab_pf = _mt[4] if _HAS_PF else None
+tab_lab = _mt[-2]
+tab_gov = _mt[-1] if _IS_LAB else None
+tab_voc = None if _IS_LAB else _mt[-1]
 with tab_lab:
     st.caption("🔬 **연구실** — 규칙 조합을 기계적으로 돌려 본 **연구 기록**과, 직접 조건을 짜서 돌리는 백테스트. "
                "전부 과거 성적이고, 개별 종목에 대한 매수·매도 권유가 아닙니다.")
@@ -8914,7 +8936,9 @@ def _marcap_join() -> dict:
 #    세션 상태를 1순위로 쓰고 파일 저장은 되면 하는 보너스로 둔다. 영구 보관이
 #    필요하면 맨 아래 '복사용 JSON' 을 repo 의 data/portfolio.json 에 넣는다.
 # ════════════════════════════════════════════════════════════════════
-with tab_pf, guard('포트폴리오 가드레일'):
+with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
+    if tab_pf is None:                                   # 로그인하지 않은 방문자 — 탭이 없다
+        raise _LazySkip
     _lazy(tab_pf)
     import guardrail as _gr
     import access as _acc
@@ -10110,7 +10134,7 @@ def _home_todo(V, owner=False):
         rows.append(('매수 후보', 'k', '이번 주 매수 대상은 🧭 종목 발굴 맨 위 표(RS 높은 순 10종)', '운영자 계좌 내역은 체결 후 주간 공개'))
     rows.append(('내 보유 점검', ('g' if pf and not pf['n_vi'] else 'y') if pf else 'k',
                  (f"{pf['grade']} · {pf['n']}종 · 위반 {pf['n_vi']}건" + (' — ' + ' / '.join(pf['top']) if pf['top'] else ''))
-                 if pf else '🛡️ 내 포트폴리오에서 보유 종목을 넣으면 손절선·비중 위반을 여기서 같이 봅니다', ''))
+                 if pf else '오른쪽 위에서 로그인하고 보유 종목을 넣으면 손절선·비중 위반을 여기서 같이 봅니다', ''))
     _UH.steps(rows)
     st.caption(f"출처: live/plan_latest.json(주말 계획표 {pl.get('made', '-')}) · live/ledger.json · 정답 점검·신선도 · 🛡️ 포트폴리오 평가")
     if owner and todo_b:
@@ -10124,10 +10148,11 @@ def _home_todo(V, owner=False):
                                                                    for c in _t.columns[2:]})
     if owner:
         return
-    b1, b2, b3 = st.columns(3)
+    b1, b2, *b3 = st.columns(3 if _HAS_PF else 2)
     b1.button("🌍 매크로 근거 보기", on_click=_goto_tab, args=("🌍 매크로",), use_container_width=True, key='home_go_macro')
     b2.button("🔎 이번 주 후보 보기", on_click=_goto_tab, args=("🧭 종목 발굴",), use_container_width=True, key='home_go_screen')
-    b3.button("🛡️ 보유 점검하기", on_click=_goto_tab, args=("🛡️ 내 포트폴리오",), use_container_width=True, key='home_go_pf')
+    if b3:
+        b3[0].button("🛡️ 보유 점검하기", on_click=_goto_tab, args=(_PF_TAB,), use_container_width=True, key='home_go_pf')
 
 
 def _ops_today():
@@ -10226,10 +10251,11 @@ if _IS_LAB:
 
     with tab_home, guard('종합 — 바로가기'):
         _lazy(tab_home)
-        _n1, _n2, _n3 = st.columns(3)
+        _n1, _n2, *_n3 = st.columns(3 if _HAS_PF else 2)
         _n1.button("🌍 매크로 근거 보기", on_click=_goto_tab, args=("🌍 매크로",), use_container_width=True, key='home_go_macro')
         _n2.button("🔎 이번 주 매수 후보 보기", on_click=_goto_tab, args=("🧭 종목 발굴",), use_container_width=True, key='home_go_screen')
-        _n3.button("🛡️ 내 보유 종목 점검", on_click=_goto_tab, args=("🛡️ 내 포트폴리오",), use_container_width=True, key='home_go_pf')
+        if _n3:
+            _n3[0].button("🛡️ 내 보유 종목 점검", on_click=_goto_tab, args=(_PF_TAB,), use_container_width=True, key='home_go_pf')
         _home_events()                                # 🗓️ 다가오는 일정 — 2026-11-15 맨 아래로(차니)
 
 
@@ -10240,7 +10266,7 @@ def _voc_render():
         import importlib as _il, voc_store as _VS
         _il.reload(_VS); _UV = _il.reload(_UV)
     import access as _accv
-    _UV.render(st, list(_MAIN_TABS[:6]), _IS_LAB, _accv.uid())
+    _UV.render(st, list(_MAIN_TABS[:-1]), _IS_LAB, _accv.uid())
 
 
 if tab_voc is not None:

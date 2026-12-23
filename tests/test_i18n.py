@@ -1,5 +1,6 @@
 """영어 화면(i18n) — 사전 정합성, 금액 환산, 한국어 화면 무변경."""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -68,3 +69,21 @@ def test_month_and_percentile(monkeypatch):
     assert I.tr('12월', 'en') == 'Dec'
     monkeypatch.setattr(I, 'lang', lambda: 'en')
     assert I.pct('10분위') == '10th pct'
+
+
+def test_dates_and_company_names():
+    assert I.tr('2026년', 'en') == '2026' and I.tr('2026년 11월 3일', 'en') == 'Nov 3, 2026'
+    assert I.tr('월 1.2%', 'en') == '1.2% a month' and I.tr('월 07:00', 'en') == 'Mon 07:00'
+    assert I.tr('한솔케미칼', 'en') == 'Hansol Chemical'
+    assert I.tr('대상', 'en') == 'Universe' and I.company('대상', 'en') == 'Daesang'      # 낱말과 회사 이름이 같은 경우
+
+
+def test_company_names_file():
+    n = json.load(open(os.path.join(I.ROOT, 'locales', 'names_en.json'), encoding='utf-8'))
+    assert len(n) > 2500 and not [v for v in n.values() if I.HAN.search(v)]
+
+
+def test_plus_sign_is_not_a_list():
+    """'+10%·+20%에 25%씩' 을 쪼개 'add 25% each' 를 가운데 끼우던 오역(2026-12-23)."""
+    assert I.tr('첫 매수 50% → +10%·+20%에 25%씩 불타기.', 'en') == 'First entry 50%, then add 25% each at +10% and +20%.'
+    assert I.HAN.search(I.tr('모르는 말 +3%에 조금씩 사기', 'en'))

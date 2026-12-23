@@ -30,6 +30,11 @@ def name_index():
     return rows
 
 
+def _english() -> dict:
+    import i18n
+    return {k: v.replace(' ', '').casefold() for k, v in i18n._names('en').items()}
+
+
 def resolve_symbol(q: str):
     """입력 → (확정 코드 or None, 후보 목록[(코드, 표시명)]). 코드·티커는 그대로 통과.
     확정 코드의 시장은 형식으로 안다: 6자리 숫자면 KR, 그 외는 US."""
@@ -46,8 +51,12 @@ def resolve_symbol(q: str):
             return base if len(base) == 6 and base[:5].isdigit() else up, []
     key = q.replace(' ', '').casefold()
     exact, part = [], []
+    en = _english() if up.isascii() else {}              # 영문 회사명으로도 찾는다('Samsung Electronics')
     for c, n, m, cap in name_index():
         nk = n.replace(' ', '').casefold()
+        ek = en.get(n) if m == 'KR' else None
+        if ek and key in ek and key not in nk:
+            nk = ek
         if nk == key:
             exact.append((c, n, m, cap))
         elif key in nk:
