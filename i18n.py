@@ -1,7 +1,6 @@
 """화면 언어 (2026-12-23) — 코드의 한국어 문구는 그대로 두고, **브라우저로 나가는 마지막 길목**에서만 바꾼다.
 
 왜 문구마다 t('…') 를 씌우지 않나: 화면 문구가 6천 개가 넘고 여러 세션이 같은 파일을 매일 고친다. 전부 감싸면 계속 충돌하고,
-새 문구를 넣을 때마다 감싸는 걸 잊는다. 길목에서 바꾸면 새 문구는 사전에 없을 뿐이고(한국어로 보인다) tools/i18n_scan.py 가 찾아 준다.
 
 규칙
 - 기본은 한국어다. 한국어일 때 이 모듈은 메시지를 **건드리지 않는다**(첫 줄에서 돌아간다).
@@ -196,6 +195,9 @@ def tr(s, code: str | None = None, depth: int = 0) -> str:
     code = code or lang()
     if code == 'ko' or not isinstance(s, str) or not HAN.search(s) or s in LANGS.values():     # 언어 이름은 그 나라 말로
         return s
+    m = _MONTH.fullmatch(s) if code == 'en' else None
+    if m:
+        return MONTHS[int(m[1]) - 1]
     p = os.path.join(ROOT, 'locales', f'{code}.json')
     return _tr(s, code, depth, os.path.getmtime(p) if os.path.exists(p) else 0)
 
@@ -204,6 +206,8 @@ def tr(s, code: str | None = None, depth: int = 0) -> str:
 
 _TAG = re.compile(r'(<style.*?</style>|<script.*?</script>|<!--.*?-->|<[a-zA-Z/][^>]*>)', re.S | re.I)
 _ATTR = re.compile(r'\b(title|alt|aria-label|data-tip|placeholder)=(["\'])(.*?)\2', re.S)
+_MONTH = re.compile(r'(1[0-2]|[1-9])월')
+MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split()
 _CONTENT = re.compile(r'(content:\s*["\'])([^"\']*[가-힣][^"\']*)(["\'])')
 _HREF = re.compile(r'(href=["\'])\?(?!lang=)')
 _INLINE = re.compile(r'</?(?:b|strong|em|i|u|code)\b[^>]*>', re.I)
@@ -396,3 +400,9 @@ def _options(f):
         return f(self, label, options, *a, **k)
     w._i18n = True
     return w
+
+
+def pct(v: str) -> str:
+    """'10분위'(백분위 값) → '10th pct'."""
+    m = re.fullmatch(r'(\d+)분위', v)
+    return f'{m[1]}th pct' if m and lang() == 'en' else tr(v)

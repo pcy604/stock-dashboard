@@ -904,7 +904,8 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
     if _en:                                             # 칸 값도 표시용 사본만 — 종목 이름은 그대로 둔다
         for c in data.columns:
             if not str(c).startswith('__') and c not in ('종목', '종목명', '코드') and data[c].dtype == object:
-                data[c] = [_I.tr(v) if isinstance(v, str) else v for v in data[c]]
+                q = str(c) == '분위'                      # 분위 '열'의 10분위 = 10번째 백분위(연구실의 '10분위로 나눔'과 뜻이 다르다)
+                data[c] = [(_I.pct(v) if q else _I.tr(v)) if isinstance(v, str) else v for v in data[c]]
     if select:
         data['__pos'] = range(len(data))
     if 'No.' in data.columns:

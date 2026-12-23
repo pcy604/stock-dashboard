@@ -62,3 +62,9 @@ def test_unknown_stays_korean():
 def test_number_order():
     assert I.tr('지수 5주선 이탈 시 현금 50% (2번 연속 회복 시 복귀)', 'en') == \
         'cash 50% when the index breaks its 5-week MA (back after 2 consecutive recoveries)'
+
+
+def test_month_and_percentile(monkeypatch):
+    assert I.tr('12월', 'en') == 'Dec'
+    monkeypatch.setattr(I, 'lang', lambda: 'en')
+    assert I.pct('10분위') == '10th pct'
