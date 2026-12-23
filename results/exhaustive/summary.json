@@ -89,23 +89,23 @@
    "KR/2단계": {
     "시도": 20765,
     "단계칸": 19312,
-    "표본": 829,
+    "표본": 630,
     "월": 268,
     "PBO": {
-     "pbo": 0.0591,
+     "pbo": 0.0622,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 1.879,
-     "oos_sr_best_median": 0.1267,
-     "oos_sr_best_neg": 0.0614,
-     "is_oos_slope": -0.114
+     "logit_median": 1.807,
+     "oos_sr_best_median": 0.1278,
+     "oos_sr_best_neg": 0.0571,
+     "is_oos_slope": -0.113
     },
     "DSR": {
      "sr": 0.2584,
-     "sr0": 0.3795,
+     "sr0": 0.3755,
      "n_trials": 20765,
      "psr0": 1.0,
-     "dsr": 0.0086
+     "dsr": 0.0107
     },
     "DSR최량": "op_yoy 70~80%+vol:26 하위 10%"
    },
@@ -135,46 +135,46 @@
    "US/2단계": {
     "시도": 68898,
     "단계칸": 66742,
-    "표본": 1498,
+    "표본": 1242,
     "월": 153,
     "PBO": {
-     "pbo": 0.775,
+     "pbo": 0.8091,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -1.189,
-     "oos_sr_best_median": 0.1137,
-     "oos_sr_best_neg": 0.1224,
-     "is_oos_slope": -0.766
+     "logit_median": -1.87,
+     "oos_sr_best_median": 0.1154,
+     "oos_sr_best_neg": 0.1204,
+     "is_oos_slope": -0.797
     },
     "DSR": {
      "sr": 0.3176,
-     "sr0": 0.3651,
+     "sr0": 0.2248,
      "n_trials": 68898,
      "psr0": 1.0,
-     "dsr": 0.2513
+     "dsr": 0.9044
     },
     "DSR최량": "ma_gap:5 상위 10%+oi_g 80~90%+rs_chg:13 80~90%"
    },
    "US/3단계": {
     "시도": 68898,
     "단계칸": 460,
-    "표본": 407,
+    "표본": 400,
     "월": 153,
     "PBO": {
-     "pbo": 0.1382,
+     "pbo": 0.1389,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 1.38,
+     "logit_median": 1.374,
      "oos_sr_best_median": 0.163,
      "oos_sr_best_neg": 0.0492,
      "is_oos_slope": -0.43
     },
     "DSR": {
      "sr": 0.2981,
-     "sr0": 0.4286,
+     "sr0": 0.4273,
      "n_trials": 68898,
      "psr0": 1.0,
-     "dsr": 0.0273
+     "dsr": 0.0285
     },
     "DSR최량": "ma_gap:5 상위 10%+oi_g 80~90%+rs_chg:13 80~90% + 5주선 위"
    },
