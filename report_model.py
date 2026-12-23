@@ -86,6 +86,19 @@ def _extra(L, ctx, sym, kr, row, q, name):
     put('eps_trend', lambda: json.loads(ed['eps_trend'].to_json(orient='index')) if ed.get('eps_trend') is not None else None)
     put('eps_rev', lambda: json.loads(ed['eps_revisions'].to_json(orient='index')) if ed.get('eps_revisions') is not None else None)
     put('profile', lambda: {k: v for k, v in (ctx['profile'](sym, kr) or {}).items() if k in ('website', 'edgar_url', 'form4_url', 'dart_url')})
+
+    def people():
+        import report_people as P
+        return P.kr(sym) if kr else P.us(sym, (ctx['profile'](sym, kr) or {}).get('officers'))
+    put('people', people)
+
+    def places():
+        with open(os.path.join(ROOT, 'results', 'fund_snapshot.json'), encoding='utf-8') as f:
+            fs = json.load(f)
+        mc = float(cl.iloc[-1]) * num(L['_shn']) if num(L.get('_shn')) else None
+        return dict(ranks(ctx['CMB'], fs['stocks'], sym, 'KR' if kr else 'US', mc), date=fs['date'])
+    put('ranks', places)
+    put('debt', lambda: num((L.get('info') or {}).get('totalDebt')))
     put('cash', lambda: num((L.get('info') or {}).get('totalCash')))
     if kr:
         def flow():
@@ -119,6 +132,27 @@ def _extra(L, ctx, sym, kr, row, q, name):
         return dict(g, buyers=len(g['buyers']), sellers=len(g['sellers']))
     put('insider', insider)
     return dict(out, fail=fail)
+
+
+AXES = (('size', '덩치', '큰 순'), ('grow', '매출 성장', '빠른 순'), ('margin', '영업이익률', '높은 순'), ('cheap', '가격', '싼 순'), ('rs', '주가 힘', '강한 순'))
+
+
+def ranks(base, fund: dict, sym: str, market: str, mcap=None) -> dict:
+    """같은 시장의 회사를 100곳으로 줄였을 때 몇 등인가(1 = 가장 앞). 값이 없는 회사는 그 항목에서 뺀다.
+    mcap = 리포트에 적은 가격 × 주식수 — 시총과 PER 등수를 본문 숫자와 같은 값으로 매긴다."""
+    d = base[base['시장'] == market]
+    fr = pd.DataFrame({k: [num((fund.get(i) or {}).get(k)) for i in d.index] for k in ('ttm_rev', 'ttm_op', 'ttm_ni')}, index=d.index, dtype=float)
+    mc = pd.to_numeric(d['_mc_local'], errors='coerce').astype(float)
+    if mcap and sym in mc.index:
+        mc[sym] = mcap
+    val = {'size': mc, 'grow': d['매출YoY(%)'], 'margin': (fr['ttm_op'] / fr['ttm_rev'] * 100).where(fr['ttm_rev'] > 0), 'cheap': (mc / fr['ttm_ni']).where(fr['ttm_ni'] > 0), 'rs': d['RS']}
+    out = {}
+    for k, s in val.items():
+        s = pd.to_numeric(s, errors='coerce').dropna()
+        v = num(s.get(sym))
+        ahead = None if v is None else int((s < v).sum() if k == 'cheap' else (s > v).sum())
+        out[k] = {'v': v, 'n': len(s), 'place': None if v is None else math.ceil((ahead + 1) / len(s) * 100)}
+    return out
 
 
 def collect(L: dict, ctx: dict, snap: dict) -> dict:
