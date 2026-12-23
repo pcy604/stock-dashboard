@@ -221,6 +221,34 @@ def compare_updn(screen: dict, v: dict | None, kr_last: str | None) -> list:
     return [{'item': name, 'ok': u == [b['up'], b['down']], 'why': f"화면 {u} · 확정 {[b['up'], b['down']]}({v['asof']})"}]
 
 
+IDX_KEYS = (('per', 'PER'), ('pbr', 'PBR'))
+
+
+def parse_index(txt: str) -> dict:
+    """지수 화면(?idx=KOSPI)의 밸류 카드 → {'per': 7.1, 'pbr': 1.27} (2026-12-23)."""
+    out, i = {}, txt.find('밸류에이션')
+    for k, lab in IDX_KEYS:
+        m = re.search(rf'(?:^|\n)\s*{lab}\s+거래소 · [\d.]+\s*\n?\s*([\d.]+)배', txt[i:]) if i >= 0 else None
+        out[k] = float(m.group(1)) if m else None
+    return out
+
+
+def compare_index(screen: dict, long: dict) -> list:
+    """지수 화면의 코스피 PER·PBR = 거래소 자료(results/index_valuation_long.json)의 마지막 값인가."""
+    res = []
+    for k, lab in IDX_KEYS:
+        t, s = float(long['indices']['코스피'][k][-1][1]), screen.get(k)
+        res.append({'item': f'지수 화면 코스피 {lab}', 'ok': s is not None and abs(s - t) <= (.051 if k == 'per' else .0051),
+                    'why': f'화면 {s} · 원자료 {t}'})
+    return res
+
+
+def canary_index(screen: dict, long: dict) -> list:
+    """10% 틀린 값을 넣으면 잡는가."""
+    r = compare_index({k: v * 1.1 if v else v for k, v in screen.items()}, long)
+    return [x['item'] + ' +10%' for x in r if x['ok']]
+
+
 def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
     """일부러 틀린 화면을 넣어 비교기가 잡는지. 잡지 못한 변조 목록(비어 있어야 정상)."""
     import copy
@@ -249,7 +277,7 @@ def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
 
 
 # ── 실행 ───────────────────────────────────────────────────────────────
-def read_site(url: str) -> tuple[str, dict]:
+def read_site(url: str) -> tuple[str, dict, str]:
     import asyncio
     sys.path.insert(0, ROOT)          # build_info.py 는 저장소 루트에 있다
     import build_info
@@ -272,8 +300,16 @@ def read_site(url: str) -> tuple[str, dict]:
                     break
             txt = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
             raw = await pg.locator('body').first.text_content(timeout=20000)
+            idx = ''
+            try:                                            # 지수 화면 — 여기서 실패해도 첫 화면 비교는 한다
+                await pg.goto(url.rstrip('/') + '/~/+/?idx=KOSPI', timeout=120000)
+                await pg.get_by_text('밸류에이션', exact=True).first.wait_for(timeout=90000)
+                await pg.wait_for_timeout(2000)
+                idx = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
+            except Exception as e:
+                print('  지수 화면 읽기 실패:', type(e).__name__, str(e)[:120])
             await b.close()
-            return txt, build_info.parse_stamp(raw or '')
+            return txt, build_info.parse_stamp(raw or ''), idx
     return asyncio.run(go())
 
 
@@ -284,15 +320,21 @@ def main(argv):
     now = pd.Timestamp.now(tz=KST).tz_localize(None)
     out = {'at': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'now_kst': str(now)[:16], 'url': url}
     try:
-        txt, build = read_site(url)
+        txt, build, idx_txt = read_site(url)
         out['build'] = build
     except Exception as e:
-        txt = ''
+        txt = idx_txt = ''
         out['read_error'] = f'{type(e).__name__}: {str(e)[:200]}'
     screen = parse_screen(txt)
     tr = truth(now)
     res = compare(screen, tr, now) if txt else [{'item': '사이트 읽기', 'ok': False, 'why': out.get('read_error', '')}]
     miss = canary(screen, tr, now) if txt else ['읽기 실패로 카나리 못 함']
+    if txt:
+        with open(os.path.join(ROOT, 'results/index_valuation_long.json'), encoding='utf-8') as f:
+            long = json.load(f)
+        si = parse_index(idx_txt)
+        res += compare_index(si, long)
+        miss += canary_index(si, long)
     if txt:
         try:
             import requests

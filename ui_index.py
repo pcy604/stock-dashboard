@@ -1,13 +1,15 @@
-"""지수 화면 (?idx=…) — 종합 '글로벌 마켓' 14칸이 여는 **그 지수 자체의** 차트 (2026-12-22 차니).
+"""지수 화면 (?idx=…) — 종합 '글로벌 마켓' 14칸이 여는 **그 지수 자체의** 차트·밸류에이션·구성 (2026-12-22 · 12-23 차니).
 
 전에는 '코스피'를 누르면 KODEX 200 ETF 종목 분석이 열렸고, 비트코인·VIX·원/달러·달러인덱스·하이일드 스프레드는 링크가 없었다.
-가벼운 한 장이라 dashboard.py 앞부분에서 그리고 끝낸다(다른 탭을 계산하지 않는다)."""
+2026-12-23 — '지수/종목 분석' 탭 안에서 그린다. 자료는 부르는 쪽이 src 로 넘긴다(없는 지수는 '-', 추정하지 않는다)."""
 import datetime as dt
 
 import pandas as pd
 import streamlit as st
 
-VERSION = '2026-12-22a'
+import index_val as IV
+
+VERSION = '2026-12-23a'
 
 # 키 → (화면 이름 = ui_home._CARD_ORDER, 원천 코드, 대표 ETF, 색 중립 여부, 설명)
 SPEC = {
@@ -134,13 +136,148 @@ def _fmt(v, u, neutral) -> str:
     return f"<b class='{c}'>{v:+,.0f}bp</b>" if u == 'bp' else f"<b class='{c}'>{v:+,.1f}%</b>"
 
 
-def render(key: str, home, fred=None, picker=None) -> None:
-    """한 장 전체. home = ui_home · fred(series, limit) = [(날짜, 값)] · picker = date_picker.period_range."""
+CARD_CSS = """<style>.hm-vs{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));margin:4px 0 8px}
+.hm-v{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:9px 12px;font-size:12px;color:var(--ink-3);line-height:1.5}
+.hm-v b{display:block;font-size:21px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.35}
+.hm-v .tr{position:relative;height:5px;border-radius:3px;background:#E2E8F0;margin:7px 0 5px}
+.hm-v .tr i{position:absolute;top:-3px;width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#2453C8;border:2px solid #fff;box-sizing:border-box}
+.hm-w{display:grid;grid-template-columns:minmax(0,132px) 1fr 48px;gap:8px;align-items:center;font-size:12.5px;padding:2.5px 0;color:var(--ink-2)}
+.hm-w a{color:inherit;text-decoration:none;overflow-wrap:anywhere}.hm-w a:hover{text-decoration:underline}
+.hm-w s{display:block;height:9px;border-radius:3px;background:#93B4F5}.hm-v .hm-w b{display:inline;font-size:12.5px;line-height:1.5;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.hm-ud{display:flex;height:12px;border-radius:4px;overflow:hidden;margin:7px 0 4px}
+@media(max-width:760px){.hm-vs{grid-template-columns:repeat(2,minmax(0,1fr))}.hm-v b{font-size:18px}}</style>"""
+UNIT = {'per': ('PER', '배', 1), 'pbr': ('PBR', '배', 2), 'cape': ('CAPE', '배', 1), 'div': ('배당수익률', '%', 2)}
+HAS = {'KOSPI': ('per', 'pbr', 'div'), 'KOSDAQ': ('per', 'pbr', 'div'), 'SPX': ('per', 'cape', 'pbr'), 'NASDAQ': ('per', 'pbr')}
+MARKET = {'KOSPI': ('KR', '코스피'), 'KOSDAQ': ('KR', '코스닥'), 'SPX': ('US', 'S&P500'), 'NASDAQ': ('US', '나스닥')}
+
+
+def _place(p) -> str:
+    """백분위 → '낮은 쪽 7%' / '높은 쪽 12%' — 0 은 '가장 낮음'이 되게."""
+    return f'낮은 쪽 {max(p, 1):.0f}%' if p <= 50 else f'높은 쪽 {max(100 - p, 1):.0f}%'
+
+
+def _card(label, value, pct=None, note='') -> str:
+    tr = f"<div class='tr'><i style='left:{min(max(pct, 1), 99):.0f}%'></i></div>" if pct is not None else ''
+    return f"<div class='hm-v'>{label}<b>{value}</b>{tr}{note}</div>"
+
+
+def valuations(key: str, src: dict) -> dict:
+    """{지표: index_val.read 결과}. 배당은 거래소 자료(krx_extra)."""
+    L, ix = src.get('long') or {}, src.get('ours') or {}
+    ln, on = IV.NAMES[key]
+    dv = ((src.get('krx') or {}).get('dividend') or {}).get(ln)
+    return {k: IV.read({ln: {'div': dv}}, {}, ln, None, 'div') if k == 'div' else IV.read(L, ix, ln, on, k) for k in HAS[key]}
+
+
+def price_place(d: pd.DataFrame) -> list[tuple]:
+    """[(기간, 최저, 최고, 지금 위치 0~100)] — 종가 기준. 이력이 그 기간에 못 미치면 뺀다."""
+    c, out = d['Close'], []
+    for lab, yr in (('1년', 1), ('5년', 5), ('10년', 10)):
+        t0 = c.index[-1] - pd.DateOffset(years=yr)
+        if c.index[0] > t0 + pd.Timedelta(days=10):
+            continue
+        x = c[c.index >= t0]
+        lo, hi = float(x.min()), float(x.max())
+        if hi > lo:
+            out.append((lab, lo, hi, (float(c.iloc[-1]) - lo) / (hi - lo) * 100))
+    return out
+
+
+def _valuation(key: str, home, src: dict) -> None:
+    vs = valuations(key, src)
+    cards = []
+    for k, r in vs.items():
+        lab, u, dg = UNIT[k]
+        if r['cur'] is None:
+            cards.append(_card(lab, '-', note='자료 없음'))
+            continue
+        basis = ('Shiller' if key == 'SPX' else '거래소') if r['official'] else '우리 합산'
+        cards.append(_card(f"{lab} <span style='float:right'>{basis} · {r['asof']:%y.%m}</span>", f"{r['cur']:.{dg}f}{u}", r['pct'],
+                           f"{r['since']}년 이후 {_place(r['pct'])} · 평균 {r['mean']:.{dg}f}{u}" if r['pct'] is not None else '과거 값은 없음(지금 상장 종목으로만 계산)'))
+    fo = IV.ser(((src.get('krx') or {}).get('foreign') or {}).get({'KOSPI': 'KOSPI', 'KOSDAQ': 'KOSDAQ'}.get(key)))
+    if len(fo):
+        y = fo[fo.index <= fo.index[-1] - pd.DateOffset(years=1)]
+        cards.append(_card(f"외국인 보유 비중 <span style='float:right'>{fo.index[-1]:%y.%m}</span>", f'{fo.iloc[-1]:.1f}%', float((fo <= fo.iloc[-1]).mean() * 100),
+                           f'{fo.index[0].year}년 이후 {_place(float((fo <= fo.iloc[-1]).mean() * 100))}' + (f' · 1년 전보다 {fo.iloc[-1] - y.iloc[-1]:+.1f}%p' if len(y) else '')))
+    home._html(home.CSS + CARD_CSS + f"<div class='hm'><div class='hm-sec'><b>밸류에이션</b></div><div class='hm-vs'>{''.join(cards)}</div></div>")
+    opts = {UNIT[k][0]: k for k, r in vs.items() if r['pct'] is not None}
+    if opts:
+        c1, c2 = st.columns([1, 1.6])
+        a = c1.segmented_control('지표', list(opts), default=list(opts)[0], key=f'idxv_{key}', label_visibility='collapsed') or list(opts)[0]
+        y = c2.segmented_control('기간', ['전체', '30년', '10년'], default='전체', key=f'idxy_{key}', label_visibility='collapsed') or '전체'
+        k, yr = opts[a], None if y == '전체' else int(y[:2])
+        ln, on = IV.NAMES[key]
+        dv = ((src.get('krx') or {}).get('dividend') or {}).get(ln)
+        r = IV.read({ln: {'div': dv}}, {}, ln, None, 'div', yr) if k == 'div' else IV.read(src.get('long') or {}, src.get('ours') or {}, ln, on, k, yr)
+        if r['pct'] is not None:
+            st.plotly_chart(IV.figure(r, 260, UNIT[k][1], UNIT[k][2]), use_container_width=True, config={'displayModeBar': False}, key=f'idxvf_{key}')
+    st.caption({'SPX': '출처: Shiller 월별 자료(PER = 지수 ÷ 최근 12개월 이익 · CAPE = 지수 ÷ 10년 평균 실질 이익) · PBR = 시총 상위 500종 우리 합산(공식 구성 아님)',
+                'NASDAQ': '출처: 나스닥 상장 종목 시총 합 ÷ 최근 4분기 순이익 합(적자 포함) — 공식 지수 값이 아닌 우리 계산'}.get(
+                    key, '출처: 한국거래소 월말 자료(직전 사업연도 이익 기준) · 우리 합산 = 최근 4분기 이익 기준이라 조금 다르다')
+               + f" · 마지막 갱신: {src.get('made') or '-'} · 회색 띠 = 평균 ±1 표준편차. 이익이 정점일 때 PER 은 가장 낮게 나온다 — 낮은 PER 이 곧 싸다는 뜻은 아니다.")
+
+
+def _members(key: str, home, f: dict) -> None:
+    """오른/내린 종목 · 신고가 · 상위 10종 비중."""
+    if not f:
+        st.caption('구성 종목 자료를 지금 받지 못했습니다.')
+        return
+    n = max(f['up'] + f['down'] + f['flat'], 1)
+    top, w10 = f.get('top') or [], sum(x[2] for x in f.get('top') or [])
+    mx = max([x[2] for x in top] or [1])
+    rows = ''.join(f"<div class='hm-w'><a href='{home.LINK_BASE}?sym={home._e(s)}' target='_blank' rel='noopener'>{home._e(nm)}</a>"
+                   f"<s style='width:{w / mx * 100:.0f}%'></s><b>{w:.1f}%</b></div>" for s, nm, w in top)
+    home._html(home.CSS + CARD_CSS + f"""<div class='hm'><div class='hm-sec'><b>구성 종목</b></div><div class='hm-vs' style='grid-template-columns:repeat(auto-fit,minmax(270px,1fr))'>
+<div class='hm-v'>오른 종목 · 내린 종목<b><span style='color:#15803D'>{f['up']:,}</span> · <span style='color:#DC2626'>{f['down']:,}</span></b>
+<div class='hm-ud'><i style='width:{f['up'] / n * 100:.1f}%;background:#22A35A'></i><i style='width:{f['flat'] / n * 100:.1f}%;background:#CBD5E1'></i><i style='flex:1;background:#E5564B'></i></div>
+{f['up'] / n * 100:.0f}%가 상승 · 보합 {f['flat']:,}
+<div style='margin-top:10px'>52주 신고가 · 신저가</div><b>{f['hi']:,} · {f['lo']:,}</b>종가 기준</div>
+<div class='hm-v' style='grid-column:span 1'>상위 10종목이 시가총액의<b>{w10:.1f}%</b>{rows}</div></div></div>""")
+    st.caption(f"기준: {f['asof']} 확정 종가 · 우리가 매일 받는 {f['n']:,}종 · 비중 = 전체 시가총액 기준(유동주식 비율을 쓰는 공식 지수 비중과 다를 수 있음)")
+
+
+def _etf(key: str, home, etf: str, get) -> None:
+    v = (get(etf) or {}) if get else {}
+    val = v.get('val') or {}
+    cards = [_card(f'{lab} <span style="float:right">{etf} 기준</span>', f'{val[k]:.{dg}f}배' if val.get(k) else '-', note='과거 값은 없음' if val.get(k) else '지금 받지 못함')
+             for k, lab, dg in (('Price/Earnings', 'PER', 1), ('Price/Book', 'PBR', 2), ('Price/Sales', 'PSR', 2))]
+    w = sum(x['w'] for x in v.get('top') or [])
+    cards.append(_card(f'상위 10종목 비중 <span style="float:right">{etf} 기준</span>', f'{w:.1f}%' if w else '-', note=home._e(', '.join(x['sym'] for x in (v.get('top') or [])[:5]))))
+    home._html(home.CSS + CARD_CSS + f"<div class='hm'><div class='hm-sec'><b>밸류에이션 — 대표 ETF 로 대신 봄</b></div><div class='hm-vs'>{''.join(cards)}</div></div>")
+    st.caption(f'출처: Yahoo Finance 펀드 자료({etf}) · 이 지수 자체의 PER 은 공개 원천이 없어 지수를 따라가는 ETF 값을 쓴다.')
+
+
+def _range(d: pd.DataFrame, home, unit: str) -> None:
+    cards = [_card(f'{lab} 범위에서 지금', f'{p:.0f}%', p, f'최저 {lo:,.2f}{unit} · 최고 {hi:,.2f}{unit}') for lab, lo, hi, p in price_place(d)]
+    if cards:
+        home._html(home.CSS + CARD_CSS + f"<div class='hm'><div class='hm-sec'><b>과거 범위에서 지금 위치</b></div><div class='hm-vs' style='grid-template-columns:repeat(auto-fit,minmax(200px,1fr))'>{''.join(cards)}</div></div>")
+        st.caption('0% = 그 기간 최저 종가, 100% = 최고 종가. 이익이 없는 자산이라 PER·PBR 은 없다.')
+
+
+def details(key: str, d: pd.DataFrame, home, src: dict) -> None:
+    """차트 아래 — 지수 종류마다 있는 자료만."""
+    if key in HAS:
+        _valuation(key, home, src)
+        mk, g = MARKET[key]
+        _members(key, home, src['facts'](mk, g) if src.get('facts') else {})
+        if mk == 'KR' and src.get('sectors'):
+            with st.expander(f'{g} 업종별 PER·PBR·배당 — 10년 안에서 어디쯤인가', expanded=False):
+                src['sectors'](g)
+    elif key in ('DOW', 'SOX'):
+        _etf(key, home, SPEC[key][2], src.get('etf'))
+    else:
+        _range(d, home, '%' if key in ('US10Y', 'HY') else '')
+
+
+def render(key: str, home, fred=None, picker=None, src: dict | None = None, head=None) -> str:
+    """차트 + 아래 상세. home = ui_home · fred(series, limit) = [(날짜, 값)] · picker = date_picker.period_range · head = 지수 고르는 칸 자리.
+    → 지금 고른 지수 키."""
     key = key if key in SPEC else 'KOSPI'
     names = [v[0] for v in SPEC.values()]
-    st.markdown("<a href='?home=KR' target='_self' style='display:inline-block;margin-top:14px;font-size:13px;color:#2453C8;text-decoration:none'>← 종합</a>", unsafe_allow_html=True)
-    c0, c1, c2 = st.columns([1.4, 1, 3.2], vertical_alignment='center')
-    nm = c0.selectbox('지수', names, index=names.index(SPEC[key][0]), key='idx_pick', label_visibility='collapsed')
+    c1, c2 = st.columns([1, 3.2], vertical_alignment='center')
+    if st.session_state.get('idx_pick') not in names:
+        st.session_state['idx_pick'] = SPEC[key][0]
+    nm = (head or st).selectbox('지수', names, key='idx_pick', label_visibility='collapsed', width=280)
     key = BY_NAME[nm]
     _, code, etf, neutral, desc = SPEC[key]
     if st.query_params.get('idx') != key:
@@ -161,7 +298,7 @@ def render(key: str, home, fred=None, picker=None) -> None:
     except Exception as e:
         st.warning('지금은 이 지수의 시세를 받지 못했습니다 — 잠시 뒤 다시 열어 주세요.')
         st.caption(f'`{type(e).__name__}: {str(e)[:120]}`')
-        return
+        return key
     last, day = float(d['Close'].iloc[-1]), d.index[-1]
     px = f'{last:.2f}%' if (bp or key == 'US10Y') else f'{last:,.2f}'
     cells = ''.join(f"<div class='hm-ix'><span>{a}</span>{_fmt(b, u, neutral)}</div>" for a, b, u in stats(d, bp))
@@ -182,4 +319,7 @@ def render(key: str, home, fred=None, picker=None) -> None:
     st.plotly_chart(figure(d, bar, s0, e0, nm, line=bp, log=long), use_container_width=True, key=f'idx_fig_{key}_{bar}')
     tail = f" · [대표 ETF {etf} 분석 ↗](?sym={etf})" if etf else ''
     st.caption(f"자료: {'FRED' if bp else 'Yahoo Finance'} · {lo} ~ {hi}{' · 세로축 로그' if long else ''}{' · 30분마다 새로 받음' if not bp else ''}{tail}")
+    if src is not None:
+        details(key, d, home, src)
     st.caption('정보 도구이며 투자 권유가 아닙니다. 시세는 지연되거나 틀릴 수 있습니다.')
+    return key

@@ -43,7 +43,7 @@ PROMPT = """너는 'STOCK DASHBOARD' 사이트의 AI 도우미다. 아래 [자�
 
 TABS = ("🏠 종합: 이번 주 시장 신호(한국 주봉 5주선)·글로벌 마켓·히트맵·신고가/신저가·상승 종목 비율·수급·신용잔고 추이·오늘의 시장(한·미 업종·신고가·테마·특징주) | "
         "🌍 매크로: 경기 국면·돈의 흐름·한국 수급·신용 | 🧭 종목 발굴: 실전 규칙 후보·52주 신고가·상승 상위·시총 상위 | "
-        "🔍 종목 분석: 종목 코드 입력 → 결론(4축 카드 + 매도 점검)·펀더멘탈·밸류에이션·히스토리·수급·업종 | 🛡️ 내 포트폴리오: 보유 종목 점검(로그인) | "
+        "🔍 지수/종목 분석: 지수(코스피·S&P500 등 14개 — 차트·PER·PBR·구성 종목) | 종목 코드 입력 → 결론(4축 카드 + 매도 점검)·펀더멘탈·밸류에이션·히스토리·수급·업종 | 🛡️ 내 포트폴리오: 보유 종목 점검(로그인) | "
         # 2026-12-16 — 탭을 하나 열었는데 여기에 안 적어 챗봇이 '자료에 없습니다'라고 답했다(차니 제보).
         #   탭을 늘리면 TABS·GLOSSARY_EXH·context() 셋을 같이 본다.
         # 2026-12-21 — 🔭 전수 탐색 + 🔬 연구실 → '🔬 연구실' 한 탭(공개). 안쪽 탭 4개.
@@ -180,7 +180,7 @@ def context(q: str) -> str:
     for x in _find_syms(q):
         row = {k: v for k, v in x.items() if not isinstance(v, (list, dict))}
         sn = _snap(str(x.get("sym")))
-        parts.append(json.dumps({"종목": row, "스냅샷": sn or "스냅샷 없음 — 🔍 종목 분석 탭에서 직접 조회"},
+        parts.append(json.dumps({"종목": row, "스냅샷": sn or "스냅샷 없음 — 🔍 지수/종목 분석 탭에서 직접 조회"},
                                 ensure_ascii=False)[:3000])
     pl = __import__("live_data").plan()
     gate = {k: {kk: v.get(kk) for kk in ("last", "ma200", "date")} | {"종가>5주선": (v.get("last") or 0) > (v.get("ma200") or 0)}
@@ -305,16 +305,16 @@ def _cmd_dashboard(arg: str) -> str:
         return "종목을 함께 입력 — 예: /dashboard 삼성전자 · /dashboard 005930 · /dashboard NVDA"
     hit = _find_syms(arg, limit=1)
     if not hit:
-        return f"'{arg}' 종목을 찾지 못함 — 🔍 종목 분석 탭에서 코드로 조회."
+        return f"'{arg}' 종목을 찾지 못함 — 🔍 지수/종목 분석 탭에서 코드로 조회."
     x = hit[0]
     sym, name = str(x.get("sym")), x.get("name") or ""
     s = _j(f"results/snap/{sym}.json")
     v = (s.get("verdict") or {}) if s else {}
     if not v:
-        return f"**{name} ({sym})** — 스냅샷 없음. 🔍 종목 분석 탭에서 실시간 조회: [열기](?sym={sym})"
+        return f"**{name} ({sym})** — 스냅샷 없음. 🔍 지수/종목 분석 탭에서 실시간 조회: [열기](?sym={sym})"
     lines = [f"**{name} ({sym})** — {v.get('head', '')} · 유형 {v.get('type_chip') or '-'} (기준 {s.get('asof')})"]
     lines += [f"- {c.get('label')}: {c.get('value')} — {c.get('sub')}" for c in (v.get("cards") or [])[:4]]
-    lines.append(f"\n상세: [🔍 종목 분석에서 열기](?sym={sym})")
+    lines.append(f"\n상세: [🔍 지수/종목 분석에서 열기](?sym={sym})")
     return "\n".join(lines)
 
 
