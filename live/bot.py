@@ -55,6 +55,41 @@ def is_live():
     return _load(SWITCH, {}).get("live") is True and os.environ.get("LIVE_TRADING", "").upper() == "ON"
 
 
+def touch_on():
+    """장중 손절(2026-12-23, 기본 꺼짐) — 고점은 끝난 주의 종가로만 올리고, 장중 가격이 손절선에 닿으면 바로 판다.
+    고점을 매일 올리면서 장중에 팔면 지금보다 나빠진다(docs/research/2026-12-23_손절방식.md) — 둘은 한 묶음이라 스위치도 하나다."""
+    return _load(SWITCH, {}).get("touch_stop") is True
+
+
+def _week_done(d, today):
+    """종가 날짜 d 가 이번 주보다 앞선 주인가 = 그 주가 끝났나. 읽을 수 없는 날짜는 False."""
+    try:
+        return date.fromisoformat(str(d)[:10]).isocalendar()[:2] < today.isocalendar()[:2]
+    except ValueError:
+        return False
+
+
+def peak_stop(p, c, d, today, touch=False):
+    """(고점, 손절선). touch 면 끝난 주의 마지막 종가만 고점에 넣는다."""
+    pk = p.get("peak", p["avg"])
+    if not touch or _week_done(d, today):
+        pk = max(pk, c)
+    return pk, max(p.get("stop", p["avg"] * (1 - STOP)), pk * (1 - STOP))
+
+
+def touch_orders(L, hold, day):
+    """장중 현재가 ≤ 손절선 → 전량 시장가. hold = 토스 보유(현재가 포함). 이미 낸 주문·가격 없는 종목은 건너뛴다."""
+    now = {h["sym"]: float(h.get("last_price") or 0) for h in hold if (h.get("market") or "").upper() == "KR"}
+    selling = {x["o"]["sym"] for x in L["pending"].values() if x["o"]["side"] == "SELL"}
+    out = []
+    for s, p in L[M]["positions"].items():
+        stop, px, cid = p.get("stop", p["avg"] * (1 - STOP)), now.get(s, 0), f"{day}-{s}-TOUCH"
+        if 0 < px <= stop and s not in selling and cid not in L["done_ids"]:
+            out.append(dict(sym=s, name=p.get("name"), side="SELL", quantity=int(p["shares"]), px=px,
+                            why=f"장중 손절: 현재가 {px:,.0f} ≤ 손절선 {stop:,.0f}", cid=cid))
+    return out
+
+
 def board():
     """코드 → 'KR'(코스피) | 'KQ'(코스닥). plan.py 와 같은 data/krx_listing_last.csv"""
     try:
@@ -209,7 +244,7 @@ def gate_ok(plan, sym, bmap):
     return bool(ix.get("ok", False))
 
 
-def decide(L, plan, closes, bmap, today=None):
+def decide(L, plan, closes, bmap, today=None, touch=False):
     """원장·계획표·전날 종가 → 주문 목록. 원장은 바꾸지 않는다."""
     today = today or datetime.now(KST).date()
     S, P = L[M], (plan.get("sleeves") or {}).get(M) or {}
@@ -225,8 +260,7 @@ def decide(L, plan, closes, bmap, today=None):
         if sym not in closes:
             notes.append(f"{p.get('name', sym)} 종가 못 받음 — 손절·불타기 판정 보류"); continue
         c, d = closes[sym]
-        peak = max(p.get("peak", p["avg"]), c)
-        stop = max(p.get("stop", p["avg"] * (1 - STOP)), peak * (1 - STOP))
+        peak, stop = peak_stop(p, c, d, today, touch)
         if c <= stop:
             orders.append(dict(sym=sym, name=p.get("name"), side="SELL", quantity=int(p["shares"]), px=c,
                                why=f"손절: {d} 종가 {c:,.0f} ≤ 손절선 {stop:,.0f}(최고 {peak:,.0f})", cid=f"{d}-{sym}-STOP"))
@@ -354,12 +388,13 @@ def apply_fill(L, o, q, px, fee, day):
     _append(TRADES, dict(day=day, sym=o["sym"], name=o.get("name"), side=o["side"], qty=q, px=px, fee=fee, why=o["why"], cid=o["cid"]))
 
 
-def mark_peaks(L, closes):
+def mark_peaks(L, closes, touch=False, today=None):
+    today = today or datetime.now(KST).date()
     for s, p in L[M]["positions"].items():
         if s in closes:
-            c = closes[s][0]
-            p["last_px"], p["peak"] = c, max(p.get("peak", c), c)
-            p["stop"] = max(p.get("stop", p["avg"] * (1 - STOP)), p["peak"] * (1 - STOP))
+            c, d = closes[s][:2]
+            p["last_px"] = c
+            p["peak"], p["stop"] = peak_stop(p, c, d, today, touch)
     # last_px 가 **언제 시세인지** 원장에 남긴다 (2026-12-07). 오늘 날짜가 아니라 `closes` 가
     #   실제로 받아 온 일봉 날짜다(last_closes 는 진행 중 봉을 뺀다 — 월요일엔 금요일 종가).
     #   이게 없으면 평가액 스냅샷(nav_hist)이 옛 시세로 찍혀 YTD 가 틀린다 —
@@ -443,7 +478,8 @@ def run(send=False, phase="reg"):
     bmap = board()
     buys = [b["sym"] for b in ((plan.get("sleeves") or {}).get(M) or {}).get("buys", [])]
     closes = last_closes(sorted(set(L[M]["positions"]) | set(buys)))
-    orders, notes, eq = decide(L, plan, closes, bmap)
+    touch = touch_on()
+    orders, notes, eq = decide(L, plan, closes, bmap, touch=touch)
     orders += [o for o in transfer_sells(hold, L[M]["positions"], xfer, day, o_qty)
                if o["cid"] not in set(L["done_ids"]) and o["cid"] not in L["pending"]]
     if phase == "pre":
@@ -463,7 +499,7 @@ def run(send=False, phase="reg"):
             keep.append(o)
         orders = keep
     if live:
-        mark_peaks(L, closes)
+        mark_peaks(L, closes, touch)
     for n_ in notes + [f"차단: {w}" for w in blocked]:
         msg.append(f"  ※ {n_}")
     if not orders:
@@ -503,6 +539,46 @@ def run(send=False, phase="reg"):
         except Exception as e:
             msg.append(f"  · 주문 뒤 토스 스냅샷 실패 — {type(e).__name__}")
     return _done(msg, send, L, save=live)
+
+
+def run_touch(send=False):
+    """장중 손절만 본다(5분마다). 새로 사지 않고 고점도 올리지 않는다. 할 일이 없으면 조용히 끝난다.
+    원장과 토스 수량이 다르면 주문하지 않는다 — 그 경보는 08:40·09:10 실행이 이미 보낸다."""
+    live, L = is_live(), _load(LEDGER, None)
+    if not (live and touch_on() and L and L[M]["positions"]):
+        return []
+    L.setdefault("done_ids", []); L.setdefault("pending", {})
+    from executor.broker_toss import TossTrader
+    day, msg = str(datetime.now(KST).date()), []
+    T = TossTrader(*_keys(), live=True)
+    acct = (T.accounts()[0] or {}).get("accountSeq")
+    if L["pending"] and settle_pending(L, T, acct, day, msg):
+        _save(L)
+    hold = T.holdings(acct)
+    diff, _ = reconcile(L[M]["positions"], hold, other_lab()[0])
+    if diff:
+        print("원장과 토스 수량이 달라 장중 손절을 건너뜀:", diff); return []
+    orders = touch_orders(L, hold, day)
+    for o in orders:
+        line = f"  🔵 매도 {o.get('name') or o['sym']}({o['sym']}) {o['quantity']}주 — {o['why']}"
+        try:
+            oid = T.place(acct, symbol=o["sym"], side="SELL", client_order_id=o["cid"], quantity=o["quantity"]).get("orderId")
+        except Exception as e:
+            msg.append(line + f" ⛔ 실패 {str(e)[:120]}"); continue
+        L["pending"][o["cid"]] = dict(orderId=oid, o=o, at=day)
+        _save(L)                                                  # 주문 직후 저장 — 중간에 죽어도 같은 주문을 또 내지 않는다
+        for _ in range(10):
+            time.sleep(3)
+            q, px, fee = _fill(T.order(acct, oid))
+            if q and px:
+                apply_fill(L, o, q, px, fee, day)
+                L["done_ids"].append(o["cid"]); L["pending"].pop(o["cid"]); _save(L); line += f" ✅ {q:.0f}주 @ {px:,.0f}"; break
+        else:
+            line += " ⏳ 미체결 — 다음 확인에서 반영"
+        msg.append(line)
+    if msg:
+        _done([f"🔴 실전 장중 손절 {day} · 🇰🇷"] + msg, send, L, save=False)
+    return orders
 
 
 def _save(L):
@@ -604,7 +680,13 @@ def limit_px(prev_close: float, up: float = PRE_LIMIT) -> int:
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(); ap.add_argument("--send", action="store_true"); ap.add_argument("--force", action="store_true")
+    ap.add_argument("--touch", action="store_true", help="장중 손절만 확인")
     a = ap.parse_args()
+    if a.touch:                                                    # 09:15~15:15 — 동시호가(15:20~) 전에 끝낸다
+        n_ = datetime.now(KST)
+        if n_.weekday() < 5 and (9, 15) <= (n_.hour, n_.minute) <= (15, 15):
+            run_touch(a.send)
+        sys.exit(0)
     ph = kr_phase()
     if not a.force and not ph:
         print(f"장 밖 {datetime.now(KST):%Y-%m-%d %H:%M} KST — 건너뜀(노트북은 살아 있음)")

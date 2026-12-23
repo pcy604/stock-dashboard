@@ -16,4 +16,4 @@ def test_run_scripts_are_executable_in_git():
 
 def test_cron_calls_bash():
     cron = [x for x in (ROOT / 'server/install.sh').read_text(encoding='utf-8').splitlines() if 'run_bot.sh' in x and '1-5' in x]
-    assert len(cron) == 2 and all('bash $HOME' in x for x in cron)
+    assert len(cron) == 3 and sum('run_bot.sh touch' in x for x in cron) == 1 and all('bash $HOME' in x for x in cron)
