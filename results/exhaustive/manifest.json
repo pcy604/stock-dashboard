@@ -196,6 +196,20 @@
     "KR 패널 aa33adcd580c12f0→3c707d2304ae8639",
     "지수 시계열 24d258bb4f510276→e6abacaf4e4d6d79"
    ]
+  },
+  {
+   "run": "20261223T041028",
+   "git": "65bb7b499b30",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": false,
+   "불일치": [
+    "KR 패널 aa33adcd580c12f0→3c707d2304ae8639",
+    "지수 시계열 24d258bb4f510276→e6abacaf4e4d6d79"
+   ]
   }
  ],
  "index_was": "c9c18bf84c83af6a",
