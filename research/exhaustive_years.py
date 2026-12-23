@@ -33,11 +33,13 @@ def slices(eq: pd.Series, sells=None) -> dict:
     """평가액 곡선 → {연도: (r, hi, lo, dd, n)}. 그해의 기준점 = 직전 해 마지막 값(첫해는 첫 값)."""
     v = eq.to_numpy(float); y = eq.index.year.to_numpy(); out = {}
     cnt = {} if sells is None else pd.Series(pd.DatetimeIndex(sells).year).value_counts().to_dict()
+    L = np.log(np.maximum(v / v[0], 1e-9))
     for yy in np.unique(y):
         i = np.flatnonzero(y == yy); a = max(i[0] - 1, 0)
-        p = np.log(np.maximum(v[a:i[-1] + 1] / v[a], 1e-9))
-        q = [p[-1], p.max(), p.min(), (p - np.maximum.accumulate(p)).min()]
-        out[int(yy)] = tuple(int(np.clip(round(x * K), -32000, 32000)) for x in q) + (int(cnt.get(yy, 0)),)
+        p = L[a:i[-1] + 1]; b = round(L[a] * K)            # 맨 처음부터 잰 로그를 반올림하고 뺀다 — 해마다 따로 반올림하면
+        q = [round(x * K) - b for x in (p[-1], p.max(), p.min())]      # 오차가 20여 년치 쌓여 전체 구간이 장부와 0.02%p 넘게 어긋났다
+        q.append(round((p - np.maximum.accumulate(p)).min() * K))
+        out[int(yy)] = tuple(int(np.clip(x, -32000, 32000)) for x in q) + (int(cnt.get(yy, 0)),)
     return out
 
 

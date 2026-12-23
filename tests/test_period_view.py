@@ -143,3 +143,18 @@ def test_보관본_4단계_칸을_파일에서_센다():
                if (lambda u: bool(u) and u.split('|')[1:2] and u.split('|')[1].startswith('4'))(
                    (json.loads(l).get('uid') if l.strip().startswith('{') else '') or ''))
     assert n == real, f'보관본 4단계 칸을 {n} 로 셌는데 실제는 {real}'
+
+
+def test_연도별_반올림이_쌓이지_않는다():
+    """해마다 따로 반올림하면 23년치 오차가 쌓여 장부와 0.02%p 넘게 어긋났다(2026-12-23, 17,435칸 중 82칸)."""
+    import numpy as np
+    import pandas as pd
+    from research import exhaustive_years as EY
+    ix = pd.date_range('2004-01-02', '2026-12-04', freq='W-FRI')
+    ys = sorted(set(ix.year))
+    for seed in range(60):
+        eq = pd.Series(np.exp(np.cumsum(np.random.default_rng(seed).normal(0, .03, len(ix)))), index=ix)
+        s = EY.slices(eq)
+        v = eq.to_numpy()
+        # 연도 합계의 오차는 햇수와 관계없이 한 번 반올림한 만큼(1/10,000)뿐이어야 한다
+        assert abs(sum(s[y][0] for y in ys) - np.log(v[-1] / v[0]) * EY.K) <= .5 + 1e-6
