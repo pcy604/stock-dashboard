@@ -114,3 +114,21 @@ def test_markdown_bold_links_and_escapes():
 def test_dashboard_reloads_old_module():
     src = open(os.path.join(I.ROOT, 'dashboard.py'), encoding='utf-8').read()
     assert int(re.search(r'^_I18N_REQ = (\d+)', src, re.M).group(1)) == I.VERSION
+
+
+def test_new_module_replaces_old_hooks():
+    """배포로 새 모듈이 오면 옛 모듈이 걸어 둔 고리를 갈아 끼운다 — 겹겹이 쌓지도, 옛것을 남기지도 않는다."""
+    import importlib.util
+    import streamlit.delta_generator as DG
+    keep = {n: getattr(DG.DeltaGenerator, n) for n in ('selectbox', 'radio')}, DG._enqueue_message
+    mods = []
+    for i in range(2):
+        sp = importlib.util.spec_from_file_location(f'i18n_copy{i}', os.path.join(I.ROOT, 'i18n.py'))
+        m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m); m.install(); mods.append(m)
+        assert DG._enqueue_message.__globals__ is vars(m)
+        assert DG.DeltaGenerator.selectbox.__closure__ and m._bare(DG.DeltaGenerator.selectbox, 'f')[1]
+    I.install()
+    base = I._bare(DG._enqueue_message, 'orig')
+    assert base[1] and DG._enqueue_message.__globals__ is vars(I)
+    raw = DG._enqueue_message.__closure__[DG._enqueue_message.__code__.co_freevars.index('orig')].cell_contents
+    assert not getattr(raw, '_i18n', None), '고리가 겹겹이 쌓였다'

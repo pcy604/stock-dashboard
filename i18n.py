@@ -20,7 +20,7 @@ import os
 import re
 import sys
 
-VERSION = 2                     # 이 파일의 동작을 고치면 올린다(dashboard 의 _I18N_REQ 와 같이) — 클라우드는 배포해도 옛 모듈을 들고 있다
+VERSION = 3                     # 이 파일의 동작을 고치면 올린다(dashboard 의 _I18N_REQ 와 같이) — 클라우드는 배포해도 옛 모듈을 들고 있다
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LANGS = {'ko': '한국어', 'en': 'English'}
 HAN = re.compile('[가-힣]')
@@ -422,11 +422,23 @@ def _grid(a: dict, code: str) -> dict:
     return go(a)
 
 
+def _bare(f, var: str):
+    """이미 걸린 고리를 벗긴다 → (원래 함수, 지금 이 모듈의 고리인가). 배포하면 새 모듈이 와도 streamlit 에는 옛 모듈의 고리가 남는다(실측 2026-12-23)."""
+    if getattr(f, '_i18n', None) is _HOOK:
+        return f, True
+    while getattr(f, '_i18n', None):
+        f = f.__closure__[f.__code__.co_freevars.index(var)].cell_contents
+    return f, False
+
+
+_HOOK = object()                # 이 모듈(다시 읽을 때마다 새것)이 건 고리라는 표시
+
+
 def install():
     """한 번만. 버전이 바뀌어 길목이 없어지면 한국어로 남는다(화면을 죽이지 않는다)."""
     import streamlit.delta_generator as DG
-    if not getattr(DG._enqueue_message, '_i18n', False):
-        orig = DG._enqueue_message
+    orig, mine = _bare(DG._enqueue_message, 'orig')
+    if not mine:
 
         def send(msg):
             code = lang()
@@ -436,25 +448,26 @@ def install():
                 except Exception as e:
                     print(f'[i18n] {type(e).__name__}: {e}', file=sys.stderr)
             return orig(msg)
-        send._i18n = True
+        send._i18n = _HOOK
         DG._enqueue_message = send
     from streamlit.elements import layouts as L
     T = getattr(L, '_TabsSerde', None)
-    if T is not None and not getattr(T.deserialize, '_i18n', False):
-        od = T.deserialize
+    od, mine = _bare(T.deserialize, 'od') if T is not None else (None, True)
+    if not mine:
 
         def de(self, ui_value):
             return od(self, BACK.get((lang(), ui_value), ui_value))
-        de._i18n = True
+        de._i18n = _HOOK
         T.deserialize = de
     C = DG.DeltaGenerator
     for n in ('selectbox', 'segmented_control', 'pills', 'radio', 'multiselect', 'select_slider'):
-        f = getattr(C, n, None)
-        if f is None or getattr(f, '_i18n', False):
+        now = getattr(C, n, None)
+        f, mine = _bare(now, 'f') if now is not None else (None, True)
+        if mine:
             continue
         setattr(C, n, _options(f))
         import streamlit as st
-        if getattr(getattr(st, n, None), '__func__', None) is f:      # st.selectbox 는 import 때 묶인 옛 함수다
+        if getattr(getattr(st, n, None), '__func__', None) in (now, f):      # st.selectbox 는 import 때 묶인 옛 함수다
             setattr(st, n, getattr(st._main, n))
 
 
@@ -469,7 +482,7 @@ def _options(f):
             if len(set(shown)) == len(shown):           # 번역이 겹치면(둘 다 같은 영어) 어느 것을 눌렀는지 모른다 → 한국어로 둔다
                 k['format_func'] = lambda o: tr(str(ff(o)), code)
         return f(self, label, options, *a, **k)
-    w._i18n = True
+    w._i18n = _HOOK
     return w
 
 
