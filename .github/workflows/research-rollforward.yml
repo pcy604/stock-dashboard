@@ -43,6 +43,11 @@ jobs:
       fail-fast: false
       matrix:
         market: [KR, US]
+    #   수동 실행에서 market 을 주면 **그 시장 job 만** 돈다(빈칸이면 둘 다).
+    #   2026-12-23 실측 — 이 줄이 없어서 `market=US` 로 띄웠는데 KR 도 같이 돌았다.
+    if: >-
+      github.event.inputs.market == '' || github.event.inputs.market == null
+      || github.event.inputs.market == matrix.market
     runs-on: ubuntu-latest
     timeout-minutes: 350
     env:
@@ -56,18 +61,26 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
       - run: pip install -r requirements.txt
-      - name: 퀀트 패널 내려받기
+      # 종료일은 **두 패널의 공통 주**에서 뽑는다(엔진 ensure_manifest 와 같은 식). 그래서
+      #   한 시장만 재는 job 도 두 패널을 다 받는다. 2026-12-23 실측 — 제 패널만 보고 뽑았더니
+      #   US 패널이 2주 짧아 US 만 2026-11-30, KR 은 2026-12-07 이 나왔다(비교가 깨진다).
+      #   내 시장 패널이 없으면 실패, 다른 시장 패널이 없으면 경고만 하고 넘어간다.
+      - name: 퀀트 패널 내려받기(두 시장)
         run: |
           mkdir -p results
-          aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
-                 --jq ".assets[] | select(.name==\"quant_panel_${{ matrix.market }}.parquet\") | .id")
-          if [ -z "$aid" ]; then
-            echo "::error title=패널 없음::quant_panel_${{ matrix.market }}.parquet 이 릴리스에 없다"
-            exit 1
-          fi
-          gh api -H "Accept: application/octet-stream" \
-            repos/${{ github.repository }}/releases/assets/$aid \
-            > results/quant_panel_${{ matrix.market }}.parquet
+          for m in KR US; do
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
+                   --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
+            if [ -z "$aid" ]; then
+              if [ "$m" = "${{ matrix.market }}" ]; then
+                echo "::error title=패널 없음::quant_panel_$m.parquet 이 릴리스에 없다"; exit 1
+              fi
+              echo "::warning title=패널 없음::quant_panel_$m.parquet 이 없다 — 종료일을 ${{ matrix.market }} 기준으로 뽑는다"
+              continue
+            fi
+            gh api -H "Accept: application/octet-stream" \
+              repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
+          done
       - name: 롤포워드(전부 · 중요한 칸부터)
         run: |
           python research/rollforward.py --market ${{ matrix.market }} --cap 0 \
@@ -77,8 +90,15 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add -A results/exhaustive/rollfwd.${{ matrix.market }}.jsonl \
-                     results/exhaustive/rollfwd_manifest.${{ matrix.market }}.json
+          #   2026-12-23 실측 — 잴 칸이 0이면 파일이 아예 없고, 없는 경로를 git add 하면
+          #   `fatal: pathspec ... did not match any files` 로 **exit 128** 이다(회차가 빨갛게 뜬다).
+          #   그래서 있는 것만 더한다. 고정 장부(tried.*)는 여기서 절대 건드리지 않는다.
+          n=0
+          for f in results/exhaustive/rollfwd.${{ matrix.market }}.jsonl \
+                   results/exhaustive/rollfwd_manifest.${{ matrix.market }}.json; do
+            [ -f "$f" ] && { git add -A "$f"; n=$((n+1)); }
+          done
+          [ "$n" = 0 ] && { echo "::notice title=변화 없음::쓸 파일이 없다(잴 칸 0)"; exit 0; }
           git diff --cached --quiet && { echo "::notice title=변화 없음::새로 잰 칸이 없다"; exit 0; }
           git commit -m "auto: 롤포워드 ${{ matrix.market }} $(date -u +%F\ %H:%M)"
           for i in 1 2 3 4 5; do

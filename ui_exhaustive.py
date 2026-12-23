@@ -196,7 +196,9 @@ def _rollfwd(_key: tuple) -> dict:
     out['n'] = len(out['rows'])
     #   덮음 = 그 시장에서 **몇 칸 중 몇 칸을** 최신 종료일로 다시 쟀나. 부분만 덮었으면
     #   표에 `-` 가 섞인다 — 그 이유를 숫자로 적어야 거짓말이 안 된다.
-    out['cov'] = {k: dict(n=v.get('잰칸'), all=v.get('cells'), pct=v.get('덮음'))
+    #   종료일은 **시장마다** 다를 수 있다(US 패널이 KR 보다 한 주 짧다 — 2026-12-23 실측).
+    #   그래서 시장별 기준일을 같이 담고, 화면이 그대로 적는다. 날짜를 뭉개지 않는다.
+    out['cov'] = {k: dict(n=v.get('잰칸'), all=v.get('cells'), pct=v.get('덮음'), end=v.get('end'))
                   for k, v in man.items() if isinstance(v, dict) and v.get('cells')}
     return out
 
@@ -3352,10 +3354,10 @@ def _conditions_banner():
     #   2026-12-23 — 고정 종료일 옆에 **최신 기준일**도 적는다. 둘이 같으면 아직 안 낡은 것이다.
     _rfm = _rf()
     if _rfm.get('end'):
-        _cv = ' · '.join(f"{MK.get(k, k)} {v['n']:,}/{v['all']:,}칸({v['pct']}%)"
+        _cv = ' · '.join(f"{MK.get(k, k)} **{v['end']}** 기준 {v['n']:,}/{v['all']:,}칸({v['pct']}%)"
                          for k, v in (_rfm.get('cov') or {}).items() if v.get('all'))
-        st.caption(f"🔄 **최신 기준 {_rfm['end']}** — 모든 칸을 최신 종료일로 다시 잽니다"
-                   f"(`research-rollforward` · 3시간마다 · 중요한 칸부터). 덮음 {_cv or '—'}."
+        st.caption("🔄 **최신 기준으로 다시 재기** — 모든 칸을 그 시장 패널의 최신 종료일로 다시 잽니다"
+                   f"(`research-rollforward` · 3시간마다 · 중요한 칸부터). {_cv or '—'}."
                    + ('  지금은 고정 종료일과 같아 숫자가 같습니다.'
                       if _rfm['end'] == _rfm.get('frozen') else
                       f"  고정 {_rfm.get('frozen')} 과 다르므로 전략 목록에 `최신CAGR·최신MDD` 열이 붙습니다."

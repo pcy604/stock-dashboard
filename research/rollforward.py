@@ -46,10 +46,22 @@ def rf_path(market: str) -> str:
     return os.path.join(E.OUT, f'rollfwd.{market}.jsonl')
 
 
-def end_of(P) -> str:
-    """엔진과 같은 규칙 — 패널 마지막 주에서 2주 앞."""
-    d = list(P.dates)
-    return str(pd.Timestamp(d[-3] if len(d) >= 3 else d[-1]).date())
+def end_of(panels: dict, market: str = '') -> str:
+    """그 시장의 새 종료일 — 패널 마지막 주에서 2주 앞(마지막 주는 늦게 고쳐진다).
+
+    🚨 2026-12-23 — 처음엔 엔진처럼 **두 패널의 공통 주**에서 뽑았다. 비교 가능성 때문이었다.
+       그런데 실측해 보니 **US 패널이 KR 보다 한 주 짧다**(US 2026-12-14 · KR 2026-12-21).
+       공통으로 뽑으면 2026-11-30 — 고정 종료일 2026-12-07 보다 **뒤로** 간다. 즉 미국이
+       한 주 늦는 한 롤포워드가 **영영 한 칸도 못 잰다.** 기능이 죽는다.
+       → 그래서 **시장마다** 뽑는다. 대신 ① 고정보다 앞서면 돌지 않고(`main` 의 관문)
+         ② 장부와 화면에 **시장별 기준일**을 적는다. 섞인 날짜를 숨기지 않는다.
+       한 시장 안에서는 모든 칸이 같은 종료일이라 **그 시장 안의 비교는 그대로 성립**한다.
+       두 시장을 가로질러 비교할 때는 옆에 있는 고정 열(공통 종료일)을 쓰면 된다.
+    """
+    ds = [panels[market].dates] if market and market in panels else [P.dates for P in panels.values()]
+    last = min(d[-1] for d in ds)
+    common = sorted(set.intersection(*[set(d[d <= last]) for d in ds]))
+    return str(pd.Timestamp(common[-3] if len(common) >= 3 else common[-1]).date())
 
 
 def pick(done: dict, market: str, cap: int) -> tuple[list[str], dict]:
@@ -112,16 +124,37 @@ def main() -> int:
     mks = [a.market] if a.market else list(E.MARKETS)
     t0 = time.time()
     total_new = 0
-    for mk in mks:
+    #   종료일은 **받은 패널 전부의 공통 주**에서 뽑는다(엔진과 같은 식). 그래서 한 시장만
+    #   재는 회차에도 다른 시장 패널을 같이 싣는다 — 안 그러면 시장마다 종료일이 달라진다.
+    UQ = E._uq()[0]
+    panels = {}
+    for mk in E.MARKETS:
+        try:
+            panels[mk] = UQ._panel(mk)
+        except Exception as ex:
+            print(f'::warning title=패널 없음::{mk} 패널을 못 읽었다 — {repr(ex)[:80]}', flush=True)
+    if not panels:
+        print('::error title=롤포워드::패널이 하나도 없다', flush=True)
+        return 1
+    print(f'🧭 롤포워드 — 받은 패널 {sorted(panels)} · 종료일은 **시장마다** 그 패널의 '
+          f'마지막 주에서 2주 앞: ' + ' · '.join(f'{k} {end_of(panels, k)}' for k in sorted(panels)),
+          flush=True)
+    for mk in [x for x in mks if x in panels]:
         E.use_shard(mk)
         done = E.load()
         if not done:
             print(f'::warning title=롤포워드::{mk} 고정 장부가 비었다 — 건너뛴다', flush=True)
             continue
-        P = E._uq()[0]._panel(mk)
-        end = end_of(P)
+        P = panels[mk]
+        end = end_of(panels, mk)
         m0 = E._manifest() or {}
         frozen = m0.get('end')
+        #   ⛔ **뒤로 가지 않는다.** 받은 패널이 고정 때보다 짧으면(릴리스가 덜 올라왔거나
+        #      한 시장만 받은 회차) 종료일이 과거로 간다 — 그건 '최신'이 아니라 딴 측정이다.
+        if frozen and end < frozen:
+            print(f'::warning title=롤포워드 {mk}::새 종료일 {end} 이 고정 {frozen} 보다 앞이라 '
+                  f'돌지 않는다(그 시장 패널이 덜 올라왔다)', flush=True)
+            continue
         uids, why = pick(done, mk, a.cap)
         seen = {(o.get('uid'), o.get('end')) for o in E._readl(rf_path(mk))}
         todo = [u for u in uids if (u, end) not in seen]

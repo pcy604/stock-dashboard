@@ -44,11 +44,35 @@ def test_같은_칸_같은_종료일은_다시_재지_않는다(tmp_path, monkey
     assert ('p3|0|KR|base', '2027-01-04') not in seen      # 종료일이 바뀌면 다시 잰다
 
 
-def test_종료일은_엔진과_같은_규칙이다():
-    """패널 마지막 주에서 2주 앞 — 엔진 ensure_manifest 와 같아야 섞이지 않는다."""
-    class P:
-        dates = ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']
-    assert R.end_of(P) == '2026-12-07'
+class _P:
+    def __init__(self, ds):
+        import pandas as pd
+        self.dates = pd.DatetimeIndex(ds)
+
+
+def test_종료일은_패널_마지막에서_2주_앞이다():
+    """마지막 주는 늦게 고쳐진다 — 엔진 ensure_manifest 와 같은 규칙."""
+    p = _P(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21'])
+    assert R.end_of({'KR': p}, 'KR') == '2026-12-07'
+
+
+def test_종료일은_시장마다_뽑는다():
+    """2026-12-23 실측 — US 패널이 KR 보다 한 주 짧다. 공통으로 뽑으면 2026-11-30 이라
+    고정 2026-12-07 보다 **뒤로** 가고, 미국이 늦는 한 롤포워드가 영영 한 칸도 못 잰다."""
+    ps = {'KR': _P(['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']),
+          'US': _P(['2026-11-23', '2026-11-30', '2026-12-07', '2026-12-14'])}
+    assert R.end_of(ps, 'KR') == '2026-12-07', '한국이 미국 때문에 끌려 내려갔다'
+    assert R.end_of(ps, 'US') == '2026-11-30'
+    assert R.end_of(ps) == '2026-11-30', '시장을 안 주면 공통(가장 짧은 쪽) 기준'
+
+
+def test_고정보다_앞선_종료일로는_돌지_않는다():
+    """패널이 덜 올라온 회차에 **과거로 다시 재면** 그건 '최신'이 아니라 딴 측정이다."""
+    txt = open(SRC, encoding='utf-8').read()
+    assert "if frozen and end < frozen:" in txt, '되돌아가기 관문이 없다'
+    i = txt.index('if frozen and end < frozen:')
+    assert 'continue' in txt[i:i + 600], '관문이 멈추지 않는다'
+    assert '::warning' in txt[i:i + 600], '조용히 건너뛰면 왜 안 쟀는지 모른다'
 
 
 def test_전부_모드는_장부_전체를_목표로_한다():
@@ -89,7 +113,12 @@ def test_장부는_시장마다_따로다():
     assert R.rf_path('KR') != R.rf_path('US')
     wf = open(os.path.join(ROOT, '.github/workflows/research-rollforward.yml'), encoding='utf-8').read()
     assert 'rollfwd.${{ matrix.market }}.jsonl' in wf, '워크플로가 시장별 파일만 커밋하지 않는다'
-    assert 'tried' not in wf.split('결과 커밋')[-1], '커밋 단계가 고정 장부를 건드린다'
+    #   주석이 아니라 **실제 명령줄**만 본다(주석에는 '고정 장부(tried.*)는 건드리지 않는다'가 있다)
+    cmds = [ln.strip() for ln in wf.split('결과 커밋')[-1].splitlines()
+            if ln.strip() and not ln.strip().startswith('#')]
+    assert not [c for c in cmds if 'tried' in c], f'커밋 단계가 고정 장부를 건드린다: {cmds}'
+    assert any('git add' in c and 'rollfwd' in c for c in cmds) or \
+           any('rollfwd' in c for c in cmds), '커밋 단계가 rollfwd 를 안 더한다'
 
 
 def test_덮음률을_적는다():
