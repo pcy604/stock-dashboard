@@ -142,6 +142,25 @@ def track_session(tab: str | None):
             _gov.log_usage(uid(), 'tab_view', tab)
 
 
+def account(st_, open_portfolio) -> None:
+    """화면 오른쪽 위 계정 단추(2026-12-23 차니) — 로그인 전 = 구글 로그인, 뒤 = 내 포트폴리오·로그아웃."""
+    if not auth_ready():
+        return
+    e = email()
+    if not e:
+        st_.button("구글로 로그인", on_click=st.login, args=('google',) if _sec('auth', 'google') else (),
+                   key='acc_login_top', type='tertiary', icon=':material/login:',
+                   help='로그인하면 내 포트폴리오가 열립니다. 나머지 화면은 로그인 없이 볼 수 있습니다.')
+        return
+    with st_.popover("내 계정", icon=':material/account_circle:', type='tertiary'):
+        st_.caption(e)
+        if allowed(e):
+            st_.button("내 포트폴리오 열기", on_click=open_portfolio, key='acc_open_pf', width='stretch')
+        else:
+            st_.caption("아직 테스트 명단에 없는 계정입니다. 운영자에게 이 이메일 주소를 전달해 주십시오.")
+        st_.button("로그아웃", on_click=st.logout, key='acc_logout_top', width='stretch')
+
+
 def gate(feature: str = '내 포트폴리오') -> bool:
     """로그인 + 허용 명단을 통과해야 True. 아니면 안내 카드를 그리고 False."""
     if not auth_ready():
@@ -165,7 +184,4 @@ def gate(feature: str = '내 포트폴리오') -> bool:
             st.button("로그아웃", on_click=st.logout, key='acc_logout_wait')
         track('gate_blocked')
         return False
-    c1, c2 = st.columns([5, 1])
-    c1.caption(f"🔓 {e} 로 로그인됨" + (" · 운영자" if is_owner() else ""))
-    c2.button("로그아웃", on_click=st.logout, key='acc_logout', width='stretch')
-    return True
+    return True                                      # 계정 표시·로그아웃은 화면 오른쪽 위(account)

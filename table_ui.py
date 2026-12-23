@@ -898,6 +898,16 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
     from st_aggrid import AgGrid, GridOptionsBuilder, JsCode
 
     data, bgs = grid_frame(df, color)
+    import i18n as _I
+    _en = _I.lang() != 'ko'
+    _hn = _I.tr if _en else str                         # 머리글 표시 이름(열 이름 자체는 한국어 그대로)
+    if _en:                                             # 칸 값도 표시용 사본만 — 종목 이름은 회사 이름 사전으로
+        for c in data.columns:
+            if c in ('종목', '종목명'):
+                data[c] = [_I.company(v) for v in data[c]]
+            elif not str(c).startswith('__') and c != '코드' and data[c].dtype == object:
+                q = str(c) == '분위'                      # 분위 '열'의 10분위 = 10번째 백분위(연구실의 '10분위로 나눔'과 뜻이 다르다)
+                data[c] = [(_I.pct(v) if q else _I.tr(v)) if isinstance(v, str) else v for v in data[c]]
     if select:
         data['__pos'] = range(len(data))
     if 'No.' in data.columns:
@@ -926,7 +936,7 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         if c == 'No.':
             continue
         # 폭 = 머리글·값 중 가장 긴 표시 폭(한글 2칸) — 내용 맞춤. 종목명이 '…'으로 잘리던 것(실측)
-        _w = max([_dw(str(c))] + [_fmt_len(v) for v in df[c].head(200)])
+        _w = max([_dw(_hn(str(c)))] + [_fmt_len(v) for v in data[c].head(200)])
         # minWidth = 머리글이 절대 안 잘리는 폭. 열이 많은 표에서 AgGrid 가 폭을 균등하게 줄이면서
         #   '매출YoY(…' · '52주고점대비(…' 로 머리글이 잘렸다(2026-12-06 실측 — 사용자 지적).
         #   머리글 글자 실측 비율 = 반각 한 칸당 최대 7.7px(YoY 같은 ASCII) + 칸 여백 14px → 7.9×폭 + 20.
@@ -934,9 +944,11 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         #   짧은 값 열(코드·시총·%)은 **값도 잘리면 안 된다** — 'GOOGL' 이 'GO…' 가 되면 종목이 바뀐다.
         #   그래서 바닥 = max(머리글 폭, 값 폭 단 120px 까지). 긴 글 열(종목명·업종)만 120px 에서 줄고,
         #   잘린 글자는 마우스를 올리면 tooltip 으로 전체가 보인다.
-        _hw = int(7.9 * _dw(str(c))) + 20
+        _hw = int(7.9 * _dw(_hn(str(c)))) + 20
         _cw = int(min(360, 7.4 * _w + 30))
         opts = {'width': max(_cw, _hw), 'minWidth': max(_hw, min(_cw, 120))}
+        if _en:
+            opts['headerName'] = _hn(str(c))
         _cv = cfg.get(c) if isinstance(cfg.get(c), dict) else {}
         if _cv.get('label') and _cv['label'] != c:        # column_config 라벨(예: 'sym' → '코드')을 머리행에
             opts['headerName'] = str(_cv['label'])
