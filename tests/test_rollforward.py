@@ -28,7 +28,7 @@ def test_고정_장부에는_쓰지_않는다():
     import re
     for m in re.finditer(r"open\(([^,]+),\s*'(a|w)'", txt):
         tgt = m.group(1)
-        assert 'rf_path' in tgt or 'RF_MANIFEST' in tgt, f'롤포워드가 {tgt} 에 쓰려 한다'
+        assert 'rf_path' in tgt or 'rf_manifest' in tgt, f'롤포워드가 {tgt} 에 쓰려 한다'
     #   엔진의 저장 경로를 부르지 않는다 — 고정 장부를 다시 쓰는 길
     for forbidden in ('save_all', 'save_one', 'E.OUT, \'tried'):
         assert forbidden not in txt, f'롤포워드가 {forbidden} 을 부른다 — 고정 장부가 위험하다'
@@ -49,6 +49,55 @@ def test_종료일은_엔진과_같은_규칙이다():
     class P:
         dates = ['2026-11-30', '2026-12-07', '2026-12-14', '2026-12-21']
     assert R.end_of(P) == '2026-12-07'
+
+
+def test_전부_모드는_장부_전체를_목표로_한다():
+    """차니 2026-12-23: "왜 600개만 해. 결국은 다해야지." cap=0 이면 한 칸도 빠지지 않는다."""
+    #   ⚠️ MDD 를 CAGR 에 비례시키면 **모든 칸이 파레토 앞면**이 된다(서로 못 이긴다).
+    #      그러면 '나머지' 가 0 이라 이 테스트가 아무것도 검사하지 못한다 — 2026-12-23 실측.
+    done = {f'p3|2a|KR|x:{i}': dict(uid=f'p3|2a|KR|x:{i}', market='KR',
+                                    CAGR=float(i), MDD=-20.0 - (i % 7), 매도=500.0) for i in range(200)}
+    #   쓸 수 없는 칸(매도 부족·CAGR 결측)도 넣는다 — 종료일이 바뀌면 쓸 수 있게 되는 칸이 있다
+    done['p3|2a|KR|few'] = dict(uid='p3|2a|KR|few', market='KR', CAGR=9.0, MDD=-10.0, 매도=3.0)
+    done['p3|2a|KR|nan'] = dict(uid='p3|2a|KR|nan', market='KR', CAGR=None, MDD=None, 매도=None)
+    done['p3|1b|US|other'] = dict(uid='p3|1b|US|other', market='US', CAGR=9.0, MDD=-10.0, 매도=500.0)
+    uids, why = pick_all = R.pick(done, 'KR', cap=0)
+    assert len(uids) == 202, f'한국 202칸을 다 담아야 하는데 {len(uids)}칸'
+    assert len(set(uids)) == len(uids), '같은 칸이 두 번 들어갔다'
+    assert 'p3|1b|US|other' not in uids, '다른 시장 칸이 섞였다'
+    assert 'p3|2a|KR|few' in uids and 'p3|2a|KR|nan' in uids, '쓸 수 없던 칸이 영영 빠졌다'
+    assert why['나머지(쓸 수 있는 칸)'] > 0
+
+
+def test_전부_모드에서도_중요한_칸이_먼저다():
+    """한 회차 예산에 끊겨도 **화면이 보여 주는 칸**은 이미 덮여 있어야 한다."""
+    done = {f'p3|2a|KR|x:{i}': dict(uid=f'p3|2a|KR|x:{i}', market='KR',
+                                    CAGR=float(i), MDD=-20.0 - i, 매도=500.0) for i in range(60)}
+    done['p3|0|KR|base'] = dict(uid='p3|0|KR|base', market='KR', CAGR=10.0, MDD=-43.0, 매도=875.0)
+    uids, _ = R.pick(done, 'KR', cap=0)
+    assert uids[0] == 'p3|0|KR|base', 'v1.9 자리표가 맨 앞이 아니다'
+    front = {r['uid'] for r in __import__('research.exhaustive_search', fromlist=['x']).pareto(
+        [r for r in done.values()])}
+    k = len([u for u in uids[:1 + len(front)] if u in front or u == 'p3|0|KR|base'])
+    assert k == 1 + len(front), '파레토 앞면이 앞쪽에 모여 있지 않다'
+
+
+def test_장부는_시장마다_따로다():
+    """두 시장 job 이 같은 파일을 고치면 `-X theirs` 로 한쪽이 **에러도 없이** 사라진다."""
+    assert R.rf_manifest('KR') != R.rf_manifest('US')
+    assert R.rf_manifest('KR').endswith('rollfwd_manifest.KR.json')
+    assert R.rf_path('KR') != R.rf_path('US')
+    wf = open(os.path.join(ROOT, '.github/workflows/research-rollforward.yml'), encoding='utf-8').read()
+    assert 'rollfwd.${{ matrix.market }}.jsonl' in wf, '워크플로가 시장별 파일만 커밋하지 않는다'
+    assert 'tried' not in wf.split('결과 커밋')[-1], '커밋 단계가 고정 장부를 건드린다'
+
+
+def test_덮음률을_적는다():
+    """부분만 덮었으면 표에 `-` 가 섞인다 — 몇 칸 중 몇 칸인지 숫자로 남겨야 한다."""
+    txt = open(SRC, encoding='utf-8').read()
+    assert "덮음=" in txt and "잰칸=" in txt and "cells=" in txt
+    ui = open(os.path.join(ROOT, 'ui_exhaustive.py'), encoding='utf-8').read()
+    assert "out['cov']" in ui and '덮음' in ui
 
 
 def test_고르는_기준이_한_축이_아니다():

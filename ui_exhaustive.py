@@ -152,7 +152,6 @@ def _readl(path: str) -> tuple[list[dict], int]:
     return rows, bad
 
 
-ROLLFWD_MAN = os.path.join(DIR, 'rollfwd_manifest.json')
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -166,10 +165,18 @@ def _rollfwd(_key: tuple) -> dict:
     돌려주는 것 — `end`(최신 기준일) · `frozen`(고정 종료일) · `rows`{(시장, uid): 행} · `n`.
     **종료일이 고정과 같으면 보여 줄 게 없다**(숫자가 같다) — 화면은 그때 열을 띄우지 않는다.
     """
-    out = dict(end=None, frozen=None, rows={}, n=0)
-    try:
-        man = json.load(open(ROLLFWD_MAN, encoding='utf-8')) or {}
-    except Exception:
+    out = dict(end=None, frozen=None, rows={}, n=0, cov={})
+    #   장부는 **시장마다** 따로다(두 job 이 같은 파일을 고치면 한쪽이 사라진다).
+    #   옛 통짜 이름도 같이 읽는다 — 12-23 merge 잡이 만든 것이 남아 있을 수 있다.
+    man: dict = {}
+    for f in sorted(os.listdir(DIR)) if os.path.isdir(DIR) else []:
+        if not (f.startswith('rollfwd_manifest') and f.endswith('.json')):
+            continue
+        try:
+            man.update(json.load(open(os.path.join(DIR, f), encoding='utf-8')) or {})
+        except Exception:
+            continue                          # 한 시장 장부가 깨져도 나머지는 보여 준다
+    if not man:
         return out
     ends = {v.get('end') for v in man.values() if isinstance(v, dict) and v.get('end')}
     out['end'] = sorted(ends)[-1] if ends else None
@@ -187,6 +194,10 @@ def _rollfwd(_key: tuple) -> dict:
             if o.get('uid') and o.get('end') == out['end']:
                 out['rows'][(o.get('market'), o['uid'])] = o
     out['n'] = len(out['rows'])
+    #   덮음 = 그 시장에서 **몇 칸 중 몇 칸을** 최신 종료일로 다시 쟀나. 부분만 덮었으면
+    #   표에 `-` 가 섞인다 — 그 이유를 숫자로 적어야 거짓말이 안 된다.
+    out['cov'] = {k: dict(n=v.get('잰칸'), all=v.get('cells'), pct=v.get('덮음'))
+                  for k, v in man.items() if isinstance(v, dict) and v.get('cells')}
     return out
 
 
@@ -1926,10 +1937,11 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
     st.dataframe(df, hide_index=True, height=min(640, 60 + 30 * len(df)),
                  column_config={c: _num(c) for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')})
     if '최신CAGR(%)' in df.columns:
+        _cv2 = ' · '.join(f"{MK.get(k, k)} {v['pct']}%" for k, v in (_RF.get('cov') or {}).items())
         st.caption(f"**최신CAGR·최신MDD = {_RF['end']} 까지** 다시 잰 값입니다"
-                   f"(고정 측정은 {_RF.get('frozen')} 까지). 전수 장부는 88,000칸을 서로 비교하려고 "
-                   f"종료일을 고정합니다 — 그래서 **살아남은 칸 {_RF.get('n', 0)}개만** 매주 최신 종료일로 "
-                   "다시 잽니다. `-` 는 그 칸을 아직 다시 재지 않았다는 뜻이고, 추정값이 아닙니다.")
+                   f"(고정 측정은 {_RF.get('frozen')} 까지). 전수 장부는 모든 칸을 **같은 종료일**로 재야 "
+                   "서로 비교할 수 있어서 종료일을 고정합니다. 그래서 다시 재는 일은 따로 돌립니다 — "
+                   f"지금까지 {_cv2 or '—'} 덮었습니다. `-` 는 아직 다시 재지 않은 칸이고, 추정값이 아닙니다.")
     if (df['쌍둥이'] == '↔').any():
         st.caption('↔ = 조건의 **순서만 다른 같은 전략**이 장부에 따로 있습니다(탐색기가 순서를 맞추지 않습니다). '
                    '성적이 똑같은 행이 둘씩 보이는 이유이고, 서로 다른 전략 두 개가 아닙니다.')
@@ -3340,11 +3352,14 @@ def _conditions_banner():
     #   2026-12-23 — 고정 종료일 옆에 **최신 기준일**도 적는다. 둘이 같으면 아직 안 낡은 것이다.
     _rfm = _rf()
     if _rfm.get('end'):
-        st.caption(f"🔄 **최신 기준 {_rfm['end']}** — 살아남은 칸 {_rfm.get('n', 0)}개는 매주 최신 종료일로 "
-                   + ('다시 잽니다(`research/rollforward.py`). 지금은 고정 종료일과 같아 숫자가 같습니다.'
+        _cv = ' · '.join(f"{MK.get(k, k)} {v['n']:,}/{v['all']:,}칸({v['pct']}%)"
+                         for k, v in (_rfm.get('cov') or {}).items() if v.get('all'))
+        st.caption(f"🔄 **최신 기준 {_rfm['end']}** — 모든 칸을 최신 종료일로 다시 잽니다"
+                   f"(`research-rollforward` · 3시간마다 · 중요한 칸부터). 덮음 {_cv or '—'}."
+                   + ('  지금은 고정 종료일과 같아 숫자가 같습니다.'
                       if _rfm['end'] == _rfm.get('frozen') else
-                      f"다시 잽니다(`research/rollforward.py`) — 고정 {_rfm.get('frozen')} 과 다르므로 "
-                      "전략 목록에 `최신CAGR·최신MDD` 열이 붙습니다. 전수 88,000칸 전체는 고정 조건 그대로입니다."))
+                      f"  고정 {_rfm.get('frozen')} 과 다르므로 전략 목록에 `최신CAGR·최신MDD` 열이 붙습니다."
+                      " 아직 다시 재지 않은 칸은 `-` 입니다(추정하지 않습니다)."))
     _chg = dict(_was)
     if _ixl:
         _chg['지수 시계열'] = _ixl
