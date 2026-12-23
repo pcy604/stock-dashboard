@@ -1,21 +1,25 @@
-High Bandwidth Memory HBM
-SK hynix HBM3E
-Micron memory chip
-Samsung DRAM module
-SanDisk SSD enterprise
-NVIDIA H100
-NVIDIA DGX
-NVIDIA GB200 NVL72
-NVIDIA Blackwell
-AMD Instinct
-AMD EPYC
-Broadcom Tomahawk switch chip
-Broadcom chip
-Marvell chip
-Intel Xeon
-Intel Gaudi
-Supermicro server
-Dell PowerEdge server
-HPE ProLiant server
-HPE Cray
-Celestica switch
+SK hynix HBM
+SK hynix DRAM
+Micron DRAM chip
+Micron Technology SSD
+Samsung DDR5
+Samsung semiconductor memory module
+SanDisk SSD
+Nvidia H100
+Nvidia A100
+Nvidia Blackwell GPU
+AMD Instinct MI300
+AMD EPYC processor
+AMD EPYC 9004
+Broadcom Tomahawk
+Broadcom switch ASIC
+Intel Xeon Scalable
+Supermicro
+Supermicro GPU server
+Dell PowerEdge
+Dell PowerEdge XE9680
+HPE ProLiant
+HPE Cray EX
+Frontier supercomputer blade
+Celestica
+Penguin Computing

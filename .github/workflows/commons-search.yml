@@ -16,9 +16,13 @@ jobs:
           out={}
           for q in open('tools/commons_queries.txt').read().split('\n'):
               if not q.strip(): continue
-              url='https://commons.wikimedia.org/w/api.php?'+p.urlencode(dict(action='query',format='json',generator='search',gsrsearch='filetype:bitmap '+q,gsrnamespace=6,gsrlimit=8,prop='imageinfo',iiprop='url|extmetadata|size',iiurlwidth=640))
+              url='https://commons.wikimedia.org/w/api.php?'+p.urlencode(dict(action='query',format='json',generator='search',gsrsearch=q,gsrnamespace=6,gsrlimit=8,prop='imageinfo',iiprop='url|extmetadata|size',iiurlwidth=640))
               try:
-                  j=json.load(u.urlopen(u.Request(url,headers=H),timeout=30))
+                  for k in range(4):
+                      j=json.load(u.urlopen(u.Request(url,headers=H),timeout=30))
+                      if 'query' in j or 'error' not in j: break
+                      print(q,j['error']); time.sleep(6)
+                  print(q, list(j), len(j.get('query',{}).get('pages',{})))
                   out[q]=[dict(title=x['title'],thumb=i.get('thumburl'),page=i['descriptionurl'],w=i['width'],h=i['height'],lic=(i['extmetadata'].get('LicenseShortName') or {}).get('value'),artist=(i['extmetadata'].get('Artist') or {}).get('value'),desc=((i['extmetadata'].get('ImageDescription') or {}).get('value') or '')[:300]) for x in sorted(j.get('query',{}).get('pages',{}).values(),key=lambda x:x['index']) for i in x['imageinfo']]
               except Exception as e: out[q]=str(e)
               time.sleep(1)
