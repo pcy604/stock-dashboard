@@ -1,37 +1,37 @@
 {
  "US": {
-  "rows": 1279195,
-  "syms": 2504,
+  "rows": 1273548,
+  "syms": 2508,
   "start": "2014-02-24",
   "end": "2026-12-14",
-  "cap_nan_rows": 15873,
+  "cap_nan_rows": 4927,
   "cover": {
    "open": 100.0,
    "high": 100.0,
    "low": 100.0,
    "close": 100.0,
    "volume": 100.0,
-   "marcap": 98.76,
-   "per": 67.45,
-   "pbr": 86.73,
-   "psr": 91.27,
-   "rev_yoy": 91.18,
-   "op_yoy": 49.71,
+   "marcap": 99.61,
+   "per": 68.1,
+   "pbr": 87.37,
+   "psr": 92.01,
+   "rev_yoy": 91.54,
+   "op_yoy": 49.97,
    "op_turn": 100.0,
    "acc": 100.0,
-   "sector": 99.54,
-   "opm": 77.77,
-   "gpm": 57.68,
-   "rev_qoq": 91.43,
-   "roe": 87.46,
-   "debt": 87.3,
-   "oi_g": 62.76,
-   "ni_neg": 67.22,
+   "sector": 99.51,
+   "opm": 77.85,
+   "gpm": 57.73,
+   "rev_qoq": 91.79,
+   "roe": 87.71,
+   "debt": 87.55,
+   "oi_g": 63.1,
+   "ni_neg": 67.23,
    "eq_neg": 73.8
   },
   "neg": {
-   "ni_neg": 240943,
-   "eq_neg": 54572
+   "ni_neg": 234281,
+   "eq_neg": 52178
   },
   "inf_cells": {
    "per": 0,
@@ -56,8 +56,8 @@
    {
     "sym": "WDAY",
     "name": "Workday, Inc.",
-    "weeks": 27,
-    "last": "2022-05-23"
+    "weeks": 26,
+    "last": "2022-05-16"
    },
    {
     "sym": "EOG",
@@ -78,23 +78,14 @@
     "last": "2018-07-30"
    }
   ],
-  "inf_scrubbed": {
-   "rev_yoy": 558,
-   "rev_yoy_last": "2017-12-25",
-   "opm": 1787,
-   "opm_last": "2017-12-25",
-   "gpm": 437,
-   "gpm_last": "2017-12-25",
-   "rev_qoq": 369,
-   "rev_qoq_last": "2017-12-25"
-  },
+  "inf_scrubbed": {},
   "hi": {
    "opm_over_1000": 1901,
-   "psr_over_10000": 1517,
-   "per_over_1000": 4727,
+   "psr_over_10000": 1347,
+   "per_over_1000": 4468,
    "opm_syms": 32,
-   "psr_syms": 45,
-   "per_syms": 279
+   "psr_syms": 34,
+   "per_syms": 271
   },
   "first_week": {
    "NVDA": "2016-05-09",
@@ -198,16 +189,7 @@
     "last": "2014-03-31"
    }
   ],
-  "inf_scrubbed": {
-   "rev_yoy": 558,
-   "rev_yoy_last": "2017-12-25",
-   "opm": 1787,
-   "opm_last": "2017-12-25",
-   "gpm": 437,
-   "gpm_last": "2017-12-25",
-   "rev_qoq": 369,
-   "rev_qoq_last": "2017-12-25"
-  },
+  "inf_scrubbed": {},
   "hi": {
    "opm_over_1000": 690,
    "psr_over_10000": 1233,

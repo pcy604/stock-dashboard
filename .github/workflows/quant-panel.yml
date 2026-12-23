@@ -82,6 +82,8 @@ jobs:
           gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber || true
           # 12-20 직전 미국 패널 — market.db 가 없거나 통째 판(v13y)이 사라졌을 때 과거 구간을 이어 쓴다
           mkdir -p results/prev && gh release download quant-panel -p quant_panel_US.parquet -D results/prev --clobber || true
+      - name: 미국 분할·배당 기록 받기(시총 계산 us_capfix)
+        run: mkdir -p data/hist && gh release download hist-data -p us_actions.parquet -D data/hist --clobber
       - name: 한국 재무 통합 원장(현행 + DART 다중회사 + 공시 원문)
         run: python tools/kr_fund_unified.py --dl data/kr_bulk
       - name: 패널 만들기

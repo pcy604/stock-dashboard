@@ -144,6 +144,16 @@ def _():
     return not bad and not stray, f"범위 밖 {bad or '없음'} · 대표 아닌 티커 {stray or '없음'}"
 
 
+@check('미국 유니버스', '분할·ADS·단위 오류로 시총이 몇 배씩 틀린 종목이 없는가 (V·ONC·RPAY·COKE)')
+def _():
+    # 2026-12-22 — V $203B(2015 분할 누락) · ONC $665B(보통주×ADS 가격, 미국 16위) · RPAY $301B(주식수 천 배)
+    m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv')).set_index('Symbol').marketcap
+    want = {'V': (4e11, 1.5e12), 'ONC': (1e10, 1.5e11), 'RPAY': (5e7, 5e9), 'COKE': (6e9, 6e10)}
+    bad = {k: round(m[k] / 1e9, 1) for k, (lo, hi) in want.items() if k in m and not lo <= m[k] <= hi}
+    n = sum(k in m for k in want)
+    return n >= 2 and not bad, f"확인 {n}종 · 범위 밖($B) {bad or '없음'}"
+
+
 @check('미국 유니버스', '티커 첫 글자 A~W 가 고르게 있는가 (순서 편향 결손 감지)')
 def _():
     m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv'))
@@ -170,7 +180,8 @@ def _():
     m = pd.read_csv(os.path.join(BASE, 'data/us_marketcap.csv')).set_index('Symbol').shares
     s = pd.read_csv(os.path.join(BASE, 'data/us_shares.csv'), usecols=['sym', 'filed', 'end', 'shares'])
     s = s[s.sym.isin(m.index)].dropna().sort_values(['sym', 'filed'])
-    bad = [k for k, g in s.groupby('sym', sort=False) if abs(m[k] / M.latest_shares(g, k) - 1) > 0.005]
+    sp, unit = M.split_events(), {'RPAY'}                 # RPAY 는 공시가 천 배로 적혀 시총 계산에서 나눈다
+    bad = [k for k, g in s.groupby('sym', sort=False) if k not in unit and abs(m[k] / M.today_shares(g, k, sp.get(k, ())) - 1) > 0.005]
     return len(bad) <= len(m) * 0.01, f"{len(m):,}종 중 어긋남 {len(bad)}종 {bad[:5] if bad else ''}"
 
 

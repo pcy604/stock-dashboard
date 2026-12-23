@@ -64,6 +64,7 @@ jobs:
         run: |
           python marketcap_refresh.py frames
           python marketcap_refresh.py shares
+          python marketcap_refresh.py splits      # 2026-12-22 — 08-14 이후 아무도 안 돌려 V·SNDK 시총이 분할 배수만큼 틀렸다
           python marketcap_refresh.py build --net-price
         continue-on-error: true
 

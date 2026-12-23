@@ -209,7 +209,9 @@ def _yahoo_events(sym):
 def us_actions():
     fp = os.path.join(OUT, "us_actions.parquet")
     old = pd.read_parquet(fp) if os.path.exists(fp) else pd.DataFrame(columns=["sym", "kind", "date", "a", "b"])
-    done = set(old.sym.unique()) if len(old) else set()
+    # 2026-12-22 — 한 번 받은 종목을 다시 안 받아 그 뒤의 분할·배당이 영영 안 들어왔다. 25일 넘으면 다시 받는다(시총 계산이 쓴다).
+    chk = old[old.kind == "_checked"].groupby("sym").date.max() if len(old) else pd.Series(dtype="datetime64[ns]")
+    done = set(chk[pd.to_datetime(chk) >= pd.Timestamp.today() - pd.Timedelta(days=25)].index)
     uni = pd.read_csv(os.path.join(ROOT, "data", "universe_ever.csv"), keep_default_na=False).iloc[:, 0].astype(str)
     todo = [s for s in uni if s not in done]
     rows, nopx = [], []
@@ -226,7 +228,8 @@ def us_actions():
         time.sleep(0.25)
         if time.time() - t0 > 3 * 3600:                 # 잡 시간 한도 전에 저장하고 다음 실행에 넘긴다
             break
-    new = pd.concat([old, pd.DataFrame(rows, columns=old.columns)], ignore_index=True)
+    rows = pd.DataFrame(rows, columns=old.columns)
+    new = pd.concat([old[~old.sym.isin(set(rows.sym))], rows], ignore_index=True)      # 다시 받은 종목은 통째로 교체
     new.to_parquet(fp, index=False)
     # 상폐 종목 가격이 Yahoo 에 남아 있나 — us_gap 이 만든 목록에서 우리 유니버스 밖 표본 300개
     samp = {}

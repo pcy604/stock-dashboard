@@ -12,7 +12,8 @@ import quant_panel as Q  # noqa: E402
 
 
 def _panel(start, n, sym='AAPL'):
-    return pd.DataFrame({'sym': sym, 'date': pd.date_range(start, periods=n, freq='W-MON'), 'close': range(1, n + 1)})
+    return pd.DataFrame({'sym': sym, 'date': pd.date_range(start, periods=n, freq='W-MON'), 'close': range(1, n + 1),
+                         'marcap': 1e12, 'volume': 1e9})
 
 
 def test_DB_없으면_직전_패널을_그대로(tmp_path, monkeypatch):
@@ -41,6 +42,28 @@ def test_통째_판이_없으면_앞_구간을_직전_패널에서(tmp_path, mon
     assert out.date.min() == pd.Timestamp('2014-02-24'), '과거가 2018 로 줄면 안 된다'
     assert not out.duplicated(['sym', 'date']).any(), '겹치는 주는 새 판이 이긴다(앞 구간만 붙인다)'
     assert (out[out.date >= '2018-01-01'].close.values == new.close.values).all()
+
+
+def test_앞_구간_시총은_뒤_배당까지_제_가격으로_되돌린다(tmp_path, monkeypatch):
+    """2026-12-22 — 앞 구간만 떼어 계산하면 2018년 이후 배당을 2017년 주가로 되돌려 과거 시총이 부풀었다(MSFT 2014 +17%)."""
+    import numpy as np
+    import us_capfix as F
+    w = pd.date_range('2014-02-24', periods=600, freq='W-MON')
+    raw = np.linspace(40, 400, 600)
+    ex = [(w[i] + pd.Timedelta(days=2), raw[i] * .01) for i in range(20, 600, 13)]
+    adj = raw.copy()
+    for d, x in ex:
+        i = w.searchsorted(d, side='right') - 1
+        adj[:i] *= 1 - x / raw[i - 1]
+    full = pd.DataFrame({'sym': 'MSFT', 'date': w, 'close': adj, 'marcap': 1e11, 'volume': 1e9})
+    prev = tmp_path / 'p.parquet'
+    full.to_parquet(prev)
+    monkeypatch.setattr(Q, 'PREV_US', str(prev))
+    monkeypatch.setattr(F, 'load_events', lambda *a: ({}, {'MSFT': ex}))
+    monkeypatch.setattr(F, 'load_sec', lambda: {'MSFT': pd.DataFrame({'end': [w[0]], 'filed': [w[0]], 'shares': [8e9]})})
+    out = Q._us_splice_prev(full[full.date >= '2018-01-01'].copy()).sort_values('date')
+    head = out[out.date < '2018-01-01']
+    assert np.allclose(head.marcap / 8e9, raw[:len(head)], rtol=0.002)
 
 
 def test_재무_접합_규칙_세_가지():
