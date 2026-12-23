@@ -161,7 +161,7 @@ def build_plan(pl: dict | None = None) -> dict:
     for k, x in (pl.get('index') or {}).items():
         if isinstance(x, dict):
             # override(운영자의 이번 주 예외)는 공개하지 않는다 — dashboard._plan_public 과 같은 규칙
-            out['index'][k] = {kk: x.get(kk) for kk in ('ok', 'last', 'ma200', 'lbl', 'date')}
+            out['index'][k] = {kk: x[kk] for kk in ('ok', 'last', 'ma200', 'lbl', 'date') if x.get(kk) is not None}
     out['sleeves'] = {}
     for sl, s in (pl.get('sleeves') or {}).items():
         if not isinstance(s, dict):

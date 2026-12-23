@@ -235,3 +235,93 @@ def list_orders(reader, account_seq, status="OPEN", symbol=None, frm=None, to=No
 def list_transactions(reader, account_seq, frm, to, types=("BUY", "SELL", "DEPOSIT", "WITHDRAWAL", "FEE", "DIVIDEND")):
     q = {"from": frm, "to": to, "limit": 100, "transactionTypes": ",".join(types)}
     return _pages(reader, "/api/v1/transactions", account_seq, q, "transactions", "거래내역")
+
+
+# ── 투자 원금 = 입출금 내역 (2026-12-23 차니 — "토스 계좌 입금 내역이 곧 원금이지") ─────────
+#   실제 응답으로 확인한 것: DEPOSIT 의 amount 는 양수 문자열. 조회 기간 상한은 문서로 확인하지 못해
+#   봇이 매일 쓰는 폭(약 30일)으로 나눠 받는다. 못 받은 구간이 있으면 complete=False — 원금으로 쓰지 않는다.
+FLOWS_SINCE = "2021-03-01"        # 토스증권 서비스 시작(2021-03)
+
+
+def _cur(x):
+    return str(x.get("currency") or ("USD" if (x.get("marketCountry") or "").upper() == "US" else "KRW")).upper()
+
+
+def summarize_flows(tx: list, holdings: list) -> dict:
+    """거래내역 + 현재 보유 → 통화별 입금·출금·옮겨 온 주식 값, 보유 종목의 매수 시작일.
+
+    옮겨 온 주식(다른 증권사 → 토스)은 입금으로 찍히지 않는다. 빼고 재면 그 값이 전부 수익으로 둔갑한다.
+      · 이미 판 것  = 산 기록 없이 판 수량 × 매도 단가 (실전 원장 apply_fill 의 이관분과 같은 기준)
+      · 아직 든 것  = 계좌의 매입금액 − 거래내역으로 설명되는 매입금액 (주식 분할은 매입금액이 그대로라 0)
+    """
+    out = {k: {} for k in ("deposit", "withdraw", "xfer")}
+    lots, buy_date, n = {}, {}, 0
+
+    def add(kind, cur, v):
+        out[kind][cur] = out[kind].get(cur, 0.0) + v
+
+    for x in sorted(tx, key=lambda x: str(x.get("transactionTime") or "")):
+        t, cur, amt = x.get("transactionType"), _cur(x), abs(_num(x.get("amount")) or 0.0)
+        sign = -1 if x.get("isCancellation") else 1          # 취소 행은 원래 행을 되돌린다
+        if t in ("DEPOSIT", "WITHDRAWAL"):
+            add("deposit" if t == "DEPOSIT" else "withdraw", cur, sign * amt)
+            n += 1
+        elif t in ("BUY", "SELL") and x.get("symbol") and sign > 0:
+            s, q = str(x["symbol"]), abs(_num(x.get("quantity")) or 0.0)
+            px = _num(x.get("filledPrice")) or (amt / q if q else 0.0)
+            have, cost = lots.get(s, (0.0, 0.0))
+            if t == "BUY":
+                if have <= 1e-9:
+                    buy_date[s] = str(x.get("transactionTime") or "")[:10]
+                lots[s] = (have + q, cost + q * px)
+            else:
+                m = min(q, have)
+                if q - m > 1e-6:
+                    add("xfer", cur, (q - m) * px)
+                lots[s] = (have - m, cost * (1 - m / have) if have > 0 else 0.0)
+    for h in holdings:
+        s, q, avg = str(h.get("sym")), float(h.get("qty") or 0), float(h.get("avg_cost") or 0)
+        gap = q * avg - lots.get(s, (0.0, 0.0))[1]
+        if q > lots.get(s, (0.0, 0.0))[0] + 1e-6 and gap > 0.02 * q * avg:      # 2% 이하는 수수료·반올림
+            add("xfer", str(h.get("currency") or "KRW").upper(), gap)
+    held = {str(h.get("sym")) for h in holdings}
+    return dict(out, n=n, buy_date={s: d for s, d in buy_date.items() if s in held})
+
+
+def account_flows(reader, account_seq, holdings, since=FLOWS_SINCE, today=None, step=30) -> dict:
+    """계좌 개설 이후 거래내역을 최근부터 거슬러 받아 요약한다. 못 받은 구간이 하나라도 있으면 complete=False."""
+    from datetime import date, timedelta
+    day = date.fromisoformat(str(today)) if today else date.today()
+    lo, hi, tx, err = date.fromisoformat(since), day + timedelta(days=5), [], []
+    while hi >= lo:
+        a = max(hi - timedelta(days=step - 1), lo)
+        try:
+            tx += list_transactions(reader, account_seq, str(a), str(hi))
+        except TossError as e:
+            err.append(f"{a}~{hi}: {str(e)[:120]}")
+            if len(err) >= 3:                                # 막힌 채 수십 번 더 두드리지 않는다
+                break
+        hi = a - timedelta(days=1)
+        time.sleep(0.25)
+    return dict(summarize_flows(tx, holdings), since=since, complete=not err, errors=err[:3])
+
+
+def add_flows(reader, snap: dict) -> dict:
+    """snapshot() 결과의 계좌마다 'flows' 를 붙인다. 실패해도 잔고는 살린다."""
+    for a in snap.get("accounts") or []:
+        try:
+            a["flows"] = account_flows(reader, a.get("seq"), a.get("holdings") or [])
+        except Exception as e:
+            a["flows"] = dict(complete=False, errors=[f"{type(e).__name__}: {str(e)[:120]}"])
+    return snap
+
+
+def principal_krw(snap: dict, usdkrw: float) -> dict | None:
+    """원화 투자 원금 = 입금 − 출금 + 옮겨 온 주식. 한 계좌라도 내역이 불완전하면 None. 달러는 현재 환율."""
+    accts = (snap or {}).get("accounts") or []
+    if not accts or not all((a.get("flows") or {}).get("complete") for a in accts):
+        return None
+    tot = {k: sum(v * (usdkrw if c == "USD" else 1) for a in accts for c, v in (a["flows"].get(k) or {}).items())
+           for k in ("deposit", "withdraw", "xfer")}
+    p = tot["deposit"] - tot["withdraw"] + tot["xfer"]
+    return dict(tot, principal=p, n=sum(a["flows"].get("n") or 0 for a in accts)) if p > 0 else None
