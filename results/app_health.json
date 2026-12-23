@@ -1,25 +1,19 @@
 {
- "at": "2026-12-23T02:09:59Z",
+ "at": "2026-12-23T11:22:44Z",
  "url": "https://stockstudian.streamlit.app/",
  "checks": [
   {
    "page": "배포 빌드 = main",
-   "ok": true,
-   "deployed": {
-    "sha": "727ba24bbd67",
-    "ts": 1797991380,
-    "at": "2026-12-23 02:03"
-   },
-   "why": "최신 main 과 같다",
-   "behind": 0,
-   "lag_min": 0
+   "ok": false,
+   "deployed": null,
+   "why": "화면에 배포 빌드 표시가 없다"
   },
   {
    "page": "🏠 종합",
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 6399,
+   "text_len": 6433,
    "samples": [],
    "finished": true
   },
@@ -28,7 +22,7 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 7854,
+   "text_len": 7869,
    "samples": [],
    "finished": true
   },
@@ -37,7 +31,7 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 1250,
+   "text_len": 1281,
    "samples": [],
    "finished": true
   },
@@ -46,25 +40,21 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 215,
+   "text_len": 238,
    "samples": [],
    "finished": true
   },
   {
    "page": "🛡️ 내 포트폴리오",
-   "ok": true,
-   "exceptions": 0,
-   "error_words": [],
-   "text_len": 327,
-   "samples": [],
-   "finished": true
+   "ok": false,
+   "error": "탭 열기 실패: Locator.click: Timeout 20000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"tab\", name=\"🛡️ 내 포트폴리오\").first\n"
   },
   {
    "page": "🔬 연구실",
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 3675,
+   "text_len": 3423,
    "samples": [],
    "finished": true
   },
@@ -73,7 +63,7 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 9994,
+   "text_len": 10013,
    "samples": [],
    "finished": true
   },
@@ -82,10 +72,10 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 8770,
+   "text_len": 8788,
    "samples": [],
    "finished": true
   }
  ],
- "ok": true
+ "ok": false
 }
