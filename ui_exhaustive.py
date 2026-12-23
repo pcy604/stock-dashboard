@@ -274,8 +274,14 @@ def _oldplan(_key: tuple) -> dict:
     if not was_all:
         return out
     plans = m.get('plans') or {}
+    #   🏁 엔진이 '그 시장 계획표를 다 끝냈다'고 적어 둔 값 — **이게 1순위 신호**다.
+    #      칸 수 비교만 쓰면, 새 판이 옛 판보다 **적게** 끝났을 때 옛 판이 영영 안 빠진다
+    #      (2b·3·4a 목표는 앞 단계 생존자에서 뽑혀 판마다 다르다 — 실측 US 2b 34,883→35,109).
+    done_plans = m.get('plans_done') or {}
     live = _plan_mk(TRIED)                        # 화면이 실제로 읽는 파일에서 센다
     for mk, was in was_all.items():
+        if done_plans.get(mk) and done_plans.get(mk) == plans.get(mk):
+            continue                              # 새 판 완주 — 옛 판은 뺀다
         d = os.path.join(DIR, f'archive_{was}_{mk}')
         if not os.path.isdir(d):
             continue

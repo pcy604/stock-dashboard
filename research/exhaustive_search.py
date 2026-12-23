@@ -570,6 +570,28 @@ def _manifest() -> dict:
         return {}
 
 
+def mark_plan_done(market: str) -> str:
+    """그 시장이 **지금 판의 계획표를 다 끝냈다**고 장부에 적는다 → `plans_done[시장] = 판`.
+
+    🚨 2026-12-23 — 판 넘기기(화면이 옛 판을 함께 보여 주는 장치)의 전환 조건을
+       '새 판 칸 수 > 옛 판 칸 수'로 뒀는데, **그게 성립하지 않을 수 있다.**
+       2b·3·4a 는 앞 단계 생존자에서 뽑히므로 목표 칸 수가 판마다 다르다
+       (실측: US 2b 목표 p3 34,883 → p4 35,109 — 이번엔 늘었지만 줄 수도 있다).
+       새 판이 옛 판보다 적게 끝나면 옛 판이 **영영 안 빠진다.**
+       그래서 칸 수로 넘겨짚지 않고, 엔진이 '다 끝냈다'고 아는 그 순간에 적는다.
+       화면은 이 값이 현재 판과 같으면 옛 판을 뺀다(칸 수 비교는 보조로 남긴다).
+    """
+    m = _manifest()
+    want = plan_ver(market)
+    cur = (m.get('plans_done') or {}).get(market)
+    if cur == want:
+        return want                      # 이미 적혀 있다 — 회차마다 다시 쓰지 않는다
+    m.setdefault('plans_done', {})[market] = want
+    json.dump(m, open(MANIFEST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'🏁 {market} 판 {want} 완주를 장부에 적었다(plans_done)', flush=True)
+    return want
+
+
 def _manifest_end() -> str | None:
     m = _manifest()
     return m.get('end') if m.get('plan') == PLAN_VER else None
@@ -1890,6 +1912,7 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
             units = plan(mk, P, done)
             if not units:
                 print(f'✓ {mk} 계획표를 다 끝냈다', flush=True)
+                mark_plan_done(mk)
                 break
             st_now = (_uid_meta(units[0]).get('stage') or 0)
             k = f'{mk}|{st_now}'

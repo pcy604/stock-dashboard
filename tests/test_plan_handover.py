@@ -8,6 +8,7 @@
 """
 import json
 import os
+import pathlib
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -156,3 +157,80 @@ def test_쓰는_쪽과_읽는_쪽이_같은_파일을_본다(tmp_path):
     finally:
         E.OUT = keep_out
         U.DIR, U.TRIED, U.CAND, U.SUMMARY, U.MANIFEST = keep
+
+
+def test_새_판이_완주하면_칸_수가_적어도_옛_판이_빠진다(tmp_path):
+    """🚨 2026-12-23 — 전환을 '새 판 칸 수 > 옛 판 칸 수'로만 뒀던 것이 결함이다.
+    2b·3·4a 는 앞 단계 **생존자**에서 뽑히므로 목표 칸 수가 판마다 다르다
+    (실측: US 2b 목표 p3 34,883 → p4 35,109 — 이번엔 늘었지만 줄 수도 있다).
+    새 판이 더 적게 끝나면 옛 판이 영영 안 빠진다. 엔진의 완주 기록이 1순위여야 한다.
+    """
+    d = tmp_path / 'ex'
+    d.mkdir(parents=True)
+    (d / 'archive_p3_US').mkdir(parents=True)
+
+    def row(uid):
+        return json.dumps(dict(uid=uid, CAGR=5.0, MDD=-30.0, Sharpe=0.3,
+                               승률=40.0, 매도=300.0), ensure_ascii=False) + '\n'
+    kr = [row(f'p3|2a|KR|x:{i}') for i in range(5)]
+    oldus = [row(f'p3|2a|US|y:{i}') for i in range(40)]
+    newus = [row(f'p4|2a|US|z:{i}') for i in range(10)]        # 옛 판보다 **적게** 끝났다
+    (d / 'archive_p3_US' / 'tried.US.jsonl').write_text(''.join(oldus), encoding='utf-8')
+    (d / 'tried.jsonl').write_text(''.join(kr + newus), encoding='utf-8')
+    (d / 'cand.jsonl').write_text('', encoding='utf-8')
+    man = dict(end='2026-12-07', plans={'KR': 'p3', 'US': 'p4'}, plan_was={'US': 'p3'},
+               data={'KR': 'aa'}, runs=[])
+
+    #   완주 기록이 없으면 — 옛 판을 함께 보여 준다(아직 재는 중이니 맞다)
+    (d / 'manifest.json').write_text(json.dumps(man, ensure_ascii=False), encoding='utf-8')
+    _patch(d)
+    assert 'US' in U._oldplan.__wrapped__(()), '재는 중인데 옛 판을 뺐다'
+
+    #   완주를 적으면 — 칸 수가 10 < 40 이어도 옛 판이 빠져야 한다
+    man['plans_done'] = {'US': 'p4'}
+    (d / 'manifest.json').write_text(json.dumps(man, ensure_ascii=False), encoding='utf-8')
+    _patch(d)
+    assert U._oldplan.__wrapped__(()) == {}, '완주했는데도 옛 판이 안 빠졌다'
+
+
+def test_엔진이_완주를_장부에_적는다(tmp_path):
+    """`mark_plan_done` — 엔진이 '다 끝냈다'고 아는 그 순간에만 적고, 다시 쓰지 않는다."""
+    import research.exhaustive_search as E
+
+    keep_out, keep_man = E.OUT, E.MANIFEST
+    try:
+        out = tmp_path / 'ex'
+        out.mkdir(parents=True)
+        E.OUT = str(out)
+        E.MANIFEST = str(out / 'manifest.json')
+        (out / 'manifest.json').write_text(json.dumps(dict(plans={'US': 'p4'})),
+                                           encoding='utf-8')
+        assert E.mark_plan_done('US') == 'p4'
+        m = json.loads((out / 'manifest.json').read_text(encoding='utf-8'))
+        assert m['plans_done'] == {'US': 'p4'}
+        #   이미 적혀 있으면 그대로 — 회차마다 장부를 다시 쓰지 않는다
+        before = (out / 'manifest.json').stat().st_mtime_ns
+        assert E.mark_plan_done('US') == 'p4'
+        assert (out / 'manifest.json').stat().st_mtime_ns == before, '이미 적힌 걸 또 썼다'
+        #   한국은 건드리지 않는다
+        assert 'KR' not in m['plans_done']
+    finally:
+        E.OUT, E.MANIFEST = keep_out, keep_man
+
+
+def test_완주_지점에서_실제로_적는다():
+    """🚨 `mark_plan_done` 이 있기만 하고 **불리지 않으면** 아무 일도 안 일어난다.
+    2026-12-23: 엔진에서 그 한 줄을 지워 봤더니 어떤 테스트도 잡지 못했다 — 또 장식이었다.
+    그래서 '다 끝냈다'를 찍는 바로 그 자리에서 부르는지 본문으로 확인한다.
+    """
+    src = (pathlib.Path(__file__).resolve().parent.parent
+           / 'research' / 'exhaustive_search.py').read_text(encoding='utf-8')
+    #   ⚠️ 같은 문구가 **주석에도** 있다(1024행 설명) — 주석을 잡으면 좋은 코드에서도 실패한다.
+    #      그래서 실제 print 문을 찾는다.
+    key = "print(f'\u2713 {mk} \uacc4\ud68d\ud45c\ub97c \ub2e4 \ub05d\ub0c8\ub2e4'"
+    i = src.find(key)
+    assert i > 0, "완주를 찍는 자리를 못 찾았다 — 문구가 바뀌었으면 이 테스트도 고칠 것"
+    near = src[i:i + 200]
+    assert 'mark_plan_done' in near, ('완주를 찍기만 하고 장부에 적지 않는다 — '
+                                     '화면의 판 넘기기가 영영 안 끝난다')
+    assert near.index('mark_plan_done') < near.index('break'), 'break 뒤에 적으면 안 불린다'
