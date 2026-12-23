@@ -59,20 +59,20 @@
    "KR/2단계": {
     "시도": 37996,
     "단계칸": 36543,
-    "표본": 750,
+    "표본": 683,
     "월": 268,
     "PBO": {
-     "pbo": 0.0181,
+     "pbo": 0.0209,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 1.721,
-     "oos_sr_best_median": 0.2235,
-     "oos_sr_best_neg": 0.0027,
-     "is_oos_slope": -0.516
+     "logit_median": 1.631,
+     "oos_sr_best_median": 0.2239,
+     "oos_sr_best_neg": 0.0021,
+     "is_oos_slope": -0.528
     },
     "DSR": {
      "sr": 0.3312,
-     "sr0": 0.5163,
+     "sr0": 0.5161,
      "n_trials": 37996,
      "psr0": 1.0,
      "dsr": 0.0004

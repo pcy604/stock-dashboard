@@ -281,6 +281,28 @@
    },
    "ok": true,
    "불일치": null
+  },
+  {
+   "run": "20261223T142918",
+   "git": "5545cb7e1f2c",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": true,
+   "불일치": null
+  },
+  {
+   "run": "20261223T142919",
+   "git": "5545cb7e1f2c",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": true,
+   "불일치": null
   }
  ],
  "index_was": "c9c18bf84c83af6a",
