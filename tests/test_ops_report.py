@@ -183,3 +183,17 @@ def test_매매계획_입력_작업의_실패는_바로_알린다():
         jobs = yaml.safe_load((ROOT / f'.github/workflows/{w}.yml').read_text(encoding='utf-8'))['jobs']
         st = [s for j in jobs.values() for s in j['steps'] if 'notify_ci_failure' in str(s.get('run'))]
         assert st and all(s['env'].get('OPS_ALERT_NOW') == '1' for s in st), w
+
+
+def test_정시_깨우기는_그날_보고가_없을_때만():
+    """예약이 밤새 밀려 12-23 저녁 일보가 비었다 — 19시·일요일 09시에 한 번 깨우고, 이미 냈으면 조용히 끝난다."""
+    import datetime as dt
+    import ops_wake as W
+    t = lambda *a: dt.datetime(2026, 12, *a)                   # noqa: E731
+    old = {'daily': {'date': '2026-12-22'}, 'weekly': {'week': '2026-12-14'}}
+    assert W.due(t(23, 19, 5), old) == 'daily'
+    assert W.due(t(23, 19, 5), {}) == 'daily'
+    assert W.due(t(23, 19, 5), {'daily': {'date': '2026-12-23'}}) is None
+    assert W.due(t(23, 18, 50), old) is None and W.due(t(23, 19, 35), old) is None
+    assert W.due(t(27, 9, 5), old) == 'weekly' and W.due(t(27, 19, 5), old) is None
+    assert W.due(t(27, 9, 5), {'weekly': {'week': '2026-12-21'}}) is None
