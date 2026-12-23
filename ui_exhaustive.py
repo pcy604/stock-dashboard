@@ -3123,10 +3123,29 @@ def _conditions_banner():
         return
     runs = m.get('runs') or []
     bad = [r for r in runs if not r.get('ok')]
+    #   2026-12-23 — 지문이 한 번 바뀐 시장은 **그 사실을 숨기지 않는다.** 관문이 멈췄고, 사람이
+    #   규모를 실측한 뒤 그 한 쌍만 통과시켰다(exhaustive_search.DATA_FP_OK). 근거를 접어서 같이 둔다.
+    _was = m.get('data_was') or {}
+    _ixl = m.get('index_log') or []
     st.caption(f"📏 **측정 조건 고정** — 계획표 {m.get('plan')} · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
-               f"데이터 지문 " + ' · '.join(f'{k} `{v}`' for k, v in (m.get('data') or {}).items()) +
+               f"데이터 지문 " + ' · '.join(
+                   f'{k} `{v}`' + (f'(지문 {len(_was[k])}회 바뀜)' if k in _was else '')
+                   for k, v in (m.get('data') or {}).items()) +
+               (f" · 지수 `{m.get('index')}`" + (f'(지문 {len(_ixl)}회 바뀜)' if _ixl else '')
+                if m.get('index') else '') +
                f" · 실행 {len(runs)}회" + (f" · ⛔ 조건 불일치로 거부 {len(bad)}회" if bad else '') +
                ' · 배당 미반영(가격 수익률)')
+    if _ixl:
+        _was = dict(_was); _was['지수 시계열'] = _ixl
+    if _was:
+        n = sum(len(v) for v in _was.values())
+        with st.expander(f"⚠️ 측정 도중 데이터 지문이 바뀐 적이 있습니다 ({n}회) — 무엇이 얼마나 바뀌었나", expanded=False):
+            st.caption("관문은 그때마다 측정을 **멈췄습니다.** 아래는 사람이 규모를 실측한 뒤 "
+                       "'이어 가도 된다'고 판정한 기록입니다. 그 판정이 없으면 지금도 멈춰 있습니다.")
+            for k, lst in _was.items():
+                for e in lst:
+                    st.markdown(f"**{k}** · `{e.get('old')}` → `{e.get('new')}` · 회차 `{e.get('run')}`")
+                    st.caption(e.get('why') or '근거 없음 — 이건 기록 쪽 문제입니다')
 
 
 def render(tsrc, market: str | None = None, section: str = 'map'):
