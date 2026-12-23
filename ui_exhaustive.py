@@ -152,6 +152,105 @@ def _readl(path: str) -> tuple[list[dict], int]:
     return rows, bad
 
 
+ROLLFWD_MAN = os.path.join(DIR, 'rollfwd_manifest.json')
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _rollfwd(_key: tuple) -> dict:
+    """롤포워드 — **살아남은 칸을 최신 종료일로 다시 잰** 값(2026-12-23 차니 지시).
+
+    왜 따로 있나: 전수 장부는 종료일을 고정한다(그래야 88,000칸을 서로 비교할 수 있다).
+    고정은 곧 낡음이라, 살아남은 칸만 매주 최신 종료일로 다시 재서 여기 쌓는다
+    (`research/rollforward.py` · 고정 장부는 건드리지 않는다).
+
+    돌려주는 것 — `end`(최신 기준일) · `frozen`(고정 종료일) · `rows`{(시장, uid): 행} · `n`.
+    **종료일이 고정과 같으면 보여 줄 게 없다**(숫자가 같다) — 화면은 그때 열을 띄우지 않는다.
+    """
+    out = dict(end=None, frozen=None, rows={}, n=0)
+    try:
+        man = json.load(open(ROLLFWD_MAN, encoding='utf-8')) or {}
+    except Exception:
+        return out
+    ends = {v.get('end') for v in man.values() if isinstance(v, dict) and v.get('end')}
+    out['end'] = sorted(ends)[-1] if ends else None
+    fz = {v.get('frozen') for v in man.values() if isinstance(v, dict) and v.get('frozen')}
+    out['frozen'] = sorted(fz)[-1] if fz else None
+    for mk in man:
+        f = os.path.join(DIR, f'rollfwd.{mk}.jsonl')
+        if not os.path.exists(f):
+            continue
+        for line in open(f, encoding='utf-8'):
+            try:
+                o = json.loads(line)
+            except Exception:
+                continue                     # 한 줄이 깨져도 화면은 뜬다
+            if o.get('uid') and o.get('end') == out['end']:
+                out['rows'][(o.get('market'), o['uid'])] = o
+    out['n'] = len(out['rows'])
+    return out
+
+
+def _rf() -> dict:
+    """캐시 열쇠 = 장부 수정시각. 구름 서버가 옛 값을 며칠씩 들고 있지 않게."""
+    try:
+        k = tuple(round(os.path.getmtime(os.path.join(DIR, f)), 0)
+                  for f in sorted(os.listdir(DIR)) if f.startswith('rollfwd'))
+    except Exception:
+        k = ()
+    return _rollfwd(k)
+
+
+def _mtimes_plan() -> tuple:
+    """옛 판 탐지 전용 캐시 열쇠 — 장부(TRIED)만 보면 **보관본·샤드가 자라도 안 바뀐다.**
+    새 판이 옛 판을 넘어선 순간을 늦게 알게 되므로, 그 파일들의 수정시각도 같이 센다."""
+    ps = [MANIFEST]
+    try:
+        ps += [os.path.join(DIR, f) for f in sorted(os.listdir(DIR)) if f.startswith('tried.')]
+        ps += [os.path.join(DIR, d, 'tried.jsonl') for d in sorted(os.listdir(DIR))
+               if d.startswith('archive_')]
+    except Exception:
+        pass
+    return tuple(round(os.path.getmtime(x), 3) if os.path.exists(x) else 0.0 for x in ps)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _oldplan(_key: tuple) -> dict:
+    """판을 올렸지만 **새 판이 아직 옛 판보다 얇은** 시장 → 옛 판 보관본을 같이 읽는다.
+
+    2026-12-23 차니 — "지금 꺼 끝에 다음꺼 시작 붙이면 깔끔하게 되는거 아냐?" 맞다.
+    판을 올리면 그 시장 장부는 0칸부터다. 그 사이 화면에서 그 시장이 통째로 사라진다
+    (US p3→p4 는 다시 재는 데 7시간). 그래서 넘어설 때까지 옛 판을 같이 보여 주고,
+    넘어서면 **저절로** 빠진다. 섞은 사실은 숨기지 않는다(행마다 `판` 열 · 화면 안내).
+    """
+    out: dict = {}
+    try:
+        m = json.load(open(MANIFEST, encoding='utf-8')) or {}
+    except Exception:
+        return out
+    was_all = m.get('plan_was') or {}
+    if not was_all:
+        return out
+    live = {}
+    for f in os.listdir(DIR):                     # 시장별 샤드로 센다 — 통짜보다 싸다
+        if f.startswith('tried.') and f.endswith('.jsonl') and f != 'tried.part.jsonl':
+            mk = f[len('tried.'):-len('.jsonl')]
+            try:
+                live[mk] = sum(1 for _ in open(os.path.join(DIR, f), encoding='utf-8'))
+            except Exception:
+                live[mk] = 0
+    for mk, was in was_all.items():
+        f = os.path.join(DIR, f'archive_{was}_{mk}', 'tried.jsonl')
+        if not os.path.exists(f):
+            continue
+        try:
+            n = sum(1 for _ in open(f, encoding='utf-8'))
+        except Exception:
+            continue
+        if n > live.get(mk, 0):
+            out[mk] = dict(plan=was, n=n, new=live.get(mk, 0), file=f)
+    return out
+
+
 @st.cache_data(ttl=600, show_spinner=False, max_entries=2)
 def _load(_key: tuple) -> dict:
     """장부 → 표. `_key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다."""
@@ -163,11 +262,27 @@ def _load(_key: tuple) -> dict:
             S = {}
     tried, bad_t = _readl(TRIED)
     cand, bad_c = _readl(CAND)
+    #   ── 옛 판을 이어 붙인다 (2026-12-23 차니: "지금 꺼 끝에 다음꺼 시작 붙이면 깔끔하게 되는거 아냐?") ──
+    #   판을 올린 시장은 장부가 0칸부터 다시 쌓인다. 그 사이 화면에서 그 시장이 **통째로 사라진다**
+    #   (12-23 US p3→p4 가 바로 그 경우 — 다시 재는 데 7시간이 걸린다).
+    #   그래서 **새 판이 옛 판을 넘어설 때까지 옛 판 보관본을 같이 읽는다.** 넘어서면 저절로 빠진다.
+    #   ⚠️ 섞은 사실을 숨기지 않는다 — 행마다 `판` 을 적고, 화면이 어느 시장이 옛 판인지 띄운다.
+    old_plan = _oldplan(_mtimes_plan())
+    if old_plan:
+        #   한 시장에 **한 판만** 보인다 — 섞으면 같은 전략이 두 줄로 보이고(옛 판·새 판),
+        #   새 판 몇 칸은 통계로 뜻이 없다. 넘어서는 순간 통째로 바뀐다(차니: "깔끔하게").
+        def _mk_of(r) -> str:
+            q = str(r.get('uid') or '').split('|')
+            return q[2] if len(q) >= 4 else ''
+        tried = [r for r in tried if _mk_of(r) not in old_plan]
+        for mk, v in old_plan.items():
+            rows, _bad = _readl(v['file'])
+            tried += [r for r in rows if str(r.get('uid') or '').split('|')[:1] == [v['plan']]]
 
     # 비어 있어도 **열은 있는** 표를 돌려준다 — 뒤 구역들이 `T['market']` 을 바로 읽기 때문에
     #   빈 DataFrame() 을 주면 KeyError 가 난다(2026-12-16 실측: summary.json 만 있고 장부가
     #   없는 상태에서 화면 전체가 죽었다. guard 가 잡아 주긴 하지만 그러면 탭이 백지가 된다).
-    COLS = ['uid', 'market', 'tag', 'stage', 'CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수',
+    COLS = ['uid', 'market', 'tag', '판', 'stage', 'CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수',
             'Calmar', 'BM_CAGR', '장세_상승', '장세_횡보', '장세_하락']
 
     def frame(rows: list[dict]) -> pd.DataFrame:
@@ -181,6 +296,7 @@ def _load(_key: tuple) -> dict:
             d['tag'] = d.get('tag', p[1]).fillna(p[1]) if 'tag' in d else p[1]
         d['stage'] = d['tag'].map({'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3,
                                    '4a': 4, '4b': 4, '4c': 4})
+        d['판'] = p[0] if p.shape[1] >= 4 else None      # 옛 판을 이어 붙였을 때 행마다 구분
         for c in ('CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수', 'Calmar', 'BM_CAGR'):
             d[c] = pd.to_numeric(d[c], errors='coerce') if c in d else np.nan
         # 장세3 = [상승, 횡보, 하락] 벤치마크 대비 초과수익(%p). cand 는 dict(장세) 로 적는다.
@@ -231,6 +347,7 @@ def _load(_key: tuple) -> dict:
         T['canon'] = pd.Series(dtype='object')
         T['facs'] = pd.Series(dtype='object')
     return dict(summary=S, tried=T, cand=C, bad_tried=bad_t, bad_cand=bad_c,
+                old_plan=old_plan,               # 옛 판을 이어 붙인 시장 — 화면이 그 사실을 띄운다
                 name2uid=name2uid, body2uid=body2uid,
                 uid_n=int(T['uid'].nunique()) if len(T) else 0,
                 canon_n=int(T['canon'].nunique()) if len(T) else 0, row_n=len(T))
@@ -1788,10 +1905,31 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
             rows[-1] = {**head, '전체기간 CAGR(%)': round(float(r['전체CAGR']), 2), '전체기간 MDD(%)': round(float(r['전체MDD']), 2),
                         '매도(건)': int(r['매도']), **o}
     df = pd.DataFrame(rows)
+    #   2026-12-23 차니 지시 — 고정 장부는 종료일이 못박혀 있다. 살아남은 칸만 최신 종료일로
+    #   다시 잰 값(rollfwd)이 있으면 **CAGR·MDD 바로 뒤에** 나란히 붙인다. '이 조합이 지금도 되나'.
+    #   ⚠️ 고정 종료일과 **같으면 붙이지 않는다** — 숫자가 똑같아 열만 두 개 늘고 뜻이 없다.
+    #      안 잰 칸은 `-`(NaN). 추정해서 채우지 않는다.
+    _RF = _rf()
+    if _RF.get('end') and _RF['end'] != _RF.get('frozen') and len(df):
+        _m = {v: k for k, v in MK.items()}
+        _c, _d = [], []
+        for _, r in x.head(30).iterrows():
+            o = _RF['rows'].get((r['market'], str(r['uid'])))
+            _c.append(round(float(o['CAGR']), 2) if o and o.get('CAGR') is not None else None)
+            _d.append(round(float(o['MDD']), 2) if o and o.get('MDD') is not None else None)
+        if any(v is not None for v in _c):
+            _at = list(df.columns).index('MDD(%)') + 1
+            df.insert(_at, f"최신MDD(%)", _d)
+            df.insert(_at, f"최신CAGR(%)", _c)
     tsrc((SRC if _p2 else SRC_F) + ' · 상위 30칸' + (f' · {_y0}~{_y1}년' if _y0 else '') + ' · 단위 %/%p/건',
          asof=_asof(D) if _p2 else (_fasof(F) if F else '미상'))
     st.dataframe(df, hide_index=True, height=min(640, 60 + 30 * len(df)),
                  column_config={c: _num(c) for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')})
+    if '최신CAGR(%)' in df.columns:
+        st.caption(f"**최신CAGR·최신MDD = {_RF['end']} 까지** 다시 잰 값입니다"
+                   f"(고정 측정은 {_RF.get('frozen')} 까지). 전수 장부는 88,000칸을 서로 비교하려고 "
+                   f"종료일을 고정합니다 — 그래서 **살아남은 칸 {_RF.get('n', 0)}개만** 매주 최신 종료일로 "
+                   "다시 잽니다. `-` 는 그 칸을 아직 다시 재지 않았다는 뜻이고, 추정값이 아닙니다.")
     if (df['쌍둥이'] == '↔').any():
         st.caption('↔ = 조건의 **순서만 다른 같은 전략**이 장부에 따로 있습니다(탐색기가 순서를 맞추지 않습니다). '
                    '성적이 똑같은 행이 둘씩 보이는 이유이고, 서로 다른 전략 두 개가 아닙니다.')
@@ -3190,6 +3328,23 @@ def _conditions_banner():
                 if m.get('index') else '') +
                f" · 실행 {len(runs)}회" + (f" · ⛔ 조건 불일치로 거부 {len(bad)}회" if bad else '') +
                ' · 배당 미반영(가격 수익률)')
+    #   2026-12-23 차니 — 판을 올린 시장은 새 판이 옛 판을 넘어설 때까지 **옛 판을 같이 보여 준다**
+    #   (그래야 다시 재는 동안 그 시장이 화면에서 사라지지 않는다). 섞은 사실을 적는다.
+    _op = _oldplan(_mtimes_plan())
+    if _op:
+        st.caption('🧱 ' + ' · '.join(
+            f"**{MK.get(k, k)}은 아직 새 판({(m.get('plans') or {}).get(k, '?')})을 다시 재는 중**이라 "
+            f"옛 판({v['plan']} · {v['n']:,}칸) 결과를 함께 보여 줍니다(새 판 {v['new']:,}칸)"
+            for k, v in _op.items())
+            + '. 새 판이 옛 판보다 많아지면 자동으로 옛 판은 빠집니다. 표의 `판` 열로 구분됩니다.')
+    #   2026-12-23 — 고정 종료일 옆에 **최신 기준일**도 적는다. 둘이 같으면 아직 안 낡은 것이다.
+    _rfm = _rf()
+    if _rfm.get('end'):
+        st.caption(f"🔄 **최신 기준 {_rfm['end']}** — 살아남은 칸 {_rfm.get('n', 0)}개는 매주 최신 종료일로 "
+                   + ('다시 잽니다(`research/rollforward.py`). 지금은 고정 종료일과 같아 숫자가 같습니다.'
+                      if _rfm['end'] == _rfm.get('frozen') else
+                      f"다시 잽니다(`research/rollforward.py`) — 고정 {_rfm.get('frozen')} 과 다르므로 "
+                      "전략 목록에 `최신CAGR·최신MDD` 열이 붙습니다. 전수 88,000칸 전체는 고정 조건 그대로입니다."))
     _chg = dict(_was)
     if _ixl:
         _chg['지수 시계열'] = _ixl
