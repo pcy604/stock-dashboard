@@ -116,20 +116,30 @@ def index_stale(out: dict, now=None) -> list:
 def index_ok(now=None):
     """S&P500·코스피가 200일선 위인가 (위면 신규 매수 가능)."""
     out = {}
+
+    def hold(m, why):     # 확인하지 못했으면 사지 않는다. 손절·RS 탈락 매도는 이 값을 보지 않는다
+        out[m] = dict(ok=False, stale=True, lbl='200일선' if m == 'US' else f"{RULE['kr_ix_weeks']}주선",
+                      note=f'⚠️ 지수 자료 없음({why}) — 판정 불가, 신규·불타기 보류')
     try:
-        ix = _index_px()
-        # v1.2(2026-11-01 차니): 한국은 종목이 속한 시장 지수로 — 코스닥 종목은 코스닥 200일선, 코스피 종목은 코스피 200일선
-        for m, k in (('US', 'SPX'), ('KR', 'KOSPI'), ('KQ', 'KOSDAQ')):
+        ix, err = _index_px(), None
+    except Exception as e:
+        ix, err = {}, type(e).__name__
+    # v1.2(2026-11-01 차니): 한국은 종목이 속한 시장 지수로 — 코스닥 종목은 코스닥 200일선, 코스피 종목은 코스피 200일선
+    for m, k in (('US', 'SPX'), ('KR', 'KOSPI'), ('KQ', 'KOSDAQ')):
+        if err:
+            hold(m, err); continue
+        try:
             s = ix[k].dropna()
             if m == 'US':
                 ma, lbl = s.rolling(200).mean(), '200일선'
             else:   # v1.4(2026-11-01 차니): 한국 지수 게이트 = 주봉 5주선(백테스트 수익÷낙폭 0.58→0.67)
                 s = weekly_close(s, now); ma, lbl = s.rolling(RULE['kr_ix_weeks']).mean(), f"{RULE['kr_ix_weeks']}주선"
+            if pd.isna(ma.iloc[-1]):
+                hold(m, '기간 부족'); continue
             out[m] = dict(ok=bool(s.iloc[-1] > ma.iloc[-1]), last=round(float(s.iloc[-1]), 1), ma200=round(float(ma.iloc[-1]), 1),
                           lbl=lbl, date=str(s.index[-1])[:10])
-    except Exception as e:
-        for m in ('US', 'KR', 'KQ'):
-            out[m] = dict(ok=True, note=f'지수 자료 없음({type(e).__name__}) — 신규 매수 허용으로 둠')
+        except Exception as e:
+            hold(m, type(e).__name__)
     return out
 
 
@@ -288,7 +298,7 @@ def plan():
             for c in C[m]:
                 if not gate(c['sym']):
                     bd = '코스닥' if BOARD.get(c['sym']) == 'KQ' else '코스피'
-                    skipped.append(dict(sym=c['sym'], name=c['name'], why=f"{bd} {IX[BOARD.get(c['sym'], 'KR')].get('lbl', '200일선')} 아래 — 신규 중지")); continue
+                    skipped.append(dict(sym=c['sym'], name=c['name'], why=f"{bd} 지수 판정 불가 — 신규 보류" if IX[BOARD.get(c['sym'], 'KR')].get('stale') else f"{bd} {IX[BOARD.get(c['sym'], 'KR')].get('lbl', '200일선')} 아래 — 신규 중지")); continue
                 if c.get('_excluded') and not OV:                     # 오버라이드 주간엔 종목별 5주선도 무시(차니: 리스크 관리보다 실행 검증)
                     skipped.append(dict(sym=c['sym'], name=c['name'], why=f"5주선 아래({c.get('gap50')}%) — RS 는 높지만 최근 추세 꺾임")); continue
                 if len(buys) >= free:
@@ -332,7 +342,7 @@ def render(P):
         for nm, x in ixs:
             if x.get('stale'):
                 L.append(f"  {x['note']}")
-            L.append(f"  {nm} {x.get('lbl', '200일선')}: {('⚠️ 아래지만 ' + x['override'] + ' → 신규 허용') if x.get('override') else ('위 → 신규 가능' if x.get('ok') else '아래 → 그 시장 종목 신규·불타기 중지')}" + (f" ({x.get('last')} vs {x.get('ma200')}, {x.get('date')})" if 'last' in x else ''))
+            L.append(f"  {nm} {x.get('lbl', '200일선')}: {('⚠️ 아래지만 ' + x['override'] + ' → 신규 허용') if x.get('override') else ('위 → 신규 가능' if x.get('ok') else '판정 불가 → 그 시장 종목 신규·불타기 보류' if x.get('stale') else '아래 → 그 시장 종목 신규·불타기 중지')}" + (f" ({x.get('last')} vs {x.get('ma200')}, {x.get('date')})" if 'last' in x else ''))
         if S['buys']:
             L.append("  🟢 월요일 시가 매수:")
             for b in S['buys']:
