@@ -44,6 +44,20 @@ jobs:
               except Exception as e:
                   print(c, type(e).__name__, str(e)[:200], flush=True)
           PY
+      - name: 점검용 네이버 일봉 대조
+        run: |
+          python - <<'PY'
+          import json, sys
+          sys.path.insert(0, '.')
+          from tools import site_check as S
+          import report_eight as E
+          for c in ('005930', '031980'):
+              px = S._naver(c)
+              r = json.load(open(f'results/report/{c}.json'))
+              b = E.base(r)
+              s = {'d0': b['since'], 'p0': b['p0'], 'd1': r['price_date'], 'p1': r['price']}
+              print(c, px.tail(4).to_dict(), [(x['ok'], x['why']) for x in S.compare_eight(s, px)], S.canary_eight(s, px), flush=True)
+          PY
       - name: 저장
         run: |
           mkdir -p /tmp/r && cp results/report/*.json /tmp/r/ && cp results/weekly_top.json /tmp/ && git checkout -- . && git clean -fdq

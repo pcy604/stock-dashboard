@@ -336,7 +336,7 @@ def read_site(url: str) -> tuple[str, dict, str, str]:
             eig = ''
             try:                                            # 종목 화면의 8칸 — 여기서 실패해도 나머지 비교는 한다
                 await pg.goto(url.rstrip('/') + '/~/+/?sym=005930', timeout=120000)
-                await pg.get_by_text('1년 비교 주가:').first.wait_for(timeout=150000)
+                await pg.get_by_text('1년 비교 주가:').first.wait_for(timeout=300000)
                 eig = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
             except Exception as e:
                 print('  종목 화면 8칸 읽기 실패:', type(e).__name__, str(e)[:120])
