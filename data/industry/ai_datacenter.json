@@ -1,0 +1,681 @@
+{
+ "id": "ai_datacenter",
+ "name": "AI 데이터센터",
+ "checked": "2026-12-23",
+ "columns": [
+  "도구·재료",
+  "칩 부품",
+  "두뇌·연결",
+  "완제품",
+  "시설",
+  "쓰는 곳"
+ ],
+ "stages": [
+  {
+   "id": "eda",
+   "col": 1,
+   "name": "설계툴",
+   "role": "칩을 설계하는 소프트웨어",
+   "ready": false
+  },
+  {
+   "id": "equip",
+   "col": 1,
+   "name": "반도체 장비",
+   "role": "칩을 만드는 기계",
+   "ready": false
+  },
+  {
+   "id": "material",
+   "col": 1,
+   "name": "소재·부품",
+   "role": "웨이퍼·기판·특수가스",
+   "ready": false
+  },
+  {
+   "id": "foundry",
+   "col": 2,
+   "name": "파운드리·패키징",
+   "role": "설계도를 실제 칩으로 만들고 묶는 곳",
+   "ready": false
+  },
+  {
+   "id": "memory",
+   "col": 2,
+   "name": "메모리",
+   "role": "AI 칩 옆에서 데이터를 대 주는 저장 칩(HBM·D램·낸드)",
+   "ready": true
+  },
+  {
+   "id": "gpu",
+   "col": 3,
+   "name": "GPU·가속기",
+   "role": "AI 계산을 하는 두뇌",
+   "ready": true
+  },
+  {
+   "id": "network",
+   "col": 3,
+   "name": "네트워크·광통신",
+   "role": "칩과 서버를 잇는 길",
+   "ready": false
+  },
+  {
+   "id": "server",
+   "col": 4,
+   "name": "서버",
+   "role": "GPU·메모리·전원을 한 상자로 조립한 완제품",
+   "ready": true
+  },
+  {
+   "id": "power",
+   "col": 5,
+   "name": "전력·냉각",
+   "role": "서버에 전기를 넣고 열을 빼는 설비",
+   "ready": false
+  },
+  {
+   "id": "grid",
+   "col": 5,
+   "name": "발전·전력기기",
+   "role": "전기를 만들고 보내는 설비",
+   "ready": false
+  },
+  {
+   "id": "cloud",
+   "col": 6,
+   "name": "클라우드",
+   "role": "데이터센터를 지어 빌려주거나 직접 쓰는 곳",
+   "ready": false
+  }
+ ],
+ "companies": [
+  {
+   "sym": "MU",
+   "name": "마이크론",
+   "stage": "memory",
+   "pure": true,
+   "why": "",
+   "product": "HBM4 36GB 12단",
+   "desc": "D램 칩 12장을 수직으로 쌓은 고속 메모리. GPU 바로 옆에 붙어 데이터를 대 준다.",
+   "share": "메모리 전문 — 매출 전부가 D램·낸드 등 메모리",
+   "product_url": "https://www.micron.com/products/memory/hbm",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000023/mu-20260903.htm",
+    "date": "2026-10-09",
+    "form": "10-K",
+    "quote": "In 2026, we began volume production of our HBM4 36GB 12-high",
+    "ko": "2026년에 HBM4 36GB 12단 양산을 시작했다."
+   },
+   "photo": null
+  },
+  {
+   "sym": "SNDK",
+   "name": "샌디스크",
+   "stage": "memory",
+   "pure": true,
+   "why": "",
+   "product": "기업용 SSD",
+   "desc": "낸드 플래시로 만든 저장장치. AI 서버가 학습 데이터와 결과를 쌓아 두는 곳이다.",
+   "share": "낸드 전문 — HBM·D램은 만들지 않음",
+   "product_url": "https://www.sandisk.com/",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026057406/sndk-20260703.htm",
+    "date": "2026-08-17",
+    "form": "10-K",
+    "quote": "We provide the Datacenter end market with an array of high-performance enterprise SSDs.",
+    "ko": "데이터센터에 고성능 기업용 SSD를 공급한다."
+   },
+   "photo": null,
+   "filed": {
+    "opm_past": [
+     -18.7,
+     -7.0
+    ],
+    "why": "상장이 짧아 자체 자료에 과거 이익률이 부족 — 연차보고서의 2025·2024 회계연도 값으로 채움",
+    "url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026057406/sndk-20260703.htm",
+    "date": "2026-08-17",
+    "form": "10-K",
+    "quote": "Operating income (loss) 12,389 61.3 (1,377) (18.7) (468) (7.0)",
+    "ko": "영업이익률 2026년 61.3% · 2025년 -18.7% · 2024년 -7.0%"
+   }
+  },
+  {
+   "sym": "000660",
+   "name": "SK하이닉스",
+   "stage": "memory",
+   "pure": true,
+   "why": "",
+   "product": "HBM(고대역폭 메모리) · 서버용 D램",
+   "desc": "D램을 여러 층 쌓은 고속 메모리. 엔비디아가 공시에 이름을 적은 메모리 공급사 3곳 중 하나다.",
+   "share": "메모리 전문",
+   "product_url": "https://www.skhynix.com/",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "date": "2026-02-25",
+    "form": "10-K",
+    "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+    "ko": "(엔비디아) SK하이닉스·마이크론·삼성전자에서 메모리를 산다."
+   },
+   "photo": {
+    "file": "skhynix_ddr5.jpg",
+    "title": "서버용 DDR5 메모리(HBM 아님) — 컴퓨텍스 2025 전시",
+    "artist": "4300streetcar",
+    "license": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:SK_Hynix_DDR5_form_factors.jpg"
+   }
+  },
+  {
+   "sym": "005930",
+   "name": "삼성전자",
+   "stage": "memory",
+   "pure": false,
+   "why": "스마트폰·가전이 섞여 회사 전체 이익률로는 메모리 단계를 볼 수 없음",
+   "product": "HBM·서버용 D램",
+   "desc": "메모리와 스마트폰·가전·파운드리를 함께 한다. 엔비디아가 공시에 이름을 적은 메모리 공급사 3곳 중 하나다.",
+   "share": "",
+   "product_url": "https://semiconductor.samsung.com/dram/hbm/",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "date": "2026-02-25",
+    "form": "10-K",
+    "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+    "ko": "(엔비디아) SK하이닉스·마이크론·삼성전자에서 메모리를 산다."
+   },
+   "photo": null
+  },
+  {
+   "sym": "NVDA",
+   "name": "엔비디아",
+   "stage": "gpu",
+   "pure": true,
+   "why": "",
+   "product": "Blackwell GPU · GB200 랙",
+   "desc": "AI 학습·추론용 GPU. 요즘은 GPU 72개와 CPU 36개를 한 랙으로 묶어 판다.",
+   "share": "데이터센터가 매출의 93% (2026년 8~10월)",
+   "product_url": "https://www.nvidia.com/en-us/data-center/",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+    "date": "2026-02-25",
+    "form": "10-K",
+    "quote": "connecting 36 Grace CPUs and 72 Blackwell GPUs in a data center scale, liquid-cooled design",
+    "ko": "Grace CPU 36개와 Blackwell GPU 72개를 묶은 수랭식 데이터센터 설계."
+   },
+   "photo": {
+    "file": "nvda_hgx_b200.jpg",
+    "title": "Blackwell GPU 8개를 얹은 HGX B200 보드",
+    "artist": "Pokiiri",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nvidia_DGX-B200-HGX.jpg"
+   }
+  },
+  {
+   "sym": "AMD",
+   "name": "AMD",
+   "stage": "gpu",
+   "pure": true,
+   "why": "",
+   "product": "Instinct MI450 GPU · EPYC CPU",
+   "desc": "엔비디아와 겨루는 AI GPU와 서버용 CPU. 랙 단위 제품 이름은 Helios.",
+   "share": "데이터센터가 매출의 64% (2026년 7~9월, 서버 CPU 포함)",
+   "product_url": "https://www.amd.com/en/products/accelerators/instinct.html",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+    "date": "2026-11-03",
+    "form": "실적 발표",
+    "quote": "Data Center segment revenue was a record $8.5 billion, up 97% year-over-year",
+    "ko": "데이터센터 매출 85억 달러로 사상 최대, 1년 전보다 +97%."
+   },
+   "photo": null
+  },
+  {
+   "sym": "AVGO",
+   "name": "브로드컴",
+   "stage": "gpu",
+   "pure": true,
+   "why": "",
+   "product": "맞춤형 AI 칩(XPU)",
+   "desc": "대형 클라우드 회사가 자기 용도에 맞게 주문하는 AI 칩을 함께 설계해 공급한다. 이더넷 스위치 칩도 만든다.",
+   "share": "AI 반도체가 매출의 63% (2026년 8~10월, 네트워크 칩 포함)",
+   "product_url": "https://www.broadcom.com/",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/avgo-11012026x8kxex99.htm",
+    "date": "2026-12-09",
+    "form": "실적 발표",
+    "quote": "AI semiconductor revenue of $22.3 billion increased 245% year-over-year",
+    "ko": "AI 반도체 매출 223억 달러, 1년 전보다 +245%."
+   },
+   "photo": null
+  },
+  {
+   "sym": "MRVL",
+   "name": "마벨",
+   "stage": "gpu",
+   "pure": true,
+   "why": "",
+   "product": "맞춤형 AI 칩 · 광통신 칩",
+   "desc": "주문형 AI 칩과, 서버끼리 빛으로 신호를 주고받는 칩을 만든다.",
+   "share": "데이터센터가 매출의 84% (2026년 8~10월, 네트워크 칩 포함)",
+   "product_url": "https://www.marvell.com/products/custom-asic.html",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/mrvl-20261031.htm",
+    "date": "2026-12-01",
+    "form": "10-Q",
+    "quote": "This was due to increases in sales from the data center end market by 75%",
+    "ko": "데이터센터 매출이 75% 늘었다."
+   },
+   "photo": null
+  },
+  {
+   "sym": "INTC",
+   "name": "인텔",
+   "stage": "gpu",
+   "pure": false,
+   "why": "PC용 CPU와 파운드리가 섞여 회사 전체 이익률로는 볼 수 없음",
+   "product": "Xeon CPU",
+   "desc": "서버의 기본 연산을 맡는 CPU. AI 서버에도 GPU와 함께 들어간다.",
+   "share": "",
+   "product_url": "https://www.intel.com/content/www/us/en/products/details/processors/xeon.html",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+    "date": "2026-12-14",
+    "form": "10-K",
+    "quote": "Intel and AMD as suppliers of certain x86 processors",
+    "ko": "(HPE) 일부 x86 프로세서는 인텔과 AMD에서만 산다."
+   },
+   "photo": null
+  },
+  {
+   "sym": "SMCI",
+   "name": "슈퍼마이크로",
+   "stage": "server",
+   "pure": true,
+   "why": "",
+   "product": "GPU 서버 · 수랭 랙",
+   "desc": "엔비디아·AMD GPU를 넣은 서버를 조립해 랙 단위로 판다.",
+   "share": "서버·스토리지 시스템 중심",
+   "product_url": "https://www.supermicro.com/en/products/gpu",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000022/smci-20260630.htm",
+    "date": "2026-08-31",
+    "form": "10-K",
+    "quote": "including products compatible with NVIDIA's Blackwell and Blackwell Ultra generation platforms",
+    "ko": "엔비디아 Blackwell·Blackwell Ultra 세대에 맞는 제품을 공급한다."
+   },
+   "photo": null
+  },
+  {
+   "sym": "DELL",
+   "name": "델",
+   "stage": "server",
+   "pure": true,
+   "why": "",
+   "product": "PowerEdge AI 서버",
+   "desc": "GPU를 넣은 AI 서버와 일반 서버. PC 사업도 함께 한다.",
+   "share": "서버·네트워크가 매출의 67% (2026년 8~10월)",
+   "product_url": "https://www.dell.com/en-us/shop/dell-poweredge-servers/sc/servers",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000050/exhibit991earnings8kq3fy27.htm",
+    "date": "2026-11-24",
+    "form": "실적 발표",
+    "quote": "Record AI-Optimized Servers revenue: $22.0 billion, up 291% year over year",
+    "ko": "AI 서버 매출 220억 달러로 사상 최대, 1년 전보다 +291%."
+   },
+   "photo": null
+  },
+  {
+   "sym": "HPE",
+   "name": "HPE",
+   "stage": "server",
+   "pure": true,
+   "why": "",
+   "product": "ProLiant 서버 · Cray 슈퍼컴퓨터",
+   "desc": "기업용 서버와 슈퍼컴퓨터. 네트워크 장비도 판다.",
+   "share": "서버가 매출의 60% (2026년 8~10월)",
+   "product_url": "https://www.hpe.com/us/en/compute.html",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000097/ex-991x11232026x8k.htm",
+    "date": "2026-11-23",
+    "form": "실적 발표",
+    "quote": "Server was $8.8 billion, up 94.7% from the prior-year period.",
+    "ko": "서버 매출 88억 달러, 1년 전보다 +94.7%."
+   },
+   "photo": {
+    "file": "hpe_dl360.jpg",
+    "title": "ProLiant DL360 Gen10 서버 4대(앞 세대)",
+    "artist": "Btrs",
+    "license": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:HPE_ProLiant_DL360_Gen10_nodes_in_MAM_cluster.jpg"
+   }
+  },
+  {
+   "sym": "CLS",
+   "name": "셀레스티카",
+   "stage": "server",
+   "pure": true,
+   "why": "",
+   "product": "주문 제작 AI 서버·스위치",
+   "desc": "대형 클라우드 회사의 서버와 네트워크 장비를 대신 만들어 준다.",
+   "share": "데이터센터 중심 부문(CCS)이 매출의 84% (2026년 7~9월)",
+   "product_url": "https://www.celestica.com/",
+   "src": {
+    "url": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000050/cls-20260930.htm",
+    "date": "2026-10-26",
+    "form": "10-Q",
+    "quote": "Three customers (all in our CCS segment) individually represented 10% or more of total revenue in Q3 2026 ( 35 %, 17 % and 14 %)",
+    "ko": "고객 3곳이 매출의 35%·17%·14%를 차지한다(이름은 비공개)."
+   },
+   "photo": null,
+   "filed": {
+    "rev_yoy": 82.5,
+    "q_end": "2026-09-30",
+    "why": "자체 재무 자료에 없는 회사 — 공시 매출로 계산",
+    "url": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000050/cls-20260930.htm",
+    "date": "2026-10-26",
+    "form": "10-Q",
+    "quote": "Revenue $ 5,829.7 $ 3,194.0 83 %",
+    "ko": "3분기 매출 58.3억 달러, 1년 전 31.9억 달러"
+   }
+  }
+ ],
+ "links": [
+  {
+   "seller": "000660",
+   "buyer": "NVDA",
+   "what": "메모리",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+   "date": "2026-02-25",
+   "form": "10-K",
+   "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+   "ko": "SK하이닉스·마이크론·삼성전자에서 메모리를 산다."
+  },
+  {
+   "seller": "MU",
+   "buyer": "NVDA",
+   "what": "메모리",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+   "date": "2026-02-25",
+   "form": "10-K",
+   "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+   "ko": "SK하이닉스·마이크론·삼성전자에서 메모리를 산다."
+  },
+  {
+   "seller": "005930",
+   "buyer": "NVDA",
+   "what": "메모리",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+   "date": "2026-02-25",
+   "form": "10-K",
+   "quote": "We purchase memory from SK Hynix Inc., Micron Technology, Inc., and Samsung.",
+   "ko": "SK하이닉스·마이크론·삼성전자에서 메모리를 산다."
+  },
+  {
+   "seller": "TSMC",
+   "buyer": "NVDA",
+   "what": "웨이퍼",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+   "date": "2026-02-25",
+   "form": "10-K",
+   "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd.",
+   "ko": "TSMC와 삼성전자에서 웨이퍼를 만든다."
+  },
+  {
+   "seller": "005930",
+   "buyer": "NVDA",
+   "what": "웨이퍼",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+   "date": "2026-02-25",
+   "form": "10-K",
+   "quote": "We utilize foundries, such as Taiwan Semiconductor Manufacturing Company Limited, or TSMC, and Samsung Electronics Co., Ltd.",
+   "ko": "TSMC와 삼성전자에서 웨이퍼를 만든다."
+  },
+  {
+   "seller": "폭스콘·위스트론·패브리넷",
+   "buyer": "NVDA",
+   "what": "조립",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/nvda-20260125.htm",
+   "date": "2026-02-25",
+   "form": "10-K",
+   "quote": "such as Hon Hai Precision Industry Co., Ltd., Wistron Corporation, and Fabrinet to perform assembly, testing and packaging of our final products",
+   "ko": "폭스콘·위스트론·패브리넷이 완제품 조립·시험·포장을 맡는다."
+  },
+  {
+   "seller": "TSMC",
+   "buyer": "AVGO",
+   "what": "웨이퍼",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+   "date": "2026-12-16",
+   "form": "10-K",
+   "quote": "the vast majority of the wafers used in manufacturing our chips were produced by TSMC",
+   "ko": "칩에 쓴 웨이퍼 대부분을 TSMC가 만들었다."
+  },
+  {
+   "seller": "NVDA",
+   "buyer": "SMCI",
+   "what": "GPU",
+   "url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000022/smci-20260630.htm",
+   "date": "2026-08-31",
+   "form": "10-K",
+   "quote": "including products compatible with NVIDIA's Blackwell and Blackwell Ultra generation platforms",
+   "ko": "엔비디아 Blackwell 세대에 맞는 서버를 만든다."
+  },
+  {
+   "seller": "AMD",
+   "buyer": "SMCI",
+   "what": "GPU",
+   "url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000022/smci-20260630.htm",
+   "date": "2026-08-31",
+   "form": "10-K",
+   "quote": "AMD Instinct™ MI350 series GPUs",
+   "ko": "AMD Instinct MI350 GPU를 쓰는 제품을 냈다."
+  },
+  {
+   "seller": "NVDA",
+   "buyer": "HPE",
+   "what": "GPU",
+   "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+   "date": "2026-12-14",
+   "form": "10-K",
+   "quote": "Intel and AMD as suppliers of certain x86 processors, Broadcom and others for industry standard Application-Specific Standard Product, or NVIDIA for Graphics Processing Units",
+   "ko": "CPU는 인텔·AMD, 일부 칩은 브로드컴, GPU는 엔비디아가 단독 공급사다."
+  },
+  {
+   "seller": "INTC",
+   "buyer": "HPE",
+   "what": "CPU",
+   "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+   "date": "2026-12-14",
+   "form": "10-K",
+   "quote": "Intel and AMD as suppliers of certain x86 processors, Broadcom and others for industry standard Application-Specific Standard Product, or NVIDIA for Graphics Processing Units",
+   "ko": "CPU는 인텔·AMD, 일부 칩은 브로드컴, GPU는 엔비디아가 단독 공급사다."
+  },
+  {
+   "seller": "AMD",
+   "buyer": "HPE",
+   "what": "CPU",
+   "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+   "date": "2026-12-14",
+   "form": "10-K",
+   "quote": "Intel and AMD as suppliers of certain x86 processors, Broadcom and others for industry standard Application-Specific Standard Product, or NVIDIA for Graphics Processing Units",
+   "ko": "CPU는 인텔·AMD, 일부 칩은 브로드컴, GPU는 엔비디아가 단독 공급사다."
+  },
+  {
+   "seller": "AVGO",
+   "buyer": "HPE",
+   "what": "칩",
+   "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+   "date": "2026-12-14",
+   "form": "10-K",
+   "quote": "Intel and AMD as suppliers of certain x86 processors, Broadcom and others for industry standard Application-Specific Standard Product, or NVIDIA for Graphics Processing Units",
+   "ko": "CPU는 인텔·AMD, 일부 칩은 브로드컴, GPU는 엔비디아가 단독 공급사다."
+  },
+  {
+   "seller": "AMD",
+   "buyer": "메타",
+   "what": "AI 랙",
+   "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+   "date": "2026-11-03",
+   "form": "실적 발표",
+   "quote": "Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure are running models and workloads on the first AMD Helios",
+   "ko": "앤트로픽·메타·마이크로소프트·OpenAI·오라클이 첫 Helios 랙을 쓰고 있다."
+  },
+  {
+   "seller": "AMD",
+   "buyer": "마이크로소프트",
+   "what": "AI 랙",
+   "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+   "date": "2026-11-03",
+   "form": "실적 발표",
+   "quote": "Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure are running models and workloads on the first AMD Helios",
+   "ko": "앤트로픽·메타·마이크로소프트·OpenAI·오라클이 첫 Helios 랙을 쓰고 있다."
+  },
+  {
+   "seller": "AMD",
+   "buyer": "오라클",
+   "what": "AI 랙",
+   "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+   "date": "2026-11-03",
+   "form": "실적 발표",
+   "quote": "Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure are running models and workloads on the first AMD Helios",
+   "ko": "앤트로픽·메타·마이크로소프트·OpenAI·오라클이 첫 Helios 랙을 쓰고 있다."
+  },
+  {
+   "seller": "AMD",
+   "buyer": "OpenAI",
+   "what": "AI 랙",
+   "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+   "date": "2026-11-03",
+   "form": "실적 발표",
+   "quote": "Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure are running models and workloads on the first AMD Helios",
+   "ko": "앤트로픽·메타·마이크로소프트·OpenAI·오라클이 첫 Helios 랙을 쓰고 있다."
+  },
+  {
+   "seller": "AMD",
+   "buyer": "앤트로픽",
+   "what": "AI 랙",
+   "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
+   "date": "2026-11-03",
+   "form": "실적 발표",
+   "quote": "Anthropic, Meta, Microsoft, OpenAI and Oracle Cloud Infrastructure are running models and workloads on the first AMD Helios",
+   "ko": "앤트로픽·메타·마이크로소프트·OpenAI·오라클이 첫 Helios 랙을 쓰고 있다."
+  }
+ ],
+ "evidence": [
+  {
+   "stage": "memory",
+   "side": "buyer",
+   "co": "NVDA",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm",
+   "date": "2026-11-17",
+   "form": "실적 발표(CFO 설명)",
+   "quote": "Our supply commitments increased from $279 billion last quarter to $390 billion, primarily related to the multi-year procurement of memory supply.",
+   "ko": "공급 약정이 한 분기에 2,790억 → 3,900억 달러로 늘었다. 주로 메모리를 여러 해 분량 미리 잡은 것이다."
+  },
+  {
+   "stage": "memory",
+   "side": "buyer",
+   "co": "DELL",
+   "url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/dell-20261030.htm",
+   "date": "2026-12-08",
+   "form": "10-Q",
+   "quote": "current limitations in capacity from memory manufacturers, has resulted in global supply constraints and substantial inflation in memory component costs",
+   "ko": "메모리 회사들의 생산 한계 때문에 전 세계 공급이 막히고 메모리 값이 크게 올랐다."
+  },
+  {
+   "stage": "memory",
+   "side": "buyer",
+   "co": "AVGO",
+   "url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/avgo-20261101.htm",
+   "date": "2026-12-16",
+   "form": "10-K",
+   "quote": "we entered into a purchase commitment with a supplier for memory chips due to supply constraints",
+   "ko": "공급이 모자라 메모리 칩 구매 약정을 맺었다."
+  },
+  {
+   "stage": "memory",
+   "side": "buyer",
+   "co": "HPE",
+   "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+   "date": "2026-12-14",
+   "form": "10-K",
+   "quote": "We have experienced supply chain constraints for certain components, GPUs, accelerated processing units, SSDs, HDDs, and memory components.",
+   "ko": "GPU, SSD, 메모리 같은 부품의 공급 제약을 겪었다."
+  },
+  {
+   "stage": "memory",
+   "side": "buyer",
+   "co": "SMCI",
+   "url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000022/smci-20260630.htm",
+   "date": "2026-08-31",
+   "form": "10-K",
+   "quote": "the computer server industry experienced supply constraints for certain components, including memory and storage, as well as GPU and CPU availability, which affected the timing of certain of our product deliveries",
+   "ko": "메모리·저장장치와 GPU·CPU가 모자라 일부 제품 납품 시기가 영향을 받았다."
+  },
+  {
+   "stage": "memory",
+   "side": "self",
+   "co": "MU",
+   "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm",
+   "date": "2026-12-18",
+   "form": "10-Q",
+   "quote": "AI-driven memory and storage demand growth is outpacing industry supply.",
+   "ko": "AI 때문에 메모리 수요가 업계 공급보다 빨리 늘고 있다."
+  },
+  {
+   "stage": "gpu",
+   "side": "buyer",
+   "co": "HPE",
+   "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+   "date": "2026-12-14",
+   "form": "10-K",
+   "quote": "We have experienced supply chain constraints for certain components, GPUs, accelerated processing units, SSDs, HDDs, and memory components.",
+   "ko": "GPU, SSD, 메모리 같은 부품의 공급 제약을 겪었다."
+  },
+  {
+   "stage": "gpu",
+   "side": "buyer",
+   "co": "SMCI",
+   "url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000022/smci-20260630.htm",
+   "date": "2026-08-31",
+   "form": "10-K",
+   "quote": "the computer server industry experienced supply constraints for certain components, including memory and storage, as well as GPU and CPU availability, which affected the timing of certain of our product deliveries",
+   "ko": "메모리·저장장치와 GPU·CPU가 모자라 일부 제품 납품 시기가 영향을 받았다."
+  },
+  {
+   "stage": "foundry",
+   "side": "buyer",
+   "co": "NVDA",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm",
+   "date": "2026-12-09",
+   "form": "10-Q",
+   "quote": "accelerate capacity expansion across critical components, including wafers, substrates, and advanced packaging",
+   "ko": "수요가 공급을 앞질러 웨이퍼·기판·첨단 패키징 증설을 협력사와 서두르고 있다."
+  }
+ ],
+ "relief": [
+  {
+   "stage": "memory",
+   "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/hpe-20261031.htm",
+   "date": "2026-12-14",
+   "form": "10-K",
+   "quote": "expect such dynamics to continue in the medium term as hardware supply constraints may persist until vendors transition greater production allocations towards high-performance hardware components required by AI workloads",
+   "ko": "(HPE) 공급사가 AI용 고성능 부품 생산을 늘릴 때까지 부족이 이어질 수 있다."
+  },
+  {
+   "stage": "memory",
+   "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/mu-20261203.htm",
+   "date": "2026-12-18",
+   "form": "10-Q",
+   "quote": "we will need to add new DRAM wafer capacity to support projected memory demand in the second half of the decade and beyond",
+   "ko": "(마이크론) 2020년대 후반 수요를 맞추려면 D램 공장을 새로 늘려야 한다."
+  }
+ ],
+ "notes": {
+  "CLS": "고객 3곳이 매출의 66%지만 이름은 비공개",
+  "SMCI": "고객 1곳이 매출의 44%지만 이름은 비공개",
+  "AVGO": "유통사 1곳을 거쳐 매출의 49% — 최종 고객 이름은 비공개",
+  "DELL": "공급사·고객 이름을 적은 문장을 확인하지 못함",
+  "MRVL": "고객 이름을 적은 문장을 확인하지 못함",
+  "SNDK": "고객 이름을 적은 문장을 확인하지 못함"
+ }
+}

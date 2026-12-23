@@ -1226,6 +1226,9 @@ if getattr(_IV, 'VERSION', None) != '2026-12-23a':
 import ui_index as _UIX
 if getattr(_UIX, 'VERSION', None) != '2026-12-23a':
     _UIX = _il_ld.reload(_UIX)
+import ui_industry as _UIN
+if getattr(_UIN, 'VERSION', None) != '2026-12-23a':
+    _UIN = _il_ld.reload(_UIN)
 
 
 def _plan_public(pl: dict) -> dict:
@@ -6555,6 +6558,10 @@ def _tab_analysis():
                     import analysis_v2 as _A2
                     _A2 = _fresh_module(_A2)
                     _V2C = st.container()                                   # 결론 (맨 끝에 채운다)
+                    try:                                                    # 2026-12-23 — 제품 모양 · 산업 속 위치 · 병목
+                        _UIN.render(sym8_clean, _UH)
+                    except Exception as _e_map:
+                        st.caption(f"`산업 지도 실패: {type(_e_map).__name__}: {str(_e_map)[:120]}`")
                     _V2REF = st.container()                                 # 2026-11-15 깨지는 조건 — 결론 바로 아래
                     # 2026-11-16 차니 — 상단 축 선택 버튼 폐지: 4축 모두 펼치고 결론 카드를 누르면 그 섹션으로 이동
                     _AXSEL = list(_A2.AXES)

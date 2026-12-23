@@ -581,6 +581,15 @@ def _():
     return ok, ' · '.join(out)
 
 
+@check('산업 지도(AI 데이터센터)', '엔비디아=GPU·SK하이닉스=메모리·델=서버 단계이고, 숫자가 3주 안에 계산됐는가')
+def _():
+    D, R = _j('data/industry/ai_datacenter.json'), _j('results/industry/ai_datacenter.json')
+    at = {c['sym']: c['stage'] for c in D['companies']}
+    ok = (at.get('NVDA'), at.get('000660'), at.get('DELL')) == ('gpu', 'memory', 'server')
+    mu = (R['companies'].get('MU') or {}).get('opm')
+    return ok and _age(R['asof']) <= 21 and mu is not None and -60 < mu < 95, f"{at.get('NVDA')}·{at.get('000660')}·{at.get('DELL')} · 마이크론 이익률 {mu} · {R['asof']}"
+
+
 @check('지수 밸류에이션(나스닥)', '나스닥 우리 합산 PER 이 10~80배이고 최근 2주 안 값인가 — 구성 목록을 못 받으면 빈칸이 된다')
 def _():
     s = json.load(open(os.path.join(BASE, 'results/index_valuation.json'), encoding='utf-8'))['indices'].get('나스닥', {}).get('series') or []

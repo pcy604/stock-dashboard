@@ -1,0 +1,240 @@
+{
+ "asof": "2026-12-23",
+ "all_rev_yoy": 103.2,
+ "companies": {
+  "MU": {
+   "rev_yoy": 366.3,
+   "q_end": "2026-12-03",
+   "opm": 80.7,
+   "opm_avg": 39.4
+  },
+  "SNDK": {
+   "rev_yoy": 377.9,
+   "q_end": "2026-10-02",
+   "opm": 79.6,
+   "opm_avg": 30.5
+  },
+  "000660": {
+   "rev_yoy": 327.9,
+   "q_end": "2026-09-30",
+   "opm": 74.5,
+   "opm_avg": 45.2
+  },
+  "005930": {
+   "rev_yoy": 126.9,
+   "q_end": "2026-09-30",
+   "opm": 46.1,
+   "opm_avg": 15.5
+  },
+  "NVDA": {
+   "rev_yoy": 103.2,
+   "q_end": "2026-10-25",
+   "opm": 66.9,
+   "opm_avg": 61.7
+  },
+  "AMD": {
+   "rev_yoy": 44.7,
+   "q_end": "2026-09-26",
+   "opm": 21.2,
+   "opm_avg": 11.7
+  },
+  "AVGO": {
+   "rev_yoy": 96.7,
+   "q_end": "2026-11-01",
+   "opm": 53.9,
+   "opm_avg": 41.3
+  },
+  "MRVL": {
+   "rev_yoy": 52.1,
+   "q_end": "2026-10-31",
+   "opm": 20.4,
+   "opm_avg": 7.7
+  },
+  "INTC": {
+   "rev_yoy": 20.9,
+   "q_end": "2026-09-26",
+   "opm": 15.3,
+   "opm_avg": -11.9
+  },
+  "SMCI": {
+   "rev_yoy": 297.5,
+   "q_end": "2026-09-30",
+   "opm": 10.4,
+   "opm_avg": 6.3
+  },
+  "DELL": {
+   "rev_yoy": 103.4,
+   "q_end": "2026-10-30",
+   "opm": 13.5,
+   "opm_avg": 7.7
+  },
+  "HPE": {
+   "rev_yoy": 50.3,
+   "q_end": "2026-10-31",
+   "opm": 13.4,
+   "opm_avg": 3.4
+  },
+  "CLS": {
+   "rev_yoy": 82.5,
+   "q_end": "2026-09-30",
+   "opm": null,
+   "opm_avg": null
+  }
+ },
+ "stages": {
+  "eda": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "todo"
+  },
+  "equip": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "todo"
+  },
+  "material": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "todo"
+  },
+  "foundry": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 1,
+    "buyers": 1
+   },
+   "grade": "todo"
+  },
+  "memory": {
+   "n": 3,
+   "rev_yoy": 366.3,
+   "opm": 79.6,
+   "up": 3,
+   "n_margin": 3,
+   "grow": true,
+   "margin_up": true,
+   "shortage": {
+    "n": 6,
+    "buyers": 5
+   },
+   "grade": "red"
+  },
+  "gpu": {
+   "n": 4,
+   "rev_yoy": 74.4,
+   "opm": 37.55,
+   "up": 4,
+   "n_margin": 4,
+   "grow": false,
+   "margin_up": true,
+   "shortage": {
+    "n": 2,
+    "buyers": 2
+   },
+   "grade": "filings"
+  },
+  "network": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "todo"
+  },
+  "server": {
+   "n": 4,
+   "rev_yoy": 92.95,
+   "opm": 13.4,
+   "up": 3,
+   "n_margin": 3,
+   "grow": false,
+   "margin_up": true,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "none"
+  },
+  "power": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "todo"
+  },
+  "grid": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "todo"
+  },
+  "cloud": {
+   "n": 0,
+   "rev_yoy": null,
+   "opm": null,
+   "up": 0,
+   "n_margin": 0,
+   "grow": null,
+   "margin_up": null,
+   "shortage": {
+    "n": 0,
+    "buyers": 0
+   },
+   "grade": "todo"
+  }
+ }
+}
