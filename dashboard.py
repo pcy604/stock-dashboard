@@ -1247,7 +1247,7 @@ _ob_cur = st.session_state.get('main_tab') or '🏠 종합'
 import ui_home as _UH
 import live_data as _LD   # 2026-11-30 원장·계획표 읽기 한 곳(공개 저장소에서 분리)
 import importlib as _il_ld
-if getattr(_LD, 'API_VERSION', 0) < 2:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
+if getattr(_LD, 'API_VERSION', 0) < 3:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
 _UH_VER = '2026-12-22g'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
@@ -8950,6 +8950,7 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
     if _acc.gate('내 포트폴리오'):
         # 2026-11-28 차니 '핵심이 안 보인다' — 화면 순서를 결론 → 근거 → 입력으로. 코드는 그대로 두고 그릴 자리만 앞에 잡는다.
         #   ① 핵심 숫자·조치·보유 현황  ② 실전 원장(소유자)  ③ 입력·연동·백업(접기)  ④ 계정·봇 연결(접기)
+        _pf_src_slot = st.container()          # 토스 계좌 / 직접 입력 고르기(소유자)
         _pf_top = st.container()
         _pf_ledger = st.container()
         _pf_edit_slot = st.container()
@@ -9029,6 +9030,44 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                     except Exception as _e:
                         st.warning(f'저장된 포트폴리오를 불러오지 못했습니다: {str(_e)[:80]}')
                 return []
+
+            def _pf_use_toss(snap):
+                """토스 계좌 자료(잔고·현금·입출금)를 이 세션의 포트폴리오로. 계정에는 저장하지 않는다."""
+                fx = _usdkrw()
+                own = {str(r.get('sym')): r.get('buy_date') or '' for r in _pf_load()}     # 직접 적어 둔 매수일
+                rows, cash = [], 0.0
+                for a in snap.get('accounts') or []:
+                    c, bd = a.get('cash') or {}, (a.get('flows') or {}).get('buy_date') or {}
+                    cash += float(c.get('KRW') or 0) + float(c.get('USD') or 0) * fx
+                    rows += [{'sym': h['sym'], 'name': h.get('name') or h['sym'], 'market': 'KR' if h.get('market') == 'KR' else 'US',
+                              'qty': float(h['qty']), 'avg_cost': float(h.get('avg_cost') or 0),
+                              'buy_date': bd.get(str(h['sym'])) or own.get(str(h['sym']), '')}
+                             for h in a.get('holdings') or [] if h.get('sym') and h.get('qty')]
+                from executor.broker_toss import principal_krw
+                st.session_state.update(pf_toss=snap, pf_rows=rows, pf_cash=int(cash), pf_src='toss',
+                                        pf_toss_prin=principal_krw(snap, fx))
+
+            def _pf_drop_toss():
+                for k in ('pf_toss', 'pf_rows', 'pf_cap', 'pf_src', 'pf_cash', 'pf_toss_prin', '_pf_db_tried'):   # 다음 _pf_load 가 직접 입력분을 다시 읽는다
+                    st.session_state.pop(k, None)
+
+            # 2026-12-23 — 주문 서버가 매 거래일 올리는 토스 계좌(소유자만). 노트북·비밀번호 없이 열린다.
+            _toss_srv = _LD.toss_account() if _acc.is_owner() else {}
+            if _toss_srv:
+                with _pf_src_slot:
+                    _sc1, _sc2 = st.columns([2, 5], vertical_alignment='center')
+                    _sv = _sc1.segmented_control('자료', ['토스 계좌', '직접 입력'], default='토스 계좌', key='pf_view',
+                                                 label_visibility='collapsed') or '토스 계좌'
+                    if _sv == '토스 계좌':
+                        if (st.session_state.get('pf_toss') or {}).get('asof') != _toss_srv.get('asof') or st.session_state.get('pf_src') != 'toss':
+                            _pf_use_toss(_toss_srv)
+                        _tp = st.session_state.get('pf_toss_prin')
+                        _sc2.caption(f"토스 잔고 기준 {_toss_srv.get('asof')} · " + (
+                            f"투자 원금 = 입금 {_tp['deposit']:,.0f}원 − 출금 {_tp['withdraw']:,.0f}원"
+                            + (f" + 옮겨 온 주식 {_tp['xfer']:,.0f}원" if _tp['xfer'] >= 1 else '') if _tp
+                            else '⚠️ 입출금 내역을 다 받지 못해 원금을 자동 계산하지 않았습니다 — 아래 입력란에 적어 주십시오'))
+                    elif st.session_state.get('pf_src') == 'toss':
+                        _pf_drop_toss()
 
             @st.cache_data(ttl=300, show_spinner=False, max_entries=8)
             def _pf_eval_rows(rows_json: str):
@@ -9186,7 +9225,7 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
             # 노트북(tools/toss_sync.py)이 매일 받아 **암호화**해 올리고, 여기서는 비밀번호로만 푼다.
             # 저장소·사이트가 공개라 평문 잔고는 어디에도 두지 않는다. 키도 이 사이트엔 없다.
             import pf_vault as _pv
-            _tz_head = _pv.peek()
+            _tz_head = None if _toss_srv else _pv.peek()      # 서버 자료가 있으면 비밀번호 봉인본은 쓰지 않는다
             if _tz_head and _acc.is_owner():
                 with st.container(border=True):
                     _tz_c1, _tz_c2 = st.columns([3, 1])
@@ -9194,8 +9233,7 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                                     "(노트북 작업 StockScreener_Daily — 노트북 시각 매일 06:00 실행)")
                     if st.session_state.get('pf_toss'):
                         if _tz_c2.button('🔒 잠그기', key='pf_toss_lock', use_container_width=True):
-                            for _k in ('pf_toss', 'pf_rows', 'pf_cap', 'pf_src', 'pf_cash', '_pf_db_tried'):   # 다음 실행에서 직접 입력분을 다시 읽는다
-                                st.session_state.pop(_k, None)
+                            _pf_drop_toss()
                             st.rerun()
                     else:
                         _tz_pw = _tz_c1.text_input('포트폴리오 비밀번호', type='password', key='pf_toss_pw',
@@ -9203,26 +9241,7 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                         if _tz_c2.button('🔓 불러오기', key='pf_toss_go', use_container_width=True) and _tz_pw:
                             try:
                                 _snap = _pv.unseal(_tz_pw)
-                                st.session_state['pf_toss'] = _snap
-                                _rows_t, _cash_krw, _cash_usd = [], 0.0, 0.0
-                                # 계좌 자료에는 매수일이 없다 → 직접 저장해 둔 같은 종목의 매수일을 이어받는다(MDD·고점 계산용)
-                                _bds = {str(_r.get('sym')): _r.get('buy_date') or '' for _r in st.session_state.get('pf_rows') or []}
-                                for _a in _snap.get('accounts') or []:
-                                    _cash_krw += float((_a.get('cash') or {}).get('KRW') or 0)
-                                    _cash_usd += float((_a.get('cash') or {}).get('USD') or 0)
-                                    for _h in _a.get('holdings') or []:
-                                        if not _h.get('sym') or not _h.get('qty'):
-                                            continue
-                                        _rows_t.append({'sym': _h['sym'], 'name': _h.get('name') or _h['sym'],
-                                                        'market': 'KR' if _h.get('market') == 'KR' else 'US',
-                                                        'qty': float(_h['qty']),
-                                                        'avg_cost': float(_h.get('avg_cost') or 0), 'buy_date': _bds.get(str(_h['sym']), '')})
-                                _hold_krw = sum(float(_h.get('value') or 0) * (_usdkrw() if _h.get('currency') == 'USD' else 1)
-                                                for _a in _snap.get('accounts') or [] for _h in _a.get('holdings') or [])
-                                st.session_state['pf_rows'] = _rows_t
-                                st.session_state['pf_cap'] = int(_hold_krw + _cash_krw + _cash_usd * _usdkrw())
-                                st.session_state['pf_cash'] = int(_cash_krw + _cash_usd * _usdkrw())
-                                st.session_state['pf_src'] = 'toss'
+                                _pf_use_toss(_snap)
                                 st.session_state.pop('pf_toss_pw', None)
                                 st.rerun()
                             except ValueError as _e:
@@ -9236,10 +9255,11 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                         st.caption(f"원화 현금 {_ck:,.0f}원 · 달러 현금 \\${_cu:,.2f} · 환율 {_usdkrw():,.1f}원 · 계좌 "
                                    + ', '.join(f"{_a.get('no_masked')}" for _a in _snap['accounts'])
                                    + " · 아래 표에 자동 반영됐습니다. 이 화면을 닫거나 '잠그기'를 누르면 지워집니다.")
-            elif _acc.is_owner():
+            elif _acc.is_owner() and not _toss_srv:
                 st.caption("🔐 토스 계좌 자동 연동: 노트북에서 `python tools/toss_sync.py --setup` 을 한 번 실행하면 켜집니다.")
 
-            _pf_up = st.popover('📂 백업 불러오기').file_uploader('백업 파일(my_portfolio.json)', type=['json'], key='pf_up',
+            _pf_up = st.popover('📂 백업 불러오기', disabled=st.session_state.get('pf_src') == 'toss',
+                                help='토스 계좌를 보는 중에는 쓰지 않습니다.' if st.session_state.get('pf_src') == 'toss' else None).file_uploader('백업 파일(my_portfolio.json)', type=['json'], key='pf_up',
                                       help='이전에 내려받은 백업 파일. 서버에는 저장하지 않고 이 세션에만 올립니다.')
             if _pf_up is not None and st.session_state.get('_pf_up_done') != _pf_up.file_id:
                 try:
@@ -9269,8 +9289,9 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
             if _old_cap:          # 옛 저장분은 '총자본'만 있다 → 지금 평가액을 뺀 값을 현금 후보로 채워 두고 확인을 받는다
                 _cash0 = max(int(st.session_state['pf_cap'] - sum(p_['value'] for p_ in _pf_eval(_rows)[0])), 0)
             _c1, _c2, _btn_col = st.columns([2, 2, 1], vertical_alignment='bottom')
+            _tp = st.session_state.get('pf_toss_prin') if _is_toss else None      # 토스 입출금 내역으로 계산한 원금
             _prin = _c1.number_input('투자 원금 (입금 합계 − 출금 합계, 원)', min_value=0, step=1_000_000, format='%d',
-                                     value=int(st.session_state.get('pf_prin_toss' if _is_toss else 'pf_prin') or 0),
+                                     value=int(_tp['principal'] if _tp else st.session_state.get('pf_prin_toss' if _is_toss else 'pf_prin') or 0), disabled=bool(_tp),
                                      help='지금까지 계좌에 넣은 돈에서 뺀 돈을 뺀 금액. 원금 대비 수익률의 기준입니다. 입출금이 있으면 고쳐 적습니다.')
             _cash = _c2.number_input('현금 (원, 달러는 환산)', min_value=0, value=int(_cash0 or 0), step=1_000_000, format='%d',
                                      disabled=_is_toss, help='토스 연동 중에는 계좌의 현금을 그대로 씁니다.')
@@ -9314,7 +9335,8 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                     st.session_state['pf_db_msg'] = 'ℹ️ 토스 연동 자료는 계정에 저장하지 않습니다(직접 적은 투자 원금만 저장) — 🔒 잠그기 후 직접 입력분만 저장됩니다'
                     if _us.ready() and _pf_email:
                         try:
-                            _us.update(_pf_email, principal_toss=_prin)
+                            if not _tp:
+                                _us.update(_pf_email, principal_toss=_prin)
                         except Exception as _e:
                             st.session_state['pf_db_msg'] = f'⚠️ 투자 원금 저장 실패(이 세션에만 반영): {str(_e)[:80]}'
                 else:
@@ -9338,6 +9360,7 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
 
                 if _pos:
                     _S = _UPF.summary(_pos, _cash, _prin, len(_miss))
+                    _S['prin_note'] = '토스 입금 − 출금' + (' + 이관 주식' if _tp['xfer'] >= 1 else '') if _tp else ''
                     _res = _gr.evaluate(_pos, total_capital=_S['total'] if _cash else None)
                     _vi = _res.get('violations') or []
                     st.session_state['pf_eval'] = dict(grade=_res.get('grade'), n=len(_pos), n_vi=len(_vi),

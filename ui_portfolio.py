@@ -167,7 +167,7 @@ def head_html(s: dict, dd: dict | None, n_dd: int, hist_dd: dict | None, hist_fr
     else:
         mdd, now = ('-', '매수일·평균단가 입력 시 계산', ''), None
     cells = [
-        _cell('투자 원금', won(s['principal']), f"가격 없는 {s['n_miss']}종목 때문에 손익 보류" if s['n_miss'] else '입금 − 출금' if s['principal'] else '아래 입력란에 적으면 계산'),
+        _cell('투자 원금', won(s['principal']), f"가격 없는 {s['n_miss']}종목 때문에 손익 보류" if s['n_miss'] else s.get('prin_note') or '입금 − 출금' if s['principal'] else '아래 입력란에 적으면 계산'),
         _cell('총손익', won(s['pnl'], True), '총자산 − 원금', _tone(s['pnl'])),
         _cell('원금 대비 수익률', pct(s['pnl_pct']), '현금 포함', _tone(s['pnl_pct'])),
         _cell('MDD', *mdd),

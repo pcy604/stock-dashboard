@@ -163,3 +163,78 @@ def test_get_retries_read_timeout_then_raises_tosserror(tmp_path, monkeypatch):
     with pytest.raises(TossError, match="응답 없음"):
         r.holdings(7)
     assert sum(1 for u, _ in s.calls if u.endswith("/api/v1/holdings")) == 3
+
+
+# ── 투자 원금 = 입출금 내역 (2026-12-23) ──────────────────────────────────────
+from executor.broker_toss import account_flows, principal_krw, summarize_flows
+
+
+def _tx(t, day, amt=None, sym=None, q=None, px=None, **k):
+    return dict(transactionType=t, transactionTime=f"{day}T09:00:00+09:00", amount=amt and str(amt), symbol=sym,
+                quantity=q and str(q), filledPrice=px and str(px), isCancellation=False, **k)
+
+
+def _h(sym, q, avg, cur="KRW"):
+    return dict(sym=sym, qty=q, avg_cost=avg, currency=cur)
+
+
+def _p(tx, hold, fx=1000.0):
+    return principal_krw({"accounts": [{"flows": dict(summarize_flows(tx, hold), complete=True)}]}, fx)
+
+
+def test_principal_is_deposits_minus_withdrawals():
+    tx = [_tx("DEPOSIT", "2026-11-03", 300000), _tx("DEPOSIT", "2026-12-01", 1000000), _tx("WITHDRAWAL", "2026-12-10", 200000),
+          _tx("BUY", "2026-11-04", 100000, "A", 10, 10000), _tx("SELL", "2026-11-20", 60000, "A", 5, 12000), _tx("DIVIDEND", "2026-12-15", 500)]
+    f = summarize_flows(tx, [_h("A", 5, 10000)])
+    assert f["xfer"] == {} and f["n"] == 3 and f["buy_date"] == {"A": "2026-11-04"}
+    assert _p(tx, [_h("A", 5, 10000)])["principal"] == 1_100_000
+
+
+def test_transferred_shares_count_as_principal_but_splits_do_not():
+    dep = [_tx("DEPOSIT", "2026-11-03", 100000)]
+    assert _p(dep, [_h("X", 10, 5000)])["principal"] == 150_000                                      # 아직 든 이관분 = 매입금액
+    assert _p(dep + [_tx("SELL", "2026-12-08", 60000, "X", 10, 6000)], [])["principal"] == 160_000    # 판 이관분 = 매도 금액
+    b = dep + [_tx("BUY", "2026-11-04", 100000, "S", 10, 10000)]
+    assert _p(b, [_h("S", 50, 2000)])["principal"] == 100_000                                         # 5대1 분할은 새 돈이 아니다
+
+
+def test_usd_and_cancellation_and_rebuy_date():
+    c = _tx("DEPOSIT", "2026-11-05", 500000); c["isCancellation"] = True
+    tx = [_tx("DEPOSIT", "2026-11-03", 500000), c, _tx("DEPOSIT", "2026-11-06", 100, currency="USD")]
+    assert _p(tx, [])["principal"] == 100_000
+    r = [_tx("BUY", "2026-10-01", 1, "A", 1, 1), _tx("SELL", "2026-10-05", 1, "A", 1, 1), _tx("BUY", "2026-11-01", 1, "A", 1, 1)]
+    assert summarize_flows(r, [_h("A", 1, 1)])["buy_date"] == {"A": "2026-11-01"}
+
+
+def test_flow_windows_cover_every_day_once_and_gap_blocks_principal(monkeypatch):
+    import executor.broker_toss as B
+    from datetime import date, timedelta
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    seen = []
+    monkeypatch.setattr(B, "list_transactions", lambda r, a, f, t: seen.append((f, t)) or [])
+    out = account_flows(None, 1, [], since="2026-01-01", today="2026-12-23")
+    days = [date.fromisoformat(f) + timedelta(days=i) for f, t in seen for i in range((date.fromisoformat(t) - date.fromisoformat(f)).days + 1)]
+    assert out["complete"] and len(days) == len(set(days)) and min(days) == date(2026, 1, 1) and max(days) == date(2026, 12, 28)
+
+    def boom(*a): raise TossError("x")
+    monkeypatch.setattr(B, "list_transactions", boom)
+    f = account_flows(None, 1, [], today="2026-12-23")
+    assert not f["complete"] and len(f["errors"]) == 3
+    assert principal_krw({"accounts": [{"flows": dict(f, deposit={"KRW": 100})}]}, 1000) is None
+
+
+def test_server_sync_uploads_only_account_file_and_prints_no_amount(monkeypatch, capsys):
+    sys_path = __import__("sys").path
+    sys_path.insert(0, "tools")
+    import state_store as SS, toss_account as TA
+    monkeypatch.setenv("TOSS_CLIENT_ID", "i"); monkeypatch.setenv("TOSS_CLIENT_SECRET", "s")
+    up = []
+    monkeypatch.setattr(SS, "ready", lambda: True); monkeypatch.setattr(SS, "_sb", lambda: None)
+    monkeypatch.setattr(SS, "_upsert", lambda sb, rows: up.extend(rows))
+    monkeypatch.setattr(TossReader, "snapshot", lambda s: {"accounts": [{"seq": 1, "cash": {"KRW": 777123}, "holdings": []}]})
+    import executor.broker_toss as B
+    monkeypatch.setattr(B, "list_transactions", lambda *a: [_tx("DEPOSIT", "2026-11-03", 888456)] if a[2] <= "2026-11-03" <= a[3] else [])
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    assert TA.main() == 0 and [r["name"] for r in up] == ["stock-dashboard/live/toss_account.json"]
+    o = capsys.readouterr().out
+    assert "777" not in o and "888" not in o
