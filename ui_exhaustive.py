@@ -800,7 +800,9 @@ def _kpi_prog(D: dict, S: dict, prog: dict, tsrc):
              '끝낸 칸': int(v.get('done') or 0), '남은 칸': int(v.get('left') or 0),
              '진행(%)': round(100 * (v.get('done') or 0) / max(1, (v.get('done') or 0) + (v.get('left') or 0)), 1)}
             for v in prog.values() if isinstance(v, dict)]
-    tsrc(SRC + ' · 계획표 ' + str(S.get('plan', '-')), asof=_asof(D))
+    #   2026-12-23 — 판은 **시장마다** 다를 수 있다(미국 시총 수리로 US 만 p4 로 다시 잰다).
+    _pls = S.get('plans') or ({'': S.get('plan')} if S.get('plan') else {})
+    tsrc(SRC + ' · 계획표 ' + (' · '.join(f'{k} {v}' for k, v in _pls.items() if v) or '-'), asof=_asof(D))
     st.dataframe(pd.DataFrame(rows), filters=False, hide_index=True,
                  column_config={'진행(%)': _num('진행(%)', '%.1f')})
 
@@ -3123,7 +3125,12 @@ def _conditions_banner():
         return
     runs = m.get('runs') or []
     bad = [r for r in runs if not r.get('ok')]
-    st.caption(f"📏 **측정 조건 고정** — 계획표 {m.get('plan')} · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
+    _mpl = m.get('plans') or {'': m.get('plan')}
+    _was = m.get('plan_was') or {}
+    st.caption(f"📏 **측정 조건 고정** — 계획표 "
+               + ' · '.join(f"{k} {v}" + (f"(옛 {_was[k]} 는 보관본)" if k in _was else '')
+                            for k, v in _mpl.items() if v)
+               + f" · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
                f"데이터 지문 " + ' · '.join(f'{k} `{v}`' for k, v in (m.get('data') or {}).items()) +
                f" · 실행 {len(runs)}회" + (f" · ⛔ 조건 불일치로 거부 {len(bad)}회" if bad else '') +
                ' · 배당 미반영(가격 수익률)')
