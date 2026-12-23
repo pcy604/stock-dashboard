@@ -165,3 +165,12 @@ def test_사람이_같다고_판정한_옛_자료만_이어_쓴다():
     man = {'data': {'KR': 'new', 'US': 'u'}, 'data_was': {'KR': [{'old': 'old', 'new': 'new'}]}}
     assert EY.same_data(man, 'KR') == {'new', 'old'}
     assert EY.same_data(man, 'US') == {'u'}
+
+
+def test_매매가_한_번도_없던_칸을_아직_계산_안_됐다고_하지_않는다():
+    D, Y = _toy()
+    row = {**D['tried'].iloc[0].to_dict(), 'market': 'KR', 'uid': 'never', 'stage': 2, 'CAGR': 0.0, 'MDD': 0.0, '매도': np.nan}
+    before = UE._apply_period(D, Y, 2021, 2022)[1]
+    after = UE._apply_period(dict(D, tried=pd.concat([D['tried'], pd.DataFrame([row])], ignore_index=True)), Y, 2021, 2022)[1]
+    f = lambda info: [x['전체'] - x['있음'] - x['얇음'] for x in info if x['market'] == 'KR']
+    assert f(after) == f(before)

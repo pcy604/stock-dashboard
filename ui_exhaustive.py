@@ -681,7 +681,7 @@ def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
         if len(k) and k[0] >= 0:
             base[m].update(CAGR=round(float(cg[k[0]]), 2), MDD=round(float(md[k[0]]), 2))
         info.append(dict(market=m, 시작=meta['base'][str(a)], 끝=meta['last'][str(b)], 있음=int(ok.sum()), 전체=len(at),
-                         얇음=int((T['매도'].to_numpy(float)[at[~ok]] < 30).sum()), **base[m]))
+                         얇음=int((np.nan_to_num(T['매도'].to_numpy(float)[at[~ok]]) < 30).sum()), **base[m]))
     for c, val in new.items():
         T[c] = val
     for c in ('Sharpe', '승률', '장세_상승', '장세_횡보', '장세_하락', '점수', 'Calmar', 'BM_CAGR'):
