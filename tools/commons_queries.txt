@@ -1,25 +1,12 @@
-SK hynix HBM
-SK hynix DRAM
-Micron DRAM chip
-Micron Technology SSD
+File:Nvidia DGX GB200.jpg
+File:Nvidia DGX-B200-HGX.jpg
+SK hynix
+Micron DRAM
 Samsung DDR5
-Samsung semiconductor memory module
 SanDisk SSD
-Nvidia H100
-Nvidia A100
-Nvidia Blackwell GPU
-AMD Instinct MI300
-AMD EPYC processor
-AMD EPYC 9004
-Broadcom Tomahawk
-Broadcom switch ASIC
-Intel Xeon Scalable
+AMD EPYC
+Intel Xeon
 Supermicro
-Supermicro GPU server
-Dell PowerEdge
-Dell PowerEdge XE9680
-HPE ProLiant
-HPE Cray EX
-Frontier supercomputer blade
-Celestica
-Penguin Computing
+PowerEdge
+ProLiant
+Cray EX
