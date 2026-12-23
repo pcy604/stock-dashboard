@@ -69,7 +69,7 @@ def test_저장된_자료는_전체_구간에서_장부와_같다(mk):
         pytest.skip('연도별 자료가 아직 없는 시장')
     ys, meta = y['meta']['years'], y['meta']
     man = json.load(open(os.path.join(ROOT, 'results', 'exhaustive', 'manifest.json'), encoding='utf-8'))
-    assert (meta['data'], meta['end']) == (man['data'][mk], man['end']), '장부와 다른 자료로 잰 조각이다'
+    assert meta['data'] in _mod('ey', 'research/exhaustive_years.py').same_data(man, mk) and meta['end'] == man['end'], '장부와 다른 자료로 잰 조각이다'
     c, d, n = YR.period(y['A'], ys, ys[0], ys[-1], YR.span_days(meta, ys[0], ys[-1]))
     led = {}
     with open(os.path.join(ROOT, 'results', 'exhaustive', 'tried.jsonl'), encoding='utf-8') as fh:
@@ -158,3 +158,10 @@ def test_연도별_반올림이_쌓이지_않는다():
         v = eq.to_numpy()
         # 연도 합계의 오차는 햇수와 관계없이 한 번 반올림한 만큼(1/10,000)뿐이어야 한다
         assert abs(sum(s[y][0] for y in ys) - np.log(v[-1] / v[0]) * EY.K) <= .5 + 1e-6
+
+
+def test_사람이_같다고_판정한_옛_자료만_이어_쓴다():
+    from research import exhaustive_years as EY
+    man = {'data': {'KR': 'new', 'US': 'u'}, 'data_was': {'KR': [{'old': 'old', 'new': 'new'}]}}
+    assert EY.same_data(man, 'KR') == {'new', 'old'}
+    assert EY.same_data(man, 'US') == {'u'}

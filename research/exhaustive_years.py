@@ -57,6 +57,11 @@ def span_days(meta: dict, y0: int, y1: int) -> float:
     return (pd.Timestamp(meta['last'][str(y1)]) - pd.Timestamp(meta['base'][str(y0)])).days
 
 
+def same_data(man: dict, mk: str) -> set:
+    """이어 써도 되는 자료 지문 = 장부의 지금 지문 + 사람이 '같다'고 판정해 장부 data_was 에 적은 옛 지문."""
+    return {man['data'][mk]} | {w['old'] for w in (man.get('data_was') or {}).get(mk, [])}
+
+
 def _job(uid):
     spec = G['X'].spec_of(uid, G['base'])
     r = G['UQ'].run_raw(G['mk'], spec, G['P']); t = r['trades']
@@ -87,7 +92,7 @@ def main():
                 pass                                         # 끊긴 마지막 줄
     if os.path.exists(os.path.join(OUT, f'{mk}.json')):       # 이미 저장된 칸도 다시 안 돌린다(같은 패널·종료일일 때만)
         m0 = json.load(open(os.path.join(OUT, f'{mk}.json'), encoding='utf-8'))
-        if (m0['data'], m0['end']) == (man['data'][mk], man['end']):
+        if m0['data'] in same_data(man, mk) and m0['end'] == man['end']:
             d0 = pd.read_parquet(os.path.join(OUT, f'{mk}.parquet'))
             V = d0[[f'{c}{y}' for y in m0['years'] for c in COLS]].to_numpy().reshape(len(d0), len(m0['years']), len(COLS)).tolist()
             for u, v in zip(d0['uid'], V):

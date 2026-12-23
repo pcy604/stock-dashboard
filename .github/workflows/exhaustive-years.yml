@@ -1,5 +1,5 @@
 # 연구실 기간 필터 자료 — 전수 백테스트가 한 회차 끝날 때마다 **새로 잰 칸만** 이어서 잰다 (2026-12-23).
-#   패널은 research-exhaustive 와 같은 것을 써야 한다(한국 = quant-panel-p3 고정). 지문이 다르면 저장하지 않는다.
+#   패널은 research-exhaustive 와 같은 것을 써야 한다(quant-panel 릴리스). 지문이 장부와 다르면 저장하지 않는다.
 name: exhaustive-years
 on:
   workflow_dispatch:
@@ -31,8 +31,7 @@ jobs:
       - name: 새 칸만 재기
         run: |
           for m in KR US; do
-            tag=quant-panel; [ "$m" = KR ] && tag=quant-panel-p3
-            aid=$(gh api repos/${{ github.repository }}/releases/tags/$tag --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id") || aid=
+            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id") || aid=
             if [ -z "$aid" ]; then echo "::warning title=패널 없음::$m"; continue; fi
             gh api -H "Accept: application/octet-stream" repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
             python research/exhaustive_years.py --market $m --work /tmp/years_$m.jsonl --budget 9000 --jobs 4 \
