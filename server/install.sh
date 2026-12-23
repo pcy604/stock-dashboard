@@ -27,8 +27,8 @@ git pull -q --depth 1 origin main || true
 ~/venv/bin/pip install -q requests pandas numpy yfinance
 chmod +x server/run_bot.sh
 ( crontab -l 2>/dev/null | grep -v 'stock-dashboard/server' || true   # 12-21: 새 서버엔 예약이 없어 grep 이 1 → set -e 가 echo 전에 죽여 빈 예약표가 등록됐다
-  echo '40 8 * * 1-5 $HOME/stock-dashboard/server/run_bot.sh'
-  echo '10 9 * * 1-5 $HOME/stock-dashboard/server/run_bot.sh'
+  echo '40 8 * * 1-5 bash $HOME/stock-dashboard/server/run_bot.sh'
+  echo '10 9 * * 1-5 bash $HOME/stock-dashboard/server/run_bot.sh'
   echo '*/30 * * * * bash -c "set -a; . /etc/buza/bot.env; set +a; cd ~/stock-dashboard && ~/venv/bin/python server/check.py" >> ~/check.log 2>&1'
 ) | crontab -
 sudo systemctl restart cron || true      # 12-16 — 시간대 바꾼 뒤 cron 을 다시 띄워야 KST 로 돈다
