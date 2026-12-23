@@ -1,12 +1,8 @@
-File:Nvidia DGX GB200.jpg
-File:Nvidia DGX-B200-HGX.jpg
-SK hynix
-Micron DRAM
+SK hynix memory
 Samsung DDR5
 SanDisk SSD
 AMD EPYC
-Intel Xeon
-Supermicro
-PowerEdge
-ProLiant
+Xeon Scalable processor
+Dell PowerEdge
+HPE ProLiant
 Cray EX

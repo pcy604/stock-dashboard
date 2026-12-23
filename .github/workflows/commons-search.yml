@@ -29,7 +29,7 @@ jobs:
                           if q.startswith('File:'): open('/tmp/o/%d.img'%len(out),'wb').write(get(i['thumburl']))
                   out[q]=r or list(j)+[str(j.get('error'))]
               except Exception as e: out[q]=[repr(e)]
-              print(q,len(out[q]),flush=True); time.sleep(2)
+              print(q,len(out[q]),flush=True); time.sleep(12)
           json.dump(out,open('/tmp/o/commons.json','w'),ensure_ascii=False,indent=1)
           P
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
