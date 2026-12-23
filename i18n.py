@@ -20,11 +20,12 @@ import os
 import re
 import sys
 
+VERSION = 2                     # 이 파일의 동작을 고치면 올린다(dashboard 의 _I18N_REQ 와 같이) — 클라우드는 배포해도 옛 모듈을 들고 있다
 ROOT = os.path.dirname(os.path.abspath(__file__))
 LANGS = {'ko': '한국어', 'en': 'English'}
 HAN = re.compile('[가-힣]')
 MISS: dict = {}                 # 사전에 없던 문구 → 횟수. I18N_MISS=파일 이면 거기에 쌓는다(점검용)
-BACK: dict = {}                 # 번역된 탭 이름 → 원래 이름
+BACK: dict = globals().get('BACK', {})                 # 번역된 탭 이름 → 원래 이름
 
 # ── 언어 고르기 ─────────────────────────────────────────
 
@@ -302,6 +303,34 @@ def tr_html(s: str, code: str) -> str:
 _MD_LEAD = re.compile(r'^(\s*(?:#{1,6}\s+|[-*]\s+|\d+\.\s+|>\s*)?)(.*?)(\s*)$', re.S)
 
 
+_MD_INL = re.compile(r'(\*\*|\[(?=[^\]]*\]\()|\]\([^)]*\))')      # 굵게 · 링크
+
+
+def _md_line(b: str, code: str) -> str:
+    """마크다운 한 줄 — 그대로 찾고, 없으면 이스케이프(\\$ \\~)를 풀고, 굵은 글씨 자리를 <A><B> 로 바꿔 찾고, 끝으로 토막마다(전부 있을 때만)."""
+    r = tr(b, code)
+    if r != b or not HAN.search(b):
+        return r
+    esc = [c for c in '$~' if '\\' + c in b]
+    p = b
+    for c in esc:
+        p = p.replace('\\' + c, c)
+
+    def back(x):
+        for c in esc:
+            x = x.replace(c, '\\' + c)
+        return x
+    r = _one(p, code) if esc else None
+    if r is None and '**' in p and p.count('**') % 2 == 0 and p.count('**') <= 26:
+        n = iter(range(26))
+        r = _one(re.sub(r'\*\*', lambda m: f'<{chr(65 + next(n))}>', p), code)
+        r = None if r is None else re.sub(r'<[A-Z]>', '**', r)
+    if r is None and _MD_INL.search(p):
+        ps = [x if i % 2 or not HAN.search(x) else _one(x, code) for i, x in enumerate(_MD_INL.split(p))]
+        r = None if any(x is None for x in ps) else ''.join(ps)
+    return b if r is None else back(r)
+
+
 def tr_md(s: str, code: str) -> str:
     """마크다운 — 통째로 먼저 찾고, 없으면 줄마다(머리표·글머리표는 남긴다)."""
     if not HAN.search(s):
@@ -310,7 +339,7 @@ def tr_md(s: str, code: str) -> str:
         return tr_html(s, code)
     if '\n' not in s:
         a, b, c = _MD_LEAD.match(s).groups()
-        return a + tr(b, code) + c
+        return a + _md_line(b, code) + c
     whole = _one(s.strip(), code)
     if whole is not None:
         return whole
@@ -320,7 +349,7 @@ def tr_md(s: str, code: str) -> str:
             rows.append('|'.join(x if not HAN.search(x) else re.match(r'\s*', x)[0] + tr(x.strip(), code) + ' ' for x in ln.split('|')))
         else:
             a, b, c = _MD_LEAD.match(ln).groups()
-            rows.append(a + (tr(b, code) if b else '') + c)
+            rows.append(a + (_md_line(b, code) if b else '') + c)
     return '\n'.join(rows)
 
 

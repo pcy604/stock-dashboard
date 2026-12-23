@@ -97,3 +97,20 @@ def test_us_stock_page_phrases():
     assert T('강함 ↗') == 'Strong ↗'
     r = I.tr_html('<b>▶ 상승 추세</b> (52주 고점 대비 −10% 이내 + 200일선 위) / 조정 (그 사이) / 하락 추세 (52주 고점 대비 −20% 이하 또는 200일선 아래)', 'en')
     assert not I.HAN.search(r) and 'within −10% of the 52-wk high' in r and '−20% or more from the 52-wk high' in r
+
+
+def test_markdown_bold_links_and_escapes():
+    """마크다운 원문 — 굵게(**)·링크·\\$ 이스케이프가 있어도 찾고, 기호는 그대로 남긴다."""
+    M = lambda s: I.tr_md(s, 'en')
+    assert M('**👥 주요 고객(매출처)**') == '**👥 Major customers**'
+    assert M('**공식 공시·IR**: [🌐 홈페이지/IR](https://a.b/c)  ·  [👤 EDGAR Form4(내부자)](https://x.y)') == \
+        '**Official filings & IR**: [🌐 Website/IR](https://a.b/c)  ·  [👤 EDGAR Form4 (insiders)](https://x.y)'
+    assert M('✅ 검산: 부문 매출 합 = 연결 매출 \\$479B (차이 +0.0%)') == '✅ Check: sum of segments = consolidated revenue \\$479B (difference +0.0%)'
+    r = M('**2021.12~2026.12 주가 +93%** = P/E +38% × 이익(TTM 순이익) +40% → 주된 동력 **이익 증가** · 월간 변화 상관 0.94')
+    assert not I.HAN.search(r) and r.startswith('**2021.12~2026.12 price +93%** = P/E +38%') and '**earnings growth**' in r
+    assert M('**없는말임** 그리고 [홈페이지/IR](u)') == '**없는말임** 그리고 [홈페이지/IR](u)'      # 반만 바꾸지 않는다
+
+
+def test_dashboard_reloads_old_module():
+    src = open(os.path.join(I.ROOT, 'dashboard.py'), encoding='utf-8').read()
+    assert int(re.search(r'^_I18N_REQ = (\d+)', src, re.M).group(1)) == I.VERSION

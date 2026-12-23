@@ -43,6 +43,10 @@ _MEMT.tune()
 
 st.set_page_config(page_title="Stock Dashboard", page_icon="assets/studian_mark.png", layout="wide")
 import i18n as _I18N          # 화면 언어 — 나가는 메시지만 바꾼다. 한국어면 아무 일도 하지 않는다
+_I18N_REQ = 2                  # i18n.VERSION 과 같이 올린다 — 배포 뒤 옛 번역 모듈이 메모리에 남는다(실측 2026-12-23)
+if getattr(_I18N, 'VERSION', 0) < _I18N_REQ:
+    import importlib as _il_i18n
+    _I18N = _il_i18n.reload(_I18N)
 _I18N.install()
 _I18N.begin(st)
 
