@@ -846,7 +846,9 @@ def _kpi_prog(D: dict, S: dict, prog: dict, tsrc):
              '끝낸 칸': int(v.get('done') or 0), '남은 칸': int(v.get('left') or 0),
              '진행(%)': round(100 * (v.get('done') or 0) / max(1, (v.get('done') or 0) + (v.get('left') or 0)), 1)}
             for v in prog.values() if isinstance(v, dict)]
-    tsrc(SRC + ' · 계획표 ' + str(S.get('plan', '-')), asof=_asof(D))
+    #   2026-12-23 — 판은 **시장마다** 다를 수 있다(미국 시총 수리로 US 만 p4 로 다시 잰다).
+    _pls = S.get('plans') or ({'': S.get('plan')} if S.get('plan') else {})
+    tsrc(SRC + ' · 계획표 ' + (' · '.join(f'{k} {v}' for k, v in _pls.items() if v) or '-'), asof=_asof(D))
     st.dataframe(pd.DataFrame(rows), filters=False, hide_index=True,
                  column_config={'진행(%)': _num('진행(%)', '%.1f')})
 
@@ -3169,11 +3171,18 @@ def _conditions_banner():
         return
     runs = m.get('runs') or []
     bad = [r for r in runs if not r.get('ok')]
-    #   2026-12-23 — 지문이 한 번 바뀐 시장은 **그 사실을 숨기지 않는다.** 관문이 멈췄고, 사람이
-    #   규모를 실측한 뒤 그 한 쌍만 통과시켰다(exhaustive_search.DATA_FP_OK). 근거를 접어서 같이 둔다.
+    #   2026-12-23 — 두 가지를 같이 보여 준다.
+    #   ① 계획표는 **시장마다** 다를 수 있다(미국 시총 수리로 US 만 p4 로 다시 잰다).
+    #   ② 지문이 한 번 바뀐 시장은 **그 사실을 숨기지 않는다.** 관문이 멈췄고, 사람이 규모를
+    #      실측한 뒤 그 한 쌍만 통과시켰다(exhaustive_search.DATA_FP_OK · IX_FP_OK). 근거를 접어서 같이 둔다.
+    _mpl = m.get('plans') or {'': m.get('plan')}
+    _plw = m.get('plan_was') or {}
     _was = m.get('data_was') or {}
     _ixl = m.get('index_log') or []
-    st.caption(f"📏 **측정 조건 고정** — 계획표 {m.get('plan')} · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
+    st.caption(f"📏 **측정 조건 고정** — 계획표 "
+               + ' · '.join(f"{k} {v}" + (f"(옛 {_plw[k]} 는 보관본)" if k in _plw else '')
+                            for k, v in _mpl.items() if v)
+               + f" · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
                f"데이터 지문 " + ' · '.join(
                    f'{k} `{v}`' + (f'(지문 {len(_was[k])}회 바뀜)' if k in _was else '')
                    for k, v in (m.get('data') or {}).items()) +
@@ -3181,14 +3190,15 @@ def _conditions_banner():
                 if m.get('index') else '') +
                f" · 실행 {len(runs)}회" + (f" · ⛔ 조건 불일치로 거부 {len(bad)}회" if bad else '') +
                ' · 배당 미반영(가격 수익률)')
+    _chg = dict(_was)
     if _ixl:
-        _was = dict(_was); _was['지수 시계열'] = _ixl
-    if _was:
-        n = sum(len(v) for v in _was.values())
+        _chg['지수 시계열'] = _ixl
+    if _chg:
+        n = sum(len(v) for v in _chg.values())
         with st.expander(f"⚠️ 측정 도중 데이터 지문이 바뀐 적이 있습니다 ({n}회) — 무엇이 얼마나 바뀌었나", expanded=False):
             st.caption("관문은 그때마다 측정을 **멈췄습니다.** 아래는 사람이 규모를 실측한 뒤 "
                        "'이어 가도 된다'고 판정한 기록입니다. 그 판정이 없으면 지금도 멈춰 있습니다.")
-            for k, lst in _was.items():
+            for k, lst in _chg.items():
                 for e in lst:
                     st.markdown(f"**{k}** · `{e.get('old')}` → `{e.get('new')}` · 회차 `{e.get('run')}`")
                     st.caption(e.get('why') or '근거 없음 — 이건 기록 쪽 문제입니다')
