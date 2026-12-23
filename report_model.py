@@ -94,3 +94,271 @@ def save(raw: dict, folder: str | None = None) -> str:
     with open(p, 'w', encoding='utf-8') as f:
         json.dump(raw, f, ensure_ascii=False)
     return p
+
+
+# ── 2) 시나리오 가격 ───────────────────────────────────────────────────────
+MIN_MONTHS = 36
+_BASE = {'pe': '주당 이익', 'pb': '주당 자본', 'ps': '주당 매출'}
+_MUL = {'pe': 'PER', 'pb': 'PBR', 'ps': 'PSR'}
+
+
+def scenario(raw: dict) -> dict:
+    """1년 뒤 가격 = 1년 뒤 이익 × 그 회사가 지난 5년 동안 받던 배수(하위 25% · 중간 · 상위 25%).
+    흑자 = PER × 이익 · 경기순환 = PBR × 지금 자본 · 적자 = PSR × 지금 매출. 확률·예측이 아니라 가정에 따른 계산값이다."""
+    bands, vb, price = raw.get('bands') or {}, raw.get('vb') or {}, num(raw.get('price'))
+    q = raw.get('q') or []
+    ni4 = [num(r.get('net_income')) for r in q[-4:]]
+    ni = sum(ni4) if len(ni4) == 4 and None not in ni4 else None
+    cyc = bool(((raw.get('snap') or {}).get('type') or {}).get('cyclical'))
+    if ni is None or not price:
+        return {'ok': False, 'why': '최근 4개 분기 실적이 다 있지 않음'}
+    kind = 'pb' if cyc and bands.get('pb') else 'pe' if ni > 0 and not cyc else 'ps'
+    b = bands.get(kind)
+    why_kind = ('경기순환 기업은 이익이 최고일 때 PER이 가장 낮아 착시가 생긴다. 그래서 PBR로 계산' if kind == 'pb' else
+                '최근 1년이 적자라 PER을 쓸 수 없어 PSR로 계산' if ni <= 0 else
+                '경기순환 기업인데 자본 기록이 부족해 PSR로 계산' if kind == 'ps' else '흑자 기업이라 PER로 계산')
+    if not b or (b.get('n') or 0) < MIN_MONTHS:
+        return {'ok': False, 'why': f"{_MUL[kind]} 기록이 {(b or {}).get('n') or 0}개월뿐(3년 이상 필요)", 'kind': kind}
+    pct = {int(float(k)): float(v) for k, v in b['pct'].items()}
+    if kind == 'pe':
+        now, fwd = num(vb.get('eps_ttm')), num(vb.get('eps_12mf'))
+        if not now or now <= 0:
+            return {'ok': False, 'why': '주당 이익을 계산할 수 없음', 'kind': kind}
+        if fwd is not None and fwd <= 0:
+            return {'ok': False, 'why': '전망치가 적자라 PER을 쓸 수 없음', 'kind': kind}
+        base = [min(now, fwd), fwd, fwd] if fwd else [now] * 3
+        blab = (['최근 1년 이익' if now <= fwd else '증권사 전망치'] + ['증권사 전망치'] * 2) if fwd else ['최근 1년 이익'] * 3
+    else:
+        sh = num(raw.get('shares'))
+        tot = (next((num(r.get('equity')) for r in reversed(q) if num(r.get('equity'))), None) if kind == 'pb' else
+               (sum(num(r.get('revenue')) or 0 for r in q[-4:]) if all(num(r.get('revenue')) is not None for r in q[-4:]) else None))
+        if not tot or tot <= 0 or not sh:
+            return {'ok': False, 'why': f"{_BASE[kind]}을 계산할 수 없음", 'kind': kind}
+        base, blab = [tot / sh] * 3, ['최근 분기말 자본' if kind == 'pb' else '최근 1년 매출'] * 3
+        fwd = None
+    rows = [{'k': k, 'base': bv, 'base_src': bl, 'mult': pct[p], 'mult_src': ml, 'price': bv * pct[p], 'up': (bv * pct[p] / price - 1) * 100}
+            for k, bv, bl, p, ml in zip(('나쁨', '보통', '좋음'), base, blab, (25, 50, 75), ('하위 25%', '중간값', '상위 25%'))]
+    return {'ok': True, 'kind': kind, 'mult': _MUL[kind], 'base': _BASE[kind], 'rows': rows, 'why': why_kind, 'months': b['n'],
+            'now_mult': b['now'], 'rank': b['rank'], 'has_fwd': bool(fwd)}
+
+
+# ── 3) 숫자 → 문장 ─────────────────────────────────────────────────────────
+def won(v, kr, d=1):
+    v = num(v)
+    if v is None:
+        return '-'
+    s, a = ('-' if v < 0 else ''), abs(v)
+    if kr:
+        return f"{s}{a / 1e12:,.{d}f}조원" if a >= 1e12 else f"{s}{a / 1e8:,.0f}억원"
+    return f"{s}{a / 1e8:,.0f}억달러" if a >= 1e10 else f"{s}{a / 1e8:,.1f}억달러" if a >= 1e8 else f"{s}{a / 1e4:,.0f}만달러"
+
+
+def px(v, kr):
+    v = num(v)
+    return '-' if v is None else (f"{v:,.0f}원" if kr else f"${v:,.2f}")
+
+
+def pct(v, d=0, sign=True):
+    v = num(v)
+    return '-' if v is None else f"{v:{'+' if sign else ''},.{d}f}%"
+
+
+def _yoy(a, b):
+    return (a / b - 1) * 100 if a is not None and b and b > 0 else None
+
+
+def _josa(word, a, b):
+    """받침 있으면 a, 없으면 b."""
+    c = str(word)[-1]
+    return word + (a if '가' <= c <= '힣' and (ord(c) - 0xAC00) % 28 else b)
+
+
+def quarters(raw, n=8):
+    q = raw.get('q') or []
+    out = []
+    for i, r in enumerate(q):
+        rev, op = num(r.get('revenue')), num(r.get('op_income'))
+        p = q[i - 4] if i >= 4 else {}
+        same = i >= 4 and 350 <= (pd.Timestamp(r['end']) - pd.Timestamp(p['end'])).days <= 380
+        d = pd.Timestamp(r['end'])
+        out.append({'lab': f"{d.year % 100}.{(d.month - 1) // 3 + 1}Q" if raw['kr'] else f"{d.year % 100}.{d.month:02d}", 'end': r['end'], 'rev': rev, 'op': op,
+                    'ni': num(r.get('net_income')), 'opm': op / rev * 100 if op is not None and rev else None,
+                    'rev_yoy': _yoy(rev, num(p.get('revenue'))) if same else None, 'op_yoy': _yoy(op, num(p.get('op_income'))) if same else None,
+                    'opm_prev': (num(p.get('op_income')) / num(p.get('revenue')) * 100) if same and num(p.get('revenue')) and num(p.get('op_income')) is not None else None})
+    return out[-n:]
+
+
+def ret_1y(raw):
+    s, i = raw.get('px_w') or [], raw.get('ix_w') or []
+    f = lambda x: (x[-1][1] / x[-53][1] - 1) * 100 if len(x) >= 53 else None
+    return f(s), f(i)
+
+
+def outlook(raw):
+    """올해·내년 전망(이익) — 미국은 순이익(주당), 한국은 영업이익 우선."""
+    f, kr = raw.get('fest') or {}, raw['kr']
+    for k, lab in (('op_income', '영업이익'), ('net_income', '순이익'), ('eps', '주당 이익')) if kr else (('eps', '주당 이익'), ('net_income', '순이익')):
+        a, b = num(f.get(f'{k}_0y')), num(f.get(f'{k}_1y'))
+        if a is not None and b is not None:
+            return {'k': k, 'lab': lab, 'y0': a, 'y1': b, 'g': _yoy(b, a)}
+    return None
+
+
+def revision(raw):
+    """내년 추정치가 얼마나 움직였나 — 스냅샷 '내년 추정치 흐름' 카드의 선."""
+    try:
+        sp = raw['snap']['blocks']['이익 방향']['cards'][1]['spark']
+        y = [v for v in sp['y'] if v is not None]
+        return {'y': sp['y'], 'x': sp.get('x'), 'chg': _yoy(y[-1], y[0]), 'n': len(y)} if len(y) >= 3 else None
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
+def points(raw):
+    """핵심 포인트 최대 3개 = 실적 · 전망 · 가격. 재료가 없는 자리는 주가 흐름으로 채우고, 그것도 없으면 비운다."""
+    kr, out = raw['kr'], []
+    qs = quarters(raw)
+    l = qs[-1] if qs else None
+    if l and l['rev'] is not None:
+        if l['rev_yoy'] is not None:
+            up = l['rev_yoy'] >= 0
+            t = '매출이 1년 전과 비슷하다' if abs(l['rev_yoy']) < 1 else f"매출이 1년 전보다 {abs(l['rev_yoy']):,.0f}% {'늘었다' if up else '줄었다'}"
+        else:
+            t = f"최근 분기 매출은 {won(l['rev'], kr)}이다"
+        d = f"최근 분기({l['lab']}) 매출 {won(l['rev'], kr)}"
+        if l['op'] is not None:
+            d += f", {'영업이익' if l['op'] >= 0 else '영업손실'} {won(abs(l['op']), kr)}"
+            if l['opm'] is not None and l['opm_prev'] is not None and abs(l['opm_prev']) < 200:
+                d += f". 영업이익률은 1년 전 {l['opm_prev']:.1f}%에서 {l['opm']:.1f}%로 {'올랐다' if l['opm'] >= l['opm_prev'] else '내렸다'}"
+            elif l['opm'] is not None:
+                d += f". 영업이익률은 {l['opm']:.1f}%다"
+        out.append({'k': '실적', 't': t, 'd': d + '.'})
+    o, rv = outlook(raw), revision(raw)
+    if o and o['g'] is not None:
+        val = (lambda v: won(v, kr)) if o['k'] != 'eps' else (lambda v: px(v, kr))
+        t = f"증권사들은 내년 {o['lab']}이 {abs(o['g']):,.0f}% {'늘' if o['g'] >= 0 else '줄'} 것으로 본다".replace('줄 것', '줄어들 것').replace('늘 것', '늘어날 것')
+        d = f"올해 {val(o['y0'])} → 내년 {val(o['y1'])}"
+        if rv and rv['chg'] is not None:
+            d += f". 내년 추정치는 최근 {'90일' if not kr else '기록 구간'} 동안 {pct(rv['chg'], 1)} 움직였다"
+        out.append({'k': '전망', 't': t, 'd': d + '.'})
+    sc = scenario(raw)
+    bk = sc.get('kind') if sc.get('kind') in (raw.get('bands') or {}) else ('pe' if 'pe' in (raw.get('bands') or {}) else 'ps')
+    b = (raw.get('bands') or {}).get(bk)
+    if b and (b.get('n') or 0) >= MIN_MONTHS:
+        r = b['rank']
+        t = f"{_MUL[bk]} {b['now']:.1f}배는 자기 과거와 비교해 {'싼' if r <= 25 else '비싼' if r >= 75 else '중간'} 쪽이다"
+        d = f"지난 {b['n'] // 12}년 가운데 {r:.0f}%의 기간보다 비싸다(중간값 {float(b['pct']['50']):.1f}배)"
+        f12 = num((raw.get('vb') or {}).get('per_12mf'))
+        if bk == 'pe' and f12:
+            d += f". 앞으로 1년 이익 전망으로 보면 {f12:.1f}배다"
+        out.append({'k': '가격', 't': t, 'd': d + '.'})
+    a, i = ret_1y(raw)
+    if len(out) < 3 and a is not None:
+        d = f"52주 최고가보다 {abs((raw['price'] / raw['hi52'] - 1) * 100):.0f}% 낮고, 최저가보다 {(raw['price'] / raw['lo52'] - 1) * 100:,.0f}% 높다"
+        t = f"주가는 1년 새 {abs(a):,.0f}% {'올랐다' if a >= 0 else '내렸다'}" + (f"({raw['ix_name'].split(' ')[0]} {pct(i)})" if i is not None else '')
+        out.append({'k': '주가', 't': t, 'd': d + '.'})
+    return out[:3]
+
+
+def sides(raw):
+    """좋게 보는 이유 / 나쁘게 보는 이유 — 기준을 넘은 숫자만. (무게, 제목, 근거)"""
+    kr, g, b = raw['kr'], [], []
+    qs = quarters(raw, 12)
+    l = qs[-1] if qs else {}
+    if l.get('opm') is not None and len([x for x in qs if x['opm'] is not None]) >= 6:
+        avg = sum(x['opm'] for x in qs[:-1] if x['opm'] is not None) / len([x for x in qs[:-1] if x['opm'] is not None])
+        if l['opm'] - avg >= 3 and l['opm'] > 0:
+            g.append((l['opm'] - avg, '남기는 돈이 늘고 있다', f"영업이익률 {l['opm']:.1f}%"))
+        elif avg - l['opm'] >= 3:
+            b.append((avg - l['opm'], '이익률이 예전만 못하다', f"영업이익률 {l['opm']:.1f}%, 지난 분기들 평균 {avg:.1f}%"))
+        if avg < -20 < l['opm'] and l['opm'] - avg >= 3:
+            g[-1:] = [(l['opm'] - avg, '적자 구간을 벗어나고 있다', f"최근 분기 영업이익률 {l['opm']:.1f}%")] if l['opm'] > 0 else g[-1:]
+    ni4 = [x['ni'] for x in qs[-4:]]
+    if len(ni4) == 4 and None not in ni4 and sum(ni4) <= 0:
+        b.append((60, '1년을 합치면 아직 적자다', f"최근 4개 분기 순손실 {won(abs(sum(ni4)), kr)}"))
+    revs = [x['rev'] for x in qs[-4:]]
+    if len(revs) == 4 and None not in revs and min(revs) > 0 and max(revs) / min(revs) >= 3:
+        b.append((55, '분기마다 매출이 크게 출렁인다', f"최근 4개 분기 중 가장 큰 매출이 가장 작은 매출의 {max(revs) / min(revs):.0f}배"))
+    rs, rv, peg = num(raw.get('rs')), revision(raw), num(raw.get('peg'))
+    if rs is not None and rs >= 80:
+        g.append((rs - 60, '주가 힘이 시장 상위권이다', f"RS {rs:.0f}(시장 종목의 {rs:.0f}%보다 강함)"))
+    elif rs is not None and rs <= 40:
+        b.append((60 - rs, '주가 힘이 약하다', f"RS {rs:.0f}(시장 종목의 {100 - rs:.0f}%보다 약함)"))
+    if rv and rv['chg'] is not None and abs(rv['chg']) >= 3:
+        (g if rv['chg'] > 0 else b).append((20 + abs(rv['chg']), f"이익 추정치가 {'올라가고' if rv['chg'] > 0 else '내려가고'} 있다", f"내년 추정치 {pct(rv['chg'], 1)}"))
+    if peg and 0 < peg < 1:
+        g.append((25, '성장에 비해 배수가 낮다', f"PEG {peg:.2f}(1보다 낮으면 성장 대비 싼 편)"))
+    elif peg and peg > 2:
+        b.append((25, '성장에 비해 배수가 높다', f"PEG {peg:.2f}"))
+    vol = num(raw.get('vol'))
+    if vol and vol >= 60:
+        b.append((vol / 3, '하루하루 움직임이 크다', f"연 변동성 {vol:.0f}%"))
+    ma = num(raw.get('ma200'))
+    if ma and raw['price'] / ma >= 1.6:
+        b.append((24, '짧은 기간에 많이 올랐다', f"200일 평균보다 {pct((raw['price'] / ma - 1) * 100)}"))
+    for r in (((raw['snap'].get('blocks') or {}).get('깨지는 조건·촉매') or {}).get('detail') or []):
+        if r.get('state') == 'warn' and r.get('grp') == '보유 리스크' and r['name'] in ('부채 부담', '잠재 희석', '사업 집중'):
+            b.append((30, {'부채 부담': '빚이 많다', '잠재 희석': '주식 수가 늘어날 수 있다', '사업 집중': '한 사업에 기대고 있다'}[r['name']], r['detail']))
+    pick = lambda xs: [{'t': t, 'd': d + '.'} for _, t, d in sorted(xs, key=lambda x: -x[0])[:3]]
+    return pick(g), pick(b)
+
+
+def annual(raw):
+    f, kr = raw.get('fest') or {}, raw['kr']
+    a = [r for r in (raw.get('annual') or []) if num(r.get('revenue'))][:3][::-1]
+    cols, est = [str(r['period']).replace('.12', '') for r in a], []
+    rows = {'매출': [num(r['revenue']) for r in a], '영업이익': [num(r.get('op_income')) for r in a], '순이익': [num(r.get('net_income')) for r in a]}
+    for k, lab in (('0y', '올해 전망'), ('1y', '내년 전망')):
+        v = [num(f.get(f'{x}_{k}')) for x in ('revenue', 'op_income', 'net_income')]
+        if any(x is not None for x in v):
+            cols.append(lab)
+            est.append(len(cols) - 1)
+            for key, x in zip(rows, v):
+                rows[key].append(x)
+    opm = [o / r * 100 if o is not None and r else None for o, r in zip(rows['영업이익'], rows['매출'])]
+    return {'cols': cols, 'est': est, 'rows': rows, 'opm': opm}
+
+
+def notes(sym):
+    try:
+        with open(os.path.join(ROOT, 'data', 'report_notes', f'{sym}.json'), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def build(raw: dict, note: dict | None = None) -> dict:
+    kr, snap = raw['kr'], raw.get('snap') or {}
+    note = note if note is not None else notes(raw['sym'])
+    qs = quarters(raw)
+    v = (snap.get('verdict') or {}).get('cards') or []
+    g, b = sides(raw)
+    if note:
+        g, b = note['bull'], note['bear']
+    old = bool(note and qs and (pd.Timestamp(qs[-1]['end']) - pd.Timestamp(note['quarter_end'])).days > 45)
+    vb, r1 = raw.get('vb') or {}, ret_1y(raw)
+    risks = [r for r in (((snap.get('blocks') or {}).get('깨지는 조건·촉매') or {}).get('detail') or [])]
+    peers = raw.get('peers') or []
+    rep = {
+        'sym': raw['sym'], 'kr': kr, 'name': raw['name'], 'sector': raw.get('sector') or '-', 'price': raw['price'], 'date': raw['price_date'],
+        'chg': _yoy(raw['price'], num(raw.get('prev'))), 'mcap': raw.get('mcap'),
+        'head': (note or {}).get('headline') or (snap.get('verdict') or {}).get('head') or '-',
+        'axes': [{'l': lab, 'v': c.get('value', '-'), 'd': c.get('sub', ''), 'tone': c.get('tone', 'na')}
+                 for lab, c in zip(('이익 방향', '가격 수준', '수급'), [v[0], v[1], v[3]] if len(v) >= 4 else [])],
+        'points': points(raw), 'bull': g, 'bear': b, 'note': note, 'note_old': old, 'scen': scenario(raw), 'cons': raw.get('cons') or {},
+        'annual': annual(raw), 'quarters': qs, 'outlook': outlook(raw), 'rev': revision(raw), 'r1': r1,
+        'stats': [('시가총액', won(raw.get('mcap'), kr)), ('52주 최고 / 최저', f"{px(raw['hi52'], kr)} / {px(raw['lo52'], kr)}"),
+                  ('1년 수익률', pct(r1[0])), ('PER 최근 1년', f"{vb['per_ttm']:.1f}배" if num(vb.get('per_ttm')) else '-'),
+                  ('PER 앞으로 1년', f"{vb['per_12mf']:.1f}배" if num(vb.get('per_12mf')) else '-'), ('PBR', f"{vb['pbr']:.1f}배" if num(vb.get('pbr')) else '-'),
+                  ('RS (시장 내 주가 힘)', f"{raw['rs']:.0f} / 100" if num(raw.get('rs')) is not None else '-'),
+                  ('다음 실적 발표', (snap.get('events') or {}).get('next_earnings') or '-')],
+        'breaks': [r for r in risks if r.get('grp') == '매도 점검'], 'risks': [r for r in risks if r.get('grp') == '보유 리스크'],
+        'checks': [r for r in risks if r.get('grp') == '데이터 점검'], 'peers': peers, 'peer_label': raw.get('peer_label'), 'peer_n': raw.get('peer_n'),
+        'peer_rows': raw.get('peer_rows') or [], 'bands': raw.get('bands') or {}, 'px_w': raw['px_w'], 'ix_w': raw.get('ix_w') or [], 'ix_name': raw.get('ix_name'),
+        'segs': raw.get('segs') or [], 'seg_meta': raw.get('seg_meta') or {}, 'one': (note or {}).get('business') or (raw.get('card') or {}).get('definition') or raw.get('one') or '',
+        'card': raw.get('card') or {}, 'flow': ((snap.get('blocks') or {}).get('수급') or {}).get('cards') or [], 'q_src': raw.get('q_src'), 'made': raw.get('made'), 'ma200': raw.get('ma200'), 'hi52': raw['hi52'],
+    }
+    bad = BANNED.search(json.dumps({k: rep[k] for k in ('head', 'points', 'bull', 'bear', 'one')}, ensure_ascii=False))
+    if bad:
+        raise ValueError(f'권유 문구: {bad.group(0)}')
+    return rep

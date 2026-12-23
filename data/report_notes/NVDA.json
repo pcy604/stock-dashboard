@@ -1,0 +1,23 @@
+{
+ "sym": "NVDA", "written": "2026-12-23", "quarter_end": "2026-10-25",
+ "headline": "매출은 1년 새 두 배, 다음 숙제는 이익률과 고객 쏠림",
+ "business": "AI 학습·추론용 GPU와 이를 묶은 서버 랙, 연결 장비를 판다. 데이터센터가 매출의 93%다.",
+ "bull": [
+  {"t": "데이터센터 매출이 1년 새 110% 늘었다", "d": "1,076억 달러. 대형 클라우드(+71%)보다 그 밖의 AI 클라우드·기업(+195%)이 더 빨리 늘어 고객층이 넓어지고 있다.", "src": "cfo", "quote": "Data Center revenue for the third quarter was a record $107.6 billion, up 110% from a year ago and up 21% sequentially."},
+  {"t": "아직 만드는 대로 팔린다", "d": "수요가 공급보다 많아 웨이퍼·기판·첨단 패키징을 늘리는 중이라고 적었다.", "src": "q", "quote": "With demand continuing to outpace supply, we are working closely with our partners to accelerate capacity expansion across critical components, including wafers, substrates, and advanced packaging."},
+  {"t": "번 돈을 주주에게 크게 돌려준다", "d": "한 분기에 자사주 매입과 배당으로 281억 달러를 썼고, 남은 매입 한도는 2,273억 달러다.", "src": "cfo", "quote": "a record $28.1 billion of capital returned to shareholders in the third quarter through share repurchases and cash dividends"}
+ ],
+ "bear": [
+  {"t": "다음 분기 이익률이 내려간다고 회사가 예고했다", "d": "매출총이익률 74.8% → 71~72%. 새 제품(Rubin)이 늘어나는 시기와 겹친다.", "src": "cfo", "quote": "GAAP and non-GAAP gross margins are expected to be between 71.0% and 72.0%."},
+  {"t": "고객 3곳이 매출의 36%다", "d": "각각 14%, 11%, 11%이고 이름은 공개하지 않았다. 한 곳만 투자를 줄여도 실적이 흔들린다.", "src": "q", "quote": "three direct customers represented 14 %, 11 %, and 11 % of total revenue"},
+  {"t": "수출 규정 조사와 소송이 진행 중이다", "d": "SEC·법무부·상무부가 조사하고 있다. 최고경영자는 11월 11일 사임했다가 22일 복귀했고, 이사회 조사는 끝나지 않았다.", "src": "q", "quote": "government entities, including the SEC, the U.S. Departments of Justice and Commerce, and multiple state authorities, are investigating matters related to Megaspeed"}
+ ],
+ "watch": [
+  {"t": "다음 분기 매출 1,300억 달러(±3%)", "d": "회사 전망. 중국 데이터센터 매출은 0으로 잡았고, 이번 분기는 평소보다 1주 길다.", "src": "cfo", "quote": "Revenue is expected to be $130.0 billion, plus or minus 3%."},
+  {"t": "공급 약정 3,900억 달러", "d": "한 분기 만에 1,110억 달러 늘었다. 수요가 꺾이면 이 약속이 부담으로 바뀐다.", "src": "cfo", "quote": "Our supply commitments increased from $279 billion last quarter to $390 billion, primarily related to the multi-year procurement of memory supply."}
+ ],
+ "sources": {
+  "q": {"form": "10-Q", "date": "2026-12-09", "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm"},
+  "cfo": {"form": "실적 발표(CFO 설명)", "date": "2026-11-17", "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27cfocommentary.htm"}
+ }
+}
