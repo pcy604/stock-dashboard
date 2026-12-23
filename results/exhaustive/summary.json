@@ -11,28 +11,28 @@
    "done": 1,
    "left": 0
   },
-  "KR|1": {
-   "market": "KR",
-   "stage": 1,
-   "done": 656,
-   "left": 0
-  },
-  "KR|2": {
-   "market": "KR",
-   "stage": 2,
-   "done": 45077,
-   "left": 0
-  },
   "US|0": {
    "market": "US",
    "stage": 0,
    "done": 1,
    "left": 0
   },
+  "KR|1": {
+   "market": "KR",
+   "stage": 1,
+   "done": 656,
+   "left": 0
+  },
   "US|1": {
    "market": "US",
    "stage": 1,
    "done": 655,
+   "left": 0
+  },
+  "KR|2": {
+   "market": "KR",
+   "stage": 2,
+   "done": 45077,
    "left": 0
   },
   "US|2": {
@@ -77,23 +77,23 @@
    "KR/2단계": {
     "시도": 46530,
     "단계칸": 45077,
-    "표본": 929,
+    "표본": 772,
     "월": 268,
     "PBO": {
-     "pbo": 0.0423,
+     "pbo": 0.0724,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": 1.4,
-     "oos_sr_best_median": 0.2113,
+     "logit_median": 1.236,
+     "oos_sr_best_median": 0.2118,
      "oos_sr_best_neg": 0.003,
-     "is_oos_slope": -0.437
+     "is_oos_slope": -0.434
     },
     "DSR": {
      "sr": 0.3312,
-     "sr0": 0.4963,
+     "sr0": 0.4934,
      "n_trials": 46530,
      "psr0": 1.0,
-     "dsr": 0.0015
+     "dsr": 0.0018
     },
     "DSR최량": "ma_gap:20 80~90%+vol:26 하위 10%"
    },
