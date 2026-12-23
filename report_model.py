@@ -197,7 +197,7 @@ def ni_gap(raw):
     op, ni = l.get('op'), l.get('ni')
     if not op or op <= 0 or ni is None or .55 <= ni / op <= 1.1:
         return None
-    return f"최근 분기 순이익은 {won(ni, raw['kr'])}으로 영업이익({won(op, raw['kr'])})과 차이가 크다. 영업 밖에서 생긴 손익이 크다는 뜻이라 PER은 조심해서 읽어야 한다."
+    return f"최근 분기 순이익은 {won(ni, raw['kr'])}으로 영업이익({won(op, raw['kr'])})과 차이가 크다. 영업 밖 손익이나 세금이 크다는 뜻이라 PER은 조심해서 읽어야 한다."
 
 
 def ret_1y(raw):
@@ -379,14 +379,14 @@ def axes(raw, cards, sc):
     if b and (b.get('n') or 0) >= MIN_MONTHS:
         r = b['rank']
         out.append({'l': '가격 수준', 'v': '과거보다 낮음' if r <= 25 else '과거보다 높음' if r >= 75 else '과거의 중간', 'tone': 'good' if r <= 25 else 'bad' if r >= 75 else 'mid',
-                    'd': f"{_MUL[k]} {b['now']:.1f}배, 지난 {b['n'] // 12}년의 {r:.0f}%보다 비쌈"})
+                    'd': f"{_MUL[k]} {b['now']:.1f}배, 지난 {round(b['n'] / 12)}년의 {r:.0f}%보다 비쌈"})
     else:
         out.append({'l': '가격 수준', 'v': '판단 불가', 'd': '비교할 과거 기록이 3년이 안 됨', 'tone': 'na'})
     s, i, rs = raw.get('px_w') or [], raw.get('ix_w') or [], num(raw.get('rs'))
     f = lambda x: x[-1][1] / x[-14][1] - 1
-    rel = (f(s) - f(i)) * 100 if len(s) >= 14 and len(i) >= 14 else None
+    rel = ((1 + f(s)) / (1 + f(i)) - 1) * 100 if len(s) >= 14 and len(i) >= 14 else None
     out.append({'l': '수급 (주가 힘)', 'v': cards[3]['value'] if cards[3]['value'] != '-' else '판단 불가', 'tone': cards[3]['tone'],
-                'd': ', '.join(x for x in (f"RS {rs:.0f}" if rs is not None else '', f"최근 13주 지수보다 {rel:+.0f}%p" if rel is not None else '') if x) or '판단할 숫자가 부족'})
+                'd': ', '.join(x for x in (f"RS {rs:.0f}" if rs is not None else '', f"최근 13주 지수 대비 {rel:+.0f}%" if rel is not None else '') if x) or '판단할 숫자가 부족'})
     return out
 
 
@@ -425,7 +425,7 @@ def build(raw: dict, note: dict | None = None) -> dict:
         'checks': [r for r in risks if r.get('grp') == '데이터 점검'], 'peers': peers, 'peer_label': raw.get('peer_label'), 'peer_n': raw.get('peer_n'),
         'peer_rows': raw.get('peer_rows') or [], 'bands': raw.get('bands') or {}, 'px_w': raw['px_w'], 'ix_w': raw.get('ix_w') or [], 'ix_name': raw.get('ix_name'),
         'segs': raw.get('segs') or [], 'seg_meta': raw.get('seg_meta') or {}, 'one': (note or {}).get('business') or (raw.get('card') or {}).get('definition') or raw.get('one') or '',
-        'card': raw.get('card') or {}, 'flow': ((snap.get('blocks') or {}).get('수급') or {}).get('cards') or [], 'q_src': raw.get('q_src'), 'made': raw.get('made'), 'ni_gap': ni_gap(raw), 'ma200': raw.get('ma200'), 'hi52': raw['hi52'],
+        'card': raw.get('card') or {}, 'flow': ((snap.get('blocks') or {}).get('수급') or {}).get('cards') or [], 'q_src': raw.get('q_src'), 'made': raw.get('made'), 'ni_gap': ni_gap(raw), 'eq_q': [r.get('equity') for r in (raw.get('q') or [])[-20:]], 'ma200': raw.get('ma200'), 'hi52': raw['hi52'],
     }
     bad = BANNED.search(json.dumps({k: rep[k] for k in ('head', 'points', 'bull', 'bear', 'one')}, ensure_ascii=False))
     if bad:
