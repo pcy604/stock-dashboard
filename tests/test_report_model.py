@@ -107,3 +107,15 @@ def test_build_는_입력을_바꾸지_않는다():
     k = copy.deepcopy(r)
     M.build(r, {})
     assert r == k
+
+
+def test_시총과_배수는_리포트_가격_하나로_계산한다():
+    r = raw(mcap=5.0, shares=10.0, vb={'eps_ttm': 99.0, 'ttm_net_income': 40.0, 'equity': 400.0, 'per_ttm': 1.0, 'pbr': 9.0, 'eps_12mf': 5.0})
+    s = dict(M.build(r, {})['stats'])
+    assert M.build(r, {})['mcap'] == 1000 and s['PER 최근 1년'] == '25.0배' and s['PBR'] == '2.5배'
+
+
+def test_세_경우가_한쪽이면_경고한다():
+    r = raw(price=20.0)
+    assert M.scenario(r)['oneside'] == 'up' and '모두 현재가보다 높다' in U.page1(M.build(r, {}))
+    assert M.scenario(raw())['oneside'] is None and '<b>주의.</b>' not in U.page1(M.build(raw(), {}))

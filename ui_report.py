@@ -42,7 +42,7 @@ CSS = """<style>
 .rp .est{background:var(--soft)}.rp .me td{font-weight:700;color:var(--ink)}
 .rp-full{margin-top:18px}.rp-src{font-size:12px;color:var(--ink3);margin-top:6px!important;line-height:1.5}
 .rp-bk{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.rp-bk>div{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid #EAEDF2;font-size:13px}
-.rp-bk .s{flex:0 0 42px;font-weight:700}.rp-bk .n{flex:1}.rp-bk .x{color:var(--ink3);text-align:right}
+.rp-bk .s{flex:0 0 42px;font-weight:700}.rp-bk .n{flex:1}.rp-bk .x{color:var(--ink3);text-align:right;max-width:62%}
 .rp-toc{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:18px;padding-top:9px;border-top:2px solid var(--ink);font-size:13px}.rp-toc a{text-decoration:none}
 .rp-sec{border-top:2px solid var(--ink);margin-top:36px;padding-top:9px;scroll-margin-top:70px}
 .rp-sec>.k{font-size:12.5px;color:var(--ink3)}.rp h2{font-size:22px;line-height:1.35;font-weight:800;letter-spacing:-.01em;margin:1px 0 12px;padding:0;text-wrap:balance}
@@ -57,7 +57,7 @@ CSS = """<style>
 @media print{@page{size:A4;margin:11mm 12mm}.rp{max-width:none;padding:0;font-size:11.4px;line-height:1.5}.rp h1{font-size:22px;margin-bottom:9px}.rp-hd{padding-top:9px}.rp-nm,.rp-px{font-size:15px}.rp-g{grid-template-columns:minmax(0,1fr) 205px;gap:20px;margin-top:11px}
  .rp-ax .v{font-size:14px}.rp-ax .l,.rp-ax .d,.rp-top,.rp-lg,.rp-sec>.k{font-size:10.2px}.rp-ax>div{padding:5px 10px}.rp h3{font-size:11.8px;margin-bottom:5px;padding-bottom:3px}.rp-pt{margin-bottom:6px}.rp-pt b{font-size:12.8px}.rp-2{margin-top:9px;gap:18px}.rp-sd{margin-bottom:5px}
  .rp-sd p,.rp table,.rp-bk>div,.rp-toc,.rp-q{font-size:10.6px}.rp td,.rp th{padding:2.6px 0 2.6px 6px}.rp thead th{font-size:10.2px}.rp-full{margin-top:10px}.rp-src,.rp-q i,.rp-ph figcaption{font-size:9.4px;margin-top:3px!important}.rp-ph img{max-height:88px}.rp-side h3{margin-top:9px}.rp-bk>div{padding:2.6px 0}
- .rp-toc{display:none}.rp-p1{break-after:page}.rp-sec{margin-top:20px}.rp h2{font-size:16.5px;margin-bottom:8px;break-after:avoid}.rp h3{break-after:avoid}.rp-fig,.rp tr,.rp-q,.rp-3,.rp-ph{break-inside:avoid}.rp-tx{margin-top:7px!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+ .rp-toc{display:none}.rp-p1{break-after:page}.rp-sec{margin-top:20px}.rp-sec>.k{break-after:avoid}.rp table{break-inside:avoid}.rp h2{font-size:16.5px;margin-bottom:8px;break-after:avoid}.rp h3{break-after:avoid}.rp-fig,.rp tr,.rp-q,.rp-3,.rp-ph{break-inside:avoid}.rp-tx{margin-top:7px!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>"""
 
 TONE = {'good': UP, 'mid': WARN, 'bad': DOWN, 'na': GRAY}
@@ -87,7 +87,7 @@ def line(series, W=560, H=210, unit='', refs=(), fs=12, xfmt=None, ends=True, pa
         lo, hi = min(lo, 0), max(hi, 0)
     m = (hi - lo) * .06 or 1
     lo, hi = lo - (0 if zero and lo == 0 else m), hi + m
-    L, R, T, B = 40, W - pad_r, 8, H - 22
+    L, R, T, B = max(40, 12 + max(len(_lab(t)) for t in _nice(lo, hi)) * fs * .58), W - pad_r, 8, H - 22
     n = max(len(s) for _, _, s in series)
     lead = max((x[2] for x in series), key=len)
     try:                                                   # 날짜 축은 실제 간격대로 — 기록이 빈 구간이 붙어 보이지 않게
@@ -173,7 +173,7 @@ def scen_scale(rep, W=640):
     g = f"<line x1='50' x2='{W - 50}' y1='52' y2='52' stroke='#D9DEE6' stroke-width='2'/><rect x='{a:.1f}' y='47' width='{max(2, b - a):.1f}' height='10' rx='4' fill='#BFD0F5'/>"
     xs, last = [], -1e9
     for r in s['rows']:                                    # 겹치면 오른쪽으로 민다(안내선으로 이음)
-        x = max(X(r['price']), last + 128)
+        x = max(X(r['price']), last + min(128, (W - 120) / 2.05))
         xs.append(x)
         last = x
     over = max(0, xs[-1] - (W - 60))
@@ -183,17 +183,15 @@ def scen_scale(rep, W=640):
         g += (f"<circle cx='{x0:.1f}' cy='52' r='6' fill='{BLUE}' stroke='#fff' stroke-width='2'/><line x1='{x0:.1f}' y1='60' x2='{x:.1f}' y2='72' stroke='#8A94A6'/>"
               f"<text x='{x:.1f}' y='87' font-size='14' text-anchor='middle' fill='#334155'>{r['k']} <tspan font-weight='700' fill='#0F172A'>{px(r['price'], kr)}</tspan></text>"
               f"<text x='{x:.1f}' y='105' font-size='13' text-anchor='middle' fill='#5B6678'>현재가 대비 {pct(r['up'])}</text>")
-    tops = [(X(p), f"현재 {px(p, kr)}", '#0F172A', 700)] + ([(X(c), f"증권사 평균 {px(c, kr)}", '#5B6678', 400)] if c else [])
-    if len(tops) == 2 and abs(tops[0][0] - tops[1][0]) < 190:
-        l, r = sorted(tops)
-        mid = (l[0] + r[0]) / 2
-        ps = [(l, min(l[0], mid - 6), 'end'), (r, max(r[0], mid + 6), 'start')]
-    else:
-        ps = [(t, t[0], 'middle') for t in tops]
-    for (x, t, col, w), tx, an in ps:
-        if an == 'middle':
-            an = 'start' if tx < 110 else 'end' if tx > W - 110 else an
-        g += f"<line x1='{x:.1f}' x2='{x:.1f}' y1='26' y2='60' stroke='{col}' stroke-width='2'/><text x='{tx:.1f}' y='18' font-size='14' font-weight='{w}' text-anchor='{an}' fill='{col}'>{t}</text>"
+    tops = [[X(p), f"현재 {px(p, kr)}", '#0F172A', 700]] + ([[X(c), f"증권사 평균 {px(c, kr)}", '#5B6678', 400]] if c else [])
+    tops.sort()
+    wd = [sum(13 if '가' <= ch <= '힣' else 8 for ch in t[1]) for t in tops]        # 글자 폭 어림 — 겹치거나 밖으로 나가지 않게 자리를 잡는다
+    lf = [min(max(2, t[0] - w / 2), W - w - 2) for t, w in zip(tops, wd)]
+    if len(lf) == 2 and lf[1] < lf[0] + wd[0] + 12:
+        lf[1] = min(lf[0] + wd[0] + 12, W - wd[1] - 2)
+        lf[0] = max(2, min(lf[0], lf[1] - wd[0] - 12))
+    for (x, t, col, w), x1, ww in zip(tops, lf, wd):
+        g += f"<line x1='{x:.1f}' x2='{x:.1f}' y1='28' y2='60' stroke='{col}' stroke-width='2'/><text x='{x1 + ww / 2:.1f}' y='18' font-size='14' font-weight='{w}' text-anchor='middle' fill='{col}'>{t}</text>"
     return f"<svg viewBox='0 0 {W} 112' role='img' aria-label='시나리오 가격'>{g}</svg>"
 
 
@@ -202,7 +200,7 @@ def _scen_table(rep):
     s, kr = rep['scen'], rep['kr']
     f = lambda v: px(v, kr)
     return ("<div class='rp-scroll'><table><thead><tr><th>경우</th><th>" + e(s['base']) + "</th><th>× " + s['mult'] + "</th><th>= 1년 뒤 가격</th><th>현재가 대비</th></tr></thead><tbody>"
-            + ''.join(f"<tr><td>{r['k']}</td><td>{f(r['base'])} <span style='color:#5B6678'>({r['base_src']})</span></td><td>{r['mult']:.1f}배 <span style='color:#5B6678'>({r['mult_src']})</span></td><td><b>{f(r['price'])}</b></td><td>{pct(r['up'])}</td></tr>" for r in s['rows']) + '</tbody></table></div>')
+            + ''.join(f"<tr><td>{r['k']}</td><td>{f(r['base'])} <span class='only-pc' style='color:#5B6678'>({r['base_src']})</span></td><td>{r['mult']:.1f}배 <span class='only-pc' style='color:#5B6678'>({r['mult_src']})</span></td><td><b>{f(r['price'])}</b></td><td>{pct(r['up'])}</td></tr>" for r in s['rows']) + '</tbody></table></div>')
 
 
 def _scen(rep, full=False):
@@ -210,11 +208,14 @@ def _scen(rep, full=False):
     if not s['ok']:
         return f"<p class='rp-tx' style='margin-top:0!important'><b>계산 불가.</b> {e(s['why'])}. 억지로 만든 숫자는 적지 않는다.</p>"
     n = M.num(rep['cons'].get('n'))
+    side = {'up': '세 경우가 모두 현재가보다 높다. 싸다는 신호가 아니라, 시장이 예전만큼 높은 배수를 주지 않게 됐다는 뜻일 수 있다. 나쁨보다 더 떨어질 수 있다.',
+            'down': '세 경우가 모두 현재가보다 낮다. 지금 배수가 자기 과거보다 높다는 뜻이고, 회사가 달라졌다면 이 계산이 맞지 않을 수 있다.'}.get(s['oneside'])
+    warn = f"<p class='rp-tx' style='margin:4px 0 0!important'><b>주의.</b> {side}</p>" if side else ''
     src = (f"가정에 따른 계산값이며 맞을지는 검증하지 않았다. {e(s['why'])}. 배수는 지난 {round(s['months'] / 12)}년 자기 기록."
            + (f" 1년 동안 {'늘어날 자본' if s['kind'] == 'pb' else '늘어날 매출'}은 넣지 않아, 빠르게 크는 회사는 낮게 나온다." if s['kind'] != 'pe' else ' 성장이 느려지면 과거 배수를 못 받을 수 있다.')
            + (' 분기 자본이 없는 때는 직전 연말 자본으로 채웠다.' if s['kind'] == 'pb' and any(x is None for x in rep['eq_q']) else '')
            + ('' if s['has_fwd'] or s['kind'] != 'pe' else ' 증권사 전망이 없어 지금 이익으로만 계산했다.') + (f" 증권사 평균은 {n:.0f}명의 목표주가 평균(참고)." if n and rep['cons'].get('base') else ''))
-    return f"<div class='rp-fig rp-scroll'><div style='min-width:520px;max-width:760px'>{scen_scale(rep)}</div></div>{_scen_table(rep) if full else ''}<p class='rp-src'>{src}</p>"
+    return f"<div class='rp-fig'><div class='only-pc' style='max-width:760px'>{scen_scale(rep)}</div><div class='only-ph'>{scen_scale(rep, 376)}</div></div>{_scen_table(rep) if full else ''}{warn}<p class='rp-src'>{src}</p>"
 
 
 def _annual(rep):
@@ -285,10 +286,12 @@ def _wrap(k, title, body):
 
 
 def s_biz(rep):
+    raw_en = '(영문 원문' in rep['one'][:12]
+    rep = dict(rep, one='') if raw_en else rep
     _, hit = _photo(rep)
     seg = [(str(x.get('사업부문')), M.num(x.get('매출비중(%)'))) for x in rep['segs'] if M.num(x.get('매출비중(%)')) is not None]
     seg = sorted(seg, key=lambda x: -x[1])[:6]
-    title = f"매출의 {seg[0][1]:.0f}%가 {seg[0][0]}에서 나온다" if seg and len(seg) > 1 else rep['one'].split('. ')[0].rstrip('.') if rep['one'] else '사업 설명 자료를 구하지 못했다'
+    title = f"매출의 {seg[0][1]:.0f}%가 {seg[0][0]}에서 나온다" if seg and len(seg) > 1 else rep['one'].split('. ')[0].rstrip('.') if rep['one'] else '사업 설명을 한글로 정리하지 못했다' if raw_en else '사업 설명 자료를 구하지 못했다'
     b = f"<p class='rp-tx' style='margin-top:0!important'>{e(rep['one'])}</p>" if rep['one'] and title not in rep['one'][:len(title) + 2] else ''
     if len(seg) > 1:
         b += "<h3 style='margin-top:14px'>사업별 매출 비중</h3>" + ''.join(
@@ -345,10 +348,10 @@ def s_val(rep):
     b += f"<h3 style='margin-top:18px'>시나리오 가격은 이렇게 계산했다</h3>{_scen(rep, True)}"
     ps = rep['peers']
     if len(ps) > 1:
-        cap = lambda v: '-' if v is None else f"{v / 1e9:,.0f}"
+        cap = lambda v: '-' if v is None else f"{v / (1e8 if kr else 1e9):,.0f}"
         r = lambda v, d=0, sg=True: '-' if v is None else f"{v:{'+' if sg else ''},.{d}f}"
-        b += (f"<h3 style='margin-top:18px'>같은 무리와 비교 ({e(rep['peer_label'] or '업종')}, 시총 큰 순)</h3><div class='rp-scroll'><table><thead><tr><th>종목</th><th>시총(십억달러)</th><th>PER(배)</th><th>매출 증가율(%)</th><th>영업이익 증가율(%)</th><th>RS</th></tr></thead><tbody>"
-              + ''.join(f"<tr class='{'me' if x['sym'] == rep['sym'] else ''}'><td>{e(x['name'])}</td><td>{cap(x['mcap_usd'])}</td><td>{r(x['PER(배)'], 1, False)}</td><td>{r(x['매출YoY(%)'])}</td><td>{r(x['영업익YoY(%)'])}</td><td>{r(x['RS'], 0, False)}</td></tr>" for x in ps)
+        b += (f"<h3 style='margin-top:18px'>같은 무리와 비교 ({e(rep['peer_label'] or '업종')}, 시총 큰 순)</h3><div class='rp-scroll'><table><thead><tr><th>종목</th><th>시총({'억원' if kr else '$B'})</th><th>PER(배)</th><th>매출 증가율(%)</th><th>영업이익 증가율(%)</th><th>RS</th></tr></thead><tbody>"
+              + ''.join(f"<tr class='{'me' if x['sym'] == rep['sym'] else ''}'><td>{e(x['name'])}</td><td>{cap(x.get('mcap'))}</td><td>{r(x['PER(배)'], 1, False)}</td><td>{r(x['매출YoY(%)'])}</td><td>{r(x['영업익YoY(%)'])}</td><td>{r(x['RS'], 0, False)}</td></tr>" for x in ps)
               + "</tbody></table></div><p class='rp-src'>증가율은 최근 분기, 1년 전 대비. RS는 시장 안에서 주가 힘의 순위(100이 가장 강함).</p>")
     return _wrap('val', p['t'] if p else ('시나리오 가격을 계산할 만큼 기록이 쌓이지 않았다' if not s['ok'] else '지금 가격은 어느 수준인가'), b)
 
@@ -371,10 +374,10 @@ def s_risk(rep):
     rs, bk, nt = rep['risks'], rep['breaks'], rep['note'] or {}
     n = sum(r['state'] == 'warn' for r in rs + bk)
     b = f"<h3>이러면 틀린 것</h3>{_breaks(bk)}<h3 style='margin-top:16px'>종목 자체의 위험</h3>{_breaks(rs)}"
-    if nt.get('watch'):
-        b += "<h3 style='margin-top:16px'>다음에 확인할 것</h3>" + ''.join(f"<div class='rp-q'><b>{e(x['t'])}</b> {e(x['d'])}</div>" for x in nt['watch'])
     nx = dict(rep['stats']).get('다음 실적 발표')
     b += f"<p class='rp-tx'>다음 실적 발표: <b>{e(nx)}</b></p>"
+    if nt.get('watch'):
+        b += "<h3 style='margin-top:16px'>다음에 확인할 것</h3>" + ''.join(f"<div class='rp-q'><b>{e(x['t'])}</b> {e(x['d'])}</div>" for x in nt['watch'])
     return _wrap('risk', f"점검한 {len(rs + bk)}가지 중 {n}가지에 해당한다" if rs + bk else '위험 점검 자료가 없다', b)
 
 

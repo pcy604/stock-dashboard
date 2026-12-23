@@ -142,6 +142,7 @@ def scenario(raw: dict) -> dict:
     rows = [{'k': k, 'base': bv, 'base_src': bl, 'mult': pct[p], 'mult_src': ml, 'price': bv * pct[p], 'up': (bv * pct[p] / price - 1) * 100}
             for k, bv, bl, p, ml in zip(('나쁨', '보통', '좋음'), base, blab, (25, 50, 75), ('하위 25%', '중간값', '상위 25%'))]
     return {'ok': True, 'kind': kind, 'mult': _MUL[kind], 'base': _BASE[kind], 'rows': rows, 'why': why_kind, 'months': b['n'],
+            'oneside': 'up' if all(x['up'] > 0 for x in rows) else 'down' if all(x['up'] < 0 for x in rows) else None,
             'now_mult': b['now'], 'rank': b['rank'], 'has_fwd': bool(fwd)}
 
 
@@ -259,7 +260,7 @@ def points(raw):
     if b and (b.get('n') or 0) >= MIN_MONTHS:
         r = b['rank']
         t = f"{_MUL[bk]} {b['now']:.1f}배는 자기 과거와 비교해 {'싼' if r <= 25 else '비싼' if r >= 75 else '중간'} 쪽이다"
-        d = f"지난 {b['n'] // 12}년 가운데 {r:.0f}%의 기간보다 비싸다(중간값 {float(b['pct']['50']):.1f}배)"
+        d = f"지난 {round(b['n'] / 12)}년 가운데 {r:.0f}%의 기간보다 비싸다(중간값 {float(b['pct']['50']):.1f}배)"
         f12 = num((raw.get('vb') or {}).get('per_12mf'))
         if bk == 'pe' and f12:
             d += f". 앞으로 1년 이익 전망으로 보면 {f12:.1f}배다"
@@ -398,9 +399,31 @@ def notes(sym):
         return None
 
 
+def same_basis(raw):
+    """시총·PER·PBR 을 리포트에 적힌 가격 × 공시 주식수 하나로 다시 계산한다(야후 시총은 가격과 시점이 달라 5%쯤 어긋난 적이 있다)."""
+    p, sh = num(raw.get('price')), num(raw.get('shares'))
+    if not p or not sh:
+        return raw
+    vb, mc = dict(raw.get('vb') or {}), p * sh
+    ni, eq, rv = (num(vb.get(k)) for k in ('ttm_net_income', 'equity', 'ttm_revenue'))
+    if ni is not None:
+        vb.update(eps_ttm=ni / sh, per_ttm=mc / ni if ni > 0 else None)
+    if eq is not None:
+        vb['pbr'] = mc / eq if eq > 0 else None
+    if rv:
+        vb['psr_ttm'] = mc / rv
+    ps = raw.get('peers') or []
+    me = next((num(x.get('mcap_usd')) for x in ps if x['sym'] == raw['sym']), None)
+    fx = 1 if not raw['kr'] else mc / me if me else None                       # 비교표 시총은 달러로 저장돼 있다 → 한국은 원으로 되돌린다
+    peers = [dict(x, mcap=mc, name=raw['name'], **{'PER(배)': vb.get('per_ttm')}) if x['sym'] == raw['sym'] else
+             dict(x, mcap=x['mcap_usd'] * fx if fx and num(x.get('mcap_usd')) else None) for x in ps]
+    return dict(raw, mcap=mc, vb=vb, peers=peers)
+
+
 def build(raw: dict, note: dict | None = None) -> dict:
     kr, snap = raw['kr'], raw.get('snap') or {}
     note = note if note is not None else notes(raw['sym'])
+    raw = same_basis(dict(raw, name=(note or {}).get('name') or raw['name']))
     qs = quarters(raw)
     v = (snap.get('verdict') or {}).get('cards') or []
     g, b = sides(raw)
