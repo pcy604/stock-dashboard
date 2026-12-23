@@ -20,7 +20,7 @@ CSS = """<style>.im{font-size:13px;color:var(--ink-2);line-height:1.55}
 .im-c{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:11px 13px;min-width:0}
 .im-c h4{margin:0 0 5px;padding:0;font-size:12px;font-weight:600;color:var(--ink-3)}
 .im-c .v{font-size:17px;font-weight:750;color:var(--ink);line-height:1.35;margin-bottom:4px}
-.im-c figure{margin:0 0 8px}.im-c img{width:100%;height:210px;object-fit:cover;object-position:50% 25%;border-radius:7px;display:block}
+.im-c figure{margin:0 0 8px}.im-c img{width:100%;height:210px;object-fit:cover;object-position:50% 8%;border-radius:7px;display:block}
 .im-c figcaption,.im .q small{font-size:11px;color:var(--ink-3);line-height:1.4;margin-top:3px}
 .im a{color:#2453C8;text-decoration:none}.im a:hover{text-decoration:underline}
 .im-m{display:grid;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr))}
