@@ -100,6 +100,16 @@ def save(email: str, obj: dict):
     r.raise_for_status()
 
 
+def update(email: str, **fields) -> dict:
+    """바꿀 칸만 합쳐 저장하고 저장된 전체를 돌려준다(2026-12-23). 값이 함수면 지금 값을 받아 새 값을 만든다.
+    한 줄에 보유·후보·분석 탭 설정·자산 기록이 같이 있다 — 통째로 덮으면 남의 칸이 지워졌다. 읽기 실패는 예외(덮지 않는다)."""
+    d = {k: v for k, v in (load(email) or {}).items() if not k.startswith('_')}
+    for k, v in fields.items():
+        d[k] = v(d.get(k)) if callable(v) else v
+    save(email, d)
+    return d
+
+
 def delete(email: str):
     c = _cfg()
     r = requests.delete(_url(c), params={'uid': f'eq.{_uid(email)}'}, headers=_h(c), timeout=6)
