@@ -256,14 +256,14 @@ def parse_eight(txt: str) -> dict:
 
 
 def compare_eight(screen: dict, px: pd.Series) -> list:
-    """8칸이 쓴 1년 전·지금 주가 = 네이버 일봉의 그 날짜 종가인가(0.3%). 1년 전 값은 주봉이라 그 주 마지막 거래일. 장중이면 지금 값은 5%까지."""
+    """8칸이 쓴 1년 전·지금 주가 = 야후 일봉의 그 날짜 정규장 종가인가(0.3%). 네이버 일봉은 정규장 뒤 거래까지 들어가 1% 안팎 다르다(2026-12-23 실측 180,800 vs 182,300). 1년 전 값은 주봉이라 그 주 마지막 거래일. 장중이면 지금 값은 5%까지."""
     def ref(d):
         s = px[(px.index <= pd.Timestamp(d)) & (px.index > pd.Timestamp(d) - pd.Timedelta(days=7))]
         return float(s.iloc[-1]) if len(s) else None
     res = []
     for k, lab, tol in (('0', '1년 전 주가', .3), ('1', '지금 주가', .3 if screen.get('d1') and pd.Timestamp(screen['d1']) < px.index[-1] else 5)):
         s, t = screen.get('p' + k), ref(screen['d' + k]) if screen else None
-        res.append({'item': f'종목 화면 8칸 삼성전자 {lab}', 'ok': bool(s and t and abs(s / t - 1) * 100 <= tol), 'why': f"화면 {s} · 네이버 {t} ({screen.get('d' + k)})"})
+        res.append({'item': f'종목 화면 8칸 삼성전자 {lab}', 'ok': bool(s and t and abs(s / t - 1) * 100 <= tol), 'why': f"화면 {s} · 야후 {t} ({screen.get('d' + k)})"})
     return res
 
 
@@ -372,9 +372,9 @@ def main(argv):
         if on['show'] and on['open']:                       # 설정에서 끄거나 접어 두면 화면에 글자가 없다
             se = parse_eight(eig_txt)
             try:
-                px = _naver('005930')
+                px = _yahoo('005930.KS')
             except Exception as e:
-                res.append({'item': '종목 화면 8칸 삼성전자', 'ok': False, 'why': f'네이버 일봉 못 받음: {type(e).__name__}'})
+                res.append({'item': '종목 화면 8칸 삼성전자', 'ok': False, 'why': f'야후 일봉 못 받음: {type(e).__name__}'})
             else:
                 res += compare_eight(se, px)
                 miss += canary_eight(se, px)
