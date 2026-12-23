@@ -22,4 +22,5 @@ def test_더_최신인_원천을_고른다(tmp_path, monkeypatch):
         ix = pd.date_range('2026-10-01', end, freq='B')
         pd.DataFrame({'SPX': 1.0, 'KOSPI': 1.0, 'KOSDAQ': 1.0}, index=ix).to_parquet(p)
     monkeypatch.setattr(P, 'ROOT', str(tmp_path))
+    monkeypatch.setattr(P, '_live_kr', lambda d: d)      # 직접 받기는 test_index_sources 에서
     assert str(P._index_px().index.max().date()) == '2026-12-18'

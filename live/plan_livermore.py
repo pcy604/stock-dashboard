@@ -75,7 +75,9 @@ def gate(now=None):
     for b, k in (("KR", "KOSPI"), ("KQ", "KOSDAQ")):
         w = _m.weekly_close(ix[k].dropna(), now)
         last, ma = float(w.iloc[-1]), float(w.tail(RULE["ix_weeks"]).mean())
-        out[b] = dict(index=k, close=round(last, 2), ma5w=round(ma, 2), ok=last > ma, asof=str(w.index[-1].date()))
+        why = _m.kr_unconfirmed(ix, k, now) or _m.kr_split(ix, k, last, ma)      # 그 주 종가를 확인 못 했으면 사지 않는다
+        out[b] = dict(index=k, close=round(last, 2), ma5w=round(ma, 2), ok=last > ma and not why, asof=str(w.index[-1].date()),
+                      **({"why": why} if why else {}))
     return out
 
 
@@ -151,7 +153,7 @@ def build(now=None):
         if s in cool:
             why = "손절·매도 후 14일 냉각"
         elif not g[brd[s]]["ok"]:
-            why = f"{g[brd[s]]['index']} 5주선 아래 — 신규 중지"
+            why = f"{g[brd[s]]['index']} 지수 확인 못 함 — 신규 보류" if g[brd[s]].get("why") else f"{g[brd[s]]['index']} 5주선 아래 — 신규 중지"
         if why:
             if len(skipped) < 8:
                 skipped.append(dict(sym=s, name=nm.get(s), rs=round(float(rs[s]), 1), why=why))
@@ -166,7 +168,7 @@ def build(now=None):
 def render(P):
     L = [f"# 리버모어 랩 계획표 — 판정 {P['asof']} 종가 · 작성 {P['made']}", ""]
     for b, x in P["index"].items():
-        L.append(f"- {x['index']} {x['close']:,} {'>' if x['ok'] else '<'} 5주선 {x['ma5w']:,} → {'신규 가능' if x['ok'] else '신규 중지'}")
+        L.append(f"- {x['index']} {x['close']:,} {'>' if x['ok'] else '<'} 5주선 {x['ma5w']:,} → {'신규 가능' if x['ok'] else '⚠️ 지수 확인 못 함(' + x['why'] + ') — 신규 보류' if x.get('why') else '신규 중지'}")
     L += ["", f"## 매도 ({len(P['exits'])})"] + [f"- {e['name']}({e['sym']}) — {e['why']}" for e in P["exits"]]
     L += ["", f"## 불타기 ({len(P['adds'])})"] + [f"- {a['name']}({a['sym']}) +{a['w'] * 100:.0f}% — {a['why']}" for a in P["adds"]]
     L += ["", f"## 신규 매수 ({len(P['buys'])}, 후보 {P['n_cand']})"] + [f"- {b['name']}({b['sym']}) 랩 자산 {b['w'] * 100:.0f}% — {b['why']}" for b in P["buys"]]
