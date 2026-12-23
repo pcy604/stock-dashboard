@@ -6131,6 +6131,16 @@ def _an_v2_fill(L: dict):
         import report_model as _RM
         print('[report save]', _RM.save(_RM.collect(L, dict(ctx, statements=unified_statements, form4=_form4_rows, insiders=kr_insiders,
                                                           dilution=kr_dilution, krx_flow=_krx_flow_frame, profile=company_profile), snap)))
+    if L.get('_R8C') is not None:                   # 8칸 — 여기서 실패해도 기존 화면은 그대로 나온다
+        with L['_R8C']:
+            try:
+                import report_model as _R8M, report_eight as _R8E, ui_report as _R8R, ui_eight as _R8U
+                for _m8 in (_R8M, _R8E, _R8R, _R8U):
+                    _fresh_module(_m8)
+                if _R8E.cfg()['show']:
+                    _R8U.render(_R8M.collect(L, dict(ctx, statements=unified_statements), snap, extra=False), _CMB)
+            except Exception as e:
+                st.caption(f"`8칸 요약 실패: {type(e).__name__}: {str(e)[:120]}`")
     _b2a = getattr(L['_A2'], 'BLOCK_TO_AXIS', {})
     for ax, b in snap['blocks'].items():
         if ax == '깨지는 조건·촉매' and L.get('_V2REF') is not None:
@@ -6562,6 +6572,7 @@ def _tab_analysis():
                     import analysis_v2 as _A2
                     _A2 = _fresh_module(_A2)
                     _V2C = st.container()                                   # 결론 (맨 끝에 채운다)
+                    _R8C = st.container()                                   # 2026-12-23 8칸 한 장 요약 (맨 끝에 채운다 · 설정 data/report_eight/_config.json)
                     try:                                                    # 2026-12-23 — 제품 모양 · 산업 속 위치 · 병목
                         _UIN.render(sym8_clean, _UH)
                     except Exception as _e_map:

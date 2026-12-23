@@ -249,6 +249,31 @@ def canary_index(screen: dict, long: dict) -> list:
     return [x['item'] + ' +10%' for x in r if x['ok']]
 
 
+def parse_eight(txt: str) -> dict:
+    """종목 화면(?sym=005930) 8칸 아래 줄 '1년 비교 주가: 2025-12-26 46,350원 → 2026-12-23 153,500원' (2026-12-23)."""
+    m = re.search(r'1년 비교 주가: (\d{4}-\d\d-\d\d) ([\d,]+)원 → (\d{4}-\d\d-\d\d) ([\d,]+)원', txt or '')
+    return {'d0': m[1], 'p0': _f(m[2].replace(',', '')), 'd1': m[3], 'p1': _f(m[4].replace(',', ''))} if m else {}
+
+
+def compare_eight(screen: dict, px: pd.Series) -> list:
+    """8칸이 쓴 1년 전·지금 주가 = 네이버 일봉의 그 날짜 종가인가(0.3%). 1년 전 값은 주봉이라 그 주 마지막 거래일. 장중이면 지금 값은 5%까지."""
+    def ref(d):
+        s = px[(px.index <= pd.Timestamp(d)) & (px.index > pd.Timestamp(d) - pd.Timedelta(days=7))]
+        return float(s.iloc[-1]) if len(s) else None
+    res = []
+    for k, lab, tol in (('0', '1년 전 주가', .3), ('1', '지금 주가', .3 if screen.get('d1') and pd.Timestamp(screen['d1']) < px.index[-1] else 5)):
+        s, t = screen.get('p' + k), ref(screen['d' + k]) if screen else None
+        res.append({'item': f'종목 화면 8칸 삼성전자 {lab}', 'ok': bool(s and t and abs(s / t - 1) * 100 <= tol), 'why': f"화면 {s} · 네이버 {t} ({screen.get('d' + k)})"})
+    return res
+
+
+def canary_eight(screen: dict, px: pd.Series) -> list:
+    """10% 틀린 값을 넣으면 잡는가."""
+    if not screen:
+        return []
+    return [x['item'] + ' +10%' for x in compare_eight(dict(screen, p0=screen['p0'] * 1.1, p1=screen['p1'] * 1.1), px) if x['ok']]
+
+
 def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
     """일부러 틀린 화면을 넣어 비교기가 잡는지. 잡지 못한 변조 목록(비어 있어야 정상)."""
     import copy
@@ -277,7 +302,7 @@ def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
 
 
 # ── 실행 ───────────────────────────────────────────────────────────────
-def read_site(url: str) -> tuple[str, dict, str]:
+def read_site(url: str) -> tuple[str, dict, str, str]:
     import asyncio
     sys.path.insert(0, ROOT)          # build_info.py 는 저장소 루트에 있다
     import build_info
@@ -308,8 +333,15 @@ def read_site(url: str) -> tuple[str, dict, str]:
                 idx = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
             except Exception as e:
                 print('  지수 화면 읽기 실패:', type(e).__name__, str(e)[:120])
+            eig = ''
+            try:                                            # 종목 화면의 8칸 — 여기서 실패해도 나머지 비교는 한다
+                await pg.goto(url.rstrip('/') + '/~/+/?sym=005930', timeout=120000)
+                await pg.get_by_text('1년 비교 주가:').first.wait_for(timeout=150000)
+                eig = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
+            except Exception as e:
+                print('  종목 화면 8칸 읽기 실패:', type(e).__name__, str(e)[:120])
             await b.close()
-            return txt, build_info.parse_stamp(raw or ''), idx
+            return txt, build_info.parse_stamp(raw or ''), idx, eig
     return asyncio.run(go())
 
 
@@ -320,10 +352,10 @@ def main(argv):
     now = pd.Timestamp.now(tz=KST).tz_localize(None)
     out = {'at': dt.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'now_kst': str(now)[:16], 'url': url}
     try:
-        txt, build, idx_txt = read_site(url)
+        txt, build, idx_txt, eig_txt = read_site(url)
         out['build'] = build
     except Exception as e:
-        txt = idx_txt = ''
+        txt = idx_txt = eig_txt = ''
         out['read_error'] = f'{type(e).__name__}: {str(e)[:200]}'
     screen = parse_screen(txt)
     tr = truth(now)
@@ -335,6 +367,17 @@ def main(argv):
         si = parse_index(idx_txt)
         res += compare_index(si, long)
         miss += canary_index(si, long)
+        with open(os.path.join(ROOT, 'data/report_eight/_config.json'), encoding='utf-8') as f:
+            on = json.load(f)
+        if on['show'] and on['open']:                       # 설정에서 끄거나 접어 두면 화면에 글자가 없다
+            se = parse_eight(eig_txt)
+            try:
+                px = _naver('005930')
+            except Exception as e:
+                res.append({'item': '종목 화면 8칸 삼성전자', 'ok': False, 'why': f'네이버 일봉 못 받음: {type(e).__name__}'})
+            else:
+                res += compare_eight(se, px)
+                miss += canary_eight(se, px)
     if txt:
         try:
             import requests

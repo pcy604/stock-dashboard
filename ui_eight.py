@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 
+import report_eight as E
 import report_model as M
 import ui_report as U
 
@@ -12,18 +14,17 @@ e, ROOT = U.e, os.path.dirname(os.path.abspath(__file__))
 
 CSS = """<style>
 .r8 h1{margin:4px 0 4px!important}.r8 .rp-sub{margin:0 0 14px!important}
-.r8-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);border-top:2px solid var(--ink)}
 .r8-c{padding:12px 18px 14px 0;display:flex;flex-direction:column;min-width:0}.r8-c+.r8-c{border-left:1px solid var(--line);padding-left:18px}.r8-c:last-child{padding-right:0}
 .r8-k{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:7px}.r8-k i{font-style:normal;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:12px;line-height:20px;text-align:center;flex:none}
 .r8-n{font-size:33px;font-weight:800;line-height:1.2;letter-spacing:-.03em;color:var(--blue);margin-top:5px}.r8-n.na{font-size:22px;color:var(--ink3);letter-spacing:0;line-height:1.8}
 .r8-u{font-size:12.5px;color:var(--ink3);line-height:1.4;min-height:1.4em}.r8-t{font-size:14.5px;line-height:1.5;margin:6px 0 10px!important}.r8-f{margin-top:auto}.r8-f small{display:block;font-size:12px;color:var(--ink3);margin-bottom:2px}
 .r8-e{border-top:2px solid var(--ink);padding-top:8px;font-size:15px;font-weight:700}.r8-e span{font-weight:400;font-size:13px;color:var(--ink3);margin-left:8px}
-.r8-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.r8-3 .r8-c{padding-top:8px}
+.r8-g{display:grid}.r8-g.nt{border-top:2px solid var(--ink)}.r8-e+.r8-g .r8-c{padding-top:8px}
 .r8-pos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:18px}.r8-pos figure{margin:0}.r8-pos img{width:100%;aspect-ratio:10/7;object-fit:cover;display:block;border-radius:4px}.r8-pos figcaption{font-size:11.5px;color:var(--ink3);line-height:1.45;margin-top:4px}
 .r8-gb{font-size:13.5px;line-height:1.5;margin:0 0 7px!important}.r8-gb b{display:block;font-size:12.5px}
 .r8-chk{background:var(--soft);border-radius:6px;padding:10px 14px;font-size:14px;line-height:1.55;margin-top:12px}.r8-chk p+p{margin-top:5px}
-@media screen and (max-width:760px){.r8-top,.r8-3,.r8-pos{grid-template-columns:minmax(0,1fr)}.r8-c:nth-child(n){padding:12px 0 14px;border-left:0}.r8-c+.r8-c{border-top:1px solid var(--line)}.r8-t,.r8-gb{font-size:15px}.r8-u{font-size:13px;min-height:0}.r8-f{max-width:340px}.r8-e{margin-top:4px}}
-@media print{.r8 h1{font-size:23px!important;margin:3px 0!important}.r8 .rp-sub{font-size:12.5px;margin:0 0 9px!important}.r8 .rp-hd{padding-top:7px}.r8-c{padding:7px 13px 8px 0}.r8-c+.r8-c{padding-left:13px}.r8-3 .r8-c{padding-top:5px}.r8-k{font-size:11.6px}.r8-k i{width:16px;height:16px;line-height:16px;font-size:10px}
+@media screen and (max-width:760px){.r8-g{grid-template-columns:minmax(0,1fr)!important}.r8-pos{grid-template-columns:minmax(0,1fr)}.r8-c:nth-child(n){padding:12px 0 14px;border-left:0}.r8-c+.r8-c{border-top:1px solid var(--line)}.r8-t,.r8-gb{font-size:15px}.r8-u{font-size:13px;min-height:0}.r8-f{max-width:340px}.r8-e{margin-top:4px}}
+@media print{.r8 h1{font-size:23px!important;margin:3px 0!important}.r8 .rp-sub{font-size:12.5px;margin:0 0 9px!important}.r8 .rp-hd{padding-top:7px}.r8-c{padding:7px 13px 8px 0}.r8-c+.r8-c{padding-left:13px}.r8-e+.r8-g .r8-c{padding-top:5px}.r8-k{font-size:11.6px}.r8-k i{width:16px;height:16px;line-height:16px;font-size:10px}
  .r8-n{font-size:26px;margin-top:3px}.r8-n.na{font-size:18px}.r8-u{font-size:10.4px}.r8-t{font-size:11.8px;margin:4px 0 6px!important}.r8-gb{font-size:11.2px;margin-bottom:5px!important}.r8-gb b{font-size:10.6px}.r8-f small,.r8-pos figcaption{font-size:9.6px}.r8-e{font-size:12.6px;padding-top:5px}.r8-e span{font-size:10.6px}.r8-pos{gap:13px}.r8-chk{font-size:11.4px;padding:6px 11px;margin-top:5px}.r8-chk p+p{margin-top:2px}.r8-f svg{width:86%;margin:0 auto}.r8 .rp-foot{padding-top:5px;font-size:9.8px}}
 </style>"""
 
@@ -53,14 +54,14 @@ def _fig(f, kr, W=250, H=92):
         a, b = sorted((Y(0), Y(x)))
         h, r = max(b - a, 1.5), min(3, max(b - a, 0) / 2)
         col = U.BLUE if i == hl else '#A9B4C6'
-        E = i >= n - est
+        soft = i >= n - est
         d = f"M{cx - bw / 2:.1f},{b:.1f}V{a + r:.1f}q0,-{r:.1f} {r:.1f},-{r:.1f}h{bw - 2 * r:.1f}q{r:.1f},0 {r:.1f},{r:.1f}V{b:.1f}z" if x >= 0 else f"M{cx - bw / 2:.1f},{a:.1f}h{bw:.1f}v{h:.1f}h-{bw:.1f}z"
-        g += f"<path d='{d}' fill='{col}'" + (f" fill-opacity='.22' stroke='{col}' stroke-width='1.3' stroke-dasharray='4 3'" if E else '') + f"><title>{e(f['lab'][i])}: {e(FMT[f['f']](x, kr))}</title></path>"
+        g += f"<path d='{d}' fill='{col}'" + (f" fill-opacity='.22' stroke='{col}' stroke-width='1.3' stroke-dasharray='4 3'" if soft else '') + f"><title>{e(f['lab'][i])}: {e(FMT[f['f']](x, kr))}</title></path>"
         ty = a - 5 if x >= 0 else b + 13
         g += f"<text x='{cx:.1f}' y='{ty:.1f}' font-size='{fs}' font-weight='{700 if i == hl else 500}' fill='#0F172A' text-anchor='middle'>{e(FMT[f['f']](x, kr))}</text>"
     g += f"<line x1='0' x2='{W}' y1='{Y(0):.1f}' y2='{Y(0):.1f}' stroke='#B6BECB'/>"
     cap = f.get('cap') or ''
-    return (f"<small>{e(cap)}</small>" if cap else '') + f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='{e(cap or '비교')}'>{g}</svg>"
+    return (f"<small>{e(cap)}</small>" if cap else '') + f"<svg viewBox='0 0 {W} {H}' role='img' aria-label='{e(cap + ' ' + ', '.join(f'{a} {FMT[f[chr(102)]](z, kr)}' for a, z in zip(f['lab'], v) if z is not None))}'>{g}</svg>"
 
 
 def _draw_psk():
@@ -102,39 +103,80 @@ def _photo(p):
     return f"<figure>{x}<figcaption>{e(p['cap'])}. {U._a(p['url'], p['credit'])}</figcaption></figure>"
 
 
-def _cell(c, kr, extra=''):
-    na = c['big'] in ('-', '전망 없음')
-    return (f"<div class='r8-c'><div class='r8-k'><i>{c['no']}</i>{e(c['t'])}</div><div class='r8-n{' na' if na else ''}'>{e('자료 없음' if c['big'] == '-' else c['big'])}</div><div class='r8-u'>{e('' if na else c['u'])}</div>"
-            f"<p class='r8-t'>{e(c['line'])}</p>{extra or f"<div class='r8-f'>{_fig(c['fig'], kr)}</div>"}</div>")
+def _cell(c, kr):
+    head = f"<div class='r8-k'><i>{c['no']}</i>{e(c['t'])}</div>"
+    txt = f"<div class='r8-n{' na' if c['na'] else ''}'>{e(c['big'])}</div><div class='r8-u'>{'' if c['na'] else e(c['u'])}</div><p class='r8-t'>{e(c['line'])}</p>"
+    gb = ''.join(f"<p class='r8-gb'><b style='color:{col}'>{e(E.W(k))}</b>{e(c[k])}</p>" for k, col in (('good', U.UP), ('bad', U.DOWN)) if c.get(k))
+    ph = _photo(c.get('photo'))
+    body = f"<div class='r8-pos'><div>{txt}{gb}</div>{ph}</div>" if ph else txt + gb + f"<div class='r8-f'>{_fig(c['fig'], kr)}</div>"
+    return f"<div class='r8-c'>{head}{body}</div>"
 
 
-def page(rep: dict, x: dict, w: dict | None = None) -> str:
-    """첫 쪽. rep = report_model.build, x = report_eight.eight."""
-    w, kr, c = w or {}, rep['kr'], x['cells']
-    pos = c['pos']
-    gb = ''.join(f"<p class='r8-gb'><b style='color:{col}'>{t}</b>{e(pos[k])}</p>" for k, t, col in (('good', '강점', U.UP), ('bad', '약점', U.DOWN)) if pos.get(k))
-    ph = _photo(pos.get('photo'))
-    na = pos['big'] == '-'
-    p2 = (f"<div class='r8-c'><div class='r8-k'><i>2</i>{e(pos['t'])}</div><div{' class=r8-pos' if ph else ''}><div><div class='r8-n{' na' if na else ''}'>{e('자료 없음' if na else pos['big'])}</div><div class='r8-u'>{e(pos['u'])}</div>"
-          f"<p class='r8-t'>{e(pos['line'])}</p>{gb}</div>{ph}</div></div>")
+def _rows(x, kr):
+    h = ''
+    for r in x['rows']:
+        cs = [x['cells'][k] for k in r['cells']]
+        if r['title']:
+            h += f"<div class='r8-e'>{e(r['title'])}<span>{e(r['note'])}</span></div>"
+        h += f"<div class='r8-g{'' if r['title'] else ' nt'}' style='grid-template-columns:{' '.join(f'minmax(0,{c["width"]}fr)' for c in cs)}'>{''.join(_cell(c, kr) for c in cs)}</div>"
+    return h
+
+
+def _tail(rep, x):
     src = {}
-    for k in c.values():
+    for k in x['cells'].values():
         for n, u in k['src']:
             src.setdefault(u, n)
     links = ' · '.join(U._a(u, n) for u, n in src.items())
-    chk = ''.join(f'<p><b>{t}</b> {e(v)}</p>' for t, v in (('다음 실적에서 볼 것', x['check']), ('숫자를 볼 때 주의', x.get('also'))) if v)
     nx = rep.get('next_earn')
-    chk = chk.replace('</b>', f"</b> {e(nx)}." if x['check'] and nx and nx != '-' else '</b>', 1)
-    return f"""{CSS}<section class='rp-pg p1 r8' id='rp-1'><div class='rp-top'><span><b>STOCK STUDIAN</b> 종목 리포트</span><span>{e(w.get('sector') or rep['sector'])} · {rep['date_lab']}</span></div>
-<div class='rp-hd'><div class='rp-nm'>{e(w.get('name') or rep['name'])}<small>{e(rep['sym'])} · 시총 {M.won(x['cap'] or rep['mcap'], kr)}</small></div><div class='rp-px'>{M.px(rep['price'], kr)}<small>전일 대비 {M.pct(rep['chg'], 1)}</small></div></div>
-<h1>{e(x['head'])}</h1>{f"<p class='rp-sub'>{e(x['sub'])}</p>" if x['sub'] else ''}
-<div class='r8-top'>{_cell(c['ind'], kr)}{p2}</div>
-<div class='r8-e'>펀더멘털<span>얼마나 버나</span></div><div class='r8-3'>{''.join(_cell(c[k], kr) for k in ('f0', 'f1', 'f2'))}</div>
-<div class='r8-e'>밸류에이션<span>버는 것에 비해 가격이 얼마나 비싼가</span></div><div class='r8-3'>{''.join(_cell(c[k], kr) for k in ('v0', 'v1', 'v2'))}</div>
-{f"<div class='r8-chk'>{chk}</div>" if chk else ''}<p class='rp-foot'>점선 막대와 미래 칸은 증권사 전망의 평균이고 사실이 아니다. 판단을 돕는 정리이며, 검증된 매매 신호나 투자 권유가 아니다.{f' 출처: {links}' if links else ''}</p></section>"""
+    chk = f"<p><b>{e(E.W('check_title'))}</b> {e(nx) + '. ' if nx and nx != '-' else ''}{e(x['check'])}</p>" if x['check'] else ''
+    chk += f"<p><b>{e(E.W('also_title'))}</b> {e(x['also'])}</p>" if x.get('also') else ''
+    return (f"<div class='r8-chk'>{chk}</div>" if chk else '') + f"<p class='rp-foot'>{e(x['foot'])}{f' 출처: {links}' if links else ''}{{base}}</p>"
 
 
-def document(rep, x, w=None, font=''):
-    n = e((w or {}).get('name') or rep['name'])
-    return (f"<!doctype html><html lang='ko'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>{n} 종목 리포트 {rep['date']}</title>"
-            f"<style>{font}body{{margin:0;background:#E9EDF2}}@media print{{body{{background:#fff}}}}</style>{U.CSS}</head><body><article class='rp'>{page(rep, x, w)}</article></body></html>")
+def page(rep: dict, x: dict) -> str:
+    """리포트 첫 쪽(PDF·파일). rep = report_eight.brief, x = report_eight.eight."""
+    kr = rep['kr']
+    return f"""{CSS}<section class='rp-pg p1 r8' id='rp-1'><div class='rp-top'><span><b>STOCK STUDIAN</b> 종목 리포트</span><span>{e(rep['sector'])} · {rep['date_lab']}</span></div>
+<div class='rp-hd'><div class='rp-nm'>{e(rep['name'])}<small>{e(rep['sym'])} · 시총 {M.won(x['cap'] or rep['mcap'], kr)}</small></div><div class='rp-px'>{M.px(rep['price'], kr)}<small>전일 대비 {M.pct(rep['chg'], 1)}</small></div></div>
+<h1>{e(x['head'])}</h1>{f"<p class='rp-sub'>{e(x['sub'])}</p>" if x['sub'] else ''}{_rows(x, kr)}{_tail(rep, x).replace('{base}', '')}</section>"""
+
+
+def document(rep, x, font=''):
+    return (f"<!doctype html><html lang='ko'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>{e(rep['name'])} 종목 리포트 {rep['date']}</title>"
+            f"<style>{font}body{{margin:0;background:#E9EDF2}}@media print{{body{{background:#fff}}}}</style>{U.CSS}</head><body><article class='rp'>{page(rep, x)}</article></body></html>")
+
+
+_SVG = re.compile(r"(?s)<svg ([^>]*?aria-label='([^']*)'[^>]*)>(.*?)</svg>")
+
+
+def _img(h: str) -> str:
+    """st.html 은 <svg> 를 오류 없이 지운다 — 그림 파일(data URI)로 바꾼다. 읽어 주는 글(alt)은 그대로 옮긴다."""
+    def f(m):
+        s = f"<svg xmlns='http://www.w3.org/2000/svg' font-family='Pretendard,Apple SD Gothic Neo,Malgun Gothic,Noto Sans KR,sans-serif' {m[1]}>{m[3]}</svg>"
+        return f"<img class='sv' alt='{m[2]}' src='data:image/svg+xml;base64,{base64.b64encode(s.encode()).decode()}'>"
+    return _SVG.sub(f, h)
+
+
+def app_html(rep: dict, x: dict) -> str:
+    """종목 분석 화면에 끼우는 조각 — 이름·가격은 화면 머리에 이미 있어 뺀다. 인쇄용 규칙은 앱 전체에 걸리므로 떼어 낸다."""
+    css = re.sub(r'(?s)@media print\{.*?(?=</style>)', '', U.CSS + CSS) + "<style>.rp.in{max-width:none;margin:0;padding:0;background:none}.rp.in .rp-sub{margin:0 0 10px!important}.rp.in img.sv{display:block;width:100%;height:auto;aspect-ratio:auto;border-radius:0}.r8-h{font-size:21px;font-weight:800;line-height:1.35;letter-spacing:-.01em}</style>"
+    b = x['base']
+    d = f" · 1년 비교 주가: {b['since']} {M.px(b['p0'], rep['kr'])} → {rep['date']} {M.px(rep['price'], rep['kr'])}." if b.get('p0') else ''
+    return css + _img(f"<article class='rp in r8'><div class='r8-h'>{e(x['head'])}</div>{f"<p class='rp-sub'>{e(x['sub'])}</p>" if x['sub'] else ''}{_rows(x, rep['kr'])}{_tail(rep, x).replace('{base}', e(d))}</article>")
+
+
+def render(raw: dict, cm=None):
+    """종목 분석 화면에 그린다. 설정에서 show 를 끄면 아무것도 그리지 않는다."""
+    import streamlit as st
+    C = E.cfg()
+    if not C['show']:
+        return
+    w = E.load(raw, cm)
+    rep = E.brief(raw, w)
+    x = E.eight(raw, w, rep['one'])
+    with st.expander(C['title'], expanded=bool(C['open'])):
+        st.html(app_html(rep, x))
+        bad = [f"{k}: {c['fail']}" for k, c in x['cells'].items() if c.get('fail')]
+        if bad:
+            st.caption('`8칸 일부 실패: ' + ' · '.join(bad) + '`')

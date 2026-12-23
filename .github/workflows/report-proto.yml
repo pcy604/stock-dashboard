@@ -38,6 +38,9 @@ jobs:
               try:
                   at.run()
                   print(c, round(time.time() - t), 's', [e.value[:100] for e in at.error], [x.value[:160] for x in at.caption if x.value.startswith('`')], flush=True)
+                  import re
+                  h = [getattr(z, 'body', '') or '' for z in at.get('html')]
+                  print('  8칸:', [re.sub(r'\s+', ' ', re.sub(r'(?s)<style>.*?</style>|<[^>]+>', ' ', z))[:1800] for z in h if '1년 비교 주가' in z], flush=True)
               except Exception as e:
                   print(c, type(e).__name__, str(e)[:200], flush=True)
           PY

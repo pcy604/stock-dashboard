@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """종목 리포트 첫 쪽(8칸) — 없는 숫자를 만들지 않고, 손계산과 같고, 권유하지 않는다."""
 import copy
+import string
 import glob
 import json
 import os
@@ -32,7 +33,7 @@ def raw(rev=None, ni=10.0, **kw):
 
 def cells(r, w=None):
     x = E.eight(r, w)
-    assert list(x['cells']) == KEYS and [c['no'] for c in x['cells'].values()] == list(range(1, 9))
+    assert list(x['cells']) == KEYS and not [c for c in x['cells'].values() if c.get('fail')] and [c['no'] for c in x['cells'].values()] == list(range(1, 9))
     return x['cells'], x
 
 
@@ -70,10 +71,10 @@ def test_비교할_회사가_5곳이_안_되면_비운다():
     for p in r['peer_rows']:
         p['비교수'] = 4
     c, _ = cells(r)
-    assert c['ind']['big'] == '-' and '견줄 만한 회사가 부족' in c['v1']['line'] and c['v1']['fig'] is None
+    assert c['ind']['big'] == '자료 없음' and '견줄 만한 회사가 부족' in c['v1']['line'] and c['v1']['fig'] is None
 
 
-@pytest.mark.parametrize('med,say', [(20.0, r'이익이 64% 줄어야'), (5.0, r'이익이 43% 늘어야'), (7.14, '비슷한 배수')])
+@pytest.mark.parametrize('med,say', [(20.0, r'이익이 64% 줄어야'), (5.0, r'이익이 43% 늘어야'), (7.14, '업종 수준')])
 def test_버틸_폭(med, say):
     r = raw()
     r['peer_rows'][0]['업종중앙'] = med
@@ -88,7 +89,7 @@ def test_속도_판정(v, want):
 def test_분기가_빠지면_증가율을_만들지_않는다():
     r = raw()
     del r['q'][-3]
-    assert E.growth(r)[-1]['v'] is None and cells(r)[0]['f1']['big'] == '-'
+    assert E.growth(r)[-1]['v'] is None and cells(r)[0]['f1']['big'] == '자료 없음'
 
 
 def test_남은_분기에_필요한_매출():
@@ -119,19 +120,93 @@ def test_고른_경쟁사는_표에서_계산하고_한_곳이라도_모르면_�
 @pytest.mark.parametrize('f', sorted(glob.glob(os.path.join(ROOT, 'results', 'report', '*.json'))))
 def test_실제_종목_첫_쪽(f):
     r = json.load(open(f, encoding='utf-8'))
-    rep, w = M.build(copy.deepcopy(r)), E.load(r)
+    w = E.load(r)
+    rep = E.brief(r, w)
     x = E.eight(r, w, rep['one'])
-    h = V.page(rep, x, w)
+    h = V.page(rep, x)
+    a = V.app_html(rep, x)
+    assert '<svg' not in a and '@media print' not in a and '@page' not in a                            # st.html 은 svg 를 지우고, 인쇄 규칙은 앱 전체에 걸린다
+    assert x['head'] in a and all(V.e(c['big']) in a for c in x['cells'].values())
     t = re.sub(r'<[^>]+>', ' ', re.sub(r'(?s)<style>.*?</style>', '', h))
     assert '투자 권유가 아니다' in t and not re.search(r'\b(None|nan|inf)\b', t) and '한글 요약 실패' not in t
     assert not M.BANNED.search(t)
     for c in x['cells'].values():
-        assert V.e(c['big'] if c['big'] != '-' else '자료 없음') in h
+        assert V.e(c['big']) in h and not c.get('fail')
 
 
-@pytest.mark.parametrize('f', sorted(glob.glob(os.path.join(ROOT, 'data', 'report_eight', '*.json'))))
+@pytest.mark.parametrize('f', sorted(glob.glob(os.path.join(ROOT, 'data', 'report_eight', '[!_]*.json'))))
 def test_손으로_쓴_칸은_출처와_사진_조건이_있다(f):
     w = json.load(open(f, encoding='utf-8'))['eight']
     assert w['ind']['src'] and w['pos']['src'] and all(u.startswith('https://') for k in ('ind', 'pos') for _, u in w[k]['src'])
     p = w['pos'].get('photo')
     assert not p or (p['credit'] and p['url'].startswith('https://') and (p.get('draw') or os.path.exists(os.path.join(ROOT, 'static/products', p['file']))))
+
+
+# ── 설정만으로 고칠 수 있는가 ───────────────────────────────────────────────
+@pytest.fixture
+def conf(monkeypatch):
+    c = copy.deepcopy(E.cfg())
+    monkeypatch.setattr(E, 'cfg', lambda: c)
+    return c
+
+
+def test_설정으로_순서를_바꾸고_칸을_빼고_이름과_문구를_바꾼다(conf):
+    conf['rows'] = [{'title': '가격 먼저', 'cells': ['v1', 'f1']}, {'title': '', 'cells': ['pos']}]
+    conf['cells']['v1'].update(title='지금 가격', chart=False)
+    conf['words']['v1_peer'] = '동종 {n}곳은 {x}배'
+    x = E.eight(raw())
+    assert list(x['cells']) == ['v1', 'f1', 'pos'] and [c['no'] for c in x['cells'].values()] == [1, 2, 3]
+    assert x['cells']['v1']['t'] == '지금 가격' and x['cells']['v1']['line'] == '동종 9곳은 20배' and x['cells']['v1']['fig'] is None
+    h = V.app_html(E.brief(raw()), x)
+    assert h.index('가격 먼저') < h.index('지금 가격') and '밸류에이션' not in h
+
+
+def test_설정으로_기준값을_바꾼다(conf):
+    conf['limits']['min_peer'] = 10
+    assert E.eight(raw())['cells']['ind']['big'] == '자료 없음'
+
+
+def test_종목별로_문장을_바꾸거나_칸을_숨기되_숫자는_못_바꾼다():
+    a = E.eight(raw())['cells']['f1']
+    x = E.eight(raw(), {'hide': ['v2'], 'cells': {'f1': {'line': '새 문장', 'big': '+999%'}}})
+    assert 'v2' not in x['cells'] and x['cells']['f1']['line'] == '새 문장' and x['cells']['f1']['big'] == a['big']
+
+
+def test_칸_하나가_실패해도_나머지는_나온다(monkeypatch):
+    monkeypatch.setitem(E.CELLS, 'f1', lambda X: 1 / 0)
+    x = E.eight(raw())
+    assert x['cells']['f1']['fail'].startswith('ZeroDivisionError') and not x['cells']['f2'].get('fail') and x['cells']['f1']['big'] == '자료 없음'
+
+
+def test_새_칸은_함수_하나와_설정_한_줄이다(conf, monkeypatch):
+    monkeypatch.setitem(E.CELLS, 'new', lambda X: E._c('1', '새 칸'))
+    conf['cells']['new'] = {'title': '새'}
+    conf['rows'][1]['cells'].append('new')
+    assert E.eight(raw())['cells']['new']['no'] == 6
+
+
+def test_설정_파일이_온전하다():
+    """문구 이름이 빠지거나 코드가 모르는 자리표시자를 쓰면 배포 전에 여기서 걸린다."""
+    c, code = E.cfg(), ''.join(open(os.path.join(ROOT, f), encoding='utf-8').read() for f in ('report_eight.py', 'ui_eight.py'))
+    use = [k for r in c['rows'] for k in r['cells']]
+    assert len(use) == len(set(use)) and all(k in E.CELLS and k in c['cells'] for k in use)
+    for k in re.findall(r"\bL\('(\w+)'\)", code):
+        assert isinstance(c['limits'][k], (int, float)), k
+    ok = {'lab', 'x', 'n', 'next', 'this', 'past', 'now', 'who', 'min', 'k', 'rank', 'a', 'b', 'mult', 'v'}
+    for k, t in c['words'].items():
+        assert {f for _, f, _, _ in string.Formatter().parse(t) if f} <= ok, k
+        assert not M.BANNED.search(t), k
+    for k in re.findall(r"\bW\('(\w+)'", code):
+        assert k in c['words'] or any(z.startswith(k) for z in c['words']), k
+
+
+def test_실사이트_점검은_화면_글자를_읽고_틀린_값을_잡는다():
+    from tools import site_check as S
+    r = raw(sym='005930')
+    h = V.app_html(E.brief(r), E.eight(r))
+    s = S.parse_eight(re.sub(r'<[^>]+>', ' ', h))
+    b = E.base(r)
+    assert s['d1'] == '2026-10-30' and s['p1'] == 100 and s['d0'] == b['since'] and abs(s['p0'] - b['p0']) <= .5
+    px = M.pd.Series({M.pd.Timestamp(s['d0']): s['p0'], M.pd.Timestamp(s['d1']): 100.0, M.pd.Timestamp('2026-11-02'): 101.0})
+    assert all(x['ok'] for x in S.compare_eight(s, px)) and S.canary_eight(s, px) == []
+    assert not any(x['ok'] for x in S.compare_eight({}, px))

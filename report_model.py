@@ -46,6 +46,16 @@ def _frame(d):
     return json.loads(d.to_json(orient='records', force_ascii=False)) if isinstance(d, pd.DataFrame) and len(d) else []
 
 
+def _size(c, row, sym, kr):
+    """같은 시장에서 시총이 절반~2배인 회사들의 PER·PSR."""
+    mc, same = num(row.get('_mc_usd')), c[c['시장'] == ('KR' if kr else 'US')]
+    g = same[(same['_mc_usd'] >= mc / 2) & (same['_mc_usd'] <= mc * 2) & (same.index != sym)]
+    with open(os.path.join(ROOT, 'results', 'fund_snapshot.json'), encoding='utf-8') as f:
+        fs = json.load(f)['stocks']
+    ps = {i: r['_mc_local'] / fs[i]['ttm_rev'] for i, r in g.iterrows() if (fs.get(i) or {}).get('ttm_rev')}
+    return {'pe': [[str(r['종목']), num(r['PER(배)'])] for _, r in g.iterrows() if num(r['PER(배)'])], 'ps': [[str(g.loc[i, '종목']), num(v)] for i, v in ps.items() if v > 0]}
+
+
 def _extra(L, ctx, sym, kr, row, q, name):
     """종목 화면에 있던 나머지 재료. 하나가 실패해도 나머지는 모으고, 실패는 'fail' 에 남긴다."""
     import analysis_checks as ac
@@ -71,15 +81,7 @@ def _extra(L, ctx, sym, kr, row, q, name):
     put('cycle', cycle)
     put('px_l', lambda: _series(cl.resample('W-FRI').last()))
 
-    def size():
-        c = ctx['CMB']
-        mc, same = num(row.get('_mc_usd')), c[c['시장'] == ('KR' if kr else 'US')]
-        g = same[(same['_mc_usd'] >= mc / 2) & (same['_mc_usd'] <= mc * 2) & (same.index != sym)]
-        with open(os.path.join(ROOT, 'results', 'fund_snapshot.json'), encoding='utf-8') as f:
-            fs = json.load(f)['stocks']
-        ps = {i: r['_mc_local'] / fs[i]['ttm_rev'] for i, r in g.iterrows() if (fs.get(i) or {}).get('ttm_rev')}
-        return {'pe': [[str(r['종목']), num(r['PER(배)'])] for _, r in g.iterrows() if num(r['PER(배)'])], 'ps': [[str(g.loc[i, '종목']), num(v)] for i, v in ps.items() if v > 0]}
-    put('size', size)
+    put('size', lambda: _size(ctx['CMB'], row, sym, kr))
     put('stm', lambda: [{k: num(r.get(k)) if k != 'period' else r.get(k) for k in ('period', 'revenue', 'gross', 'op_income', 'net_income', 'op_cf', 'capex')} for r in (ctx['statements'](sym, kr, 'quarter') or [])[:8]])
     put('stm_a', lambda: [{k: num(r.get(k)) if k != 'period' else r.get(k) for k in ('period', 'revenue', 'net_income', 'op_cf', 'capex')} for r in (ctx['statements'](sym, kr, 'annual') or [])[:5]])
     ed = L.get('_ed') or {}
@@ -177,7 +179,8 @@ def ranks(base, fund: dict, sym: str, market: str, mcap=None) -> dict:
     return out
 
 
-def collect(L: dict, ctx: dict, snap: dict) -> dict:
+def collect(L: dict, ctx: dict, snap: dict, extra: bool = True) -> dict:
+    """extra=False 는 화면의 8칸용 — 따로 접속하는 재료(수급·공시·경영진…)를 모으지 않는다."""
     import stock_snapshot
     import stock_extras as sx
     sym, kr, info = L['sym8_clean'], bool(L['is_kr_sym']), L.get('info') or {}
@@ -218,7 +221,13 @@ def collect(L: dict, ctx: dict, snap: dict) -> dict:
         'eq': _frame(pd.DataFrame((L.get('_eq') or {}).get('rows') or [])), 'peers': peers, 'peer_label': pr.get('sector'), 'peer_n': pr.get('n'),
         'peer_rows': pr.get('rows'), 'snap': snap,
     }
-    raw['ex'] = _extra(L, ctx, sym, kr, row, q, raw['name'])
+    if extra:
+        raw['ex'] = _extra(L, ctx, sym, kr, row, q, raw['name'])
+    else:
+        try:
+            raw['ex'] = {'size': _size(ctx['CMB'], row, sym, kr)}
+        except Exception:
+            raw['ex'] = {}
     return json.loads(json.dumps(stock_snapshot._jsonable(raw), ensure_ascii=False, default=str))
 
 
