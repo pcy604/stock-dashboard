@@ -11,6 +11,7 @@ on:
     - cron: '3,13,23,33,43,53 * * * *'
 permissions:
   contents: write
+  actions: write          # 운영 보고 깨우기(tools/ops_wake.py)
 concurrency:
   group: site-heal
   cancel-in-progress: false
@@ -27,6 +28,8 @@ jobs:
           sparse-checkout: |
             tools/site_heal.py
             telegram_notifier.py
+            tools/ops_wake.py
+            results/ops_report.json
           sparse-checkout-cone-mode: false
       - run: pip install -q requests
       - name: 점검·복구
@@ -35,3 +38,9 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python tools/site_heal.py
+      - name: 운영 일보·주간 보고 깨우기      # GitHub 예약이 밤새 밀려서 정시에 도는 여기서 부른다(2026-12-23)
+        if: always() && github.event_name != 'push'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/ops_wake.py
