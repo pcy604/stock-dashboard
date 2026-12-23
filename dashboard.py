@@ -42,6 +42,9 @@ import mem_trim as _MEMT
 _MEMT.tune()
 
 st.set_page_config(page_title="Stock Dashboard", page_icon="assets/studian_mark.png", layout="wide")
+import i18n as _I18N          # 화면 언어 — 나가는 메시지만 바꾼다. 한국어면 아무 일도 하지 않는다
+_I18N.install()
+_I18N.begin(st)
 
 
 class _LazySkip(Exception):
@@ -1267,6 +1270,10 @@ except Exception:
 #   카드·운용 루틴이 차지해요. 오늘의 시장 신호는 한참 스크롤해야 나와요."
 #   쇼츠 CTA 가 "전체 히트맵은 프로필 링크" 인데 눌러서 사용법이 뜨면 약속과 다른 것이 나온다.
 #   설명이 필요한 사람은 📘 를 누른다 — 누르는 비용보다 결론이 안 보이는 비용이 크다.
+with st.container(key='lang_pick', horizontal=True, horizontal_alignment='right'):
+    _lg = 'en' if _I18N.lang() == 'ko' else 'ko'
+    st.button(_I18N.LANGS[_lg], key='lang_btn', type='tertiary', icon=':material/language:',
+              on_click=_I18N.choose, args=(st, _lg))
 with st.expander("📘 사용법", expanded=False):
   with st.container(key='mn_tabs'):                         # 2026-11-16 — 텔레그램 탭 로고 CSS 의 기준점
     st.html(_UH.tab_icon_css())
