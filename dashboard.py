@@ -545,6 +545,17 @@ h1, h2, h3, h4, h5, h6, [data-testid="stMetricLabel"] p, [data-testid="stMetricV
 .mo-note details > summary::-webkit-details-marker { display: none; }
 .mo-note details[open] > summary { display: block; margin: 0 0 2px; }
 .mo-note code { font-size: 11.5px; }
+/* 2026-12-23 — 🏠 종합 탭 기준으로 공통 빈틈 정리
+   ① 맨 위 '사용법'이 머리 막대 밑으로 10px 들어가 잘렸다  ② 차트는 카드(12px)인데 안쪽 그림 모서리가 각졌다
+   ③ 작은 제목이 바로 아래 카드·버튼에 붙었다  ④ '자세히'가 혼자 한 줄을 먹었다  ⑤ 칩이 넘치면 글자가 잘렸다
+   ⑥ 보조글이 없는 지표 카드만 키가 작았다 */
+.block-container { padding-top: 4.4rem !important; }
+[data-testid="stPlotlyChart"] .main-svg:first-of-type, [data-testid="stPlotlyChart"] .js-plotly-plot { border-radius: var(--radius); }
+[data-testid="stMarkdownContainer"]:has(> :is(h4,h5,h6):last-child),
+[data-testid="stMarkdownContainer"]:has(> [data-testid="stHeadingWithActionElements"]:last-child > :is(h4,h5,h6)) { margin-bottom: 0 !important; }
+.mo-note details:not([open]) { display: inline; }
+[data-testid="stButtonGroup"] [role="toolbar"]:has(> button[data-variant="pills"]) { flex-wrap: wrap !important; overflow: visible !important; }
+@media (min-width: 641px) { [data-testid="stMetric"] { min-height: 118px; } }
 @media (max-width: 640px) { .mo-hero { padding: 18px; } .mo-hero .n { font-size: 22px; }
   .mo-hero .pv { font-size: 26px; } }
 </style>
@@ -793,7 +804,7 @@ if not hasattr(_ac_dil, 'summarize_dilution'):   # 클라우드가 옛 모듈을
     import importlib as _il0
     _ac_dil = _il0.reload(_ac_dil)
 import table_ui as _tui
-_TUI_REQ = 14   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
+_TUI_REQ = 15   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
 if getattr(_tui, 'API_VERSION', 0) < _TUI_REQ:   # 클라우드가 옛 모듈을 메모리에 들고 있으면 다시 읽는다
     import importlib as _il
     _tui = _il.reload(_tui)
@@ -1546,6 +1557,7 @@ with tab_screen:                           # 데이터를 건드리지 않는 �
                                     label_visibility='collapsed') or _CORE
     _GMKT = _sc_r.segmented_control('시장', ["전체", "KR", "US"], default="전체", key="screen_mkt",
                                     label_visibility='collapsed',
+                                    format_func=lambda v: {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}.get(v, v),   # 다른 탭과 같은 이름(2026-12-23)
                                     help='표에 보일 시장 — 전체 / 한국(KR) / 미국(US)') or "전체"   # 2026-11-16 표준: 택1 = segmented
     t_core = st.container() if _tool == _CORE else None
     if t_core is not None:
