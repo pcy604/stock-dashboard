@@ -40,6 +40,9 @@ FLOW = ['revenue', 'op_income', 'net_income']
 BAL = ['assets', 'liabilities', 'equity']
 VALS = FLOW + BAL
 KEY = ['sym', 'year', 'q']
+# 2026-12-23 — 공시 원문 파싱이 손익계산서의 **주석 번호**(28 · '23,38'→2338)를 금액으로 읽은 칸이 있다
+#   (삼성증권 2014~16 순이익 22원 → PER 1,600억 배가 61주). 상장사 분기 손익이 10만원 미만일 수는 없다 → 빈칸.
+NOTE_MAX = 1e5
 REPRT_Q = {'11013': 1, '11012': 2, '11014': 3, '11011': 4}
 ACCT = {'매출액': 'revenue', '영업이익': 'op_income', '영업이익(손실)': 'op_income',
         '당기순이익(손실)': 'net_income', '당기순이익': 'net_income',
@@ -101,6 +104,7 @@ def load_hist(path: str) -> pd.DataFrame:
                              'revenue': _num(h[f'{fs}_rev']) * mul, 'op_income': _num(h[f'{fs}_op']) * mul,
                              'net_income': _num(h[f'{fs}_ni']) * mul, 'fs_div': fs,
                              'known': _known(h['rcept_dt']), 'rcept_no': h['rcept_no'].astype(str)})
+        part[FLOW] = part[FLOW].mask(part[FLOW].abs().gt(0) & part[FLOW].abs().lt(NOTE_MAX))
         rows.append(part[part[FLOW].notna().any(axis=1)])
     w = pd.concat(rows, ignore_index=True)
     # 정정공시가 여러 번이면 **처음 접수된 것**(그때 알 수 있던 값) — 뒤 정정본은 미래 정보다

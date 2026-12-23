@@ -107,7 +107,10 @@ def merge(old: pd.DataFrame, new_rows: list[dict], today: str):
     # 2026-10-19 — 통화가 다른 DART 값(USD·CNY 공시를 원화로 저장한 것). 겹치는 분기의 매출 비율이
     #   전부 50배를 넘으면 단위가 다른 것이다(실측: 잉글우드랩 1,144~1,484 = 원/달러, 오가닉티 ~197 = 원/위안).
     #   이 종목들은 네이버(원화 환산) 값으로 덮고, 네이버가 없는 과거 칸은 단위를 모르므로 비운다.
-    _r = both.assign(_x=both.revenue_n / both.revenue).groupby('sym')._x.agg(['min', 'count'])
+    #   2026-12-23 — 네이버가 넣은 행은 비교에서 뺀다. 자기 자신과의 비율 1 이 섞여 '전부 50배'가 깨졌고,
+    #   그래서 두산밥캣(2023~ 달러 값)이 2년 넘게 원화로 남았다.
+    _d = both[~both.fs_div.astype(str).str.startswith('NAVER')]
+    _r = _d.assign(_x=_d.revenue_n / _d.revenue).groupby('sym')._x.agg(['min', 'count'])
     fx_syms = set(_r[(_r['min'] > 50) & (_r['count'] >= 2)].index)
     fx_cells = 0
     if fx_syms:

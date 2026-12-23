@@ -32,7 +32,7 @@ def test_재무상태표_날짜_현재_도_읽는다(tmp_path):
 
 def test_원문_파싱은_외국_상장사와_12월_아닌_결산을_뺀다(tmp_path):
     h = pd.DataFrame([dict(rcept_no='1', corp_code='a', corp_name='x', stock_code='000001', report_nm='사업보고서 (2012.12)',
-                           rcept_dt='20130330', CFS_rev='1000', CFS_op='100', CFS_ni='50', CFS_mul='1',
+                           rcept_dt='20130330', CFS_rev='1000', CFS_op='100', CFS_ni='50', CFS_mul='1000000',
                            OFS_rev=None, OFS_op=None, OFS_ni=None, OFS_mul=None),
                       dict(rcept_no='2', corp_code='b', corp_name='y', stock_code='000002', report_nm='사업보고서 (2012.09)',
                            rcept_dt='20121220', CFS_rev='1000', CFS_op='1', CFS_ni='1', CFS_mul='1',
