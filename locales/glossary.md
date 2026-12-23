@@ -27,3 +27,11 @@
 | 억 / 조 | bn / tn (환산) | 1억 = 0.1bn. 열 머리글의 (억원) = (₩100M) |
 | 상폐 포함 | incl. delisted | |
 | 적자 | loss-making | |
+| 매수 가능 영역 / 탈출 검토 영역 | Entry conditions met / Exit conditions to review | 판정 문구. 'Buy zone' 금지 |
+| 금융장세 / 실적장세 / 역금융장세 / 역실적장세 | liquidity-driven / earnings-driven / reverse-financial / reverse-earnings phase | 우라가미 4계절 |
+| 골든크로스 / 데드(역배열) | golden cross / death cross (bearish order) | |
+| 이격 | gap from MA | |
+| 추정치 상향 / 하향 | estimates revised up / down | |
+| 흑전 / 적전 | turned profitable / turned loss-making | |
+| 잠재 희석 | potential dilution | |
+| 리픽싱 | refixing (conversion price reset) | |
