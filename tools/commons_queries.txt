@@ -1,8 +1,2 @@
-SK hynix memory
-Samsung DDR5
-SanDisk SSD
-AMD EPYC
-Xeon Scalable processor
-Dell PowerEdge
-HPE ProLiant
-Cray EX
+File:SK Hynix DDR5 form factors.jpg
+File:HPE ProLiant DL360 Gen10 nodes in MAM cluster.jpg
