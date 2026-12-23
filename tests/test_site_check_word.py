@@ -27,3 +27,9 @@ def _at(minutes):
     ({}, True)])
 def test_word_only_when_wrong_or_stopped(rec, warn):
     assert bool(_word(rec)) is warn
+
+
+def test_login_failure_is_not_shown_as_a_number_problem():
+    r = {'item': '구글 로그인 화면', 'kind': 'login', 'ok': False}
+    assert _word({'at': _at(5), 'results': [r]}) == ''
+    assert _word({'at': _at(5), 'results': [r, {'item': '코스피', 'ok': False}]}) != ''

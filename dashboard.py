@@ -10053,6 +10053,7 @@ def _site_check_state():
 def _site_check_word() -> str:
     """불일치·정지는 **전원에게** 짧게 알린다(틀린 숫자를 조용히 두지 않는다) — 기준 날짜 줄 끝에 붙는다."""
     _, dead, bad = _site_check_state()
+    bad = [r for r in bad if r.get('kind') != 'login']      # 로그인 고장은 숫자 문제가 아니다 — 소유자 줄·텔레그램으로만(2026-12-23)
     return '⚠️ 숫자 확인 중' if dead or bad else ''
 
 
@@ -10067,7 +10068,7 @@ def _site_check_line():
         st.caption(f"🔒 🔴 **실사이트 검증 {at:%m-%d %H:%M} KST — 불일치 {len(bad)}건**: " +
                    ' · '.join(f"{r['item']}({r.get('why', '')})" for r in bad[:4]) + (' …' if len(bad) > 4 else ''))
     else:
-        st.caption(f"🔒 실사이트 검증 {at:%m-%d %H:%M} KST ✅ — 지수·주봉·판정 숫자를 네이버·야후 일봉과 대조해 일치")
+        st.caption(f"🔒 실사이트 검증 {at:%m-%d %H:%M} KST ✅ — 지수·주봉·판정 숫자를 네이버·야후 일봉과 대조해 일치 · 구글 로그인 화면 정상")
 
 
 def _home_todo(V, owner=False):
