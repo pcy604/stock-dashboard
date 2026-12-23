@@ -215,6 +215,10 @@ def run(send=False, phase="reg"):
     syms = sorted(set(L["positions"]) | {b["sym"] for b in plan.get("buys") or []})
     closes = B.last_closes(syms)
     orders, notes, E = decide(L, plan, closes)
+    acc = (B._load(V19, {}) or {}).get("acct") if B.ACC.enabled(B._load(SWITCH, {})) else None
+    if acc and acc.get("halt"):                                  # 계좌 중단 — 판정은 v1.9 봇이 한다
+        notes.append(B.ACC.note(acc))
+        orders = B.ACC.exits(L["positions"], closes, L, acc["halt"], "LV-")
     if phase == "pre":
         for o in orders:
             if o["side"] == "BUY":

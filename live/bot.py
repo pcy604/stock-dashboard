@@ -27,6 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 LIVE = ROOT / "live"
+sys.path.insert(0, str(LIVE))
+import account_stop as ACC  # noqa: E402  (계좌 −20% 중단 — switch.json account_stop 이 참일 때만)
 LEDGER, PLAN, SWITCH = LIVE / "ledger.json", LIVE / "plan_latest.json", LIVE / "switch.json"
 TRADES, VIOL = LIVE / "trades.jsonl", LIVE / "violations.jsonl"
 XFER = LIVE / "transfer_in.json"   # v1.10(2026-11-30): 타사 이관 입고 종목 — 신규 기준 재심사 불합격 → 들어오는 대로 매도(차니 결정)
@@ -369,6 +371,24 @@ def mark_peaks(L, closes):
         L["px_day"] = ds[-1]
 
 
+def account_check(L, closes, today=None):
+    """계좌 중단선 판정(주 1회) → 상태 또는 None(꺼짐). 이 봇이 먼저 돌고 리버모어 봇은 저장된 상태만 읽는다."""
+    if not ACC.enabled(_load(SWITCH, {})):
+        return None
+    today = today or datetime.now(KST).date()
+    st = L.get("acct")
+    if st and st.get("week") == "%dW%02d" % today.isocalendar()[:2]:
+        return st
+    liv = _load(LIVE / "ledger_livermore.json", None)
+    more = sorted(set((liv or {}).get("positions") or {}) - set(closes))
+    total, dep, miss = ACC.nav(L[M], liv, {**closes, **(last_closes(more) if more else {})})
+    if miss:
+        print(f"  [계좌 중단선] 종가 없는 종목 {', '.join(miss)} — 이번 실행은 판정 보류")
+        return st
+    L["acct"] = ACC.step(st, total, dep, today)
+    return L["acct"]
+
+
 # ── 실행 ───────────────────────────────────────────────────────────────
 def _keys():
     D = ROOT / "data"
@@ -444,6 +464,13 @@ def run(send=False, phase="reg"):
     buys = [b["sym"] for b in ((plan.get("sleeves") or {}).get(M) or {}).get("buys", [])]
     closes = last_closes(sorted(set(L[M]["positions"]) | set(buys)))
     orders, notes, eq = decide(L, plan, closes, bmap)
+    acc = account_check(L, closes)
+    if acc:
+        if live:
+            _save(L)
+        notes.append(ACC.note(acc))
+        if acc.get("halt"):
+            orders = ACC.exits(L[M]["positions"], closes, L, acc["halt"])
     orders += [o for o in transfer_sells(hold, L[M]["positions"], xfer, day, o_qty)
                if o["cid"] not in set(L["done_ids"]) and o["cid"] not in L["pending"]]
     if phase == "pre":
