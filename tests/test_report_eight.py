@@ -210,3 +210,10 @@ def test_실사이트_점검은_화면_글자를_읽고_틀린_값을_잡는다(
     px = M.pd.Series({M.pd.Timestamp(s['d0']): s['p0'], M.pd.Timestamp(s['d1']): 100.0, M.pd.Timestamp('2026-11-02'): 101.0})
     assert all(x['ok'] for x in S.compare_eight(s, px)) and S.canary_eight(s, px) == []
     assert not any(x['ok'] for x in S.compare_eight({}, px))
+
+
+@pytest.mark.parametrize('v, say', [((258.9, 300.9, 333.6), '두 해 연속'), ((94.7, 215.5, 207.8), '크게 뛴 뒤'), ((100, 116, 117), '최근 한 해'), ((100, 103, 105), '큰 변화가 없'), ((100, 150, 100), '늘었다가 줄'), ((100, 60, 90), '줄었다가 다시')])
+def test_과거_매출_문장이_숫자와_맞는다(v, say):
+    """2026-12-24 실사이트 — 삼성전자가 +16%, +11% 로 늘었는데 '한 해 쉬었다'고 나왔다."""
+    r = raw(annual=[{'period': str(2023 + i), 'revenue': x * 1e12, 'op_income': x * 1e11} for i, x in enumerate(v)])
+    assert say in E.eight(r)['cells']['f0']['line']

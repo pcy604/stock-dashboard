@@ -240,7 +240,7 @@ def _f0(X):
         return _c(None, W('f0_none'))
     v, op, F = [M.num(x['revenue']) for x in a], [M.num(x.get('op_income')) for x in a], L('flat')
     g1, g2, x = _g(v[1], v[0]), _g(v[2], v[1]), v[2] / v[0]
-    k = 'up' if min(g1, g2) >= F else 'rest' if g1 >= F and abs(g2) < F else 'updown' if g1 >= F and g2 <= -F else 'downup' if g1 <= -F and g2 >= F else 'flat' if max(abs(g1), abs(g2)) < F else 'else'
+    k = 'up' if min(g1, g2) >= L('grow') and x >= 1 + F / 100 else 'rest' if g1 >= L('jump') and abs(g2) < F else 'updown' if g1 >= F and g2 <= -F else 'downup' if g1 <= -F and g2 >= F else 'flat' if max(abs(g1), abs(g2)) < F else 'else'
     tail = W('f0_margin', a=f'{op[0] / v[0] * 100:.0f}', b=f'{op[2] / v[2] * 100:.0f}') if None not in (op[0], op[2]) else ''
     return _c(times(x) if x >= 1.15 else M.pct((x - 1) * 100), W('f0_' + k, n=M.pct(g2)) + tail, W('f0_unit'), _bar([str(z['period'])[:4] for z in a], v, 'won'))
 
