@@ -101,7 +101,8 @@
    "due": "2026-12-15",
    "status": "완료",
    "done": "평일 08:40·09:10(한국 시각) 실행",
-   "how": "시작 메뉴 '작업 스케줄러' → 라이브러리에서 run_live_bot 작업 → 트리거 탭 시각 확인"
+   "how": "시작 메뉴 '작업 스케줄러' → 라이브러리에서 run_live_bot 작업 → 트리거 탭 시각 확인",
+   "plain": "노트북 주문 시각 점검"
   },
   {
    "id": 23,
@@ -113,7 +114,8 @@
    "status": "완료",
    "done": "원인 확인 · 12-16 08:40 실행 기록",
    "how": "작업 스케줄러에서 run_live_bot 작업 '마지막 실행 시간'·'마지막 실행 결과' 확인 · 08:40 에 노트북이 켜져 있고 절전이 아닌지",
-   "memo": "원인: 노트북 둘 곳의 와이파이 차단 — 12월 말까지 노트북 실행 불가. live/pause.json 으로 계획된 중지 처리(heartbeat 오경보 끔)"
+   "memo": "원인: 노트북 둘 곳의 와이파이 차단 — 12월 말까지 노트북 실행 불가. live/pause.json 으로 계획된 중지 처리(heartbeat 오경보 끔)",
+   "plain": "12월 15일 주문 봇이 안 돈 원인 찾기"
   },
   {
    "id": 1,
@@ -126,7 +128,9 @@
    "done": "Supabase state_files 에 stock-dashboard 원장 행 생성",
    "how": "노트북 .streamlit\\secrets.toml 에 [store] url·key 추가(Streamlit Cloud Secrets 의 [store] 복사) → state_store.py seed",
    "link": "https://share.streamlit.io",
-   "memo": "12-15 19:42 seed 완료 — Supabase 원장 7개 확인"
+   "memo": "12-15 19:42 seed 완료 — Supabase 원장 7개 확인",
+   "done_at": "2026-12-15",
+   "plain": "매매 기록을 온라인에 저장"
   },
   {
    "id": 2,
@@ -138,7 +142,9 @@
    "status": "완료",
    "done": "live-heartbeat 초록",
    "blocker": "",
-   "memo": "live-heartbeat 12-24 15:36 KST 성공"
+   "memo": "live-heartbeat 12-24 15:36 KST 성공",
+   "done_at": "2026-12-24",
+   "plain": "주문 봇이 매일 도는지 자동 확인"
   },
   {
    "id": 3,
@@ -148,7 +154,8 @@
    "owner": "차니",
    "due": "2026-12-20",
    "status": "완료",
-   "done": "미국 재무·공시 403 소멸"
+   "done": "미국 재무·공시 403 소멸",
+   "plain": "미국 공시 자료 접속 설정"
   },
   {
    "id": 4,
@@ -174,7 +181,9 @@
    "done": "노트북 꺼져도 시가 체결",
    "how": "server/README.md 순서대로: ① Oracle 가입(Seoul) ② Pay As You Go 전환 ③ Ubuntu 24.04 Micro + cloud-init 붙여넣기 ④ 텔레그램 IP → 토스 허용 IP",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/server/README.md",
-   "memo": "12-16 오사카 무료 사양(E2.1.Micro·A1.Flex) 모두 Out of capacity — 다음: 무료 재시도 또는 E5.Flex 1/1GB 소액 유료(예상 요금 확인 후 차니 결정) · PAYG 전환·VCN 완료 · 2026-12-21 서버 가동(유료 E5.Flex) · 12-24 08:40 실행 7종목 전부 체결 확인"
+   "memo": "12-16 오사카 무료 사양(E2.1.Micro·A1.Flex) 모두 Out of capacity — 다음: 무료 재시도 또는 E5.Flex 1/1GB 소액 유료(예상 요금 확인 후 차니 결정) · PAYG 전환·VCN 완료 · 2026-12-21 서버 가동(유료 E5.Flex) · 12-24 08:40 실행 7종목 전부 체결 확인",
+   "done_at": "2026-12-24",
+   "plain": "주문 봇을 노트북에서 서버로 옮기기"
   },
   {
    "id": 6,
@@ -186,7 +195,9 @@
    "status": "완료",
    "done": "토 CI 계획표가 봇에 도달",
    "how": "경영실 ✏️ → 결정 대기가 아니라 WBS 6 메모에 '승인' 또는 채팅 한 줄 → Claude 반영",
-   "memo": "2026-12-20 차니 승인 → run_live_bot.bat 가 실행 전 state_store pull --only plan_latest(원장은 안 받음) · 실패 시 주문 안 함. 서버(run_bot.sh)는 전체 pull"
+   "memo": "2026-12-20 차니 승인 → run_live_bot.bat 가 실행 전 state_store pull --only plan_latest(원장은 안 받음) · 실패 시 주문 안 함. 서버(run_bot.sh)는 전체 pull",
+   "done_at": "2026-12-20",
+   "plain": "주문 전에 최신 계획표를 받도록 고치기"
   },
   {
    "id": 7,
@@ -211,7 +222,9 @@
    "done": "미국 PBR·ROE·부채비율 적재",
    "how": "Run workflow → main → Run (약 48분)",
    "link": "https://github.com/pcy604/stock-dashboard/actions/workflows/research-consensus.yml",
-   "memo": "2026-12-20 — weekly-accel backfill(SEC FSDS 덮기 포함)이 대신한다"
+   "memo": "2026-12-20 — weekly-accel backfill(SEC FSDS 덮기 포함)이 대신한다",
+   "done_at": "2026-12-20",
+   "plain": "미국 재무 자료 다시 만들기"
   },
   {
    "id": 9,
@@ -223,7 +236,9 @@
    "status": "완료",
    "done": "전부 승인·기각",
    "how": "경영실 ✏️ 상태 업데이트 → 결정 대기 탭에서 상태 선택 → 저장",
-   "memo": "2026-12-20 차니 채팅 \"권고대로\" — D1~D6 닫음"
+   "memo": "2026-12-20 차니 채팅 \"권고대로\" — D1~D6 닫음",
+   "done_at": "2026-12-20",
+   "plain": "밀린 결정 6건 정하기"
   },
   {
    "id": 10,
@@ -405,7 +420,9 @@
    "due": "2026-12-19",
    "status": "완료",
    "done": "붙여넣기 1회로 봇·스케줄·원장 동기화 설치",
-   "memo": "12-15 server/ — cloud-init 붙여넣기 1회 · SSH 없음 · 텔레그램으로 IP·연결 상태 알림"
+   "memo": "12-15 server/ — cloud-init 붙여넣기 1회 · SSH 없음 · 텔레그램으로 IP·연결 상태 알림",
+   "done_at": "2026-12-15",
+   "plain": "서버 설치 안내 만들기"
   },
   {
    "id": 25,
@@ -470,6 +487,32 @@
    "memo": "서버 채팅 ID 오류(chat not found) — 경보가 닿지 않을 수 있음",
    "plain": "주문 서버의 텔레그램 알림 고치기",
    "why": "지금은 서버에 문제가 생겨도 알림이 오지 않을 수 있습니다."
+  },
+  {
+   "id": 30,
+   "phase": "P0",
+   "task": "한국 재무 단위 오류 3건 수정(두산밥캣·에프알텍·삼성증권)",
+   "dept": "R&D",
+   "owner": "Claude",
+   "due": "2026-12-31",
+   "status": "진행",
+   "done": "main 반영 · 정답 점검 통과",
+   "memo": "PR 16 — 기한은 Claude 제안",
+   "plain": "한국 재무 숫자 3건 바로잡기",
+   "why": "두산밥캣·에프알텍·삼성증권의 재무 숫자에 단위가 잘못 들어가 있습니다."
+  },
+  {
+   "id": 31,
+   "phase": "P0",
+   "task": "경영실 리포트·날짜별 기록",
+   "dept": "R&D",
+   "owner": "Claude",
+   "due": "2026-12-31",
+   "status": "진행",
+   "done": "차니 확인 · 실사이트 반영",
+   "memo": "PR 17 — 기한은 Claude 제안",
+   "plain": "경영실 리포트와 날짜별 기록 만들기",
+   "why": "할 일과 지난 기록을 한 곳에서 쉽게 봅니다."
   }
  ],
  "decisions": [

@@ -557,6 +557,8 @@ def apply_overrides(rm: dict, ov: dict) -> dict:
             if not r:
                 continue
             if r.get('status'):
+                if kind == 'wbs' and r['status'] == '완료' and x.get('status') != '완료':
+                    x['done_at'] = str(_kst_date(r.get('updated_at')) or '')       # 화면에서 완료로 바꾼 날
                 x['status'] = r['status']
             if kind == 'wbs' and r.get('due'):
                 x['due'] = str(r['due'])[:10]

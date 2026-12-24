@@ -12,11 +12,11 @@ import datetime as _dt
 import json
 import re
 
-from ui_office import _d, _e, _read, current_phase, today_kst
+from ui_office import BASE, _d, _e, _read, current_phase, today_kst
 
-VERSION = '2026-12-24a'
+VERSION = '2026-12-24b'
 WD = '월화수목금토일'
-SOON = 31                     # Claude 할 일 표에 바로 보이는 기간(일). 그 뒤는 접는다
+SOON = 14                     # Claude 할 일 표에 바로 보이는 기간(일). 그 뒤는 접는다
 # (제목, 언제) — 사람이 누르지 않아도 도는 일. 시각은 server/cron · live-plan · ops-report 워크플로와 같다
 AUTO = [('주문 실행과 체결 확인', '평일 아침 8:40 · 9:10'), ('하루 점검 결과(운영 일보)', '월~토 저녁 7시쯤'),
         ('다음 주 매매계획', '토요일 저녁 6:23'), ('주간 경영 보고', '일요일 아침 9시쯤')]
@@ -43,7 +43,15 @@ CSS = """
   .rp-due small { display:block; font-size:12.5px; font-weight:500; color:var(--ink-3,#676D77); }
   .rp-due.late, .rp-due.late small { color:#B91C1C; } .rp-due.near small { color:#B45309; font-weight:650; }
   .rp-st { font-size:13px; font-weight:650; text-align:right; color:var(--ink-3,#676D77); line-height:1.7; }
-  .rp-st.go { color:#1D4ED8; } .rp-st.stop { color:#B91C1C; }
+  .rp-st.go { color:#1D4ED8; } .rp-st.stop { color:#B91C1C; } .rp-st.ok { color:#047857; }
+  .rp-cnt { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:16px; }
+  .rp-cnt > div { background:var(--surface,#fff); border:1px solid var(--line,#E3E5EA); border-radius:10px; padding:9px 14px; display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+  .rp-cnt span { font-size:13px; color:var(--ink-2,#4B5058); } .rp-cnt b { font-size:20px; font-variant-numeric:tabular-nums; }
+  .rp-cnt .go b { color:#1D4ED8; } .rp-cnt .stop b { color:#B91C1C; } .rp-cnt .ok b { color:#047857; }
+  .rp ul.rp-ul { margin:0; padding:12px 18px 12px 34px; font-size:14.5px; line-height:1.7; } .rp-ul li + li { margin-top:5px; }
+  .rp-wk { grid-template-columns:96px 1fr; }
+  .rp-wk.on { background:#EFF4FF; } .rp-wk.on .rp-due, .rp-wk.on .rp-s { color:#16181D; }
+  .rp-raw { padding:0 18px 12px; font-size:12.5px; line-height:1.65; color:var(--ink-2,#4B5058); } .rp-raw p { margin:0 0 8px; }
   .rp ol.rp-ol { margin:6px 0 0; padding-left:20px; font-size:13.5px; color:var(--ink-2,#4B5058); line-height:1.7; }
   .rp a.rp-btn { display:inline-block; font-size:13px; font-weight:650; color:#1D4ED8; border:1px solid #BFD0F7; border-radius:8px;
                  padding:5px 12px; text-decoration:none; white-space:nowrap; }
@@ -53,14 +61,14 @@ CSS = """
   .rp-plan { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
   .rp-ph { padding:14px 16px 16px; border-left:1px solid var(--line-2,#F0F1F4); }
   .rp-ph:first-child { border-left:0; }
-  .rp-ph .w { font-size:12.5px; color:var(--ink-3,#676D77); font-variant-numeric:tabular-nums; }
-  .rp-ph .n { font-size:15px; font-weight:750; margin:2px 0 6px; }
-  .rp-ph .g { font-size:12.5px; color:var(--ink-3,#676D77); margin-top:8px; line-height:1.55; }
-  .rp-ph.cur { background:#EFF4FF; } .rp-ph.cur .w { color:#1D4ED8; font-weight:650; }
-  .rp-ph.cur, .rp-ph.cur .n { color:#16181D; } .rp-ph.cur .rp-s, .rp-ph.cur .g { color:#4B5058; }
+  .rp-ph .rp-pw { font-size:12.5px; color:var(--ink-3,#676D77); font-variant-numeric:tabular-nums; }
+  .rp-ph .rp-pn { font-size:15px; font-weight:750; margin:2px 0 6px; }
+  .rp-ph .rp-pg { font-size:12.5px; color:var(--ink-3,#676D77); margin-top:8px; line-height:1.55; }
+  .rp-ph.cur { background:#EFF4FF; } .rp-ph.cur .rp-pw { color:#1D4ED8; font-weight:650; }
+  .rp-ph.cur, .rp-ph.cur .rp-pn { color:#16181D; } .rp-ph.cur .rp-s, .rp-ph.cur .rp-pg { color:#4B5058; }
   .rp-foot { font-size:12.5px; color:var(--ink-3,#676D77); line-height:1.7; margin-top:16px; }
   @media (max-width:760px) {
-    .rp-lead { font-size:19px; }
+    .rp-lead { font-size:19px; } .rp-cnt { grid-template-columns:1fr 1fr; } .rp-wk { grid-template-columns:78px 1fr; }
     .rp-row { padding:13px 14px; }
     .rp-goal, .rp-todo { grid-template-columns:1fr; } .rp-job { grid-template-columns:1fr auto; }
     .rp-job .rp-due { grid-column:1; } .rp-job .rp-st { grid-column:2; grid-row:1; } .rp-job .rp-b { grid-column:1 / -1; }
@@ -163,16 +171,33 @@ def my_todo(dec, mine, today) -> str:
 def _job(x, today) -> str:
     st = str(x.get('status'))
     cls = {'진행': 'go', '차단': 'stop', '보류': 'stop'}.get(st, '')
-    lab = {'진행': '진행 중', '차단': '막힘', '보류': '보류', '대기': '예정'}.get(st, st)
+    lab = {'진행': '진행 중', '차단': '막힘', '보류': '보류', '대기': '대기'}.get(st, st)
     both = " <span style='font-size:12.5px;font-weight:500;color:#676D77'>차니와 함께</span>" if x.get('owner') == '함께' else ''
     return (f"<div class='rp-row rp-job'>{_due(x, today)}<div class='rp-b'><div class='rp-t'>{_title(x)}{both}</div>"
             f"<div class='rp-s'>{_e(x.get('why') or '')}</div></div><div class='rp-st {cls}'>{_e(lab)}</div></div>")
 
 
+def counts(rm) -> str:
+    n = {}
+    for x in rm.get('wbs') or []:
+        n[x.get('status')] = n.get(x.get('status'), 0) + 1
+    cells = [('대기', n.get('대기', 0), ''), ('진행 중', n.get('진행', 0), 'go'), ('보류·막힘', n.get('보류', 0) + n.get('차단', 0), 'stop'), ('완료', n.get('완료', 0), 'ok')]
+    return "<div class='rp-cnt'>" + ''.join(f"<div class='{c}'><span>{a}</span><b>{v}</b></div>" for a, v, c in cells) + '</div>'
+
+
+def done_list(rm) -> str:
+    w = sorted((x for x in rm.get('wbs') or [] if x.get('status') == '완료'), key=lambda x: str(x.get('done_at') or ''), reverse=True)
+    rows = ''.join(f"<div class='rp-row rp-job'><div class='rp-due'>{f'{d.month}월 {d.day}일 완료' if (d := _d(x.get('done_at'))) else '완료일 기록 없음'}</div>"
+                   f"<div class='rp-b rp-s'>{_title(x)}</div><div class='rp-st ok'>완료</div></div>" for x in w)
+    return f"<div class='rp-box' style='margin-top:8px'><details style='border-top:0'><summary>끝난 일 {len(w)}건과 끝난 날짜</summary>{rows}</details></div>"
+
+
 def claude_todo(jobs, today) -> str:
-    near = [x for x in jobs if _key(x) <= today + _dt.timedelta(days=SOON)]
+    # 진행 중인 일은 기한이 멀어도 위에 보인다
+    near = [x for x in jobs if x.get('status') == '진행' or _key(x) <= today + _dt.timedelta(days=SOON)]
+    near.sort(key=lambda x: x.get('status') != '진행')
     far = [x for x in jobs if x not in near]
-    h = ''.join(_job(x, today) for x in near) or "<div class='rp-row rp-s'>한 달 안에 기한인 일이 없습니다.</div>"
+    h = ''.join(_job(x, today) for x in near) or "<div class='rp-row rp-s'>2주 안에 기한인 일이 없습니다.</div>"
     if far:
         h += f"<details><summary>그 뒤에 할 일 {len(far)}건</summary>{''.join(_job(x, today) for x in far)}</details>"
     return f"<div class='rp-box'>{h}</div>"
@@ -185,8 +210,8 @@ def plan(rm, today) -> str:
         s, e = _d(p['start']), _d(p['end'])
         when = f'{s.year}년 {s.month}월' if (s.year, s.month) == (e.year, e.month) else f'{s.year}년 {s.month}~{e.month}월'
         on = p['id'] == cur
-        out.append(f"<div class='rp-ph{' cur' if on else ''}'><div class='w'>{when}{' · 지금' if on else ''}</div><div class='n'>{_e(p.get('plain') or p['name'])}</div>"
-                   f"<div class='rp-s'>{_e(p.get('plain_goal') or p['goal'])}</div><div class='g'>넘어가는 조건: {_e(p.get('plain_gate') or p['gate'])}</div></div>")
+        out.append(f"<div class='rp-ph{' cur' if on else ''}'><div class='rp-pw'>{when}{' · 지금' if on else ''}</div><div class='rp-pn'>{_e(p.get('plain') or p['name'])}</div>"
+                   f"<div class='rp-s'>{_e(p.get('plain_goal') or p['goal'])}</div><div class='rp-pg'>넘어가는 조건: {_e(p.get('plain_gate') or p['gate'])}</div></div>")
     return f"<div class='rp-box rp-plan'>{''.join(out)}</div>"
 
 
@@ -200,6 +225,8 @@ def _alert(x, dd, perf) -> str:
     ran = _d((perf or {}).get('asof'))                # 봇이 돌 때마다 갱신하는 날짜 — 일보 뒤에 다시 돌았으면 같이 적는다
     if x.get('key') == 'bot:norun' and ran and ran > dd:
         note = f'{dd.month}월 {dd.day}일 점검 때의 기록입니다. 그 뒤 {ran.month}월 {ran.day}일에 다시 돈 것을 확인했습니다.'
+    if x.get('key') == 'site:down' and note:
+        note = f'실패한 항목: {note}'
     link = str(x.get('link') or '')
     a = f" <a href='{_e(link)}' target='_blank' rel='noopener' style='color:#1D4ED8'>기록 보기</a>" if link.startswith('https://') else ''
     return (f"<div class='rp-row'><div class='rp-t'>{_e(PLAIN.get(x.get('key')) or x.get('title'))}</div>"
@@ -228,14 +255,14 @@ def report_html(rm: dict, perf: dict, rep: dict, today: _dt.date) -> str:
 
     def h(t, s=''):
         return f"<div class='rp-h' role='heading' aria-level='3'>{t}" + (f'<span>{s}</span>' if s else '') + '</div>'
-    return (CSS + f"<div class='rp'><div class='rp-date'>{today.year}년 {_day(today, today)} 경영 리포트</div><div class='rp-lead'>{lead(rm, today)}</div>"
+    return (CSS + f"<div class='rp'><div class='rp-date'>{today.year}년 {_day(today, today)} 경영 리포트</div><div class='rp-lead'>{lead(rm, today)}</div>" + counts(rm)
             + h('차니가 할 일', f'{len(dec) + len(mine)}건') + my_todo(dec, mine, today)
             + h('지금 성적') + goals(perf, rep)
-            + h('Claude가 할 일', f'{len(jobs)}건') + claude_todo(jobs, today)
+            + h('Claude가 할 일', f'{len(jobs)}건') + claude_todo(jobs, today) + done_list(rm)
             + h('운영 중 문제', f'{dd.month}월 {dd.day}일 저녁 점검 기준' if dd else '') + alerts(rep, today, perf)
             + h('2027년 계획') + plan(rm, today)
-            + h('저절로 도는 일', '누르실 것이 없습니다') + f"<div class='rp-box'>{auto}</div>"
-            + f"<div class='rp-foot'>계획 기준일 {_e(rm.get('asof'))}. 할 일을 끝냈으면 옆 ‘상세 보드’ 탭의 ‘상태 업데이트’에서 완료로 바꾸면 여기서도 사라집니다.</div></div>")
+            + f"<div class='rp-box' style='margin-top:8px'><details style='border-top:0'><summary>저절로 도는 일과 시각</summary>{auto}</details></div>"
+            + f"<div class='rp-foot'>계획 기준일 {_e(rm.get('asof'))}. 할 일을 끝냈으면 옆 ‘상세 보드’ 탭의 ‘상태 업데이트’에서 완료로 바꾸면 여기서는 ‘끝난 일’로 옮겨집니다. 지난 일은 ‘날짜별 기록’ 탭에 있습니다.</div></div>")
 
 
 def _j(p):
@@ -250,3 +277,79 @@ def render(st, rm: dict):
         st.caption('`docs/roadmap.json 없음 또는 형식 오류`')
         return
     st.html(report_html(rm, _j('live/public_perf.json'), _j('results/ops_report.json'), today_kst()))
+
+
+# ── 🗓️ 날짜별 기록 (2026-12-24 차니 "나중에 12월 24일쯤에 뭐했지 하면 알 수 있는 거야?") ──────────
+#   docs/diary/<날짜>.json    한 일·정한 것·하던 일 — 그날 일한 Claude 가 마감 때 쉬운 말로 쓴다
+#   docs/ops/days/<날짜>.json 그날 저녁의 남은 일·매매·문제 — 운영 일보가 자동으로 남긴다
+#   docs/changelog.md         쉬운 말 기록이 없던 날은 원문을 접어서 보여 준다(없는 척하지 않는다)
+def diary_days() -> dict:
+    """{날짜: {'d': 쉬운 말 기록, 'o': 저녁 기록, 'raw': [변경 이력 원문]}}"""
+    out: dict = {}
+    for key, path in (('d', 'docs/diary'), ('o', 'docs/ops/days')):
+        for p in sorted((BASE / path).glob('*.json')):
+            d = _d(p.stem)
+            if d and (j := _j(f'{path}/{p.name}')):
+                out.setdefault(d, {})[key] = j
+    for ln in _read('docs/changelog.md').splitlines():
+        m = re.match(r'- (20\d\d-\d\d-\d\d)\s*[·:—-]*\s*(.*)', ln)
+        if m and _d(m[1]):
+            out.setdefault(_d(m[1]), {}).setdefault('raw', []).append(re.sub(r'[*`]', '', m[2]))
+    return out
+
+
+def _ul(xs) -> str:
+    return "<div class='rp-box'><ul class='rp-ul'>" + ''.join(f'<li>{_e(x)}</li>' for x in xs) + '</ul></div>'
+
+
+def _brief(r: dict) -> str:
+    if (r.get('d') or {}).get('summary'):
+        return r['d']['summary']
+    return f"쉬운 말 정리가 없는 날입니다. 원문 기록 {len(r['raw'])}건이 있습니다." if r.get('raw') else '저녁 점검 기록만 있습니다.'
+
+
+def diary_html(days: dict, day: _dt.date, today: _dt.date) -> str:
+    r = days.get(day) or {}
+    d, o, raw = r.get('d') or {}, r.get('o') or {}, r.get('raw') or []
+
+    def h(t, s=''):
+        return f"<div class='rp-h' role='heading' aria-level='3'>{t}" + (f'<span>{s}</span>' if s else '') + '</div>'
+    out = f"<div class='rp-date'>{day.year}년 {_day(day, day)}</div><div class='rp-lead'>{_e(_brief(r)) if r else '이 날은 남긴 기록이 없습니다.'}</div>"
+    if d.get('done'):
+        out += h('한 일', f"{len(d['done'])}건") + _ul(d['done'])
+    if d.get('decided'):
+        out += h('정한 것', f"{len(d['decided'])}건") + _ul(d['decided'])
+    if d.get('doing'):
+        out += h('하던 일', '이 날 끝나지 않은 일') + _ul(d['doing'])
+    if o.get('trades'):
+        out += h('체결된 매매') + _ul(f"{k} {', '.join(t['name'] for t in o['trades'] if t['side'] == k)}" for k in ('매도', '매수') if any(t['side'] == k for t in o['trades']))
+    if o.get('grave'):
+        out += h('그날 저녁의 문제') + _ul(o['grave'])
+    if o.get('left'):
+        rows = ''.join(f"<div class='rp-row rp-job'><div class='rp-due'>{f'{q.month}월 {q.day}일까지' if (q := _d(x.get('due'))) else '기한 없음'}</div>"
+                       f"<div class='rp-b rp-s'>{_e(x['t'])} <span style='color:var(--ink-3,#676D77)'>· {_e(x['owner'])}</span></div>"
+                       f"<div class='rp-st{' go' if x['status'] == '진행' else ''}'>{'진행 중' if x['status'] == '진행' else _e(x['status'])}</div></div>" for x in o['left'])
+        out += h('그날 남은 일', f"{_e(o['generated'])} 기준") + f"<div class='rp-box'><details style='border-top:0'><summary>{len(o['left'])}건 펼쳐 보기</summary>{rows}</details></div>"
+    if raw:
+        out += ("<div class='rp-box' style='margin-top:18px'><details style='border-top:0'><summary>작업 기록 원문 " + str(len(raw)) + '건 (기술 용어가 많습니다)</summary>'
+                "<div class='rp-raw'>" + ''.join(f'<p>{_e(x)}</p>' for x in raw) + '</div></details></div>')
+    mon = day - _dt.timedelta(days=day.weekday())
+    wk = [mon + _dt.timedelta(days=i) for i in range(7)]
+    rows = ''.join(f"<div class='rp-row rp-wk{' on' if x == day else ''}'><div class='rp-due'>{x.month}월 {x.day}일({WD[x.weekday()]})</div><div class='rp-s'>{_e(_brief(days[x]))}</div></div>"
+                   for x in wk if x in days)
+    if rows:
+        out += h('그 주에 있었던 일') + f"<div class='rp-box'>{rows}</div>"
+    return CSS + f"<div class='rp'>{out}</div>"
+
+
+def render_diary(st):
+    days, today = diary_days(), today_kst()
+    if not days:
+        st.caption('`날짜별 기록 파일을 읽지 못했습니다`')
+        return
+    first = min(days)
+    c, _ = st.columns([1, 3])
+    day = c.date_input('날짜 고르기', value=max(d for d in days if d <= today) if any(d <= today for d in days) else today,
+                       min_value=min(first, today), max_value=today, format='YYYY-MM-DD', key='rp_day')
+    st.html(diary_html(days, day, today))
+    st.caption(f'기록은 {first.year}년 {first.month}월 {first.day}일부터 있습니다. 쉬운 말 정리는 2026년 12월 22일부터입니다.')

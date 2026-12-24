@@ -10348,23 +10348,25 @@ if tab_gov is not None:
             _UO = _il.reload(_UO)
         # 2026-12-24 차니 — 첫 화면은 쉬운 말 리포트(ui_report). 기존 PM 보드는 '상세 보드'로.
         import ui_report as _UR
-        if getattr(_UR, 'VERSION', '') != '2026-12-24a':
+        if getattr(_UR, 'VERSION', '') != '2026-12-24b':
             import importlib as _il
             _UR = _il.reload(_UR)
-        _gv = st.tabs(['📋 리포트', '🏛️ 상세 보드', '💬 VOC'])
+        _gv = st.tabs(['📋 리포트', '🗓️ 날짜별 기록', '🏛️ 상세 보드', '💬 VOC'])
         _gov_ov = _UO.overrides()
         with _gv[0]:
             _UR.render(st, _UO.apply_overrides(_UO.load(), _gov_ov[0]))
             if _gov_ov[1]:
                 st.caption(f'`{_gov_ov[1]}`')
         with _gv[1]:
+            _UR.render_diary(st)
+        with _gv[2]:
             try:
                 import access as _acc_gov
                 _owner_uid = _acc_gov.uid()          # 유입 집계에서 소유자 본인 방문 제외
             except Exception:
                 _owner_uid = ''
             _UO.render(st, _ops_counts(), ops_today=_ops_today, owner_uid=_owner_uid, ov_why=_gov_ov)
-        with _gv[2]:
+        with _gv[3]:
             _voc_render()
 
 
