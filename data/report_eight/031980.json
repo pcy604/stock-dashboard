@@ -1,0 +1,44 @@
+{
+ "sym": "031980",
+ "written": "2026-12-23",
+ "eight": {"written": "2026-12-23",
+  "name": "피에스케이홀딩스",
+  "sector": "반도체 후공정 장비",
+  "ind": {
+   "line": "AI 칩을 쌓고 묶는 패키징 증설이 수요를 만든다. TSMC는 올해 투자 계획을 600억~640억 달러로 올렸고, 내년은 약 800억 달러로 예상된다.",
+   "src": [
+    [
+     "하나증권, 뉴스핌",
+     "https://www.newspim.com/news/view/20260911000042"
+    ]
+   ]
+  },
+  "pos": {
+   "big": "리플로우 · 디스컴",
+   "u": "제품명 GENEVA · ECOLITE",
+   "line": "칩을 잇는 납을 녹여 붙이는 장비와, 붙이기 전 찌꺼기를 없애는 장비를 만든다.",
+   "good": "납땜 약품(플럭스) 없이 붙이는 장비를 세계 최초로 양산했다고 회사는 밝힌다. 영업이익률은 34%다(최근 1년).",
+   "bad": "매출 증가율이 같은 업종 68곳 중 66등이다. 리플로우는 매출의 70%가 대만에 몰려 있다(회사 자료).",
+   "src": [
+    [
+     "회사 IR 자료 2025-11",
+     "https://file.alphasquare.co.kr/media/pdfs/company-ir/20251124%ED%94%BC%EC%97%90%EC%8A%A4%EC%BC%80%EC%9D%B4%ED%99%80%EB%94%A9%EC%8A%A4_2025%EB%85%84%EB%8F%84_%EC%BD%94%EC%8A%A4%EB%8B%A5_%EC%9A%B0%EC%88%98%EA%B8%B0%EC%97%85_%ED%83%90%EB%B0%A9IR.pdf"
+    ]
+   ],
+   "photo": {
+    "draw": "psk",
+    "cap": "이해를 돕는 그림. 실제 장비 사진은 회사 자료 16~17쪽",
+    "credit": "회사 IR 자료",
+    "url": "https://file.alphasquare.co.kr/media/pdfs/company-ir/20251124%ED%94%BC%EC%97%90%EC%8A%A4%EC%BC%80%EC%9D%B4%ED%99%80%EB%94%A9%EC%8A%A4_2025%EB%85%84%EB%8F%84_%EC%BD%94%EC%8A%A4%EB%8B%A5_%EC%9A%B0%EC%88%98%EA%B8%B0%EC%97%85_%ED%83%90%EB%B0%A9IR.pdf"
+   }
+  },
+  "fut": "하나증권은 9월에 43%로 봐서 차이가 크다.",
+  "fut_src": [
+   [
+    "뉴스핌",
+    "https://www.newspim.com/news/view/20260911000042"
+   ]
+  ],
+  "also": "순이익(1,081억원)이 영업이익(722억원)보다 많다. 지분 약 33%를 가진 피에스케이의 이익이 함께 잡혀서다."
+ }
+}

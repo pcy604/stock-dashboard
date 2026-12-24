@@ -6171,6 +6171,16 @@ def _an_v2_fill(L: dict):
             _ss.save(snap)
         except Exception as e:
             print(f'[snap save] {e}')
+    if L.get('_R8C') is not None:                   # 8칸 — 여기서 실패해도 기존 화면은 그대로 나온다
+        with L['_R8C']:
+            try:
+                import report_model as _R8M, report_eight as _R8E, ui_report as _R8R, ui_eight as _R8U
+                for _m8 in (_R8M, _R8E, _R8R, _R8U):
+                    _fresh_module(_m8)
+                if _R8E.cfg()['show']:
+                    _R8U.render(_R8M.collect(L, dict(ctx, statements=unified_statements), snap, extra=False), _CMB)
+            except Exception as e:
+                st.caption(f"`8칸 요약 실패: {type(e).__name__}: {str(e)[:120]}`")
     _b2a = getattr(L['_A2'], 'BLOCK_TO_AXIS', {})
     for ax, b in snap['blocks'].items():
         if ax == '깨지는 조건·촉매' and L.get('_V2REF') is not None:
@@ -6602,6 +6612,7 @@ def _tab_analysis():
                     import analysis_v2 as _A2
                     _A2 = _fresh_module(_A2)
                     _V2C = st.container()                                   # 결론 (맨 끝에 채운다)
+                    _R8C = st.container()                                   # 2026-12-24 8칸 한 장 요약 (맨 끝에 채운다 · 설정 data/report_eight/_config.json)
                     _V2REF = st.container()                                 # 2026-11-15 깨지는 조건 — 결론 바로 아래
                     # 2026-11-16 차니 — 상단 축 선택 버튼 폐지: 4축 모두 펼치고 결론 카드를 누르면 그 섹션으로 이동
                     _AXSEL = list(_A2.AXES)

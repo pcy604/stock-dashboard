@@ -1,0 +1,63 @@
+{
+ "설명": "종목 분석 '8칸' 의 설정. 이 파일만 고치면 문구·순서·기준값·칸 켜고 끄기가 바뀐다. 방법은 docs/8칸_수정법.md. {중괄호} 는 숫자가 들어가는 자리.",
+ "show": true,
+ "open": true,
+ "title": "📄 한 장 요약: 산업과 회사, 버는 힘과 가격",
+ "foot": "점선 막대와 미래 칸은 증권사 전망의 평균이고 사실이 아니다. 판단을 돕는 정리이며, 검증된 매매 신호나 투자 권유가 아니다.",
+ "rows": [
+  {"title": "", "note": "", "cells": ["ind", "pos"]},
+  {"title": "펀더멘털", "note": "얼마나 버나", "cells": ["f0", "f1", "f2"]},
+  {"title": "밸류에이션", "note": "버는 것에 비해 가격이 얼마나 비싼가", "cells": ["v0", "v1", "v2"]}
+ ],
+ "cells": {
+  "ind": {"title": "산업", "chart": true, "width": 1},
+  "pos": {"title": "산업 내 위치", "chart": true, "width": 2},
+  "f0": {"title": "과거", "chart": true, "width": 1},
+  "f1": {"title": "현재", "chart": true, "width": 1},
+  "f2": {"title": "미래(기대)", "chart": true, "width": 1},
+  "v0": {"title": "과거", "chart": true, "width": 1},
+  "v1": {"title": "현재", "chart": true, "width": 1},
+  "v2": {"title": "미래(기대)", "chart": true, "width": 1}
+ },
+ "limits": {
+  "flat": 15,
+  "faster": 5,
+  "slower": 2,
+  "small_kr": 10000000000,
+  "small_us": 10000000,
+  "min_peer": 5,
+  "same": 5,
+  "priced_in": 50,
+  "dilution": 3
+ },
+ "words": {
+  "head_none": "실적과 가격을 견줄 1년 기록이 부족하다",
+  "head_x_but": "{lab}은 1년 새 {x}배가 됐는데", "head_x_and": "{lab}은 1년 새 {x}배가 됐고",
+  "head_flat_but": "{lab}은 1년 새 거의 제자리인데", "head_flat_and": "{lab}은 1년 새 거의 제자리이고",
+  "head_up_but": "{lab}은 1년 새 {n}% 늘었는데", "head_up_and": "{lab}은 1년 새 {n}% 늘었고",
+  "head_down_but": "{lab}은 1년 새 {n}% 줄었는데", "head_down_and": "{lab}은 1년 새 {n}% 줄었고",
+  "price_x": "주가는 {x}배가 됐다", "price_flat": "주가는 거의 그대로다", "price_up": "주가는 {n}% 올랐다", "price_down": "주가는 {n}% 내렸다",
+  "sub_priced": "내년 매출이 {next}% 늘 거라는 기대가 가격에 먼저 담긴 모습이다",
+  "sub_slow": "증권사는 매출 증가율이 올해 {this}%에서 내년 {next}%로 낮아질 것으로 본다",
+  "sub_up": "시장이 주는 배수는 {past}배에서 {now}배로 올랐다", "sub_down": "시장이 주는 배수는 {past}배에서 {now}배로 내렸다",
+  "ind_line": "{who} {n}곳의 매출이 1년 새 이만큼 늘었다(중간값).", "ind_unit": "{who} {n}곳 매출 증가율 중간값", "ind_none": "같은 업종으로 견줄 회사가 {min}곳이 안 된다.",
+  "ind_all_loss": "모두 적자", "ind_some_loss": "{n}곳 중 {k}곳 적자", "ind_no_loss": "모두 흑자", "ind_loss_unit": "{who} {n}곳, 최근 1년 영업손익",
+  "pos_rank": "{n}곳 중 {rank}등", "pos_unit": "매출 증가율 순위", "pos_none": "사업 설명 원문을 아직 읽지 않았다.",
+  "f0_unit": "연매출, 2년 전 대비", "f0_none": "3년치 연간 실적이 없다.", "f0_margin": " 영업이익률 {a}% → {b}%.",
+  "f0_up": "두 해 연속 늘었다.", "f0_rest": "크게 뛴 뒤 한 해 쉬었다.", "f0_updown": "늘었다가 줄었다.", "f0_downup": "줄었다가 다시 늘었다.", "f0_flat": "큰 변화가 없었다.", "f0_else": "최근 한 해 {n}.",
+  "f1_unit": "최근 분기 매출, 1년 전 대비", "f1_none": "1년 전 분기 실적이 없어 비교할 수 없다.", "f1_small": "{a} → {b}. ",
+  "f1_fast": "증가 속도가 빨라졌다. ", "f1_slow": "증가 속도가 느려졌다. ", "f1_same": "증가 속도는 비슷하다. ", "f1_rough": "분기마다 크게 들쭉날쭉하다. ",
+  "f1_gain_kr": "100원어치 팔면 {n}원을 남긴다.", "f1_loss_kr": "100원어치 팔면 {n}원을 손해 본다.", "f1_gain_us": "100달러어치 팔면 {n}달러를 남긴다.", "f1_loss_us": "100달러어치 팔면 {n}달러를 손해 본다.",
+  "f2_unit": "내년 매출 전망, 증권사 평균", "f2_none": "내년까지의 증권사 전망이 없다.", "f2_fast": "올해 {this}보다 더 빨라진다는 기대다.", "f2_slow": "올해 {this}보다 느려진다는 기대다.", "f2_same": "올해({this})와 비슷하다는 기대다.",
+  "v0_unit": "{mult}, 1년 전과 지금", "v0_none": "1년 전 배수를 계산할 기록이 없다.",
+  "v0_same": "주가와 {lab}이 비슷하게 움직였다.", "v0_only_price": "{lab}이 거의 그대로인데 주가만 올랐다.", "v0_price_more": "주가가 {lab}보다 더 올랐다.", "v0_price_up": "{lab}은 줄었는데 주가는 올랐다.", "v0_earn_drop": "{lab}이 주가보다 더 많이 줄었다.",
+  "v0_earn_more": "{lab}이 주가보다 더 많이 늘었다.", "v0_price_down": "{lab}은 늘었는데 주가는 내렸다.", "v0_price_drop": "주가가 {lab}보다 더 많이 내렸다.",
+  "v0_more_shares": " 주식 수는 {n}% 늘었다.", "v0_less_shares": " 주식 수는 {n}% 줄었다.",
+  "v1_unit_per": "PER(주가 ÷ 1년 이익)", "v1_unit_psr": "PSR(시가총액 ÷ 1년 매출)", "v1_none": "최근 1년 실적이 다 있지 않다.", "v1_peer": "{who} {n}곳 중간값은 {x}배.", "v1_few": "견줄 만한 회사가 부족하다.",
+  "v1_loss": "적자라 이익 대신 매출로 잰다. ", "v1_was_loss": "1년 전이 적자라 이익 대신 매출로 잰다. ", "v1_cycle": " 경기를 타는 업종은 이익이 가장 좋을 때 PER이 가장 낮다.",
+  "v2_unit_per": "PER, 앞으로 1년 이익 전망 기준", "v2_unit_psr": "PSR, 내년 매출 전망 기준", "v2_none": "전망이 없어 계산하지 않았다.", "v2_if": "{lab} 전망이 맞으면 이 배수가 된다.",
+  "v2_need_up": "이익이 {n}% 늘어야 {who} 수준의 배수다.", "v2_need_down": "이익이 {n}% 줄어야 {who} 수준의 배수다.", "v2_same": "{who} 수준의 배수다.",
+  "check": "올해 전망을 맞추려면 남은 분기 매출이 {v}, 1년 전의 {x}여야 한다.",
+  "big_none": "자료 없음", "big_no_view": "전망 없음", "check_title": "다음 실적에서 볼 것", "also_title": "숫자를 볼 때 주의", "good": "강점", "bad": "약점"
+ }
+}
