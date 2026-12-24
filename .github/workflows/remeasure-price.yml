@@ -1,0 +1,50 @@
+# 가격 전략 전 조합 재측정 — 연구 브랜치에서만 돈다. main 과 화면 장부는 건드리지 않는다. 결과 = 프리릴리스 'remeasure-price'
+name: remeasure-price
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/remeasure-price.yml']
+permissions:
+  contents: write
+concurrency:
+  group: remeasure-price
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 17
+      matrix:
+        job: [KR 0/14, KR 1/14, KR 2/14, KR 3/14, KR 4/14, KR 5/14, KR 6/14, KR 7/14, KR 8/14, KR 9/14, KR 10/14, KR 11/14, KR 12/14, KR 13/14, US 0/3, US 1/3, US 2/3]
+    env: {PYTHONUNBUFFERED: '1', GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: c072903c6f3914b394c86032adf14361af1742e5, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          set -- ${{ matrix.job }}
+          gh release download quant-panel -R ${{ github.repository }} -p "quant_panel_$1.parquet" -D results --clobber
+          python ../br/research/op_turn/remeasure.py $1 $2 "../$1-${2%/*}.jsonl"
+          gzip "../$1-${2%/*}.jsonl"
+      - uses: actions/upload-artifact@v4
+        with: {name: "s${{ strategy.job-index }}", path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: |
+          ls -la; for m in KR US; do cat $m-*.jsonl.gz > remeasure_$m.jsonl.gz; done
+          gh release view remeasure-price -R ${{ github.repository }} >/dev/null 2>&1 || gh release create remeasure-price -R ${{ github.repository }} --prerelease --title "가격 전략 재측정(연구용)" --notes "claude/macro-turning-points 연구 산출물"
+          gh release upload remeasure-price remeasure_*.jsonl.gz -R ${{ github.repository }} --clobber
