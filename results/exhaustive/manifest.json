@@ -386,6 +386,30 @@
    "불일치": [
     "US 패널 0e049d5e142be006→e4079e2ace4b3e5c"
    ]
+  },
+  {
+   "run": "20261224T090419",
+   "git": "301ddfc900d9",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": true,
+   "불일치": null
+  },
+  {
+   "run": "20261224T090420",
+   "git": "301ddfc900d9",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": false,
+   "불일치": [
+    "US 패널 0e049d5e142be006→e4079e2ace4b3e5c"
+   ]
   }
  ],
  "index_was": "e6abacaf4e4d6d79",
