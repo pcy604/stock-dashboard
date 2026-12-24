@@ -325,6 +325,19 @@
    },
    "ok": true,
    "불일치": null
+  },
+  {
+   "run": "20261224T060226",
+   "git": "4f2986c8e818",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": false,
+   "불일치": [
+    "지수 시계열 e6abacaf4e4d6d79→32d8fa1700940c0a"
+   ]
   }
  ],
  "index_was": "c9c18bf84c83af6a",
