@@ -17,10 +17,12 @@ import json
 import requests
 from pathlib import Path
 
+import us_revenue
+
 DATA = Path('data')
 _CIK_CACHE = DATA / 'edgar_cik.json'
 # 대시보드가 이 값으로 '옛 모듈이 메모리에 남았는지' 판단해 다시 읽는다(코드만 바뀐 배포 대비). 동작을 바꾸면 올릴 것.
-API_VERSION = 7   # 7: companyfacts 메모 6시간 만료(2026-12-21) · 6: 연락처를 설정에서 읽음(2026-11-22) · 5: filings() 에 8-K items · 4: earnings_release_quarter
+API_VERSION = 8   # 8: 매출은 총매출 먼저(us_revenue, 2026-12-24) · 7: companyfacts 메모 6시간 만료(2026-12-21) · 6: 연락처를 설정에서 읽음(2026-11-22) · 5: filings() 에 8-K items · 4: earnings_release_quarter
 
 # SEC는 연락처 포함 User-Agent 요구 (없으면 403). 주소를 코드에 박지 않는다(2026-11-22 백로그 #4).
 #   찾는 순서: 환경변수 SEC_CONTACT → st.secrets['sec']['contact'] → .streamlit/secrets.toml [sec] contact
@@ -65,9 +67,8 @@ def _ua():
                                         'Accept-Encoding': 'gzip, deflate'}})
     return _UA_CACHE['h']
 
-# 매출은 회사마다 개념 태그가 다름 → 우선순위대로 시도
-_REV = ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues',
-        'SalesRevenueNet', 'RevenueFromContractWithCustomerIncludingAssessedTax']
+# 매출은 회사마다 개념 태그가 다름 → 고르는 규칙은 us_revenue 한 곳(총매출 먼저)
+_REV = us_revenue.BASE + [us_revenue.BANK]
 
 
 # 대화형 모드 (2026-10-17, dart_client 와 같은 이유) — 화면에서는 4회×30초를 기다리지 않는다.
@@ -166,10 +167,7 @@ def facts(ticker):
         return {'_err': f'CIK 없음: {ticker}'}
     j = _companyfacts(cik)
     f = j.get('facts', {})
-    rev = {}
-    for c in _REV:
-        for y, v in _annual_series(f, c).items():
-            rev.setdefault(y, v)
+    rev = us_revenue.merge({c: _annual_series(f, c) for c in _REV}, _REV)
     ni = _annual_series(f, 'NetIncomeLoss')
     op = _annual_series(f, 'OperatingIncomeLoss')
     assets = _annual_series(f, 'Assets')
@@ -194,7 +192,7 @@ from datetime import datetime as _dt
 
 # 통합 재무표용 개념 매핑 (우선순위대로)
 _CONCEPTS = {
-    'revenue':     ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet'],
+    'revenue':     _REV,
     'cogs':        ['CostOfRevenue', 'CostOfGoodsAndServicesSold'],
     'gross':       ['GrossProfit'],
     'sga':         ['SellingGeneralAndAdministrativeExpense'],
@@ -290,6 +288,9 @@ def statements(ticker, freq='annual', n=6):
     ug = j.get('facts', {}).get('us-gaap', {})
     ser = {}
     for key, concepts in _CONCEPTS.items():
+        if key == 'revenue':
+            ser[key] = us_revenue.merge({c: _series(ug.get(c), freq) for c in concepts}, concepts)
+            continue
         d = {}
         for c in concepts:
             for p, v in _series(ug.get(c), freq, additive=(key != 'eps')).items():
