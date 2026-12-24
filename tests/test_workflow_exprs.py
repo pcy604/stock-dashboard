@@ -52,3 +52,34 @@ def test_strategy_matrix_표현식은_fromJSON_을_쓴다():
                 if isinstance(v, str) and '${{' in v:
                     assert 'fromJSON' in v, (f'{os.path.basename(f)} · {name}.{k} 가 표현식인데 '
                                              'fromJSON 이 없다 — 배열이 아니면 안 된다')
+
+
+#   측정 스크립트 — 이걸 돌리는 잡은 **재기 전에 최신 장부를 받아야** 한다.
+MEASURE = ('research/exhaustive_search.py', 'research/rollforward.py')
+
+
+def test_재기_전에_최신_장부를_받는다():
+    """🚨 2026-12-23/24 — 대기하다 뜬 회차가 **옛 장부에서 다시 시작해 같은 칸을 다시 쟀다.**
+
+    `actions/checkout` 은 그 회차에 **박힌 sha**(만들어진 순간)를 받는다. concurrency 로
+    줄을 서면 그 sha 가 몇 시간 전 것이라 앞 회차가 그 사이 커밋한 칸을 모른다. 그리고
+    커밋 때 `-X theirs` 로 제 파일이 이겨 앞 회차 샤드를 덮어쓴다.
+    실측: run 56 은 KR 을 4,446칸에서 다시 시작해 5.5시간 쓰고 11,629칸 — 직전 회차가
+    이미 커밋한 12,980칸보다 적었다. 미국은 2a 31,859칸을 통째로 다시 쟀다.
+    자료가 사라지진 않는다(merge 가 합집합에서 다시 쓴다). 사라지는 건 **시간**이다.
+    """
+    bad = []
+    for f in WF:
+        with open(f, encoding='utf-8') as fh:
+            d = yaml.safe_load(fh)
+        for name, job in (d.get('jobs') or {}).items():
+            steps = (job or {}).get('steps') or []
+            at = next((i for i, st in enumerate(steps)
+                       if any(m in str((st or {}).get('run') or '') for m in MEASURE)), None)
+            if at is None:
+                continue
+            before = ' '.join(str((st or {}).get('run') or '') for st in steps[:at])
+            if 'git pull' not in before:
+                bad.append(f'{os.path.basename(f)} · job {name}')
+    assert not bad, ('측정 전에 `git pull` 이 없다 — 대기하다 뜬 회차가 옛 장부에서 '
+                     '다시 시작해 같은 칸을 다시 잰다: ' + ', '.join(bad))

@@ -1,107 +1,98 @@
 {
- "asof": "2026-12-22",
+ "asof": "2026-12-24",
  "sleeves": {
   "KR": {
-   "n": 10,
+   "n": 9,
    "since": "2026-11-03",
    "positions": [
     {
      "sym": "356680",
      "name": "엑스게이트",
-     "ret_pct": 68.97,
-     "from_peak_pct": -3.09,
+     "ret_pct": 29.31,
+     "from_peak_pct": -13.38,
      "opened": "2026-11-09",
-     "adds": 1,
+     "adds": 2,
      "added": true
     },
     {
      "sym": "129920",
      "name": "대성하이텍",
-     "ret_pct": 19.17,
-     "from_peak_pct": 0.0,
+     "ret_pct": 8.61,
+     "from_peak_pct": -1.78,
      "opened": "2026-12-01",
-     "adds": 1,
+     "adds": 2,
      "added": true
     },
     {
-     "sym": "036630",
-     "name": "세종텔레콤",
-     "ret_pct": 13.86,
+     "sym": "035080",
+     "name": "그래디언트",
+     "ret_pct": 7.98,
      "from_peak_pct": 0.0,
      "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "456010",
+     "name": "아이씨티케이",
+     "ret_pct": 2.65,
+     "from_peak_pct": 0.0,
+     "opened": "2026-12-24",
      "adds": 0,
      "added": false
     },
     {
      "sym": "010170",
      "name": "대한광통신",
-     "ret_pct": 11.92,
-     "from_peak_pct": -2.03,
+     "ret_pct": 0.78,
+     "from_peak_pct": -8.14,
      "opened": "2026-11-09",
+     "adds": 2,
+     "added": true
+    },
+    {
+     "sym": "089590",
+     "name": "제주항공",
+     "ret_pct": -0.92,
+     "from_peak_pct": -0.92,
+     "opened": "2026-12-24",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "092870",
+     "name": "엑시콘",
+     "ret_pct": -1.27,
+     "from_peak_pct": -1.27,
+     "opened": "2026-12-24",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "036630",
+     "name": "세종텔레콤",
+     "ret_pct": -3.45,
+     "from_peak_pct": -7.96,
+     "opened": "2026-12-01",
      "adds": 1,
      "added": true
     },
     {
-     "sym": "035080",
-     "name": "그래디언트",
-     "ret_pct": 7.82,
-     "from_peak_pct": 0.0,
-     "opened": "2026-12-01",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "122990",
-     "name": "와이솔",
-     "ret_pct": -0.75,
-     "from_peak_pct": -0.75,
-     "opened": "2026-12-01",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "209640",
-     "name": "와이제이링크",
-     "ret_pct": -1.88,
-     "from_peak_pct": -3.33,
-     "opened": "2026-12-01",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "396300",
-     "name": "HT로보틱스",
-     "ret_pct": -7.38,
-     "from_peak_pct": -14.35,
-     "opened": "2026-11-09",
-     "adds": 0,
-     "added": false
-    },
-    {
      "sym": "228850",
      "name": "레이언스",
-     "ret_pct": -7.57,
-     "from_peak_pct": -10.64,
+     "ret_pct": -6.48,
+     "from_peak_pct": -9.59,
      "opened": "2026-11-09",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "451760",
-     "name": "컨텍",
-     "ret_pct": -8.52,
-     "from_peak_pct": -11.63,
-     "opened": "2026-12-01",
      "adds": 0,
      "added": false
     }
    ],
    "ytd": {
-    "pct": 0.33,
+    "pct": -0.8,
     "basis": "since",
     "base_date": "2026-12-07",
-    "asof": "2026-12-21",
-    "points": 2
+    "asof": "2026-12-23",
+    "points": 3
    }
   },
   "US": {
@@ -113,13 +104,13 @@
  },
  "note": "금액은 공개하지 않는다 — 비율과 종목만",
  "ytd": {
-  "pct": 0.33,
+  "pct": -0.8,
   "basis": "since",
   "base_date": "2026-12-07",
-  "asof": "2026-12-21",
-  "points": 2
+  "asof": "2026-12-23",
+  "points": 3
  },
  "ytd_note": "",
- "avg_ret_pct": 9.56,
+ "avg_ret_pct": 4.13,
  "win_n": 5
 }

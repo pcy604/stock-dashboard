@@ -21,3 +21,48 @@
 {"uid": "p3|4a|US|ma_x:10-40:6+rev_qoq:7+rs_chg:13:9~정배열10-40+5주선 위+13주 양수~index_ma=5", "같은": "p3|3|US|ma_x:10-40:6+rev_qoq:7+rs_chg:13:9~정배열10-40+5주선 위+13주 양수"}
 {"uid": "p3|4a|US|ma_x:10-40:6+rev_qoq:7+rs_chg:13:9~정배열10-40+5주선 위+13주 양수~rank_out=0", "같은": "p3|3|US|ma_x:10-40:6+rev_qoq:7+rs_chg:13:9~정배열10-40+5주선 위+13주 양수"}
 {"uid": "p3|4a|US|ma_x:10-40:6+rev_qoq:7+rs_chg:13:9~정배열10-40+5주선 위+13주 양수~ma_entry=0", "같은": "p3|3|US|ma_x:10-40:6+rev_qoq:7+rs_chg:13:9~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~max_w=0.3", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~cooldown=2", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~rebalance=1", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~init=0.5", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~index_ma=5", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~rank_out=0", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~ma_entry=0", "같은": "p4|2a|US|rev_yoy:9+macd_hist:3"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~ma_entry=5", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~5주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~ma_entry=20", "같은": "p4|3|US|rev_yoy:9+macd_hist:3~20주선 위"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~max_pos=10", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~max_w=0.3", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~cooldown=2", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~rebalance=1", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~init=0.5", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~index_ma=5", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~rank_out=0", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수~ma_entry=0", "같은": "p4|3|US|rev_yoy:9+macd_hist:4~정배열10-40+13주 양수"}
+{"uid": "p4|4a|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위~max_pos=10", "같은": "p4|3|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위"}
+{"uid": "p4|4a|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위~max_w=0.3", "같은": "p4|3|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위"}
+{"uid": "p4|4a|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위~cooldown=2", "같은": "p4|3|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위"}
+{"uid": "p4|4a|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위~rebalance=1", "같은": "p4|3|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위"}
+{"uid": "p4|4a|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위~init=0.5", "같은": "p4|3|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위"}
+{"uid": "p4|4a|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위~index_ma=5", "같은": "p4|3|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위"}
+{"uid": "p4|4a|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위~rank_out=0", "같은": "p4|3|US|ma_gap:5:8+vol:26:8+vol_x:4:5~정배열10-40+20주선 위"}
+{"uid": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~max_w=0.5,rebalance=1", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~max_w=0.5"}
+{"uid": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~init=0.5,rank_out=120", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~rank_out=120"}
+{"uid": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~max_w=0.3,min_hold=6", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~min_hold=6"}
+{"uid": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~init=0.5,max_pos=10,rank_out=80,rebalance=1", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~rank_out=80"}
+{"uid": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~ma_entry=5,trail=35", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=35"}
+{"uid": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=1.0", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~max_w=1.0"}
+{"uid": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~index_ma=40,ma_entry=5", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~index_ma=40"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=5,max_w=0.3,rebalance=1,trail=25", "같은": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=5,trail=25"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.1,rebalance=1,trail=25", "같은": "p4|4b|US|rev_yoy:9+macd_hist:3~5주선 위~index_ma=5,max_w=0.1,trail=25"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=0", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=0"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=10", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=10"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=12", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=12"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=15", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=15"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=17", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=17"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=20", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=20"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=22", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=22"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=25", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=25"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=30", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=30"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=35", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=35"}
+{"uid": "p4|4c|US|rev_yoy:9+macd_hist:3~5주선 위~max_pos=10,max_w=0.3,rebalance=1,trail=40", "같은": "p4|4a|US|rev_yoy:9+macd_hist:3~5주선 위~trail=40"}
