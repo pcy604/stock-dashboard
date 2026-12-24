@@ -17,6 +17,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+import us_revenue
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
 CACHE = os.path.join(DATA, "leaders_cache")
@@ -67,8 +69,8 @@ def _sua():
                                          'Accept-Encoding': 'gzip, deflate'}})
     return _SUA_CACHE['h']
 
-REV = ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet',
-       'RevenueFromContractWithCustomerIncludingAssessedTax']
+REV = us_revenue.BASE + [us_revenue.BANK]      # 고르는 규칙은 us_revenue 한 곳(총매출 먼저, 2026-12-24)
+REV_RULE = 2        # 매출 고르는 규칙의 판. fq_ 캐시에 열로 남겨 옛 규칙으로 받은 파일을 다시 받게 한다
 TAGS = {'revenue': REV, 'gross': ['GrossProfit'],
         'opinc': ['OperatingIncomeLoss'], 'netinc': ['NetIncomeLoss']}
 
@@ -300,6 +302,34 @@ def qseries(facts, tags):
     return m
 
 
+def rev_series(facts):
+    """매출 전용 qseries — 가장 먼저 나온 공시 안에서 us_revenue 규칙으로 고르고, 4분기는 같은 항목끼리 뺀다."""
+    by = {t: _dur(facts, [t], 60, 100) for t in REV}
+    yr = {t: _dur(facts, [t], 350, 380) for t in REV}
+
+    def pick(src):
+        out = {}
+        for k in {k for d in src.values() for k in d}:
+            c = {t: d[k] for t, d in src.items() if k in d}
+            first = min(f for _, f in c.values())
+            t = us_revenue.choose({t: v for t, (v, f) in c.items() if f == first}, REV)
+            out[k] = (c[t][0], first, t)
+        return out
+    q = pick(by)
+    m = {en: (v, f) for (_, en), (v, f, _t) in q.items()}
+    for (as_, ae), (av, af, at) in pick(yr).items():
+        if ae in m:
+            continue
+        s0, e0 = pd.Timestamp(as_), pd.Timestamp(ae)
+
+        def inner(d, late=False):
+            return [x[0] for (s, en), x in d.items() if (late or x[1] <= af)
+                    and pd.Timestamp(s) >= s0 - pd.Timedelta(days=5) and pd.Timestamp(en) <= e0 + pd.Timedelta(days=5)]
+        v = us_revenue.q4_value(av, inner(by[at]), inner(q, late=True))
+        m[ae] = (v, af)          # 못 구하면 빈칸으로 남긴다 — 줄째 빼면 전년 같은 분기 비교가 한 칸 밀린다
+    return m
+
+
 def _inst(facts, tags):
     """재무상태표 같은 **시점(instant) 사실** → {end: (val, filed)} (2026-11-22).
 
@@ -357,14 +387,14 @@ def fetch_fund(sym, cik):
     p = os.path.join(CACHE, f"fq_{sym}.csv")
     # 최신 분기 말 + 다음 분기(91일) + 대부분의 10-Q 제출(~30일) ≈ 120일.
     #   그 전에 다시 받아도 같은 내용이라 SEC 요청만 낭비한다.
-    if not _cache_due(p, "period_end", gap_days=120, need_cols=("equity", "liabilities")):
+    if not _cache_due(p, "period_end", gap_days=120, need_cols=("equity", "liabilities", f"rev_rule{REV_RULE}")):
         return True
     raw = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json", _sua())
     if not raw:
         return False
     try:
         facts = json.loads(raw)
-        ser = {k: qseries(facts, v) for k, v in TAGS.items()}
+        ser = {k: (rev_series(facts) if k == 'revenue' else qseries(facts, v)) for k, v in TAGS.items()}
         bs = {k: _inst(facts, v) for k, v in TAGS_INST.items()}      # 2026-11-22 재무상태표
         ends = sorted(ser['revenue'])
         if len(ends) < 8:
@@ -389,6 +419,7 @@ def fetch_fund(sym, cik):
             for _k, _v in (('equity', eq), ('liabilities', lb if lb is not None else at)):
                 if _v is not None and str(_v[1]) > str(fl):
                     r[_k] = None
+            r[f'rev_rule{REV_RULE}'] = 1
             rows.append(r)
         pd.DataFrame(rows).to_csv(p, index=False)
         return True
@@ -763,6 +794,85 @@ def shares_at(sym, when):
     return float(v[k]) if len(v) else None
 
 
+def _fund_cols(f, k):
+    """분기표 f 의 k번째 분기에서 나오는 손익 칸들. build 와 fix_revenue 가 같이 쓴다 — 두 벌이면 언젠가 갈라진다."""
+    num = lambda v: None if pd.isna(v) else float(v)
+    r = {"revenue": num(f.revenue[k]), "gross_profit": num(f.gross[k]),
+         "op_income": num(f.opinc[k]), "net_income": num(f.netinc[k])}
+    for c in ("rev_yoy", "rev_qoq", "gpm", "opm", "npm"):
+        r[c] = num(f[c][k])
+    for m in ("gpm", "opm", "npm"):
+        v0, v1 = f[m][k], (f[m][k-1] if k >= 1 else np.nan)
+        r[m + "_qoq"] = None if (pd.isna(v0) or pd.isna(v1)) else float(v0 - v1)
+        r[m + "_up2"] = int(k >= 2 and not pd.isna(f[m][k-2]) and v0 > v1 > f[m][k-2]) if k >= 2 else 0
+    op = f.opinc.values
+    r["op_turn"] = int((op[k] or 0) > 0 and any((x or 0) <= 0 for x in op[max(0, k-4):k]))
+    st = 0
+    for x in reversed(op[:k+1]):
+        if x is not None and x > 0:
+            st += 1
+        else:
+            break
+    r["op_pos_streak"] = st
+    r["rev_q_count"] = int(f.revenue[:k+1].notna().sum())
+    return r
+
+
+def _ttm_rev(f, k):
+    """최근 4개 분기 매출 합. 빈 분기가 있으면 None — 3개 분기 합을 1년 매출로 쓰면 PSR 이 부풀려진다."""
+    v = f.revenue[max(0, k-3):k+1]
+    return float(v.sum()) if v.notna().sum() == 4 else None
+
+
+def _load_fq(p):
+    """fq_ 캐시 → 공시일순 분기표(마진·증감률 포함)."""
+    f = pd.read_csv(p)
+    f["period_end"] = pd.to_datetime(f.period_end)
+    f["filed_at"] = pd.to_datetime(f.filed_at, errors="coerce")
+    return f.dropna(subset=["filed_at"]).sort_values("filed_at").reset_index(drop=True)
+
+
+def fix_revenue(con, ver, tol=0.01):
+    """저장된 매출이 지금 분기표(fq_)와 다른 종목의 **과거 행**을 고친다 → (종목 수, 행 수). (2026-12-24)
+
+    왜: 증분 적재는 새 주차만 붙인다. 매출 고르는 규칙을 고쳐도(us_revenue) 이미 쌓인 과거는 옛 값으로 남고,
+        전년 같은 분기와 비교하는 순간 '매출 100배 증가' 같은 가짜 신호가 된다.
+    매출에서 나오는 칸만 고친다(가격·시총·순이익·자본은 그대로). 분기는 저장된 period_end 로 찾는다 — 없으면 건드리지 않는다."""
+    old = pd.read_sql("SELECT DISTINCT sym, period_end, revenue FROM factor_weekly "
+                      "WHERE factor_ver=? AND period_end IS NOT NULL", con, params=(ver,))
+    skip = {"net_income"}
+    syms = rows = 0
+    for s, g in old.groupby("sym"):
+        p = os.path.join(CACHE, f"fq_{s}.csv")
+        if not os.path.exists(p):
+            continue
+        try:
+            f = add_margins(_load_fq(p))
+        except Exception as e:
+            print(f"  [warn] {s} 분기표를 못 읽어 건너뜀: {str(e)[:80]}", flush=True)
+            continue
+        at = {str(d.date()): i for i, d in enumerate(f.period_end)}
+        g = g[g.period_end.isin(at)]
+        now = g.period_end.map(lambda x: f.revenue[at[x]]).astype(float)
+        was = g.revenue.astype(float)
+        bad = ((was - now).abs() > tol * now.abs()) | (now.isna() & (was <= 0)) | (was.isna() & now.notna())
+        if not bad.any():
+            continue
+        syms += 1
+        for pe in g.period_end.unique():
+            k = at[pe]
+            v = {c: x for c, x in _fund_cols(f, k).items() if c not in skip}
+            ttm = _ttm_rev(f, k) if k >= 4 else None
+            cur = con.execute(
+                f"UPDATE factor_weekly SET {', '.join(c + '=?' for c in v)}, psr = marcap / ? "
+                "WHERE factor_ver=? AND sym=? AND period_end=?",
+                [*v.values(), ttm if ttm and ttm > 0 else None, ver, s, pe])
+            rows += cur.rowcount
+    con.commit()
+    print(f"::notice title=미국 매출 과거 행 수리::{syms:,}종 · {rows:,}행", flush=True)
+    return syms, rows
+
+
 def build(start="2018-01-01", incremental=False, newsyms=False, repair=True):
     """newsyms=True: 아직 factor_weekly 에 없는 종목만 전 기간 적재한다.
 
@@ -847,6 +957,7 @@ def build(start="2018-01-01", incremental=False, newsyms=False, repair=True):
                           repaired=sorted(rot), repaired_n=len(rot),
                           remaining=max(rot_syms - len(rot) - len(_skip), 0),
                           skipped_not_in_universe=len(_skip), repair_max=REPAIR_MAX))
+        fix_revenue(con, VER)      # 매출 규칙이 바뀌었거나 원천이 고쳐졌으면 과거 행도 맞춘다
         last = con.execute("SELECT MAX(as_of) FROM factor_weekly WHERE factor_ver=?",
                            (VER,)).fetchone()[0]
         if last:
@@ -913,10 +1024,7 @@ def build(start="2018-01-01", incremental=False, newsyms=False, repair=True):
         dyp = os.path.join(CACHE, f"dy_{s}.csv")
         dly = (pd.read_csv(dyp, index_col=0, parse_dates=True).sort_index()
                if os.path.exists(dyp) else None)
-        f = pd.read_csv(fp)
-        f["period_end"] = pd.to_datetime(f.period_end)
-        f["filed_at"] = pd.to_datetime(f.filed_at, errors="coerce")
-        f = f.dropna(subset=["filed_at"]).sort_values("filed_at").reset_index(drop=True)
+        f = _load_fq(fp)
         if len(f) < 6:
             why["공시 분기 6개 미만"] += 1
             continue
@@ -974,37 +1082,13 @@ def build(start="2018-01-01", incremental=False, newsyms=False, repair=True):
             if len(av) >= 5:
                 k = av.index[-1]
                 r["period_end"] = str(f.period_end[k].date())
-                for src in ("revenue", "gross", "opinc", "netinc"):
-                    key = {"gross": "gross_profit", "opinc": "op_income",
-                           "netinc": "net_income"}.get(src, src)
-                    v = f[src][k]
-                    r[key] = None if pd.isna(v) else float(v)
-                for a, b in [("rev_yoy", "rev_yoy"), ("rev_qoq", "rev_qoq"),
-                             ("gpm", "gpm"), ("opm", "opm"), ("npm", "npm")]:
-                    v = f[b][k]
-                    r[a] = None if pd.isna(v) else float(v)
+                r.update(_fund_cols(f, k))
                 # 2026-11-22 재무상태표 — 자본·부채와 부채비율. PBR·ROE 는 아래 P 블록(시총이 필요)
                 for _c in ("equity", "liabilities"):
                     v = f[_c][k] if _c in f.columns else np.nan
                     r[_c] = None if pd.isna(v) else float(v)
                 r["debt"] = (None if (r["equity"] is None or r["liabilities"] is None or r["equity"] <= 0)
                              else r["liabilities"] / r["equity"] * 100)
-                for m_, tag in [("gpm", "gpm"), ("opm", "opm"), ("npm", "npm")]:
-                    v0, v1 = f[m_][k], (f[m_][k-1] if k >= 1 else np.nan)
-                    r[tag + "_qoq"] = None if (pd.isna(v0) or pd.isna(v1)) else float(v0 - v1)
-                    r[tag + "_up2"] = int(k >= 2 and not pd.isna(f[m_][k-2])
-                                          and v0 > v1 > f[m_][k-2]) if k >= 2 else 0
-                op = f.opinc.values
-                past = op[max(0, k-4):k]
-                r["op_turn"] = int((op[k] or 0) > 0 and any((x or 0) <= 0 for x in past))
-                st = 0
-                for x in reversed(op[:k+1]):
-                    if x is not None and x > 0:
-                        st += 1
-                    else:
-                        break
-                r["op_pos_streak"] = st
-                r["rev_q_count"] = int(f.revenue[:k+1].notna().sum())
                 # ── E ──
                 if ek is not None and len(ek[ek.earn_date <= d]):
                     e = ek[ek.earn_date <= d].iloc[-1]
@@ -1035,7 +1119,7 @@ def build(start="2018-01-01", incremental=False, newsyms=False, repair=True):
             if sh:
                 mc = px * sh
                 r["marcap"] = mc
-                ttm = f.revenue[max(0, k-3):k+1].sum() if len(av) >= 5 else None
+                ttm = _ttm_rev(f, k) if len(av) >= 5 else None
                 ni = f.netinc[max(0, k-3):k+1].sum() if len(av) >= 5 else None
                 r["psr"] = mc / ttm if ttm and ttm > 0 else None
                 r["per"] = mc / ni if ni and ni > 0 else None

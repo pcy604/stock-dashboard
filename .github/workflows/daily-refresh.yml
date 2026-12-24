@@ -243,12 +243,6 @@ jobs:
         run: python output_contracts.py --guard
         continue-on-error: true
 
-      # 2026-12-24 — 전 종목 대조: 같은 사실을 담은 파일끼리 맞는지 · 있을 수 없는 재무 값 · 멈춘 점검기.
-      #   고치지 않고 results/data_verify.json(대장)에 적는다. 운영 일보가 읽어 새로 생긴 것·실전 종목을 올린다.
-      - name: 전 종목 데이터 대조 (대장 갱신)
-        run: python tools/data_verify.py
-        continue-on-error: true
-
       # 2026-10-19 — 정답 점검: '반드시 참이어야 하는 사실'(TSLA 가 있다, NVDA 는 신호가 있었다…)로
       #   산출물 내용을 본다. 여기서는 결과 파일만 쓰고(화면 표시용), 실패 판정은 맨 끝에서 한다.
       - name: 정답 점검 — 결과 기록

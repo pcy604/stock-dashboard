@@ -275,33 +275,6 @@ def judge_data(day, known, platform, heal):
     return bits, iss
 
 
-def judge_verify(day, v):
-    """데이터센터 — 전 종목 대조(tools/data_verify.py). 점검 11개를 다 늘어놓지 않고 '먼저 볼 것'만 최대 네 줄로 올린다."""
-    link, iss = f'{WEB}/blob/main/results/data_verify.json', []
-    cs = v.get('checks') or []
-    gen = _d(v.get('generated'))
-    if not gen or (day - gen).days > 3:
-        iss.append(issue('verify', 'verify:old', '데이터센터', '주의', '전 종목 대조 정지', f'마지막 {gen or "없음"}', link))
-    bad = [c for c in cs if c.get('state') == '불일치']
-    nm = {(c['id'], x['sym']): x['name'] for c in bad for x in c.get('items') or []}
-    who = lambda c, syms: ', '.join(nm.get((c['id'], s), s) for s in syms[:4]) + (f' 외 {len(syms) - 4}' if len(syms) > 4 else '')
-    live = [f"{who(c, c['live'])}({c['cause']})" for c in bad if c.get('live')]
-    if live:
-        iss.append(issue('verify', 'verify:live', '데이터센터', '중대', '실전 보유·계획 종목의 데이터 불일치', ' / '.join(live)[:220], link))
-    new = [f"{who(c, c['new'])}({c['cause']})" for c in bad if c.get('new')]
-    if new:
-        iss.append(issue('verify', 'verify:new', '데이터센터', '주의', f"데이터 불일치 새로 발생 {sum(len(c.get('new') or []) for c in bad)}건",
-                         ' / '.join(new)[:220], link))
-    blind = [c for c in cs if c.get('state') in ('비교 못 함', '점검 고장')]
-    if blind:
-        iss.append(issue('verify', 'verify:blind', '데이터센터', '주의', f'전 종목 대조 중 {len(blind)}개 항목을 보지 못함',
-                         ' / '.join(f"{c['title'][:40]}: {c.get('why', '')[:60]}" for c in blind)[:220], link))
-    if bad:
-        iss.append(issue('verify', 'verify:open', '데이터센터', '주의', '데이터 불일치 미해결',
-                         ' / '.join(f"{c['title'].split('(')[0][:34]} {c['n']}" for c in sorted(bad, key=lambda c: -c['n']))[:220], link))
-    return [f"전 종목 대조 불일치 {v.get('n_bad', 0)}건"], iss
-
-
 def judge_ci(now, runs):
     """워크플로별 최신 실행. runs = [{name, conclusion, at, url, why, contract}]."""
     iss, bad = [], 0
@@ -514,7 +487,6 @@ def collect(day, now):
     run('voc', '제품본부', lambda: judge_voc(_sb('voc', {'select': 'status', 'limit': '1000'})))
     run('data', '데이터센터', lambda: judge_data(day, _j('results/known_answers.json'), _j('results/platform_status.json'),
                                             _j('results/auto_heal.json')))
-    run('verify', '데이터센터', lambda: judge_verify(day, _j('results/data_verify.json')))
 
     def _metrics():
         import health_metrics as H

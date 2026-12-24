@@ -23,7 +23,6 @@ stock-dashboard 와 buza-bot 에 같은 사본이 있다.
 |---|---|
 | session-close | Claude Code 세션이 '완료·반영' 보고 직전 — 검증·푸시·실사이트 증거·문서 4종·보고 형식 |
 | external-audit | 감사/검증용 타AI의 답을 받았을 때 — 채점(코드)·판정·수리·재검증 한 바퀴. 감사지는 `ext-audit` 워크플로가 매주 만든다 |
-| data-verify | 숫자가 이상하거나 서로 다를 때 · '데이터 검증해줘' · 운영 일보에 데이터 불일치가 떴을 때 — 원인 7종 분류 → 원문 확인 → 수리 → 자동 점검 추가. 매일 도는 전 종목 대조는 `tools/data_verify.py` |
 | content-gate | 게시글·쇼츠를 내보내기 직전 — 권유·규제·숫자 출처로 막고 품질 100점 채점 |
 
 새 스킬은 `git add -f` 로 올린다(`.claude/` 가 gitignore 에 있다).
