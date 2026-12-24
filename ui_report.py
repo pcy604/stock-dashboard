@@ -1,0 +1,252 @@
+# -*- coding: utf-8 -*-
+"""📋 경영실 리포트 — 현황 · 할 일 · 계획을 한 장으로 (2026-12-24 차니: "파일이 보기 힘들다, 보기 쉽게 리포트 형식으로").
+
+원칙
+  · 새 원천을 만들지 않는다. docs/roadmap.json(+사이트 수정값) · live/public_perf.json · results/ops_report.json 만 읽는다.
+  · 문장은 roadmap.json 의 plain(쉬운 제목)·why(왜 하는지)·steps(차니가 할 순서)를 그대로 쓴다. 없으면 task 로 대신한다.
+  · 용어·번호·부서명은 여기 쓰지 않는다. 자세한 것은 옆 '상세 보드'(ui_office).
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import re
+
+from ui_office import _d, _e, _read, current_phase, today_kst
+
+VERSION = '2026-12-24a'
+WD = '월화수목금토일'
+SOON = 31                     # Claude 할 일 표에 바로 보이는 기간(일). 그 뒤는 접는다
+# (제목, 언제) — 사람이 누르지 않아도 도는 일. 시각은 server/cron · live-plan · ops-report 워크플로와 같다
+AUTO = [('주문 실행과 체결 확인', '평일 아침 8:40 · 9:10'), ('하루 점검 결과(운영 일보)', '월~토 저녁 7시쯤'),
+        ('다음 주 매매계획', '토요일 저녁 6:23'), ('주간 경영 보고', '일요일 아침 9시쯤')]
+
+CSS = """
+<style>
+  .rp { font-family:'Pretendard',-apple-system,'Malgun Gothic',system-ui,sans-serif; color:var(--ink,#16181D); max-width:980px; }
+  .rp, .rp * { box-sizing:border-box; word-break:keep-all; overflow-wrap:anywhere; }
+  .rp-date { font-size:13px; color:var(--ink-3,#676D77); }
+  .rp-lead { font-size:22px; font-weight:750; letter-spacing:-.02em; line-height:1.45; margin:4px 0 0; }
+  .rp-h { font-size:17px; font-weight:750; letter-spacing:-.02em; margin:34px 0 10px; }
+  .rp-h span { font-size:13px; font-weight:500; color:var(--ink-3,#676D77); margin-left:8px; letter-spacing:0; }
+  .rp-box { background:var(--surface,#fff); border:1px solid var(--line,#E3E5EA); border-radius:12px; overflow:hidden; }
+  .rp-row { display:grid; gap:4px 18px; padding:14px 18px; border-top:1px solid var(--line-2,#F0F1F4); align-items:start; }
+  .rp-row:first-child { border-top:0; }
+  .rp-goal { grid-template-columns:150px 170px 1fr; align-items:baseline; }
+  .rp-todo { grid-template-columns:118px 1fr auto; }
+  .rp-job { grid-template-columns:118px 1fr 72px; }
+  .rp-t { font-size:15px; font-weight:650; line-height:1.5; }
+  .rp-s { font-size:13.5px; color:var(--ink-2,#4B5058); line-height:1.6; }
+  .rp-v { font-size:20px; font-weight:750; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+  .rp-v.up { color:#047857; } .rp-v.dn { color:#B91C1C; } .rp-v.no { color:var(--ink-3,#676D77); font-size:16px; }
+  .rp-due { font-size:14px; font-weight:650; font-variant-numeric:tabular-nums; line-height:1.5; }
+  .rp-due small { display:block; font-size:12.5px; font-weight:500; color:var(--ink-3,#676D77); }
+  .rp-due.late, .rp-due.late small { color:#B91C1C; } .rp-due.near small { color:#B45309; font-weight:650; }
+  .rp-st { font-size:13px; font-weight:650; text-align:right; color:var(--ink-3,#676D77); line-height:1.7; }
+  .rp-st.go { color:#1D4ED8; } .rp-st.stop { color:#B91C1C; }
+  .rp ol.rp-ol { margin:6px 0 0; padding-left:20px; font-size:13.5px; color:var(--ink-2,#4B5058); line-height:1.7; }
+  .rp a.rp-btn { display:inline-block; font-size:13px; font-weight:650; color:#1D4ED8; border:1px solid #BFD0F7; border-radius:8px;
+                 padding:5px 12px; text-decoration:none; white-space:nowrap; }
+  .rp a.rp-btn:hover { background:#EFF4FF; } .rp a:focus-visible { outline:2px solid #1D4ED8; outline-offset:2px; }
+  .rp details { border-top:1px solid var(--line-2,#F0F1F4); }
+  .rp summary { cursor:pointer; padding:12px 18px; font-size:13.5px; font-weight:650; color:var(--ink-2,#4B5058); }
+  .rp-plan { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
+  .rp-ph { padding:14px 16px 16px; border-left:1px solid var(--line-2,#F0F1F4); }
+  .rp-ph:first-child { border-left:0; }
+  .rp-ph .w { font-size:12.5px; color:var(--ink-3,#676D77); font-variant-numeric:tabular-nums; }
+  .rp-ph .n { font-size:15px; font-weight:750; margin:2px 0 6px; }
+  .rp-ph .g { font-size:12.5px; color:var(--ink-3,#676D77); margin-top:8px; line-height:1.55; }
+  .rp-ph.cur { background:#EFF4FF; } .rp-ph.cur .w { color:#1D4ED8; font-weight:650; }
+  .rp-ph.cur, .rp-ph.cur .n { color:#16181D; } .rp-ph.cur .rp-s, .rp-ph.cur .g { color:#4B5058; }
+  .rp-foot { font-size:12.5px; color:var(--ink-3,#676D77); line-height:1.7; margin-top:16px; }
+  @media (max-width:760px) {
+    .rp-lead { font-size:19px; }
+    .rp-row { padding:13px 14px; }
+    .rp-goal, .rp-todo { grid-template-columns:1fr; } .rp-job { grid-template-columns:1fr auto; }
+    .rp-job .rp-due { grid-column:1; } .rp-job .rp-st { grid-column:2; grid-row:1; } .rp-job .rp-b { grid-column:1 / -1; }
+    .rp-due small { display:inline; margin-left:6px; }
+    .rp-plan { grid-template-columns:1fr; } .rp-ph { border-left:0; border-top:1px solid var(--line-2,#F0F1F4); } .rp-ph:first-child { border-top:0; }
+  }
+</style>
+"""
+
+
+def _day(d: _dt.date, today: _dt.date) -> str:
+    y = f'{d.year}년 ' if d.year != today.year and (d - today).days > 180 else ''
+    return f'{y}{d.month}월 {d.day}일({WD[d.weekday()]})'
+
+
+def _left(d: _dt.date, today: _dt.date) -> tuple[str, str]:
+    n = (d - today).days
+    if n < 0:
+        return 'late', f'{-n}일 지남'
+    return ('near' if n <= 7 else ''), ('오늘까지' if n == 0 else f'{n}일 남음')
+
+
+def _due(x, today) -> str:
+    d = _d(x.get('due'))
+    if not d:
+        return "<div class='rp-due'>기한 없음</div>"
+    cls, left = _left(d, today)
+    return f"<div class='rp-due {cls}'>{_day(d, today)}<small>{left}</small></div>"
+
+
+def _title(x) -> str:
+    return _e(x.get('plain') or x.get('task'))
+
+
+def _key(x):
+    return _d(x.get('due')) or _dt.date.max
+
+
+def split(rm: dict) -> tuple[list, list, list]:
+    """(결정할 것, 차니 일, Claude 일) — 끝난 것은 뺀다. '함께'는 Claude 쪽에 두고 '함께'로 표시한다."""
+    w = sorted((x for x in rm.get('wbs') or [] if x.get('status') != '완료'), key=_key)
+    dec = [x for x in rm.get('decisions') or [] if x.get('status') == '대기']
+    return dec, [x for x in w if x.get('owner') == '차니'], [x for x in w if x.get('owner') != '차니']
+
+
+def lead(rm, today) -> str:
+    """첫 문장 = 차니가 지금 알아야 할 것 하나. 기한이 지난 일 → 결정 → 가장 빠른 할 일 순서."""
+    dec, mine, _ = split(rm)
+    late = [x for x in mine if _key(x) < today]
+    if late:
+        return f"기한이 지난 할 일이 {len(late)}건 있습니다. 먼저 ‘{_title(late[0])}’부터 확인해 주세요."
+    if dec:
+        return f"결정해 주실 일이 {len(dec)}건 있습니다."
+    if mine and _d(mine[0].get('due')):
+        n = (_key(mine[0]) - today).days
+        head = '오늘까지 하실 일은' if n == 0 else ('이번 주에 하실 일은' if n <= 7 else '급하게 하실 일은 없습니다. 가장 빠른 할 일은')
+        return f"{head} ‘{_title(mine[0])}’이고, {_day(_key(mine[0]), today)}까지입니다."
+    return '지금 하실 일은 없습니다.'
+
+
+def goals(perf: dict, rep: dict) -> str:
+    """목표 3개의 지금 숫자. 못 재는 것은 0 이 아니라 '측정 전'으로 쓴다."""
+    y = (perf or {}).get('ytd') or {}
+    rows = []
+    if isinstance(y.get('pct'), (int, float)) and _d(y.get('asof')) and _d(y.get('base_date')):
+        a, b, n = _d(y['asof']), _d(y['base_date']), sum((s or {}).get('n') or 0 for s in (perf.get('sleeves') or {}).values())
+        since = f'{b.month}월 {b.day}일부터 {a.month}월 {a.day}일 종가까지의 수익률입니다.'
+        rows.append(('실전 매매', f"{y['pct']:+.1f}%", 'up' if y['pct'] > 0 else ('dn' if y['pct'] < 0 else ''),
+                     f'{since} 지금 {n}종목을 갖고 있습니다. 목표는 코스피200보다 높은 수익, 고점 대비 하락 20% 이내입니다.'))
+    else:
+        rows.append(('실전 매매', '측정 전', 'no', '수익률 기록을 읽지 못했습니다.'))
+    day = (rep or {}).get('daily') or {}
+    md = next((x.get('text') or '' for x in day.get('depts') or [] if x.get('name') == '미디어본부'), '')
+    m, k, dd = re.search(r'7일 발행 (\d+)건', md), re.search(r'초안 (\d+)건', md), _d(day.get('date'))
+    if m and dd:
+        rows.append(('SNS', f'7일간 {m[1]}건', 'dn' if m[1] == '0' else '',
+                     f'{dd.month}월 {dd.day}일 기준 발행한 글 수입니다. ' + (f'확인을 기다리는 초안이 {k[1]}건 있습니다. ' if k else '') + '1분기 목표는 주 7회입니다.'))
+    else:
+        rows.append(('SNS', '측정 전', 'no', '발행 기록을 읽지 못했습니다.'))
+    rows.append(('사이트 이용자', '측정 전', 'no', '자동 점검 접속이 섞여 아직 셀 수 없습니다. 1분기 목표는 주간 30명입니다.'))
+    return "<div class='rp-box'>" + ''.join(
+        f"<div class='rp-row rp-goal'><div class='rp-t'>{_e(a)}</div><div class='rp-v {c}'>{_e(v)}</div><div class='rp-s'>{_e(s)}</div></div>"
+        for a, v, c, s in rows) + '</div>'
+
+
+def my_todo(dec, mine, today) -> str:
+    out = []
+    for x in dec:
+        out.append(f"<div class='rp-row rp-todo'>{_due(x, today)}<div><div class='rp-t'>결정: {_e(x.get('title'))}</div>"
+                   f"<div class='rp-s'>추천: {_e(x.get('rec'))}</div></div></div>")
+    for x in mine:
+        steps = ''.join(f'<li>{_e(s)}</li>' for s in x.get('steps') or [])
+        link = str(x.get('link') or '')
+        btn = f"<a class='rp-btn' href='{_e(link)}' target='_blank' rel='noopener'>안내 열기</a>" if link.startswith('https://') else ''
+        out.append(f"<div class='rp-row rp-todo'>{_due(x, today)}<div><div class='rp-t'>{_title(x)}</div><div class='rp-s'>{_e(x.get('why') or '')}</div>"
+                   + (f"<ol class='rp-ol'>{steps}</ol>" if steps else '') + f'</div><div>{btn}</div></div>')
+    return "<div class='rp-box'>" + (''.join(out) or "<div class='rp-row rp-s'>지금 하실 일이 없습니다.</div>") + '</div>'
+
+
+def _job(x, today) -> str:
+    st = str(x.get('status'))
+    cls = {'진행': 'go', '차단': 'stop', '보류': 'stop'}.get(st, '')
+    lab = {'진행': '진행 중', '차단': '막힘', '보류': '보류', '대기': '예정'}.get(st, st)
+    both = " <span style='font-size:12.5px;font-weight:500;color:#676D77'>차니와 함께</span>" if x.get('owner') == '함께' else ''
+    return (f"<div class='rp-row rp-job'>{_due(x, today)}<div class='rp-b'><div class='rp-t'>{_title(x)}{both}</div>"
+            f"<div class='rp-s'>{_e(x.get('why') or '')}</div></div><div class='rp-st {cls}'>{_e(lab)}</div></div>")
+
+
+def claude_todo(jobs, today) -> str:
+    near = [x for x in jobs if _key(x) <= today + _dt.timedelta(days=SOON)]
+    far = [x for x in jobs if x not in near]
+    h = ''.join(_job(x, today) for x in near) or "<div class='rp-row rp-s'>한 달 안에 기한인 일이 없습니다.</div>"
+    if far:
+        h += f"<details><summary>그 뒤에 할 일 {len(far)}건</summary>{''.join(_job(x, today) for x in far)}</details>"
+    return f"<div class='rp-box'>{h}</div>"
+
+
+def plan(rm, today) -> str:
+    cur = current_phase(rm, today).get('id')
+    out = []
+    for p in rm.get('phases') or []:
+        s, e = _d(p['start']), _d(p['end'])
+        when = f'{s.year}년 {s.month}월' if (s.year, s.month) == (e.year, e.month) else f'{s.year}년 {s.month}~{e.month}월'
+        on = p['id'] == cur
+        out.append(f"<div class='rp-ph{' cur' if on else ''}'><div class='w'>{when}{' · 지금' if on else ''}</div><div class='n'>{_e(p.get('plain') or p['name'])}</div>"
+                   f"<div class='rp-s'>{_e(p.get('plain_goal') or p['goal'])}</div><div class='g'>넘어가는 조건: {_e(p.get('plain_gate') or p['gate'])}</div></div>")
+    return f"<div class='rp-box rp-plan'>{''.join(out)}</div>"
+
+
+# 일보 지적(key)의 쉬운 말. 없는 key 는 일보 제목을 그대로 쓴다(숨기지 않는다)
+PLAIN = {'bot:norun': '주문 봇이 돌지 않았습니다', 'site:down': '사이트 화면 점검에서 실패가 나왔습니다',
+         'bot:stop': '주문 봇이 도중에 멈췄습니다', 'bot:mode': '주문 봇이 실전이 아닌 모의로 돌았습니다'}
+
+
+def _alert(x, dd, perf) -> str:
+    note = str(x.get('detail') or '')
+    ran = _d((perf or {}).get('asof'))                # 봇이 돌 때마다 갱신하는 날짜 — 일보 뒤에 다시 돌았으면 같이 적는다
+    if x.get('key') == 'bot:norun' and ran and ran > dd:
+        note = f'{dd.month}월 {dd.day}일 점검 때의 기록입니다. 그 뒤 {ran.month}월 {ran.day}일에 다시 돈 것을 확인했습니다.'
+    link = str(x.get('link') or '')
+    a = f" <a href='{_e(link)}' target='_blank' rel='noopener' style='color:#1D4ED8'>기록 보기</a>" if link.startswith('https://') else ''
+    return (f"<div class='rp-row'><div class='rp-t'>{_e(PLAIN.get(x.get('key')) or x.get('title'))}</div>"
+            f"<div class='rp-s'>{_e(note)}{a}</div></div>")
+
+
+def alerts(rep, today, perf=None) -> str:
+    """운영 일보의 '중대' 지적만. 판정은 일보가 한 것 그대로이고 기준일을 붙인다."""
+    day = (rep or {}).get('daily') or {}
+    dd = _d(day.get('date'))
+    if not dd:
+        return "<div class='rp-box'><div class='rp-row rp-s'>아직 발행된 운영 일보가 없습니다.</div></div>"
+    iss = day.get('issues') or []
+    top, rest = [x for x in iss if x.get('level') == '중대'], sum(x.get('level') != '중대' for x in iss)
+    h = ''.join(_alert(x, dd, perf) for x in top) \
+        or "<div class='rp-row rp-s'>중대한 문제는 없습니다.</div>"
+    if rest:
+        h += f"<div class='rp-row rp-s'>이 밖에 가벼운 점검 사항이 {rest}건 있습니다. 상세 보드에서 볼 수 있습니다.</div>"
+    return f"<div class='rp-box'>{h}</div>"
+
+
+def report_html(rm: dict, perf: dict, rep: dict, today: _dt.date) -> str:
+    dec, mine, jobs = split(rm)
+    dd = _d(((rep or {}).get('daily') or {}).get('date'))
+    auto = ''.join(f"<div class='rp-row rp-goal' style='grid-template-columns:minmax(0,1fr) minmax(0,1fr)'><div class='rp-t'>{_e(a)}</div><div class='rp-s'>{_e(b)}</div></div>" for a, b in AUTO)
+
+    def h(t, s=''):
+        return f"<div class='rp-h' role='heading' aria-level='3'>{t}" + (f'<span>{s}</span>' if s else '') + '</div>'
+    return (CSS + f"<div class='rp'><div class='rp-date'>{today.year}년 {_day(today, today)} 경영 리포트</div><div class='rp-lead'>{lead(rm, today)}</div>"
+            + h('차니가 할 일', f'{len(dec) + len(mine)}건') + my_todo(dec, mine, today)
+            + h('지금 성적') + goals(perf, rep)
+            + h('Claude가 할 일', f'{len(jobs)}건') + claude_todo(jobs, today)
+            + h('운영 중 문제', f'{dd.month}월 {dd.day}일 저녁 점검 기준' if dd else '') + alerts(rep, today, perf)
+            + h('2027년 계획') + plan(rm, today)
+            + h('저절로 도는 일', '누르실 것이 없습니다') + f"<div class='rp-box'>{auto}</div>"
+            + f"<div class='rp-foot'>계획 기준일 {_e(rm.get('asof'))}. 할 일을 끝냈으면 옆 ‘상세 보드’ 탭의 ‘상태 업데이트’에서 완료로 바꾸면 여기서도 사라집니다.</div></div>")
+
+
+def _j(p):
+    try:
+        return json.loads(_read(p) or '{}')
+    except Exception:
+        return {}
+
+
+def render(st, rm: dict):
+    if not rm:
+        st.caption('`docs/roadmap.json 없음 또는 형식 오류`')
+        return
+    st.html(report_html(rm, _j('live/public_perf.json'), _j('results/ops_report.json'), today_kst()))

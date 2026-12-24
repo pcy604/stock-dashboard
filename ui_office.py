@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-VERSION = '2026-12-22a'
+VERSION = '2026-12-24a'
 
 ST_COLOR = {'완료': ('#047857', '#D1FAE5'), '진행': ('#1D4ED8', '#DBEAFE'),
             '대기': ('#4B5563', '#F3F4F6'), '차단': ('#B91C1C', '#FEE2E2'), '보류': ('#6B7280', '#F9FAFB'),
@@ -660,7 +660,8 @@ def _funnel_editor(st, manual: dict, actor: str):
                 st.rerun()
 
 
-def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)', owner_uid: str = ''):
+def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)', owner_uid: str = '', ov_why=None):
+    """ov_why = overrides() 결과. 리포트 탭과 같은 수정값을 쓰도록 dashboard 가 한 번 읽어 넘긴다."""
     rm = load()
     if not rm:
         st.caption('`docs/roadmap.json 없음 또는 형식 오류`')
@@ -673,7 +674,7 @@ def render(st, ops_counts=None, ops_today=None, actor: str = '차니(사이트)'
             bits.append(f"🔴 반복 실패 {', '.join(heal['escalate'])}")
     except Exception:
         pass
-    ov, why = overrides()
+    ov, why = ov_why or overrides()
     rm = apply_overrides(rm, ov)
     last = max((r.get('updated_at') or '' for r in ov.values()), default='')
     edit = f" · 사이트 수정 {len(ov)}건(마지막 {last[:16].replace('T', ' ')} UTC)" if ov else ''
