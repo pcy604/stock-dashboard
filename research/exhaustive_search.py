@@ -527,7 +527,14 @@ def bin_short(field: str, i: int, plan: str | None = None) -> str:
 def bin_label(field: str, i: int, plan: str | None = None) -> str:
     """칸 번호 → '팩터 구간'. 보고서·uid 이름용(팩터 키를 그대로 쓴다)."""
     return f'{field} {bin_range(field, i, plan)}'
-S2_MAX_PAIRS_FOR_TRIPLE = 150     # 3팩터로 넘길 생존 쌍
+#   3팩터로 넘길 생존 쌍의 **안전 상한**. 고르는 기준이 아니라 폭주를 막는 천장이다.
+#   🚨 2026-12-24 차니 승인 — 150 이던 때 **미국은 지배 쌍 233개 중 83개가 잘렸다**(한국은
+#      111개라 전부 갔다). 함수 설명은 "단일 점수가 아니라 지배로 거른다"고 해 놓고,
+#      지배한 것들 사이의 컷은 **CAGR 순 하나**였다 — MDD 가 얕아 Calmar 가 좋은 쌍이
+#      CAGR 때문에 떨어졌다. 차니가 줄곧 말한 "CAGR 최고를 최적으로 단정하지 마라"와 어긋난다.
+#      → 400 으로 올려 **두 시장 모두 지배 쌍을 전부** 넘긴다(미국 +83쌍 ≈ +19,400칸 ≈ +2.7시간).
+#      이미 잰 2b 칸은 그대로 쓰인다 — 새 목표가 옛 목표의 **상위집합**이라 이어붙는다.
+S2_MAX_PAIRS_FOR_TRIPLE = 400
 S3_BASES = 5                      # 이산 필터·포트폴리오를 얹을 생존 전략 수
 
 
@@ -649,11 +656,24 @@ def data_fp(P, end: str, extra: dict | None = None) -> str:
 #      그러지 않으면 그 열이 바뀌어도 장부가 안 멈춘다(tests/test_index_watch.py 가 검사한다).
 IX_WATCH = ('KOSPI', 'KOSDAQ', 'SPX', 'SPXTR', 'NDX', 'VIX', 'VIX3M', 'USDKRW')
 #   지문의 **정의**가 바뀔 때마다 올린다(열 목록이든 계산법이든) — 장부가 한 번만 다시 적는다.
-IX_VER = 2
+IX_VER = 3
 
 
-def ix_fp(end: str, ix: dict | None) -> str:
-    """지수 시계열만의 지문 — **패널(시장)과 무관하다.**
+def ix_fp(end: str, ix: dict | None, start: str | dict | None = None) -> str:
+    """지수 시계열만의 지문 — **패널(시장)과 무관하다.** 과녁은 **측정이 읽는 구간뿐**이다.
+
+    🚨 2026-12-24 — 측정 전체가 **1928년 S&P 한 점 때문에 멈췄다.** 두 번째다.
+       12-23 은 SPX 가 1928-01-16 을 잃었고, 12-24 는 1928-01-17 을 잃었다 —
+       `macro-long` 이 매일 커밋하며 **가장 오래된 하루를 계속 깎는다.** 허용표에 한 쌍씩
+       넣는 방식으로는 **매일 멈춘다**(차니 "결국은 다해야지"가 매일 끊긴다).
+       실측(12-23판 23e9d5b vs 12-24판 2970ec2): 감시 8열의 **종료일 이전 값은 0개가
+       달랐고**, 유일한 변화가 그 1928년 한 행이었다. 측정 구간은 KR 2004-08-16 ·
+       US 2014-03-01 부터라 1928년은 **어떤 칸도 읽을 수 없다.**
+    → 과녁을 `시작일 − 2년 ~ 종료일` 로 좁힌다. 2년은 가장 긴 되돌아보기(52주)와
+      레짐 계산에 넉넉한 여유다. 좁히면 **거짓 경보는 사라지고, 결과를 바꿀 수 있는
+      변화는 그대로 잡힌다** — 관문이 약해지는 게 아니라 정확해진다.
+      정의가 바뀌었으니 `IX_VER` 를 올린다 → ensure_manifest 가 한 번만 다시 고정하고
+      `index_was`·`ix_note` 에 남긴다(자료가 바뀐 게 아니라 **자**가 바뀐 것이다).
 
     🚨 2026-12-22 2차 사고 — 전에는 `data_fp(패널, end, ix)` 로 쟀다. 그런데 data_fp 는
        패널의 종목·날짜·열도 같이 해싱하므로 **같은 지수 자료라도 KR 패널로 재면 be6eac5c,
@@ -667,8 +687,18 @@ def ix_fp(end: str, ix: dict | None) -> str:
     """
     h = hashlib.sha256()
     e = pd.Timestamp(end)
+    #   시작일 — dict 면 가장 이른 시장을 쓴다(지수 지문은 시장 무관이어야 한다).
+    s0 = None
+    if isinstance(start, dict):
+        vals = [v for v in start.values() if v]
+        s0 = min(vals) if vals else None
+    elif start:
+        s0 = start
+    b = (pd.Timestamp(s0) - pd.DateOffset(years=2)) if s0 else None
     for k, ser in sorted((ix or {}).items()):
         v = ser[ser.index <= e]
+        if b is not None:
+            v = v[v.index >= b]
         h.update(k.encode())
         h.update(np.nan_to_num(v.to_numpy('float64'), nan=-9.87e30).tobytes())
         h.update(','.join(v.index.strftime('%Y-%m-%d')).encode())
@@ -803,7 +833,7 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         m = dict(plan=PLAN_VER, plans={mk: plan_ver(mk) for mk in panels},
                  end=end, start=start, created=run_id, git=_git_sha(), env=_env(),
                  data={mk: data_fp(P, end) for mk, P in panels.items()},
-                 index=ix_fp(end, ix) if ix else None, ix_ver=IX_VER, ix_cols=list(IX_WATCH),
+                 index=ix_fp(end, ix, start) if ix else None, ix_ver=IX_VER, ix_cols=list(IX_WATCH),
                  note='종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.', runs=[])
     FROZEN['end'] = m['end']
     for mk, P in panels.items():                 # 나중에 붙는 시장(첫 실행이 한 시장만 실은 경우)도 시작일을 한 번만 적는다
@@ -846,7 +876,7 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         elif not want:
             m.setdefault('data', {})[mk] = got
     if ix and m.get('index'):
-        got_ix = ix_fp(m['end'], ix)
+        got_ix = ix_fp(m['end'], ix, m.get('start'))
         #   지문의 **정의**가 바뀌면(감시 열·계산법) 한 번만 다시 적고 그 사실을 장부에 남긴다
         #   — 조용히 덮지 않는다. 자료가 바뀐 게 아니다.
         #   ix_ver 1 → 2 (2026-12-22): 감시 열을 측정이 읽는 8열로 좁히고, 계산을 패널과
@@ -856,7 +886,11 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
             m['index'] = got_ix
             m['ix_ver'] = IX_VER
             m['ix_cols'] = list(IX_WATCH)
-            m['ix_note'] = ('2026-12-22 — ① 감시 열을 측정이 읽는 8열로 좁혔다(TLT·IEF·HYG 는 '
+            m['ix_note'] = ('2026-12-24 — 과녁을 **측정 구간(시작일 −2년 ~ 종료일)** 으로 좁혔다. '
+                            '그 전에는 시계열 처음부터 해싱해서, macro-long 이 매일 깎는 '
+                            '**1928년 S&P 한 점**에 측정 전체가 멈췄다(12-23 1928-01-16 · '
+                            '12-24 1928-01-17 — 이틀 연속). 실측상 종료일 이전 값은 0개가 달랐다. '
+                            ' / 2026-12-22 — ① 감시 열을 측정이 읽는 8열로 좁혔다(TLT·IEF·HYG 는 '
                             '배당 ETF 라 분배금마다 수정종가가 과거까지 재조정되는데 어떤 명세도 '
                             '읽지 않는다 · 좁힌 열로는 12-20 판과 12-22 판의 지문이 같다). '
                             '② 지문을 패널과 떼어냈다 — 전에는 시장마다 다른 값이 나와 US job 이 '
@@ -987,7 +1021,22 @@ def _s2_triple_uids(market: str, done: dict) -> list[str]:
            and dominates(r, b0.get('CAGR'), b0.get('MDD'))]
     if not win:
         return []
-    win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
+    #   천장에 걸릴 때의 컷 — **CAGR 하나로 자르지 않는다**(2026-12-24).
+    #   CAGR 순위와 Calmar(CAGR/|MDD|) 순위의 합으로 줄 세운다. 한쪽만 좋은 쌍은 이미
+    #   `dominates` 에서 걸러졌으니, 여기서는 '둘 다 어느 정도 좋은' 순서를 쓴다.
+    #   지금은 두 시장 다 천장 미만이라 **실제로 자르지 않는다** — 미래를 위한 규칙이다.
+    if len(win) > S2_MAX_PAIRS_FOR_TRIPLE:
+        def _calmar(r):
+            md = abs(float(r.get('MDD') or 0.0))
+            return (float(r.get('CAGR') or -999) / md) if md > 1e-9 else -999.0
+        rc = {r['uid']: i for i, r in
+              enumerate(sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid'])))}
+        rk = {r['uid']: i for i, r in
+              enumerate(sorted(win, key=lambda r: (-_calmar(r), r['uid'])))}
+        #   ⚠️ 자르는 것은 **여기서** 끝낸다. 아래에서 다시 자르면 순위합이 CAGR 로 덮인다.
+        win = sorted(win, key=lambda r: (rc[r['uid']] + rk[r['uid']], r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
+    #   출력 순서만 CAGR 내림차순으로 고정한다(측정 순서가 회차마다 같게) — 더 자르지 않는다.
+    win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))
     fs = [f for _g, f in FIELDS]
     # 12-20: 팩터 순서를 정규화한다(필드 이름순) — 전에는 'a+b+c' 와 'a+c+b' 가 따로 돌았다(319칸 중복).
     out = []
