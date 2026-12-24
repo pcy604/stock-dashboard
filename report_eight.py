@@ -336,4 +336,4 @@ def eight(raw: dict, written: dict | None = None, one: str | None = None) -> dic
             rows.append({'title': r.get('title') or '', 'note': r.get('note') or '', 'cells': ks})
     n = need(raw, o)
     return {'head': verdict(X['b']), 'sub': sub(X['b'], o), 'cells': out, 'rows': rows, 'check': W('check', v=M.won(n['v'], raw['kr']), x=times(n['x'])) if n else '',
-            'base': X['b'], 'pace': X['pace'], 'cap': X['b']['cap'], 'also': w.get('also'), 'foot': C['foot']}
+            'base': X['b'], 'pace': X['pace'], 'cap': X['b']['cap'], 'also': w.get('also'), 'w': w.get('written'), 'foot': C['foot']}

@@ -131,7 +131,7 @@ def _tail(rep, x):
     nx = rep.get('next_earn')
     chk = f"<p><b>{e(E.W('check_title'))}</b> {e(nx) + '. ' if nx and nx != '-' else ''}{e(x['check'])}</p>" if x['check'] else ''
     chk += f"<p><b>{e(E.W('also_title'))}</b> {e(x['also'])}</p>" if x.get('also') else ''
-    return (f"<div class='r8-chk'>{chk}</div>" if chk else '') + f"<p class='rp-foot'>{e(x['foot'])}{f' 출처: {links}' if links else ''}{{base}}</p>"
+    return (f"<div class='r8-chk'>{chk}</div>" if chk else '') + f"<p class='rp-foot'>{e(x['foot'])}{f' 설명 글 작성 {e(x["w"])}.' if x.get('w') else ''}{f' 출처: {links}' if links else ''}{{base}}</p>"
 
 
 def page(rep: dict, x: dict) -> str:

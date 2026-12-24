@@ -1,7 +1,7 @@
 {
  "sym": "SATL",
  "written": "2026-12-23",
- "eight": {
+ "eight": {"written": "2026-12-23",
   "name": "새틀로직(Satellogic)",
   "short": "새틀로직",
   "sector": "지구관측 위성",
