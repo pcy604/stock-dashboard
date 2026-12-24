@@ -34,6 +34,22 @@ def test_signed_vs_level_columns():
         assert c not in plan, c                        # 수준·위험·식별자는 칠하지 않는다
 
 
+def test_progress_columns_are_not_colored():
+    """⚠️ 2026-12-24 — 진척도를 성적처럼 칠했다(연구실 측정 진행 표, 실측: 100% 가 짙은 초록).
+
+    `%` 가 이름에 있다는 이유로 `_SIGNED` 에 걸렸다. CLAUDE.md 2026-10-15:
+    색은 **부호에 뜻이 있는 열만**. 진행률·덮음률은 부호가 없다 — 0% 도 100% 도 성적이 아니다.
+    """
+    df = pd.DataFrame({'진행(%)': [100.0, 50.0, 0.0, 12.5],
+                       '덮음률(%)': [0.0, 42.0, 80.0, 99.0],
+                       '커버리지(%)': [44.0, 10.0, 90.0, 1.0],
+                       'CAGR(%)': [12.0, -3.0, 5.0, 0.4]})
+    plan = T.color_plan(df)
+    for c in ('진행(%)', '덮음률(%)', '커버리지(%)'):
+        assert c not in plan, f'{c} 를 칠하고 있다 — 진척도는 성적이 아니다'
+    assert 'CAGR(%)' in plan, '성적 열까지 꺼 버리면 안 된다'
+
+
 def test_centers():
     df = pd.DataFrame({'승률': [40, 60, 55, 30], 'RS13': [0.8, 1.2, 1.5, 0.9], '손익비': [0.5, 2, 3, 1.1]})
     plan = T.color_plan(df)
