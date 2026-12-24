@@ -17,6 +17,7 @@
 규칙: 기준을 바꿀 때는 **왜 그 숫자인지** 주석으로 남긴다. 실패를 끄려고 기준을 낮추지 말 것 —
   먼저 데이터가 맞는지 확인한다. 정말 세상이 바뀐 거면(상장폐지 등) 파수꾼을 교체한다.
 """
+import glob
 import json
 import os
 import sys
@@ -871,37 +872,55 @@ def _():
     멈춘 것을 고장으로 세면 '실패를 끄려고 기준을 낮추는' 압력이 생긴다. 대신 **내용**을 본다.
 
     p2 장부는 얇은 줄(uid + 숫자)이다. 분류는 uid 에서 읽는다 — `{판}|{꼬리표}|{시장}|{몸통}`.
+
+    ⚠️ **2026-12-24 — 통짜 `tried.jsonl` 하나만 읽다가 한국을 통째로 놓쳤다.** 장부는 시장별
+       샤드(`tried.KR.jsonl`·`tried.US.jsonl`)로 갈라졌고, 통짜 파일은 `save_all()` 이
+       **살아 있는 판만** 다시 쓴다. 한국 판이 p5 로 올라간 날 통짜에는 한국이 0칸이 됐고,
+       이 검사는 미국 91,936칸만 보고 **✅ 로 지나갔다**(실제 장부는 155,231칸).
+       한국에 구간이 빠지든 오류가 터지든 아무도 모르는 상태가 됐다.
+       → 샤드까지 전부 읽는다(차니 결정). 겹치는 줄은 uid 로 한 번만 센다.
     """
+    sys.path.insert(0, os.path.join(BASE, 'research'))
+    from exhaustive_search import MARKETS as _ES_MARKETS, bins_of, shard_paths
     p = os.path.join(BASE, 'results/exhaustive/tried.jsonl')
-    if not os.path.exists(p):
+    paths = shard_paths(p)          # 통짜 + 시장별 샤드 (있는 것만)
+    if not paths:
         # 12-20: p2 는 archive_p2/ 로 폐기·보관했다(측정창 혼합). p1(trials.jsonl)로 떨어지면 폐기된 장부를 검사하게 된다.
         return True, '재측정(p3) 시작 전 — 측정 조건 고정 대기(results/exhaustive/start_gate.json)'
-    rows = []
-    with open(p, encoding='utf-8') as f:
-        for ln in f:
-            ln = ln.strip()
-            if ln:
-                try:
-                    rows.append(json.loads(ln))
-                except Exception:
-                    pass
+    #   ⚠️ 겹침 제거가 필수다 — 통짜와 샤드에 같은 줄이 있어, 그냥 더하면 미국을 두 번 센다
+    #      (2026-12-24 실측: 247,167칸 ← 통짜 91,936 + 샤드 91,936 + 한국 63,295).
+    #      나중 것이 이긴다 — 엔진 `load()` 와 같은 규칙.
+    uniq: dict = {}
+    for q_ in paths:
+        with open(q_, encoding='utf-8') as f:
+            for ln in f:
+                ln = ln.strip()
+                if ln:
+                    try:
+                        o = json.loads(ln)
+                    except Exception:
+                        continue
+                    if isinstance(o, dict) and o.get('uid'):
+                        uniq[o['uid']] = o
+    rows = list(uniq.values())
     if not rows:
         return False, '장부가 비었다 — 한 칸도 못 돌았다'
     err = [r for r in rows if r.get('오류')]
     traded = [r for r in rows if (r.get('매도') or 0) >= 30]
-    cells = {}
+    cells, by_mk = {}, {}
     for r in rows:
         u = str(r.get('uid') or '')
         q = u.split('|')
         if len(q) >= 4:
-            cells.setdefault((q[1], q[2]), []).append('|'.join(q[3:]))
+            #   ⚠️ **판을 섞지 않는다.** 판마다 눈금이 다를 수 있어(`PLAN_SAME_GRID` 밖),
+            #      섞어서 세면 다른 판의 칸으로 빈자리를 메워 '없는 성적을 지어낸다'.
+            cells.setdefault((q[0], q[1], q[2]), []).append('|'.join(q[3:]))
+            by_mk[(q[0], q[2])] = by_mk.get((q[0], q[2]), 0) + 1
     # 2026-12-23 — 칸 수는 측정 코드의 눈금(bins_of)을 그대로 읽는다. p2 의 5분위가 박혀 있어 p3(지표별 10~22칸)에서
     #   다 돌았는데도 '10/5 빠짐'으로 실패했다. 모자란 칸도, 눈금에 없는 칸도 잡는다.
-    sys.path.insert(0, os.path.join(BASE, 'research'))
-    from exhaustive_search import bins_of
     # ① 1단계 띠(1b)는 필드마다 눈금이 **전부** 있어야 한다 — 하나 빠지면 안 돌린 구간을 모른 채 결론을 낸다
     gaps, held = [], []
-    for (tag, mk), bodies in sorted(cells.items()):
+    for (pl, tag, mk), bodies in sorted(cells.items()):
         if tag != '1b':
             continue
         by = {}
@@ -909,17 +928,18 @@ def _():
             f_, _, v = b.rpartition(':')
             by.setdefault(f_, set()).add(v)
         for f_, seen in sorted(by.items()):
-            want = {str(i) for i in range(len(bins_of(f_)))}
+            bins = bins_of(f_, plan=pl)          # ← 그 칸을 잰 판의 눈금으로만 센다
+            want = {str(i) for i in range(len(bins))}
             # 적자·자본잠식(flag) 칸은 플래그 자료가 얇은 시장에서 측정 코드가 일부러 재지 않는다(missing_flags) — 빠짐이 아니라 보류
-            hold = {i for i in want - seen if bins_of(f_)[int(i)][0] == 'flag'}
-            held += [f'{mk}/{f_}:{i}' for i in sorted(hold)]
+            hold = {i for i in want - seen if bins[int(i)][0] == 'flag'}
+            held += [f'{pl}/{mk}/{f_}:{i}' for i in sorted(hold)]
             want -= hold
             if seen != want:
-                gaps.append(f'{mk}/{f_} {len(seen & want)}/{len(want)}'
+                gaps.append(f'{pl}/{mk}/{f_} {len(seen & want)}/{len(want)}'
                             + (f' · 모르는 칸 {len(seen - want)}' if seen - want else ''))
     # ② 조건은 전부 **분위**여야 한다 — 절대값으로 자르면 종목이 아니라 시기를 고른다(12-07 함정)
     bad_abs = []
-    for (tag, mk), bodies in sorted(cells.items()):
+    for (pl, tag, mk), bodies in sorted(cells.items()):
         if tag != '1c':
             continue
         for b in bodies:
@@ -931,9 +951,27 @@ def _():
                 continue
             if not v.startswith(('pct<=', 'pct>=')) or not 0.0 < c < 1.0:
                 bad_abs.append(f'{mk}/{b}')
-    ok = (not gaps) and (not bad_abs) and (len(err) / len(rows) < 0.1) and bool(traded)
-    return ok, (f"{len(rows):,}칸 · 매도 30건+ {len(traded):,}칸 · 오류 {len(err)}칸 · "
-                f"구간 빠짐 {gaps[:3] or '없음'} · 보류(플래그 자료 부족) {held or '없음'} · 절대값 혼입 {bad_abs[:3] or '없음'}")
+    # ③ **한 번이라도 잰 시장이 장부에서 사라지지 않았는가** — 12-24 사고를 바로 잡는 질문.
+    #    보관본은 지우지 않으므로, 보관본에 칸이 있는데 지금 읽기로 0칸이면 **읽는 쪽이 못 따라간 것**이다.
+    #    (판을 갓 올려 아직 한 칸도 못 잰 시장은 보관본에 있던 칸이 그대로 보이므로 여기 걸리지 않는다.)
+    vanished = []
+    for mk in _ES_MARKETS:
+        if any(k[1] == mk for k in by_mk):
+            continue
+        arch = 0
+        for d in sorted(glob.glob(os.path.join(BASE, 'results/exhaustive/archive_*'))):
+            for f_ in sorted(glob.glob(os.path.join(d, 'tried*.jsonl'))):
+                with open(f_, encoding='utf-8') as fh:
+                    arch += sum(1 for ln in fh if f'|{mk}|' in ln)
+        if arch:
+            vanished.append(f'{mk}(보관본 {arch:,}칸)')
+    mkt_txt = ' · '.join(f'{pl}/{mk} {n:,}' for (pl, mk), n in sorted(by_mk.items())) or '없음'
+    ok = ((not gaps) and (not bad_abs) and (not vanished)
+          and (len(err) / len(rows) < 0.1) and bool(traded))
+    return ok, (f"{len(rows):,}칸({mkt_txt}) · 매도 30건+ {len(traded):,}칸 · 오류 {len(err)}칸 · "
+                f"구간 빠짐 {gaps[:3] or '없음'} · 보류(플래그 자료 부족) {held or '없음'} · "
+                f"절대값 혼입 {bad_abs[:3] or '없음'}"
+                + (f" · ⚠️ 장부에서 사라진 시장 {' · '.join(vanished)}" if vanished else ''))
 
 
 # ───────────────────────── 한국 가격제한폭 (2026-12-15) ─────────────────────────

@@ -470,6 +470,24 @@ def _load(_key: tuple) -> dict:
                 canon_n=int(T['canon'].nunique()) if len(T) else 0, row_n=len(T))
 
 
+def _live_old_uids(D: dict) -> tuple[int, int]:
+    """(살아 있는 판 칸, 이어 붙인 옛 판 칸).
+
+    ⚠️ 2026-12-24 — `summary.json` 의 끝낸칸을 장부 전체와 그냥 맞대면 **옛 판을 이어 붙인
+       동안 내내 오경보가 뜬다**(실측: 끝낸칸 91,936 ≠ 고유 칸 155,231 — 차이는 전부 한국
+       옛 판 63,295칸이었다). 그 요약은 설계상 **살아 있는 판만** 담는다(판이 다르면 자료가
+       달라 PBO 를 같이 계산할 수 없다). 그러니 맞댈 때는 **같은 것끼리** — 옛 판을 뺀 수로.
+       옛 판 칸을 숨기는 게 아니라, 경고 문구에 따로 적는다.
+    """
+    T = D.get('tried')
+    uid_n = int(D.get('uid_n') or 0)
+    old_mk = set((D.get('old_plan') or {}).keys())
+    if not old_mk or T is None or not len(T) or 'market' not in T:
+        return uid_n, 0
+    old_n = int(T.loc[T['market'].isin(old_mk), 'uid'].nunique())
+    return uid_n - old_n, old_n
+
+
 # ── 이름 옮기기 — `per[1/5]` → 'PER 하위 20%' ─────────────────────────
 def _funit(key: str) -> str:
     """팩터 키 → **단위**. `quant_engine.FIELDS` 한 곳에서만 가져온다(없으면 빈 문자열).
@@ -1310,8 +1328,10 @@ def _kpi(D: dict, tsrc):
                     f'research-exhaustive 워크플로가 멈췄을 수 있습니다'
                     + (f'({_cron_every("research-exhaustive")} 주기).' if _cron_every('research-exhaustive') else '.'))
 
-    if done_sum is not None and int(done_sum) != uid_n:
-        warn.append(f"summary.json 의 끝낸칸 {int(done_sum):,} ≠ 장부 실측 고유 칸 {uid_n:,}")
+    live_n, old_n = _live_old_uids(D)
+    if done_sum is not None and int(done_sum) != live_n:
+        warn.append(f"summary.json 의 끝낸칸 {int(done_sum):,} ≠ 장부 실측 고유 칸 {live_n:,}"
+                    + (f' (옛 판 {old_n:,}칸 제외)' if old_n else ''))
     if D['bad_tried'] or D['bad_cand']:
         warn.append(f"읽지 못한 줄 — tried {D['bad_tried']:,} · cand {D['bad_cand']:,} (해당 행은 집계에서 제외)")
     for w in warn:

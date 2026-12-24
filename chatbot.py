@@ -204,9 +204,9 @@ def context(q: str) -> str:
 
 
 def _exhaustive_ctx() -> str:
-    """🔭 전수 탐색 요약 — summary.json(20KB)만 읽는다.
+    """🔭 전수 탐색 요약 — summary.json(20KB)과 manifest.json(작다)만 읽는다.
 
-    장부 본문(tried.jsonl 3.5MB)은 질문마다 읽기엔 무겁다. 분포 중앙값처럼 본문이 있어야
+    장부 본문(tried.jsonl 21MB·시장별 샤드)은 질문마다 읽기엔 무겁다. 분포 중앙값처럼 본문이 있어야
     나오는 수는 **여기에 넣지 않는다** — 화면에서 보라고 안내하는 편이 지어내는 것보다 낫다.
     """
     S = _j("results/exhaustive/summary.json")
@@ -225,6 +225,21 @@ def _exhaustive_ctx() -> str:
            "단계별 진행": {k: {"끝낸 칸": v.get("done"), "남은 칸": v.get("left")}
                       for k, v in prog.items() if isinstance(v, dict)},
            "마지막 실행": S.get("run"), "계획표": S.get("plan")}
+    #   ⚠️ 2026-12-24 — 이 요약은 **살아 있는 판만** 담는다(판이 다르면 자료가 달라 PBO 를 같이
+    #      계산할 수 없다). 그래서 판을 갓 올린 시장은 여기서 **0칸으로 빠진다** — 그날 한국이
+    #      통째로 사라졌는데 챗봇은 "91,936칸"이라고만 답했다. 빠진 사실을 적어 둔다.
+    mk_cells = S.get("시장별") if isinstance(S.get("시장별"), dict) else {}
+    plans = (_j("results/exhaustive/manifest.json").get("plans") or {})
+    redo = [m for m in plans if not int((mk_cells or {}).get(m) or 0)]
+    if mk_cells:
+        out["시장별 칸"] = mk_cells
+    if plans:
+        out["시장별 계획표"] = plans
+    if redo:
+        out["지금 처음부터 다시 재는 중(이 요약에 숫자 없음)"] = {
+            m: f"계획표 {plans.get(m)} 로 올려 다시 재는 중 — 옛 판 결과는 보관했고 "
+               f"🔬 연구실 화면에는 새 판이 옛 판을 넘어설 때까지 같이 보인다. "
+               f"여기 숫자에는 {m} 가 들어 있지 않다" for m in redo}
     st = {}
     for k, v in (val.get("단계") or {}).items():
         p_, d_ = (v.get("PBO") or {}), (v.get("DSR") or {})
@@ -238,8 +253,10 @@ def _exhaustive_ctx() -> str:
                                   "지수 CAGR(%)": (b or {}).get("BM_CAGR")}
                              for m, b in (val.get("기준선") or {}).items()}
     out["주의"] = ("과거 성적이며 실전 규칙이 아님. 유효 칸 수·수익 분포 중앙값·상위 전략 목록은 "
-                 "🔬 연구실 탭에서 확인(여기 자료에는 없음).")
-    return json.dumps({"🔬 연구실(연구 기록)": out}, ensure_ascii=False, default=str)[:2500]
+                 "🔬 연구실 탭에서 확인(여기 자료에는 없음)."
+                 + (" 위 숫자는 " + '·'.join(mk_cells) + " 만의 것이다 — 다른 시장을 '없다'고 말하지 말 것."
+                    if redo and mk_cells else ""))
+    return json.dumps({"🔬 연구실(연구 기록)": out}, ensure_ascii=False, default=str)[:3000]
 
 
 def _groq(prompt: str, key: str) -> str:

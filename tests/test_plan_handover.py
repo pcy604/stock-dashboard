@@ -264,3 +264,38 @@ def test_할_일이_남으면_실제로_지우는_자리에_있다():
     near = '\n'.join(body[i[0]:i[0] + 12])
     assert 'unmark_plan_done(mk)' in near, (
         '계획표를 받은 뒤 완주 기록을 지우지 않는다 — 장부가 거짓말을 계속한다')
+
+
+# ── 끝낸칸 경고 — 옛 판을 이어 붙인 동안 오경보를 내지 않는가 (2026-12-24) ──────────
+def test_끝낸칸_경고는_같은_것끼리_맞댄다(tmp_path):
+    """`summary.json` 은 **살아 있는 판만** 담는다. 장부 전체와 그냥 맞대면 옛 판을 붙인
+    38시간 내내 '불일치' 경고가 뜬다(12-24 실측: 끝낸칸 91,936 ≠ 고유 칸 155,231,
+    차이는 전부 한국 옛 판 63,295칸)."""
+    d = _sb(tmp_path, old_n=12, new_n=3)        # 미국 새 판(3) < 옛 판(12) → 옛 판을 이어 붙인다
+    _patch(d)
+    D = U._load.__wrapped__(())
+    assert 'US' in (D.get('old_plan') or {}), '이 fixture 가 옛 판을 안 붙였다 — 전제가 깨졌다'
+    live, old = U._live_old_uids(D)
+    assert old == 12, f'옛 판 칸을 {old} 로 셌다 — 12 여야 한다'
+    assert live == D['uid_n'] - 12, '살아 있는 판 칸이 옛 판을 품고 있다'
+    assert live == 5, f'한국 p3 5칸만 남아야 하는데 {live}'   # 미국은 통째로 옛 판 쪽
+
+
+def test_옛_판이_없으면_칸_수를_그대로_쓴다(tmp_path):
+    """장식 방지 — 옛 판이 없을 때까지 빼 버리면 경고가 영영 안 뜬다."""
+    d = _sb(tmp_path, old_n=3, new_n=12)        # 새 판이 넘어섰다 → 옛 판은 빠진다
+    _patch(d)
+    D = U._load.__wrapped__(())
+    assert not (D.get('old_plan') or {}), '넘어섰는데 옛 판을 붙들고 있다'
+    live, old = U._live_old_uids(D)
+    assert old == 0 and live == D['uid_n'], '옛 판이 없는데 칸을 뺐다'
+
+
+def test_경고가_그_함수를_실제로_쓴다():
+    """장식 방지 — 함수만 있고 경고는 여전히 장부 전체와 맞대면 아무 소용이 없다."""
+    src = pathlib.Path(U.__file__).read_text(encoding='utf-8')
+    body = [ln for ln in src.splitlines() if not ln.lstrip().startswith('#')]
+    i = [n for n, ln in enumerate(body) if "summary.json 의 끝낸칸" in ln]
+    assert i, '끝낸칸 경고 문구를 못 찾았다 — 이 테스트를 고칠 것'
+    near = '\n'.join(body[max(0, i[0] - 6):i[0] + 1])
+    assert '_live_old_uids(' in near, '경고가 여전히 장부 전체(uid_n)와 맞댄다'
