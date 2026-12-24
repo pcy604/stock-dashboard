@@ -527,7 +527,14 @@ def bin_short(field: str, i: int, plan: str | None = None) -> str:
 def bin_label(field: str, i: int, plan: str | None = None) -> str:
     """칸 번호 → '팩터 구간'. 보고서·uid 이름용(팩터 키를 그대로 쓴다)."""
     return f'{field} {bin_range(field, i, plan)}'
-S2_MAX_PAIRS_FOR_TRIPLE = 150     # 3팩터로 넘길 생존 쌍
+#   3팩터로 넘길 생존 쌍의 **안전 상한**. 고르는 기준이 아니라 폭주를 막는 천장이다.
+#   🚨 2026-12-24 차니 승인 — 150 이던 때 **미국은 지배 쌍 233개 중 83개가 잘렸다**(한국은
+#      111개라 전부 갔다). 함수 설명은 "단일 점수가 아니라 지배로 거른다"고 해 놓고,
+#      지배한 것들 사이의 컷은 **CAGR 순 하나**였다 — MDD 가 얕아 Calmar 가 좋은 쌍이
+#      CAGR 때문에 떨어졌다. 차니가 줄곧 말한 "CAGR 최고를 최적으로 단정하지 마라"와 어긋난다.
+#      → 400 으로 올려 **두 시장 모두 지배 쌍을 전부** 넘긴다(미국 +83쌍 ≈ +19,400칸 ≈ +2.7시간).
+#      이미 잰 2b 칸은 그대로 쓰인다 — 새 목표가 옛 목표의 **상위집합**이라 이어붙는다.
+S2_MAX_PAIRS_FOR_TRIPLE = 400
 S3_BASES = 5                      # 이산 필터·포트폴리오를 얹을 생존 전략 수
 
 
@@ -1014,7 +1021,22 @@ def _s2_triple_uids(market: str, done: dict) -> list[str]:
            and dominates(r, b0.get('CAGR'), b0.get('MDD'))]
     if not win:
         return []
-    win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
+    #   천장에 걸릴 때의 컷 — **CAGR 하나로 자르지 않는다**(2026-12-24).
+    #   CAGR 순위와 Calmar(CAGR/|MDD|) 순위의 합으로 줄 세운다. 한쪽만 좋은 쌍은 이미
+    #   `dominates` 에서 걸러졌으니, 여기서는 '둘 다 어느 정도 좋은' 순서를 쓴다.
+    #   지금은 두 시장 다 천장 미만이라 **실제로 자르지 않는다** — 미래를 위한 규칙이다.
+    if len(win) > S2_MAX_PAIRS_FOR_TRIPLE:
+        def _calmar(r):
+            md = abs(float(r.get('MDD') or 0.0))
+            return (float(r.get('CAGR') or -999) / md) if md > 1e-9 else -999.0
+        rc = {r['uid']: i for i, r in
+              enumerate(sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid'])))}
+        rk = {r['uid']: i for i, r in
+              enumerate(sorted(win, key=lambda r: (-_calmar(r), r['uid'])))}
+        #   ⚠️ 자르는 것은 **여기서** 끝낸다. 아래에서 다시 자르면 순위합이 CAGR 로 덮인다.
+        win = sorted(win, key=lambda r: (rc[r['uid']] + rk[r['uid']], r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
+    #   출력 순서만 CAGR 내림차순으로 고정한다(측정 순서가 회차마다 같게) — 더 자르지 않는다.
+    win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))
     fs = [f for _g, f in FIELDS]
     # 12-20: 팩터 순서를 정규화한다(필드 이름순) — 전에는 'a+b+c' 와 'a+c+b' 가 따로 돌았다(319칸 중복).
     out = []
