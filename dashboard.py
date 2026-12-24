@@ -1426,10 +1426,13 @@ def _verdict_now():
 
 @st.cache_data(ttl=600, show_spinner=False)
 def _ops_counts():
-    """(정답 점검 틀림 수, 갱신 정지 수) — 상단 배지·종합 탭용. 10분 캐시(파일 수십 개를 읽는다)."""
+    """(정답 점검 틀림 수, 갱신 정지 수) — 소유자 배지용.
+    2026-12-24 — 점검 81개를 화면 안에서 돌리지 않는다. 첫 화면이 그만큼(약 30초) 비어 있었다.
+    매일 CI(daily-refresh)가 남긴 결과를 읽고, 이틀 넘게 낡았으면 None(점검 못 함). 지금 파일 기준 재검사는 ?diag=admin."""
     try:
-        import tools.known_answers as _ka
-        ka = sum(1 for r in _ka.run() if not r['ok'] and r.get('area') != '실전 봇')   # 운영 경보는 데이터 점검과 분리(2026-11-12)
+        d = load_json(Path('results/known_answers.json')) or {}
+        fresh = pd.Timestamp.now(tz='UTC').tz_localize(None) - pd.Timestamp(d['generated']) <= pd.Timedelta(days=2)
+        ka = sum(1 for r in d['checks'] if not r['ok'] and r.get('area') != '실전 봇') if fresh else None   # 운영 경보는 데이터 점검과 분리(2026-11-12)
     except Exception:
         ka = None
     try:
@@ -1483,6 +1486,7 @@ def _status_bar(v):
     ka, stl = _ops_counts()
     bad = (ka or 0) + (stl or 0)
     dat = ("<span style='color:#15803d'>데이터 정상</span>" if bad == 0 and ka is not None
+           else "<span style='color:#b91c1c'>데이터 점검 기록 없음</span>" if bad == 0
            else f"<span style='color:#b91c1c'>데이터 점검 {bad}건</span>")
     # 2026-11-12 축소 — 돈을 움직이지 않는 참고 지표(미국 200일선·국면·경고)는 '참고' 툴팁으로 접는다
     ref = []
@@ -9664,12 +9668,9 @@ if _ADMIN:
                        "**계산의 재료**입니다. 입력이 멈추면 화면에는 에러가 안 뜨고 **숫자만 조용히 "
                        "낡습니다** — 실제로 미국 시총이 20일 멈춰 있는 동안 종목들이 낡은 시총으로 "
                        "필터링되고 있었습니다. 그래서 화면에 안 보여도 같이 감시합니다.")
-else:
-    with guard('운영 점검 요약'):
-        _ka_n, _st_n = _ops_counts()          # 상단 배지와 같은 캐시(10분) — 두 번 읽지 않는다
-        _ka_n, _st_n = _ka_n or 0, _st_n or 0
-        # 2026-11-27 차니 — 탭 머리의 '운영 점검 틀림 N · 정지 N' 줄 삭제. 상태는 📘 사용법 > 🗄️ 데이터(정답 점검·신선도) 한 곳에서만.
-        #   멈춘 산출물은 tools/auto_heal.py 가 매일 06:20 워크플로를 다시 돌린다.
+# 2026-11-27 차니 — 방문자용 '운영 점검 틀림 N · 정지 N' 줄 삭제. 상태는 📘 사용법 > 🗄️ 데이터 한 곳에서만.
+#   멈춘 산출물은 tools/auto_heal.py 가 매일 06:20 워크플로를 다시 돌린다.
+#   2026-12-24 — 줄은 지웠는데 계산이 남아, 종합 화면이 그 뒤에서 30초쯤 기다렸다 → 계산도 삭제.
 # 2026-11-16 — 사이트 공통 '출처' 줄 삭제(차니: 코멘트는 제자리로). 출처는 표마다 · 전체 목록은 📘 사용법 > 🗄️ 데이터.
 
 
@@ -9999,6 +10000,8 @@ def _home_today(gt, ka, stl):
     td = str(today.date())
     a = _UH.account(led, {}, None)
     me = []
+    if ka is None:
+        me.append(('r', '데이터 정답 점검 기록이 이틀 넘게 없음 — daily-refresh 확인'))
     if (ka or 0) + (stl or 0):
         me.append(('r', f"데이터 점검 {(ka or 0) + (stl or 0)}건 — 오늘 숫자는 믿지 말 것(맨 아래 정답 점검)"))
     if a['mismatch']:
