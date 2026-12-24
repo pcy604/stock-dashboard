@@ -1069,6 +1069,149 @@ def _fmt(v, d=1, dash='-'):
         return dash
 
 
+# ── 구역 0. 📋 연구 개요 — 이 화면이 무엇인지부터 (2026-12-24 차니) ──────────
+#   🚨 차니 — "리포트는 연구실 탭에서 누구나 볼 수 있게. 단순히 백테스팅 결과에 대해서만
+#      쓰지 말고, 왜 만들었고 · 어느 기간 데이터이며 · 필터를 바꿔도 바로 볼 수 있다고 어필.
+#      전수는 아니지만 분해능을 촘촘히 해 최소 구간을 매우 디테일하게 검증했다고 피력."
+#      그리고 "매주 숫자 자동갱신돼서 업데이트 되어야 함. 무조건".
+#   → 숫자를 **손으로 적지 않는다.** 전부 manifest·장부·롤포워드 장부에서 읽는다.
+#      tests/test_ui_exhaustive_brief.py 가 숫자 리터럴이 없는지 검사한다.
+#   문체는 **운용보고서** — 명사형·전문 용어. 질문형·구어체·평가어를 쓰지 않는다
+#      (CLAUDE.md 11-15 3차 '공개 문구 = 규칙 명세 문체'와 같은 방향).
+def _brief_nums(D: dict, F: dict) -> dict:
+    """리포트가 쓰는 숫자를 한곳에서 — 화면과 떼어 놓아 테스트할 수 있게."""
+    T = D['tried']
+    ms = int(getattr(_ex(), 'MIN_SELL', 30)) if _ex() else 30
+    man = {}
+    try:
+        with open(MANIFEST, encoding='utf-8') as f:
+            man = json.load(f)
+    except Exception:
+        man = {}
+    by = {}
+    if len(T):
+        for (m, tg), n in T.groupby(['market', 'tag']).size().items():
+            by.setdefault(m, {})[str(tg)] = int(n)
+    fine = F.get('fine') if isinstance(F, dict) else None
+    fk = {}
+    if fine is not None and len(fine):
+        fk = {str(k): int(v) for k, v in fine['kind'].value_counts().items()}
+    return dict(man=man, by=by, fine_n=int(len(fine)) if fine is not None else 0, fine_kind=fk,
+                valid=int(len(_valid(T, ms))) if len(T) else 0, min_sell=ms,
+                fields=len(getattr(_ex(), 'FIELDS', []) or []) if _ex() else 0,
+                rf=_rf(), runs=len((man.get('runs') or [])))
+
+
+def _brief(D: dict, F: dict, tsrc):
+    """📋 연구 개요 — 목적 · 측정 구간 · 분해능 · 조건 변경 · 해석상 한계.
+
+    ⚠️ 붙이는 자리는 `render()` 안 **한 줄**이다(2026-12-24 차니 "위치는 젤 나중에 정해도 됨").
+       탭으로 빼든 결과 지도 위로 올리든 그 줄만 옮긴다 — 이 함수는 어디에 붙어도 돈다.
+    """
+    N = _brief_nums(D, F)
+    man, by = N['man'], N['by']
+
+    st.markdown('#### 📋 연구 개요')
+    st.markdown('선별 조건과 포트폴리오 운용 규칙의 조합을 **사전 선별 없이 전수 측정**하여, '
+                '유효 조합과 기각 조합을 동일 기준으로 기록합니다.')
+
+    # ── 지표 카드 3장 — `_kpi` 와 겹치지 않는 세 가지
+    c = st.columns(3)
+    end = man.get('end')
+    sp = man.get('start') if isinstance(man.get('start'), dict) else {}
+    yrs = []
+    for k in ('KR', 'US'):
+        if sp.get(k) and end:
+            try:
+                yrs.append(f"{MK[k]} {(pd.Timestamp(end) - pd.Timestamp(sp[k])).days / 365.25:.1f}년")
+            except Exception:
+                pass
+    c[0].metric('측정 구간', f'~ {end}' if end else '확인 불가',
+                ' · '.join(yrs) or '시작일 확인 불가', delta_color='off',
+                help='시장별 측정 시작일이 다릅니다 — 미국 패널이 한국보다 짧습니다. '
+                     '두 시장의 성과를 나란히 비교할 때 이 차이를 고려해야 합니다.')
+    tot = {m: sum(v.values()) for m, v in by.items()}
+    c[1].metric('측정 조합', f"{sum(tot.values()):,}", 
+                ' · '.join(f'{MK.get(m, m)} {n:,}' for m, n in sorted(tot.items())) or '-',
+                delta_color='off', help='장부에 기록된 고유 조합 수. 표본이 얇은 조합을 포함한 전체입니다.')
+    cov = (N['rf'].get('cov') or {})
+    #   2026-12-24 — 처음엔 `pcts.split()[-1]` 로 마지막 시장의 비율을 큰 숫자에 썼다.
+    #   시장이 둘이면 **한쪽 비율을 전체인 양** 적는 셈이라 거짓말이 된다 → 합계로 낸다.
+    _cn = sum(int(v.get('n') or 0) for v in cov.values())
+    _ca = sum(int(v.get('all') or 0) for v in cov.values())
+    pcts = ' · '.join(f"{MK.get(k, k)} {v.get('pct')}%" for k, v in sorted(cov.items()) if v.get('all'))
+    c[2].metric('최신 기준 재측정', f'{_cn / _ca * 100:.1f}%' if _ca else '대기',
+                pcts or '아직 재측정된 조합 없음', delta_color='off',
+                help='고정 종료일로 측정한 조합을 그 시장 패널의 최신 종료일로 다시 측정한 비율입니다. '
+                     '주 단위로 누적되며, 재측정된 조합은 전략 목록에 최신 성과 열이 붙습니다.')
+    tsrc(SRC, asof=_asof(D))
+
+    # ── 연구 목적
+    st.markdown('##### 연구 목적')
+    st.markdown(
+        '- 재량적 조건 선택은 **사전 신념을 검증 대상에서 제외**합니다. 기계적 전수 측정은 그 제약을 받지 않습니다.\n'
+        '- 기각된 조합을 삭제하지 않습니다 — **측정 조합의 대다수가 지수 수익률에 미달**했다는 사실이 '
+        '본 연구의 주요 결과입니다.\n'
+        '- 따라서 본 화면은 추천 목록이 아니라 **측정 기록**입니다. 실전 운용 규칙은 별도로 운영됩니다.')
+
+    # ── 측정 분해능 — 차니가 요구한 '피력'
+    st.markdown('##### 측정 분해능')
+    st.markdown('전 조건의 전 조합을 측정한 것은 아닙니다. 다만 **설정한 범위 내에서는 누락 없이** 측정했습니다.')
+    rows = []
+    _T = {'1b': '단일 팩터 · 5분위', '1c': '단일 팩터 · 단측 임계',
+          '2a': '2팩터 · 전 쌍 × 5×5 구간', '2b': '3팩터 · 지배 쌍 × 잔여 팩터',
+          '3': '이산 필터', '4a': '운용 규칙 · 단일 축', '4b': '운용 규칙 · 복합(표본)',
+          '4c': '운용 규칙 · 4축 전수'}
+    for tg, nm in _T.items():
+        v = {m: by.get(m, {}).get(tg, 0) for m in ('KR', 'US')}
+        if not any(v.values()):
+            continue
+        rows.append({'구분': nm, '🇰🇷 한국': v['KR'] or None, '🇺🇸 미국': v['US'] or None})
+    if N['fine_n']:
+        _K = {'q10': '10분위', 'q20': '20분위', 'abs': '절대값 구간', 'cap': '상한', 'flr': '하한'}
+        rows.append({'구분': '정밀 격자 · ' + ' · '.join(_K[k] for k in _K if N['fine_kind'].get(k)),
+                     '🇰🇷 한국': N['fine_n'] // 2 or None, '🇺🇸 미국': N['fine_n'] // 2 or None})
+    if rows:
+        tsrc(SRC + ' · 측정 조합 수(고유 uid)', asof=_asof(D))
+        st.dataframe(pd.DataFrame(rows), hide_index=True, filters=False,
+                     column_config={c0: _num(c0, '%d') for c0 in ('🇰🇷 한국', '🇺🇸 미국')})
+    st.caption(f'팩터 {N["fields"]}개의 **전 쌍**을 5×5 구간으로 측정했습니다. '
+               '밸류에이션 지표는 분위뿐 아니라 **실제 값 구간**(PER·PBR·PSR 등)으로도 나누어 측정합니다 — '
+               '분위는 "유니버스 내 순위", 절대값은 "실제 배수"로 질문이 다르기 때문입니다. '
+               '측정되지 않은 구간은 전략 목록에 나타나지 않으며, 추정값으로 채우지 않습니다.')
+
+    # ── 조건 변경 — 차니가 요구한 '필터를 바꿔도 바로 본다'
+    st.markdown('##### 조건 변경')
+    st.caption('장부는 조회 전용이 아닙니다. 아래 세 경로로 조건을 바꾸어 결과를 즉시 재산출할 수 있습니다.')
+    b = st.columns(3)
+    for col, (lab, sec, txt) in zip(b, (
+            ('🗺️ 결과 지도', '🗺️ 결과 지도', '측정 구간·시장·단계·최소 매도 건수 변경 시 해당 조건 기준으로 재산출'),
+            ('🧩 팩터별 보기', '🧩 팩터별 보기', '단일 팩터의 분위·절대값·상하한·2·3팩터 조합 상세'),
+            ('🧪 직접 돌리기', '🧪 직접 돌리기', '장부 미수록 조건의 즉시 측정 — 범위·결합식·운용 규칙 지정'))):
+        if col.button(lab, key=f'exh_brief_go_{sec}', width='stretch'):
+            st.session_state['lab_sec'] = sec
+            st.rerun()
+        col.caption(txt)
+
+    # ── 해석상 한계 — 접되 비우지 않는다
+    with st.expander('⚠️ 해석상 한계 — 본 측정이 증명하지 않는 것'):
+        lim = ['**배당 미반영** — 가격 수익률 기준입니다.',
+               '**단일 패널 측정** — 동일 데이터 패널 한 벌로 측정했습니다. '
+               '최신 기준 재측정이 전 조합을 덮기 전까지 교차 검증은 부분적입니다.',
+               '**고정 종료일** — 전 조합이 동일 종료일로 측정되어 상호 비교가 가능한 대신, '
+               '최신 구간은 재측정 이후 반영됩니다.',
+               '**생존편향** — 상장폐지 종목을 포함하나, 편향 규모는 부도율 가정에 따라 달라집니다.',
+               '**시장별 구간 상이** — 미국 패널이 한국보다 짧아, 두 시장의 성과를 동일 선상에서 '
+               '비교할 수 없습니다.']
+        if (man.get('plans') or {}) and (man.get('plan_was') or {}):
+            lim.append('**재측정 진행 중인 시장** — 계획표가 갱신된 시장은 옛 판 결과를 함께 표시합니다. '
+                       '표의 `판` 열로 구분되며, 판이 다른 조합은 상호 비교 대상이 아닙니다.')
+        for x in lim:
+            st.markdown(f'- {x}')
+        st.caption('개별 조합에 대한 과적합 검증(PBO·DSR)은 아래 **⚠️ 신뢰도 점검**에 단계 단위로 기록되어 '
+                   '있습니다. 단계 단위 값은 개별 전략의 합격 여부를 뜻하지 않습니다.')
+
+
 # ── 구역 1. 전체 현황 ───────────────────────────────────────────────
 def _kpi_prog(D: dict, S: dict, prog: dict, tsrc):
     """단계별 진행표 — 카드가 아니라 '자세히' 안에서만 보인다(2026-12-21 중복 숫자 정리)."""
@@ -3570,6 +3713,10 @@ def render(tsrc, market: str | None = None, section: str = 'map'):
         F = dict(fine=pd.DataFrame(), fsum={}, fbins={}, bad=0, have=False)
 
     if section == 'map':
+        #   ⬇️ 2026-12-24 — 📋 연구 개요를 **여기 한 줄로** 붙인다. 위치는 아직 정하지 않았다
+        #      (차니: "젤 나중에 정해도 됨") — 탭으로 빼든 다른 자리로 올리든 이 줄만 옮긴다.
+        _brief(D, F, tsrc)
+        st.divider()
         _kpi(D, tsrc)
         st.divider()
 
