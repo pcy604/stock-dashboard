@@ -50,7 +50,63 @@ SUMMARY = os.path.join(DIR, 'summary.json')
 TRIED = os.path.join(DIR, 'tried.jsonl')
 CAND = os.path.join(DIR, 'cand.jsonl')
 REPORT = os.path.join(DIR, 'REPORT.md')
-SRC = 'research/exhaustive_search.py (GitHub Actions research-exhaustive · 6시간마다)'
+
+
+def _cron_every(wf: str, _mt: float | None = None) -> str | None:
+    """워크플로의 `cron` 에서 **실행 주기**를 읽어 한국어로 돌려준다. 못 읽으면 `None`.
+
+    🚨 2026-12-24 — 화면 열 곳 남짓이 "6시간마다"라고 적고 있었는데 실제는 **2시간마다**였다
+       (롤포워드는 "3시간마다"라 적고 실제 2시간). 주기를 바꿀 때 워크플로만 고치고 화면 문구를
+       안 고쳤기 때문이다. 사람이 두 곳을 맞추는 일은 반드시 어긋난다 → **원본에서 읽는다.**
+       못 읽으면 주기를 **적지 않는다**(틀린 숫자를 적느니 안 적는 쪽이 정직하다 — CLAUDE.md
+       '없는 데이터를 있는 척하지 않는다').
+       yaml 모듈에 기대지 않는다. cron 한 줄을 읽는 데 파서가 필요하지 않고, 화면이
+       선택적 의존성 때문에 죽으면 안 된다.
+    """
+    try:
+        path = os.path.join(ROOT, '.github', 'workflows', f'{wf}.yml')
+        if _mt is None:
+            return _cron_every(wf, os.path.getmtime(path))
+        with open(path, encoding='utf-8') as f:   # io 를 쓰지 않는다 — 안 import 해 놓고
+            return _cron_fmt(f.read())               # io.open 을 불러 조용히 None 이 됐었다
+    except Exception:
+        return None
+
+
+def _cron_fmt(text: str) -> str | None:
+    """cron 줄들에서 시(hour) 칸을 보고 주기 문구를 만든다. 화면과 떼어 놓아 테스트할 수 있게."""
+    crons = re.findall(r"^\s*-\s*cron:\s*['\"]([^'\"]+)['\"]", text, re.M)
+    hours = []
+    for c in crons:
+        f = c.split()
+        if len(f) != 5:
+            return None
+        h = f[1]
+        if h == '*':
+            hours.append(1)
+        elif h.startswith('*/') and h[2:].isdigit():
+            hours.append(int(h[2:]))
+        elif all(x.strip().isdigit() for x in h.split(',')):
+            hours.append(-len(h.split(',')))         # 음수 = '하루 n번'(고정 시각)
+        else:
+            return None
+    if not hours:
+        return None
+    if len(set(hours)) != 1:
+        return None                                  # 섞여 있으면 한마디로 못 적는다
+    n = hours[0]
+    if n < 0:
+        return '하루 1번' if n == -1 else f'하루 {-n}번'
+    return '매시간' if n == 1 else f'{n}시간마다'
+
+
+def _cad(wf: str) -> str:
+    """출처 문구에 붙일 ` · 2시간마다`. 못 읽으면 빈 문자열 — 아무것도 적지 않는다."""
+    e = _cron_every(wf)
+    return f' · {e}' if e else ''
+
+
+SRC = f'research/exhaustive_search.py (GitHub Actions research-exhaustive{_cad("research-exhaustive")})'
 MK = {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}
 STAGE_TXT = {0: '자리표', 1: '1단계 단일 팩터', 2: '2단계 팩터 조합', 3: '3단계 이산 필터', 4: '4단계 포트폴리오 규칙'}
 COL = {'KR': '#2563EB', 'US': '#D9363E'}          # 시장 색 — 화면 전체에서 같다
@@ -1026,7 +1082,9 @@ def _kpi_prog(D: dict, S: dict, prog: dict, tsrc):
             for v in prog.values() if isinstance(v, dict)]
     #   2026-12-23 — 판은 **시장마다** 다를 수 있다(미국 시총 수리로 US 만 p4 로 다시 잰다).
     _pls = S.get('plans') or ({'': S.get('plan')} if S.get('plan') else {})
-    tsrc(SRC + ' · 계획표 ' + (' · '.join(f'{k} {v}' for k, v in _pls.items() if v) or '-'), asof=_asof(D))
+    #   2026-12-24 — summary.json 에 `plans` 가 없으면 키가 '' 이라 '계획표  p3' 처럼 공백이 겹쳤다.
+    tsrc(SRC + ' · 계획표 ' + (' · '.join((f'{k} {v}' if k else str(v))
+                                       for k, v in _pls.items() if v) or '-'), asof=_asof(D))
     st.dataframe(pd.DataFrame(rows), filters=False, hide_index=True,
                  column_config={'진행(%)': _num('진행(%)', '%.1f')})
 
@@ -1082,8 +1140,9 @@ def _kpi(D: dict, tsrc):
     when = f'{run_dt:%Y-%m-%d %H:%M} UTC' if run_dt is not None else str(S.get('run') or '-')
     ago = f' ({age_h:.0f}시간 전)' if age_h is not None else ''
     st.caption(f'마지막 실행 {when}{ago} · 한 번에 {_fmt(S.get("이번칸"), 0)}칸 · '
-               f'{_fmt((S.get("elapsed_s") or 0) / 60, 0)}분 · 6시간마다 자동 실행. '
-               f'단계는 앞 단계가 끝나야 열린다(관문).')
+               f'{_fmt((S.get("elapsed_s") or 0) / 60, 0)}분'
+               + (f' · {_cron_every("research-exhaustive") or ""} 자동 실행' if _cron_every('research-exhaustive') else '')
+               + '. 단계는 앞 단계가 끝나야 열린다(관문).')
 
     # 불일치·손상·정지 경고 — 숨기지 않는다
     warn = []
@@ -1093,7 +1152,8 @@ def _kpi(D: dict, tsrc):
     #    그래서 data_freshness 레지스트리에는 올리지 않았다(그쪽은 '완료' 상태가 없다).
     if left > 0 and age_h is not None and age_h > 14:
         warn.append(f'남은 칸이 {left:,}개인데 마지막 실행이 {age_h:.0f}시간 전입니다 — '
-                    f'research-exhaustive 워크플로가 멈췄을 수 있습니다(6시간 주기).')
+                    f'research-exhaustive 워크플로가 멈췄을 수 있습니다'
+                    + (f'({_cron_every("research-exhaustive")} 주기).' if _cron_every('research-exhaustive') else '.'))
 
     if done_sum is not None and int(done_sum) != uid_n:
         warn.append(f"summary.json 의 끝낸칸 {int(done_sum):,} ≠ 장부 실측 고유 칸 {uid_n:,}")
@@ -3360,6 +3420,39 @@ def _end_fixed() -> bool:
         return False
 
 
+def _span_txt(m: dict) -> str:
+    """측정 **구간**을 시장별로 적는다 — `한국 2004-08-16 ~ 2026-12-07 (22.3년)`.
+
+    🚨 2026-12-24 차니 — "어느 기간의 데이터로 백테스팅한 결과이며"가 화면에 **없었다.**
+       종료일만 적고 **시작일을 한 번도 적지 않았다**(`grep "m.get('start')"` → 0건).
+       manifest 에는 처음부터 있었다: `start = {'KR': '2004-08-16', 'US': '2014-03-01'}`.
+       미국이 한국보다 10년 짧다는 사실도 같이 보여야 한다 — 두 시장의 숫자를 나란히 놓고
+       읽을 때 측정 구간이 다르다는 걸 모르면 미국 쪽을 과대평가한다.
+       start 가 없으면 **'확인 불가'** 로 적는다(추측하지 않는다 — CLAUDE.md 데이터 원칙).
+    """
+    end = m.get('end')
+    st0 = m.get('start')
+    if not end:
+        return '측정 구간 확인 불가'
+    if not isinstance(st0, dict) or not st0:
+        return f'측정 종료일 **{end}**(시작일 확인 불가)'
+    out = []
+    for k in ('KR', 'US'):
+        s0 = st0.get(k)
+        if not s0:
+            continue
+        try:
+            yrs = (pd.Timestamp(end) - pd.Timestamp(s0)).days / 365.25
+            span = f'({yrs:.1f}년)'
+        except Exception:
+            span = ''
+        out.append(f'{MK.get(k, k)} **{s0} ~ {end}** {span}'.rstrip())
+    for k, s0 in sorted(st0.items()):                 # 혹시 모르는 다른 시장도 빠뜨리지 않는다
+        if k not in ('KR', 'US') and s0:
+            out.append(f'{MK.get(k, k)} **{s0} ~ {end}**')
+    return '측정 구간 ' + ' · '.join(out) if out else f'측정 종료일 **{end}**(시작일 확인 불가)'
+
+
 def _conditions_banner():
     """측정 조건 한 줄 — 이 화면의 모든 숫자가 **같은 종료일·같은 데이터**에서 나왔다는 근거(12-20 p3).
     manifest 가 없으면 '확인 불가'로 적는다(추측하지 않는다)."""
@@ -3385,7 +3478,7 @@ def _conditions_banner():
     st.caption(f"📏 **측정 조건 고정** — 계획표 "
                + ' · '.join(f"{k} {v}" + (f"(옛 {_plw[k]} 는 보관본)" if k in _plw else '')
                             for k, v in _mpl.items() if v)
-               + f" · 측정 종료일 **{m.get('end')}**(모든 칸 동일) · "
+               + f" · {_span_txt(m)} · 종료일은 전 조합 동일 · "
                f"데이터 지문 " + ' · '.join(
                    f'{k} `{v}`' + (f'(지문 {len(_was[k])}회 바뀜)' if k in _was else '')
                    for k, v in (m.get('data') or {}).items()) +
@@ -3408,7 +3501,7 @@ def _conditions_banner():
         _cv = ' · '.join(f"{MK.get(k, k)} **{v['end']}** 기준 {v['n']:,}/{v['all']:,}칸({v['pct']}%)"
                          for k, v in (_rfm.get('cov') or {}).items() if v.get('all'))
         st.caption("🔄 **최신 기준으로 다시 재기** — 모든 칸을 그 시장 패널의 최신 종료일로 다시 잽니다"
-                   f"(`research-rollforward` · 3시간마다 · 중요한 칸부터). {_cv or '—'}."
+                   f"(`research-rollforward`{_cad('research-rollforward')} · 중요한 칸부터). {_cv or '—'}."
                    + ('  지금은 고정 종료일과 같아 숫자가 같습니다.'
                       if _rfm['end'] == _rfm.get('frozen') else
                       f"  고정 {_rfm.get('frozen')} 과 다르므로 전략 목록에 `최신CAGR·최신MDD` 열이 붙습니다."
@@ -3443,17 +3536,21 @@ def render(tsrc, market: str | None = None, section: str = 'map'):
     if old_run:
         # ⚠️ 보관본을 띄우는 이유와 그 한계를 **화면 맨 위에, 숫자보다 먼저** 적는다.
         #    12-20 차니 — "일단 띄워두자". 백지보다 낫지만, 이 숫자들은 서로 비교할 수 없다.
-        st.warning('🗄️ **아래는 폐기·보관된 옛 측정입니다(p2·f1 · ~12-19).** 칸마다 백테스트 **종료일이 달라**'
-                   '(그 칸을 돌린 날이 끝날이었다) 서로 줄 세울 수 없습니다 — 파레토·지수 초과·순위를 '
-                   '**그대로 믿으면 안 됩니다.** 그래서 폐기했고, 같은 기간·같은 데이터로 처음부터 한 번 다시 잽니다. '
-                   '새 측정(p3)은 과거 데이터 정리가 패널에 반영된 뒤(12-26 빌드 이후) 시작하고, '
-                   '시작하면 이 화면은 **자동으로 새 측정으로 바뀝니다.** 그때까지 모양과 사용법을 보라고 띄워 둔 것입니다.')
+        #   2026-12-24 — 문구에 '12-26 빌드 이후'라는 **지난 날짜 약속**이 남아 있었다.
+        #   언제 시작할지를 화면이 약속하지 않는다. 지금 상태만 적는다.
+        st.warning('🗄️ **보관 장부(p2·f1 · ~12-19) 표시 중.** 해당 측정은 조합마다 백테스트 '
+                   '**종료일이 상이하여**(측정 실행일이 곧 종료일) 상호 비교가 불가능합니다. '
+                   '파레토 최전선·지수 초과·순위는 **유효하지 않습니다.** '
+                   '동일 구간·동일 데이터 기준의 재측정(p3)이 한 건이라도 기록되면 '
+                   '본 화면은 **자동으로 재측정 장부로 전환됩니다.**')
     _conditions_banner()
     if not os.path.exists(TRIED) and not os.path.exists(SUMMARY):
-        st.info('🔁 **재측정 중입니다.** 이전 결과(p2·f1)는 측정 기간이 실행일마다 달라 서로 비교할 수 없어 '
-                '폐기하고 보관했습니다(`results/exhaustive/archive_p2/`). 같은 기간·같은 데이터로 처음부터 **한 번** 다시 잽니다. '
-                '과거 데이터 정리(단위 오류 정리 반영 · 과거 데이터 통합)가 끝나야 측정 조건을 고정하고 시작합니다 — '
-                '중간에 데이터가 바뀌면 또 다시 재야 하기 때문입니다. 시작 뒤에는 6시간마다 채워집니다.')
+        st.info('🔁 **재측정 대기.** 이전 측정(p2·f1)은 조합마다 측정 종료일이 상이하여 상호 비교가 '
+                '불가능하므로 보관 처리했습니다(`results/exhaustive/archive_p2/`). '
+                '동일 구간·동일 데이터 기준으로 전 구간을 재측정합니다. 측정 조건은 과거 데이터 정비가 '
+                '패널에 반영된 뒤 고정됩니다 — 측정 도중 데이터가 변경되면 전량 재측정이 필요하기 때문입니다.'
+                + (f' 개시 후 {_cron_every("research-exhaustive")} 누적됩니다.'
+                   if _cron_every('research-exhaustive') else ''))
         return
     try:
         D = _load(_mtimes())
