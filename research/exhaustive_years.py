@@ -90,9 +90,11 @@ def main():
                 o = json.loads(ln); done[o['uid']] = o['y']
             except ValueError:
                 pass                                         # 끊긴 마지막 줄
+    stale = False
     if os.path.exists(os.path.join(OUT, f'{mk}.json')):       # 이미 저장된 칸도 다시 안 돌린다(같은 패널·종료일일 때만)
         m0 = json.load(open(os.path.join(OUT, f'{mk}.json'), encoding='utf-8'))
-        if m0['data'] in same_data(man, mk) and m0['end'] == man['end']:
+        stale = not (m0['data'] in same_data(man, mk) and m0['end'] == man['end'])
+        if not stale:
             d0 = pd.read_parquet(os.path.join(OUT, f'{mk}.parquet'))
             V = d0[[f'{c}{y}' for y in m0['years'] for c in COLS]].to_numpy().reshape(len(d0), len(m0['years']), len(COLS)).tolist()
             for u, v in zip(d0['uid'], V):
@@ -100,6 +102,15 @@ def main():
     todo = [u for u in led if u not in done]; todo = todo[:a.limit] if a.limit else todo
     print(f'{mk} 대상 {len(led):,} · 끝냄 {len(set(led) & set(done)):,} · 이번 {len(todo):,}', flush=True)
     if not todo and not os.path.exists(a.work):
+        if stale:
+            #   2026-12-24 — 판을 올린 직후(KR p3→p5)는 새 판 칸이 0개라 여기서 끝났고, **옛 자료로 잰
+            #   조각 파일이 그대로 남아** 장부와 다른 자료를 화면이 들고 있었다(test_period_view 실패).
+            #   옛 자료 조각은 지운다 — 화면은 '연도별 자료가 아직 없다'로 보인다. 새 칸이 생기면 다시 만든다.
+            for x in ('.json', '.parquet'):
+                if os.path.exists(os.path.join(OUT, mk + x)):
+                    os.remove(os.path.join(OUT, mk + x))
+            print(f'{mk} 저장된 조각이 장부와 다른 자료(판 전환) — 지웠다. 새 판 칸이 쌓이면 다시 만든다')
+            return
         print('새 칸 없음 — 파일을 다시 쓰지 않는다'); return
     b = UQ.run_raw(mk, dict(base), P); e, bm = b['equity'], b['bench'].dropna()      # 달력·지수, 그리고 자식이 나눠 쓸 지표 캐시
     ys = sorted({int(y) for y in e.index.year}); axis = (len(e), str(e.index[0])[:10], str(e.index[-1])[:10])
