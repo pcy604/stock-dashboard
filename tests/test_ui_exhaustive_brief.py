@@ -64,8 +64,12 @@ def test_리포트에_숫자를_손으로_적지_않았다():
 
 def test_숫자는_장부_세_원천에서만_온다():
     body = _fn_src('_brief_nums')
-    for need in ('MANIFEST', "D['tried']", '_rf()'):
-        assert need in body, f'{need} 를 읽지 않는다 — 어디서 숫자를 가져오나'
+    #   2026-12-24 — MANIFEST 읽기를 `_manifest()` 한 곳으로 모았다. 둘 다 **같은 원천**이라
+    #   어느 쪽이든 인정하되, 그 함수가 정말 MANIFEST 를 읽는지는 아래에서 못 박는다.
+    for need in (('MANIFEST', '_manifest()'), ("D['tried']",), ('_rf()',)):
+        assert any(x in body for x in need), f'{need[0]} 를 읽지 않는다 — 어디서 숫자를 가져오나'
+    if '_manifest()' in body:
+        assert 'MANIFEST' in _fn_src('_manifest'), '_manifest() 가 MANIFEST 를 안 읽는다'
 
 
 def test_그_검사가_장식이_아니다():

@@ -173,9 +173,22 @@ def _bind(d: str | None = None) -> str:
 
 
 def _mtimes() -> tuple:
-    """캐시 열쇠 — 파일이 갱신되면 화면도 갱신되게."""
-    return tuple(round(os.path.getmtime(p), 3) if os.path.exists(p) else 0.0
-                 for p in (SUMMARY, TRIED, CAND))
+    """캐시 열쇠 — 파일이 갱신되면 화면도 갱신되게.
+
+    ⚠️ 2026-12-24 — **시장별 샤드도 센다.** 통짜 세 파일만 보면, 한 시장 job 만 돈 회차
+       (샤드만 바뀐다)에 화면이 옛 값을 최대 10분이 아니라 **다음 통짜 갱신 때까지** 들고 있다.
+       클라우드 앱은 며칠씩 안 내려간다(CLAUDE.md).
+    """
+    ps = [SUMMARY, TRIED, CAND]
+    for m in MK:
+        ps += [_shard_sum(m), _shard_of(TRIED, m), _shard_of(CAND, m)]
+    return tuple(round(os.path.getmtime(p), 3) if os.path.exists(p) else 0.0 for p in ps)
+
+
+def _shard_of(path: str, market: str) -> str:
+    """`…/tried.jsonl` → `…/tried.KR.jsonl`."""
+    head, ext = os.path.splitext(path)
+    return f'{head}.{market}{ext}'
 
 
 def _fmtimes() -> tuple:
@@ -361,6 +374,63 @@ def _oldplan(_key: tuple) -> dict:
     return out
 
 
+def _manifest() -> dict:
+    """측정 조건 장부(`manifest.json`). 못 읽으면 빈 dict — 화면을 멈추지 않는다."""
+    try:
+        with open(MANIFEST, encoding='utf-8') as f:
+            return json.load(f) or {}
+    except Exception:
+        return {}
+
+
+def _shard_sum(market: str) -> str:
+    """`…/summary.json` → `…/summary.KR.json`."""
+    head, ext = os.path.splitext(SUMMARY)
+    return f'{head}.{market}{ext}'
+
+
+def _merge_prog(S: dict) -> dict:
+    """단계별 진행을 **시장별 요약까지 합쳐** 돌려준다.
+
+    키가 `KR|2`·`US|2` 라 시장끼리 겹치지 않는다. 통짜에 있는 시장은 통짜 값이 이긴다
+    (합친 회차가 가장 나중이다). 통짜에서 빠진 시장만 그 시장 요약에서 가져온다.
+
+    ⚠️ 줄마다 **그 줄을 만든 회차의 판**(`판`)을 박는다. `manifest.plans` 를 쓰면 안 된다 —
+       한국 진행은 아직 p3 회차의 것인데 매니페스트는 벌써 p5 라, 그대로 붙이면 **p3 로 잰 진행을
+       p5 라고 적는 거짓말**이 된다(2026-12-24 실측).
+    """
+    #   통짜 요약의 `plan` 은 **낡은 값**이다(2026-12-24 실측: 판이 US p4·KR p5 인데 `plan: p3`).
+    #   통짜에 남은 줄은 정의상 살아 있는 판이므로 거기서는 `manifest.plans` 가 맞다.
+    live = (_manifest().get('plans') or {}) if isinstance(_manifest().get('plans'), dict) else {}
+
+    def _stamp(g: dict, mk: str | None = None, fb: dict | None = None) -> dict:
+        pl = g.get('plans') if isinstance(g.get('plans'), dict) else {}
+        got = {}
+        for k, v in (g.get('진행') or {}).items():
+            if not isinstance(v, dict):
+                continue
+            m0 = str(k).split('|')[0]
+            if mk and m0 != mk:
+                continue
+            got[k] = dict(v, 판=pl.get(m0) or (fb or {}).get(m0) or g.get('plan'))
+        return got
+
+    out = _stamp(S, fb=live)
+    have = {str(k).split('|')[0] for k in out}
+    for m in MK:
+        if m in have:
+            continue
+        p = _shard_sum(m)
+        if not os.path.exists(p):
+            continue
+        try:
+            g = json.load(open(p, encoding='utf-8')) or {}
+        except Exception:
+            continue
+        out.update(_stamp(g, m))
+    return out
+
+
 @st.cache_data(ttl=600, show_spinner=False, max_entries=2)
 def _load(_key: tuple) -> dict:
     """장부 → 표. `_key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다."""
@@ -370,6 +440,13 @@ def _load(_key: tuple) -> dict:
             S = json.load(open(SUMMARY, encoding='utf-8')) or {}
         except Exception:
             S = {}
+    #   ⚠️ 2026-12-24 — 통짜 요약 하나만 읽다가 **진행 표에서 한국이 통째로 빠졌고**, `left` 가 0 이
+    #      되어 화면이 "계획표를 모두 끝냈습니다"라고 **거짓말**을 했다(한국은 p5 로 64,000칸을
+    #      처음부터 다시 재야 하는 중이었다). 통짜 요약은 `save_all()` 이 **살아 있는 판만** 다시
+    #      쓰므로 판을 갓 올린 시장이 거기서 사라지는 게 정상이다 → 시장별 요약의 `진행` 을 합친다.
+    #      ⚠️ **합치는 것은 `진행` 뿐이다.** `검증`(PBO·DSR·기준선)·`끝낸칸` 은 통짜 값을 그대로 둔다 —
+    #      판이 다르면 자료가 달라 PBO 를 같이 계산할 수 없다(섞으면 없는 검증을 지어낸다).
+    S['진행'] = _merge_prog(S)
     tried, bad_t = _readl(TRIED)
     cand, bad_c = _readl(CAND)
     #   ── 옛 판을 이어 붙인다 (2026-12-23 차니: "지금 꺼 끝에 다음꺼 시작 붙이면 깔끔하게 되는거 아냐?") ──
@@ -1112,12 +1189,7 @@ def _brief_nums(D: dict, F: dict) -> dict:
     """리포트가 쓰는 숫자를 한곳에서 — 화면과 떼어 놓아 테스트할 수 있게."""
     T = D['tried']
     ms = int(getattr(_ex(), 'MIN_SELL', 30)) if _ex() else 30
-    man = {}
-    try:
-        with open(MANIFEST, encoding='utf-8') as f:
-            man = json.load(f)
-    except Exception:
-        man = {}
+    man = _manifest()
     by = {}
     if len(T):
         for (m, tg), n in T.groupby(['market', 'tag']).size().items():
@@ -1243,12 +1315,42 @@ def _brief(D: dict, F: dict, tsrc):
 
 
 # ── 구역 1. 전체 현황 ───────────────────────────────────────────────
+def _done_txt(D: dict, prog: dict, uid_n: int, total: int, left: int) -> str:
+    """진행률 한 줄 — **'모두 끝냈다'는 진짜 다 끝났을 때만.**
+
+    ⚠️ 2026-12-24 — `left == 0` 만 보고 "계획표를 모두 끝냈습니다"라고 적었다. 그 `left` 는
+       요약의 `진행` 합이고, 요약은 **살아 있는 판만** 담는다. 한국 판이 p5 로 올라간 날
+       `진행` 에 `US|*` 만 남아 left 가 0 이 됐고, 화면은 **한국이 64,000칸을 처음부터 다시
+       재야 하는 중에 "모두 끝냈다"고 말했다.** 빠진 시장을 이름으로 적는다.
+    """
+    man = _manifest() or {}
+    plans = man.get('plans') if isinstance(man.get('plans'), dict) else {}
+    #   그 시장 진행이 **어느 판의 것인지**까지 본다. 판이 바뀐 시장은 옛 판 진행이 100% 라도
+    #   새 판은 한 칸도 안 잰 것이다 — 그걸 완주로 적으면 또 거짓말이 된다(옛 판이 끝나는 순간).
+    on = {}
+    for k, v in (prog or {}).items():
+        if isinstance(v, dict) and v.get('판'):
+            on.setdefault(str(k).split('|')[0], set()).add(str(v['판']))
+    waiting = [m for m, pl in plans.items()
+               if m not in {str(k).split('|')[0] for k in (prog or {})}
+               or (on.get(m) and str(pl) not in on[m])]
+    if left:
+        return f'진행률 {uid_n / total * 100:.1f}% · 남은 칸 {left:,}개. '
+    if waiting:
+        return ' '.join(f'{MK.get(m, m)}은 계획표 {plans.get(m)} 재측정 대기 — '
+                        f'아직 한 칸도 재지 않았습니다.' for m in waiting) + ' '
+    return '계획표를 모두 끝냈습니다. '
+
+
 def _kpi_prog(D: dict, S: dict, prog: dict, tsrc):
     """단계별 진행표 — 카드가 아니라 '자세히' 안에서만 보인다(2026-12-21 중복 숫자 정리)."""
     if not prog:
         st.caption('단계별 진행 기록이 없습니다.')
         return
+    #   ⚠️ 2026-12-24 — `판` 열은 **빼지 말 것.** 판을 올린 시장은 다른 자료로 잰 것이라
+    #      다른 시장 줄과 나란히 비교할 수 없다. 섞어 보여 주되 섞인 사실을 열로 적는다.
     rows = [{'시장': MK.get(v.get('market'), v.get('market')),
+             '판': v.get('판') or '-',
              '단계': STAGE_TXT.get(int(v.get('stage') or 0), str(v.get('stage'))),
              '끝낸 칸': int(v.get('done') or 0), '남은 칸': int(v.get('left') or 0),
              '진행(%)': round(100 * (v.get('done') or 0) / max(1, (v.get('done') or 0) + (v.get('left') or 0)), 1)}
@@ -1305,7 +1407,7 @@ def _kpi(D: dict, tsrc):
                    f'**고유 조합 {uid_n:,}개**'
                    + (f' (그중 순서만 다른 중복 {uid_n - canon_n:,}개)' if uid_n > canon_n else '')
                    + f' · **유효 {len(vall):,}개**(매도 {ms}건 미만 {uid_n - len(vall):,}개 제외). '
-                   + (f'진행률 {uid_n / total * 100:.1f}% · 남은 칸 {left:,}개. ' if left else '계획표를 모두 끝냈습니다. ')
+                   + _done_txt(D, prog, uid_n, total, left)
                    + '⚠️ 이 셋은 뜻이 다릅니다 — 섞어 쓰면 거짓말이 됩니다.')
         _kpi_prog(D, S, prog, tsrc)
     run_dt = _run_dt(S.get('run'))
