@@ -14,7 +14,7 @@ import re
 
 from ui_office import BASE, _d, _e, _read, current_phase, today_kst
 
-VERSION = '2026-12-24b'
+VERSION = '2026-12-24c'
 WD = '월화수목금토일'
 SOON = 14                     # Claude 할 일 표에 바로 보이는 기간(일). 그 뒤는 접는다
 # (제목, 언제) — 사람이 누르지 않아도 도는 일. 시각은 server/cron · live-plan · ops-report 워크플로와 같다
@@ -322,7 +322,7 @@ def diary_html(days: dict, day: _dt.date, today: _dt.date) -> str:
     if d.get('doing'):
         out += h('하던 일', '이 날 끝나지 않은 일') + _ul(d['doing'])
     if o.get('trades'):
-        out += h('체결된 매매') + _ul(f"{k} {', '.join(t['name'] for t in o['trades'] if t['side'] == k)}" for k in ('매도', '매수') if any(t['side'] == k for t in o['trades']))
+        out += h('이 날 체결이 확인된 매매', '주문은 며칠 전에 했을 수 있습니다') + _ul(f"{k} {', '.join(t['name'] for t in o['trades'] if t['side'] == k)}" for k in ('매도', '매수') if any(t['side'] == k for t in o['trades']))
     if o.get('grave'):
         out += h('그날 저녁의 문제') + _ul(o['grave'])
     if o.get('left'):
