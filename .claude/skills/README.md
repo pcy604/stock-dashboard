@@ -6,6 +6,7 @@ stock-dashboard 와 buza-bot 에 같은 사본이 있다.
 
 | 스킬 | 언제 쓰나 (우리 프로젝트) | 원본 · 라이선스 |
 |---|---|---|
+| **backtest-audit** (12-24) | 긴 측정을 돌리기 전 · 데이터를 고친 뒤 · 전략 성적을 보고하기 전 — `tools/panel_audit.py` 와 함께 쓴다 | 자체 제작(직접 고쳐도 됨) |
 | verification-before-completion | "완료·고쳤다·통과" 라고 말하기 전 — 실화면·전 경우 실측 (예: 표 정렬은 모든 열 × 오름·내림) | obra/superpowers@22f0b46 · MIT |
 | systematic-debugging | 버그·실패·이상 동작 — 추정 말고 로그로 원인 확정 후 수정 | 〃 |
 | writing-plans | 여러 단계 작업을 코드 손대기 전에 계획 | 〃 |
