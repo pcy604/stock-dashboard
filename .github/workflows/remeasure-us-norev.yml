@@ -1,0 +1,50 @@
+# 미국: 매출을 안 쓰는 재무 전략 전 조합 — 연구 브랜치에서만 돈다. main 과 화면 장부는 건드리지 않는다. 결과 = 프리릴리스 'remeasure-price'
+name: remeasure-us-norev
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/remeasure-us-norev.yml']
+permissions:
+  contents: write
+concurrency:
+  group: remeasure-us-norev
+  cancel-in-progress: true
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix:
+        job: [US 0/19, US 1/19, US 2/19, US 3/19, US 4/19, US 5/19, US 6/19, US 7/19, US 8/19, US 9/19, US 10/19, US 11/19, US 12/19, US 13/19, US 14/19, US 15/19, US 16/19, US 17/19, US 18/19]
+    env: {PYTHONUNBUFFERED: '1', GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: c072903c6f3914b394c86032adf14361af1742e5, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          set -- ${{ matrix.job }}
+          gh release download quant-panel -R ${{ github.repository }} -p "quant_panel_$1.parquet" -D results --clobber
+          python ../br/research/op_turn/remeasure.py $1 $2 "../$1-${2%/*}.jsonl" 0 norev
+          gzip "../$1-${2%/*}.jsonl"
+      - uses: actions/upload-artifact@v4
+        with: {name: "s${{ strategy.job-index }}", path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: |
+          ls -la; cat US-*.jsonl.gz > remeasure_US_norev.jsonl.gz
+          gh release view remeasure-price -R ${{ github.repository }} >/dev/null 2>&1 || gh release create remeasure-price -R ${{ github.repository }} --prerelease --title "가격 전략 재측정(연구용)" --notes "claude/macro-turning-points 연구 산출물"
+          gh release upload remeasure-price remeasure_US_norev.jsonl.gz -R ${{ github.repository }} --clobber

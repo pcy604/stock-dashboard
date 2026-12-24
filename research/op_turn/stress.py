@@ -12,4 +12,4 @@ def go(u, drop=(), cap=None):
 for r in [D[f"p3|0|{m}|base"]] + W:
     u = r["uid"]; q = go(u); g, _ = contrib(X, q); d = st(go(u, g.index[:3])["equity"]); c = {k: st(go(u, cap=k)["equity"]) for k in (.10, .15)}; z = dict(uid=u, ledger=[r["CAGR"], r["MDD"]], here=st(q["equity"]), top3=[P.names.get(k, k) for k in g.index[:3]], drop3=d, cap={str(k): v for k, v in c.items()}, ok=d["CAGR"] > bm); out.append(z)
     print("합격" if z["ok"] else "탈락", u, f(z["here"]), "3제외", f(d), "상한10", f(c[.10]), "15", f(c[.15]), z["top3"], flush=True)
-json.dump(out, open(f"{OUT}/stress_{m}.json", "w"), ensure_ascii=False, indent=1, default=float)
+json.dump(out, open(f"{OUT}/stress_{m}{sys.argv[5] if len(sys.argv) > 5 else str()}.json", "w"), ensure_ascii=False, indent=1, default=float)
