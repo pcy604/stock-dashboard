@@ -401,6 +401,32 @@ def us_theme_map() -> dict:
     return _US_THEME_MEMO
 
 
+def _thin_days(c, last_n=25) -> list:
+    """끝 last_n 거래일 가운데 줄이 없거나 종목 80% 미만만 값이 있는 날."""
+    import us_days as U
+    ix = c.index[-last_n:]
+    thin = [x.date() for x in ix if c.loc[x].notna().mean() < 0.8 and x.weekday() < 5 and x.date() not in U.holidays(x.year)]
+    return sorted(set(thin + U.missing(c)))
+
+
+def _refill_us(d, c, dl=None):
+    """2026-12-24 — 빠진 날이 있으면 최근 구간만 다시 받아 메운다. 그래도 최근 6거래일이 비면 (d, None):
+    한 칸 밀린 등락률을 '오늘' 로 내지 않고, 부르는 쪽이 1주 기준 예비 자료로 내려가 그렇게 적는다."""
+    thin = _thin_days(c)
+    if not thin:
+        return d, c
+    print(f"  미국 일봉에 빠진 날 {[str(x) for x in thin]} — 최근 구간을 다시 받는다")
+    e = (dl or _dl)(list(c.columns), days=45)
+    _drop_live_bar(e)
+    d = {k: (v.combine_first(e[k]) if k in e and len(e[k]) else v) for k, v in d.items()}
+    c = _clean(d['Close'])
+    left = [x for x in _thin_days(c, 7)]
+    if left:
+        print(f"::warning::미국 시장 내부 생략: 다시 받아도 {[str(x) for x in left]} 가 비었다(하루 등락을 낼 수 없다)")
+        return d, None
+    return d, c
+
+
 def us_internals(top_n=None, n_hist=30):      # 2026-11-27 모수 통일 — None = 전 종목(시총 $3억+). 옛 상위 500/1500
     """미국 — 유니버스 = perf_latest 미국 전 종목(시총 $3억+, NYSE·나스닥·AMEX ≈ 2,600종). 2026-11-14 확대(옛: 상위 500만).
     시장 폭·업종·신고가·거래대금은 전 종목, 상승·하락 상위·상승 비율 추이는 시총 상위 500(≈ S&P500)."""
@@ -423,6 +449,9 @@ def us_internals(top_n=None, n_hist=30):      # 2026-11-27 모수 통일 — Non
         if c.empty or len(c) < 60:
             print(f"  미국 시장 내부 생략: 일봉 {c.shape}(Yahoo)")
             return {}
+    d, c = _refill_us(d, c)
+    if c is None:
+        return {}
     # 2026-11-15 이름 통일 — 미국은 전부 **티커**(옛: 70종만 한글 → '엔비디아'와 'CBRS'가 섞였다)
     meta = {s['sym']: (s['sym'], s['marcap']) for s in us if s['sym'] in c.columns}
     have = [s['sym'] for s in us if s['sym'] in c.columns and c[s['sym']].iloc[-1] == c[s['sym']].iloc[-1]]

@@ -402,7 +402,5 @@
   "US": "p4",
   "KR": "p3"
  },
- "plans_done": {
-  "US": "p4"
- }
+ "plans_done": {}
 }
