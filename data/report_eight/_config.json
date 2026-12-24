@@ -21,6 +21,8 @@
  },
  "limits": {
   "flat": 15,
+  "grow": 5,
+  "jump": 30,
   "faster": 5,
   "slower": 2,
   "small_kr": 10000000000,

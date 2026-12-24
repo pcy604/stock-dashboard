@@ -71,23 +71,23 @@
    "US/2단계": {
     "시도": 73108,
     "단계칸": 66692,
-    "표본": 844,
+    "표본": 798,
     "월": 153,
     "PBO": {
-     "pbo": 0.9081,
+     "pbo": 0.9224,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -1.032,
-     "oos_sr_best_median": 0.1152,
-     "oos_sr_best_neg": 0.104,
-     "is_oos_slope": -0.876
+     "logit_median": -1.165,
+     "oos_sr_best_median": 0.1177,
+     "oos_sr_best_neg": 0.0992,
+     "is_oos_slope": -0.906
     },
     "DSR": {
      "sr": 0.2993,
-     "sr0": 0.4055,
+     "sr0": 0.3899,
      "n_trials": 73108,
      "psr0": 1.0,
-     "dsr": 0.044
+     "dsr": 0.0729
     },
     "DSR최량": "roe 30~40+rs_chg:13 상위 10%+vol:26 80~90%"
    },
@@ -117,23 +117,23 @@
    "US/4단계": {
     "시도": 73108,
     "단계칸": 5300,
-    "표본": 1635,
+    "표본": 1571,
     "월": 153,
     "PBO": {
-     "pbo": 0.5495,
+     "pbo": 0.5634,
      "splits": 12870,
      "blocks": 16,
-     "logit_median": -0.172,
-     "oos_sr_best_median": 0.2175,
-     "oos_sr_best_neg": 0.0161,
+     "logit_median": -0.215,
+     "oos_sr_best_median": 0.2176,
+     "oos_sr_best_neg": 0.0152,
      "is_oos_slope": -0.923
     },
     "DSR": {
      "sr": 0.3246,
-     "sr0": 0.2214,
+     "sr0": 0.2125,
      "n_trials": 73108,
      "psr0": 1.0,
-     "dsr": 0.9239
+     "dsr": 0.9402
     },
     "DSR최량": "rev_yoy 상위 10%+macd_hist 30~40% + 5주선 위 · max_pos=3,max_w=0.15,rebalance=4,trail=22"
    }
