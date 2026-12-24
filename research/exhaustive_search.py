@@ -57,6 +57,7 @@ import importlib.util
 import json
 import math
 import os
+import shutil
 import random
 import time
 
@@ -811,28 +812,44 @@ def archive_market_plan(market: str, old: str) -> dict:
           **에러도 없이 한쪽이 사라진다**(exhaustive_merge 머리말의 바로 그 사고).
        그래서 읽기만 하고, 새로 만드는 `archive_{판}_{시장}/` 에만 쓴다.
 
-    이미 보관된 파일은 건너뛴다(먼저 쓴 것이 이긴다) — 회차마다 돌아도 줄이 겹쳐 쌓이지 않는다.
+    보관본에 **없는 줄만 덧붙인다**(uid 로 거른다) — 회차마다 돌아도 줄이 겹쳐 쌓이지 않는다.
+
+    🚨 2026-12-24 — 전에는 `보관본이 있으면 건너뛴다` 였다. 그러면 **보관을 뜬 뒤에 쌓인
+       옛 판 줄이 통째로 사라진다**: 보관 다음 회차의 `save_all()` 이 `done` 에서 장부를 다시
+       쓰면서 옛 판 줄을 빼는데, 보관본은 '이미 있다'고 건너뛰어 그 줄을 받지 못한다.
+       실측 — 한국 보관 10:37(53,673칸) 뒤 12:30 까지 **9,622칸**이 더 쌓여 있었다.
+       차니 상시 지시: "기존 p3 결과는 절대 버리지 말고 이어서 진행해 줘"(12-22).
     """
     dst = os.path.join(OUT, f'archive_{old}_{market}')
     moved: dict = {}
     for nm in ('tried.jsonl', 'tried.part.jsonl', 'cand.jsonl', 'alias.jsonl'):
         for src in shard_paths(os.path.join(OUT, nm)):
             out = os.path.join(dst, os.path.basename(src))
-            if os.path.exists(out):
-                continue                     # 이미 보관했다 — 덧쓰지 않는다
+            have = set()
+            if os.path.exists(out):          # 이미 보관한 줄은 다시 쓰지 않는다
+                for line in open(out, encoding='utf-8'):
+                    try:
+                        have.add(json.loads(line).get('uid', ''))
+                    except Exception:
+                        continue
             gone = []
             for line in open(src, encoding='utf-8'):
                 try:
-                    q = json.loads(line).get('uid', '').split('|')
+                    u = json.loads(line).get('uid', '')
                 except Exception:
                     continue
-                if len(q) >= 4 and q[0] == old and q[2] == market:
+                q = u.split('|')
+                if len(q) >= 4 and q[0] == old and q[2] == market and u not in have:
                     gone.append(line)
+                    have.add(u)
             if not gone:
                 continue
             os.makedirs(dst, exist_ok=True)
             tmp = out + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
+                if os.path.exists(out):      # 있던 보관본을 먼저 그대로 옮겨 적는다
+                    with open(out, encoding='utf-8') as g:
+                        shutil.copyfileobj(g, f)
                 f.writelines(gone)
             os.replace(tmp, out)             # 통째로 바꾼다 — 반쯤 쓴 보관본을 남기지 않는다
             moved[os.path.basename(src)] = len(gone)
