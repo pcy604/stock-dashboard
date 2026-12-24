@@ -471,6 +471,18 @@ def _load(_key: tuple) -> dict:
 
 
 # ── 이름 옮기기 — `per[1/5]` → 'PER 하위 20%' ─────────────────────────
+def _funit(key: str) -> str:
+    """팩터 키 → **단위**. `quant_engine.FIELDS` 한 곳에서만 가져온다(없으면 빈 문자열).
+
+    CLAUDE.md 2026-10-19 ③ — 칸 안에 단위를 쓰지 말고 머리행에 `열이름(단위)`.
+    단위가 팩터마다 다른 열(기준값·제한값)은 머리행을 그 팩터의 단위로 만든다.
+    """
+    base, _, _prm = key.partition(':')
+    hit = Q.FIELDS.get(key) or Q.FIELDS.get(base + ':n') or Q.FIELDS.get(base)
+    u = (hit[1] if hit and len(hit) > 1 else '') or ''
+    return '' if u in ('', '0/1') else u
+
+
 def _fname(key: str) -> str:
     """팩터 키 → 사람이 읽는 이름. `quant_engine.FIELDS` 한 곳에서만 가져온다."""
     base, _, prm = key.partition(':')
@@ -2031,7 +2043,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     st.markdown(f'**수익 × 낙폭{_ptxt(period)}** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
                 + (f' · {_bt} 만 남김(전체 {_tot:,}칸 중)' if only
                    else (f' · 강조 {_bt} {_nhit:,}개' if _bt else '')))
-    _ev = st.plotly_chart(fig, use_container_width=True, on_select='rerun',
+    _ev = st.plotly_chart(_axfit(fig), use_container_width=True, on_select='rerun',
                           selection_mode='points', key='exh_scatter')
     _fas = _fasof(F) if (F and not _p2) else '미상'
     tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
@@ -2059,7 +2071,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
                        xaxis=dict(title='연 수익률 CAGR (%)'), yaxis=dict(title='칸 수'))
     med = {m: v[v['market'] == m]['CAGR'].median() for m in mkts if len(v[v['market'] == m])}
     st.markdown('**수익률 분포** — ' + ' · '.join(f'{MK[m]} 중앙 {x:.1f}%' for m, x in med.items()))
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(_axfit(fig2), use_container_width=True)
     tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
     st.caption('분포의 **중앙값**이 점선(지수) 좌측이면, 측정된 조합의 대다수가 지수 보유를 하회했다는 의미입니다. '
                '우측 꼬리(최상위 조합)만으로 판단해서는 안 되는 근거가 본 분포에 있습니다.')
@@ -2081,7 +2093,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     fig3.update_layout(height=280, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', y=1.14, x=0),
                        xaxis=dict(title='매도 건수 (표본 수)'), yaxis=dict(title='샤프'))
     st.markdown('**표본 수 × 샤프** — 왼쪽(거래가 적은 칸)의 높은 샤프는 우연일 가능성이 큽니다')
-    st.plotly_chart(fig3, use_container_width=True)
+    st.plotly_chart(_axfit(fig3), use_container_width=True)
     tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
 
 
@@ -2670,6 +2682,19 @@ def _nocond(F: dict, market: str):
     return round(float(v.iloc[0]), 2) if len(v) else None
 
 
+def _axfit(fig):
+    """축 제목·눈금이 잘리지 않게 — **그리기 직전에 반드시 통과**시킨다.
+
+    ⚠️ 2026-12-24 실측(PNG) — 연구실 차트는 `margin=dict(l=8, r=8, t=28, b=8)` 로 여백을 좁혀
+       두었는데, 축 제목을 붙이면 plotly 가 여백을 늘려 주지 않아 **y축 눈금과 제목이 왼쪽으로
+       잘려 나가고 x축 제목이 눈금 위에 겹쳤다.** `automargin` 은 필요한 만큼만 여백을 늘린다.
+       (전/후 PNG 로 눈으로 확인 — CLAUDE.md '레이아웃을 바꾸면 PNG 를 떠서 본다'.)
+    """
+    fig.update_xaxes(automargin=True)
+    fig.update_yaxes(automargin=True)
+    return fig
+
+
 def _refs(fig, D: dict, F: dict, mkts: list, base: dict, show_nocond: bool = True):
     """모든 분석 그래프에 **같은 기준선**을 같은 모양으로 — 지수(점선) · 조건 없음(긴 점선).
 
@@ -2850,7 +2875,7 @@ def _f_quantile(D, F, key, nm, mkts, base, tsrc):
     fig.update_layout(height=360, margin=dict(l=8, r=8, t=28, b=8), barmode='group',
                       yaxis=dict(title=met), xaxis=dict(title=f'{nm} 분위 (왼쪽 = 값이 작은 쪽)'),
                       legend=dict(orientation='h', y=1.12))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(_axfit(fig), use_container_width=True)
     st.caption(_ref_caption(D, F, mkts, base))
     pr = [dict({'시장': MK[m]}, **_pattern([x['CAGR'] for x in rows_by_m[m]])) for m in mkts if rows_by_m[m]]
     if pr:
@@ -2923,7 +2948,7 @@ def _f_cuts(D, F, key, nm, mkts, base, tsrc):
     fig2.update_layout(height=320, margin=dict(l=8, r=8, t=28, b=8),
                        xaxis=dict(title='자르는 폭 (%) — 예: 20 = 해당 측 20% 만 편입'),
                        yaxis=dict(title='연 수익률 CAGR (%)'), legend=dict(orientation='h', y=1.14))
-    st.plotly_chart(fig2, use_container_width=True)
+    st.plotly_chart(_axfit(fig2), use_container_width=True)
     st.caption(_ref_caption(D, F, mkts, base))
     pats = []
     for m in mkts:
@@ -2975,7 +3000,7 @@ def _f_abs(D, F, key, nm, mkts, base, tsrc):
                           yaxis=dict(title='연 수익률 CAGR (%)'),
                           xaxis=dict(title=f'{nm} 실제 값 구간 — 경계는 [이상, 미만)'),
                           legend=dict(orientation='h', y=1.12))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(_axfit(fig), use_container_width=True)
         st.caption(_ref_caption(D, F, mkts, base))
         tbl = []
         for m in mkts:
@@ -3045,6 +3070,10 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
                 '`research/factor_fine.py` 의 `CAPS`(이하) · `FLRS`(이상) 에 값을 넣으면 채워집니다.')
         return
     op = next((v[1] for v in got.values() if v[1]), '제한')
+    #   기준값 열의 단위는 팩터마다 다르다(PER·PBR·PSR = 배 · ROE·영업이익률 = %) →
+    #   CLAUDE.md 2026-10-19 ③ 대로 **머리행**에 붙인다. 없으면 안 붙인다(억지로 만들지 않는다).
+    _u = _funit(key)
+    _cv = f'{nm} {op}' + (f'({_u})' if _u else '')
     fig, tbl = go.Figure(), []
     for m in mkts:
         rows, _op = got[m]
@@ -3058,7 +3087,13 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
                                                    '<br>MDD %{customdata[1]:.1f}%'
                                                    '<br>매도 %{customdata[0]:,.0f}건<extra></extra>'))
         for x in rows:
-            tbl.append({'시장': MK[m], f'{nm} {op}': ('조건 없음' if x['제한'] is None else _fmt(x['제한'], 1)),
+            #   ⚠️ 2026-12-24 — 여기에 `_fmt(..., 1)` 로 **문자열**을 넣고 있었다('5.0'·'10.0').
+            #      CLAUDE.md 2026-10-15: 숫자는 숫자로. 문자열이면 정렬이 사전순이 되어
+            #      '10.0' 이 '5.0' 앞에 선다(기준값 표에서 제일 치명적). 색·필터도 같이 깨진다.
+            #      「조건 없음」은 결측이 아니라 **뜻이 있는 줄**이므로 비고 열로 남긴다.
+            tbl.append({'시장': MK[m],
+                        _cv: (None if x['제한'] is None else float(x['제한'])),
+                        '비고': ('조건 없음' if x['제한'] is None else ''),
                         'CAGR(%)': x['CAGR'], 'MDD(%)': x['MDD'], 'Sharpe': x['Sharpe'],
                         '승률(%)': x['승률'], '매도(건)': x['매도'],
                         '지수대비(%p)': (round(float(x['CAGR']) - float(x['BM']), 2)
@@ -3066,9 +3101,9 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
                                      and np.isfinite(float(x['BM'])) and np.isfinite(float(x['CAGR'])) else None)})
     _refs(fig, D, F, mkts, base)
     fig.update_layout(height=360, margin=dict(l=8, r=8, t=28, b=8),
-                      xaxis=dict(title=f'{nm} {op} 기준값'), yaxis=dict(title='연 수익률 CAGR (%)'),
+                      xaxis=dict(title=f'{nm} {op} 기준값' + (f' ({_u})' if _u else '')), yaxis=dict(title='연 수익률 CAGR (%)'),
                       legend=dict(orientation='h', y=1.14))
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(_axfit(fig), use_container_width=True)
     st.caption(_ref_caption(D, F, mkts, base))
     pats = []
     for m in mkts:
@@ -3085,8 +3120,11 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
         cdf = pd.DataFrame(tbl)
         tsrc(SRC_F + f' · {op} 민감도 · 단위 %/%p/건', asof=_fasof(F))
         st.dataframe(cdf, hide_index=True,
-                     column_config={c: _num(c) for c in cdf.columns
-                                    if c.endswith('(%)') or c.endswith('(%p)') or c == 'Sharpe'})
+                     column_config=dict(
+                         {c: _num(c) for c in cdf.columns
+                          if c.endswith('(%)') or c.endswith('(%p)') or c == 'Sharpe'},
+                         #   기준값 열도 숫자다 — 포맷을 안 주면 '5' 와 '5.0' 이 섞여 보인다
+                         **{_cv: _num(_cv, '%.1f')}))
     _why(f'{nm} 를 **어떤 값 {op}로 제한**하면 성적이 어떻게 변하는지입니다.',
          '기준값을 하나씩 바꿔 가며 각각 **따로** 전 구간을 백테스트했습니다. '
          '표의 「조건 없음」줄이 비교 기준입니다 — **v1.9 가 아니라** 조건을 하나도 걸지 않은 상태입니다.',
@@ -3454,8 +3492,8 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
                       annotation_text='50% = 동전 던지기', annotation_position='top left',
                       annotation=dict(font=dict(size=11, color='#DC2626')))
         fig.update_layout(height=280, margin=dict(l=8, r=8, t=8, b=8), showlegend=False,
-                          yaxis=dict(title='PBO', tickformat='.0%', range=[0, 1]))
-        st.plotly_chart(fig, use_container_width=True)
+                          yaxis=dict(title='PBO — 과적합 확률 (%)', tickformat='.0%', range=[0, 1]))
+        st.plotly_chart(_axfit(fig), use_container_width=True)
         tsrc(SRC + ' · PBO = CSCV(16조각 · C(16,8)=12,870 분할) · 월간 수익률', asof=_asof(D))
         st.caption('0 에 가까울수록 양호합니다. **0.5 를 넘으면 그 단계에서 1등을 고르는 일 자체가 동전 던지기보다 못하다**는 의미입니다 — '
                    '해당 단계의 결과로는 전략을 선정할 수 없습니다. 같이 적은 `IS→OOS 기울기`가 음수면, '
