@@ -599,6 +599,25 @@ def mark_plan_done(market: str) -> str:
     return want
 
 
+def unmark_plan_done(market: str) -> bool:
+    """계획표가 **다시 늘었으면** 그 시장의 완주 기록을 지운다 → `plans_done` 에서 뺀다.
+
+    🚨 2026-12-24 — 미국 p4 를 완주로 적은 **뒤에** 3팩터 상한을 150→400 으로 올려
+       2b 목표가 35,151 → 54,083 으로 늘었다(19,250칸 추가). 그런데 `mark_plan_done` 은
+       이미 적혀 있으면 다시 쓰지 않으므로, 장부는 계속 '완주'라고 **거짓말**을 한다.
+       측정 루프는 plans_done 을 안 보니 측정은 멈추지 않지만, 화면·보고는 이 값을 믿는다.
+       판 번호를 올리지 않고 계획표를 넓히는 일은 앞으로도 있다(상한·구간·필드).
+       그러니 할 일이 남아 있는 한 '완주'는 사실이 아니다 — 지운다.
+    """
+    m = _manifest()
+    if (m.get('plans_done') or {}).get(market) != plan_ver(market):
+        return False                     # 적혀 있지 않다 — 건드릴 것 없다
+    m['plans_done'].pop(market, None)
+    json.dump(m, open(MANIFEST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'↩ {market} 계획표가 다시 늘었다 — 완주 기록을 지운다(plans_done)', flush=True)
+    return True
+
+
 def _manifest_end() -> str | None:
     m = _manifest()
     return m.get('end') if m.get('plan') == PLAN_VER else None
@@ -1963,6 +1982,9 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
                 print(f'✓ {mk} 계획표를 다 끝냈다', flush=True)
                 mark_plan_done(mk)
                 break
+            #   할 일이 남아 있는데 '완주'라 적혀 있으면 그건 거짓말이다 — 지운다.
+            #   판 번호를 올리지 않고 계획표를 넓히면(상한·구간·필드) 이 일이 생긴다.
+            unmark_plan_done(mk)
             st_now = (_uid_meta(units[0]).get('stage') or 0)
             k = f'{mk}|{st_now}'
             prog.setdefault(k, dict(market=mk, stage=st_now, done=0, left=len(units)))

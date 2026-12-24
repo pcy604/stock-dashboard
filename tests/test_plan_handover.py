@@ -234,3 +234,33 @@ def test_완주_지점에서_실제로_적는다():
     assert 'mark_plan_done' in near, ('완주를 찍기만 하고 장부에 적지 않는다 — '
                                      '화면의 판 넘기기가 영영 안 끝난다')
     assert near.index('mark_plan_done') < near.index('break'), 'break 뒤에 적으면 안 불린다'
+
+
+def test_계획표가_늘면_완주_기록을_지운다(tmp_path, monkeypatch):
+    """🚨 2026-12-24 — 미국 p4 를 완주로 적은 **뒤에** 3팩터 상한을 150→400 으로 올려
+    2b 목표가 19,250칸 늘었다. `mark_plan_done` 은 이미 적혀 있으면 다시 쓰지 않으므로
+    장부가 계속 '완주'라고 **거짓말**을 했다. 할 일이 남으면 지워야 한다."""
+    import research.exhaustive_search as E
+    man = tmp_path / 'manifest.json'
+    man.write_text(json.dumps({'plans': {'US': 'p4'}, 'plans_done': {'US': 'p4', 'KR': 'p3'}}),
+                   encoding='utf-8')
+    monkeypatch.setattr(E, 'MANIFEST', str(man))
+    monkeypatch.setattr(E, 'plan_ver', lambda mk: {'US': 'p4', 'KR': 'p3'}[mk])
+    assert E.unmark_plan_done('US') is True, '완주 기록을 안 지웠다'
+    m = json.loads(man.read_text(encoding='utf-8'))
+    assert 'US' not in m['plans_done'], '미국 완주 기록이 남아 있다'
+    assert m['plans_done'].get('KR') == 'p3', '건드리면 안 되는 한국 기록까지 지웠다'
+    assert E.unmark_plan_done('US') is False, '없는 기록을 또 지우려 한다'
+
+
+def test_할_일이_남으면_실제로_지우는_자리에_있다():
+    """장식 방지 — `unmark_plan_done` 이 **계획표를 받은 직후**에 불려야 한다.
+    주석이 아니라 실제 호출문을 찾는다(2026-12-24 — 앞서 주석을 잡아 헛 실패한 적이 있다)."""
+    import research.exhaustive_search as E
+    src = pathlib.Path(E.__file__).read_text(encoding='utf-8')
+    body = [ln for ln in src.splitlines() if not ln.lstrip().startswith('#')]
+    i = [n for n, ln in enumerate(body) if 'units = plan(mk, P, done)' in ln]
+    assert i, '계획표를 받는 줄을 못 찾았다 — 이 테스트를 고칠 것'
+    near = '\n'.join(body[i[0]:i[0] + 12])
+    assert 'unmark_plan_done(mk)' in near, (
+        '계획표를 받은 뒤 완주 기록을 지우지 않는다 — 장부가 거짓말을 계속한다')
