@@ -1,35 +1,35 @@
 {
- "generated": "2026-12-23 21:55",
- "asof": "2026-12-23",
+ "generated": "2026-12-24 22:01",
+ "asof": "2026-12-24",
  "rule": "코어 = SPY 종가가 200일 이평 위면 보유, 아래면 현금 (원칙 v1.3 §3) · 위성은 시장 필터 없음 (§4)",
  "core": {
-  "on": false,
-  "close": 734.44,
-  "ma": 736.46,
-  "gap": -0.27,
-  "date": "2026-12-23",
-  "pos52": 70,
+  "on": true,
+  "close": 740.23,
+  "ma": 737.04,
+  "gap": 0.43,
+  "date": "2026-12-24",
+  "pos52": 74,
   "mom12": 7.2
  },
  "kr_core": {
   "on": false,
-  "close": 5223.44,
-  "ma": 6483.34,
-  "gap": -19.43,
-  "date": "2026-12-23",
+  "close": 5248.66,
+  "ma": 6481.66,
+  "gap": -19.02,
+  "date": "2026-12-24",
   "pos52": 24,
-  "mom12": 25.3
+  "mom12": 28.3
  },
  "alloc": {
   "core": 50,
   "satellite": 30,
   "buffer": 20,
-  "core_now": 0,
-  "cash_total": 70
+  "core_now": 50,
+  "cash_total": 20
  },
  "canslim_m": {
-  "US": "하락추세 ⚠️ (200일선 -0.3%)",
-  "KR": "하락추세 ⚠️ (200일선 -19.4%)"
+  "US": "상승추세 ✅ (200일선 +0.4%)",
+  "KR": "하락추세 ⚠️ (200일선 -19.0%)"
  },
  "phase": {
   "key": "RFIN",
@@ -48,7 +48,7 @@
   "infl": "과열"
  },
  "greed": {
-  "word": "줄여라",
+  "word": "평소대로 · 주의",
   "n": 2,
   "ref": {
    "C1": false,
@@ -69,7 +69,10 @@
   "sub": "선행 6개 중 1개 · 동행 3개 중 1개 경고"
  },
  "fred_ok": true,
- "fred_err": {},
+ "fred_err": {
+  "M2SL": "HTTPError: 502 Server Error: Bad Gateway for url: https://api.stlouisfed.org/fred/series/observations?series_id=M2SL&api_key=7c2403",
+  "DGS2": "HTTPError: 502 Server Error: Bad Gateway for url: https://api.stlouisfed.org/fred/series/observations?series_id=DGS2&api_key=7c2403"
+ },
  "history": [
   {
    "date": "2026-10-19",
@@ -280,8 +283,13 @@
    "date": "2026-12-23",
    "on": false,
    "gap": -0.27
+  },
+  {
+   "date": "2026-12-24",
+   "on": true,
+   "gap": 0.43
   }
  ],
- "changed": false,
+ "changed": true,
  "prev_on": false
 }
