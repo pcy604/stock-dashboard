@@ -14,6 +14,10 @@
 얼린 사본은 **덮어쓰지 않는다**(같은 이름이 있으면 그대로 쓴다) — 덮어쓸 수 있으면 언 게 아니다.
 판을 올리면 새 이름이 되므로 다음 판은 저절로 그날의 패널로 언다.
 
+⚠️ `tools/panel_audit.py --freeze` 와 **다른 일이다** — 그쪽은 연도별 지문을 적어
+   과거 값이 바뀌면 알려 주는 감시다. 이쪽은 패널 파일 자체를 못 바뀌게 한다. 둘 다 쓴다.
+   측정을 시작하기 전에는 `backtest-audit` 스킬(1절)을 먼저 따른다 — 🔴 가 있으면 시작하지 않는다.
+
 쓰기: python tools/freeze_panel.py            # 두 시장
       python tools/freeze_panel.py --market KR
       python tools/freeze_panel.py --dry-run  # 무엇을 받을지만 찍는다(내려받지 않는다)
