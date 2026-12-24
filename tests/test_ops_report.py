@@ -203,3 +203,16 @@ def test_차니_조치_행은_상태가_날짜여도_일보에_나온다():
     """12-23 실측 — 주문 봇 정지(차니 서버 명령 필요)가 상태 칸이 '12-24 …확인'이라 대표 확인에서 빠졌다."""
     md = '| O11 | **서버 주문 봇 정지** — 원인 | 차니(서버 명령) · Claude | 12-24 08:40 확인 |\n| O5 | 법률 검토 | 차니 | 2027-04 |'
     assert [(x['kind'], x['id']) for x in R.owner_items(__import__('datetime').date(2026, 12, 23), {}, md)] == [('조치', 'O11')]
+
+
+def test_날짜별_기록은_날마다_남고_빠지면_지적한다():
+    import datetime as dt
+    rm = {'wbs': [dict(task='t', plain='쉬운 말', owner='차니', due='2027-01-10', status='대기'), dict(task='끝', owner='차니', due='2027-01-01', status='완료')]}
+    rep = dict(date='2026-12-26', generated='2026-12-26 19:05', issues=[dict(level='중대', title='x'), dict(level='주의', title='y')])
+    r = R.day_record(rep, rm, [dict(name='가', side='매수', why='w', sym='1', day='2026-12-26')])
+    assert [x['t'] for x in r['left']] == ['쉬운 말'] and r['grave'] == ['x'] and r['minor'] == 1
+    assert r['trades'] == [dict(name='가', side='매수')] and R.leaks(r) == []
+    assert R.day_record(rep, rm, None)['trades'] is None
+    log = '- 2026-12-22 · a\n- 2026-12-24 — b\n- 2026-12-26 · c\n'
+    miss = lambda have: R.diary_missing(dt.date(2026, 12, 26), log, have)      # noqa: E731
+    assert miss(set()) == [dt.date(2026, 12, 24)] and miss({'2026-12-24'}) == []   # 12-22 는 시작 전 · 26 은 아직 기다린다
