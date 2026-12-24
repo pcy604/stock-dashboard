@@ -1,0 +1,46 @@
+# 상폐사 재무 나눠 받기 — 연구 브랜치에서만. 결과 = 프리릴리스 'remeasure-price' 의 delisted_shards.parquet
+name: dart-delisted-shards
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/dart-delisted-shards.yml']
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
+    env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', DART_KEY: '${{ secrets.DART_KEY }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q pandas pyarrow requests
+      - name: 받기
+        working-directory: main
+        run: |
+          mkdir -p data/dart_hist
+          for k in index parsed; do gh release download kr-bulk -R ${{ github.repository }} -p dart_hist_delisted_$k.parquet -O data/dart_hist/delisted_$k.parquet; done
+          python ../br/research/op_turn/dart_shard.py ${{ matrix.i }}/10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'd${{ matrix.i }}', path: 'main/data/dart_hist/shard_*.parquet'}
+  merge:
+    needs: get
+    if: always()
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}'}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: |
+          pip install -q pandas pyarrow
+          python -c "import glob,pandas as pd;d=pd.concat([pd.read_parquet(f) for f in glob.glob('shard_*.parquet')]).astype(str);print(len(d));d.to_parquet('delisted_shards.parquet',index=False)"
+          gh release view remeasure-price -R ${{ github.repository }} >/dev/null 2>&1 || gh release create remeasure-price -R ${{ github.repository }} --prerelease --title "가격 전략 재측정(연구용)" --notes "연구 산출물" || true
+          gh release upload remeasure-price delisted_shards.parquet -R ${{ github.repository }} --clobber
