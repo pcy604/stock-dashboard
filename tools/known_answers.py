@@ -974,6 +974,40 @@ def _():
                 + (f" · ⚠️ 장부에서 사라진 시장 {' · '.join(vanished)}" if vanished else ''))
 
 
+# ───────────────── 측정용 패널이 얼려져 있나 (2026-12-24) ─────────────
+@check('전수 백테스트', '측정 중인 판마다 패널이 얼려져 있는가(토요일 갱신에 안 흔들리는가)')
+def _():
+    """측정 한 바퀴가 38시간인데 패널은 **매주 토 04:41 UTC + 패널 코드 푸시마다** 다시 만들어진다.
+
+    그래서 3일에 판을 세 번 올렸다(p2→p3 12-22 · p3→p4 US 12-23 · p3→p5 KR 12-24) —
+    한 번 올릴 때마다 6만 칸을 처음부터 다시 잰다. p5 는 12-26 04:41 패널 갱신에
+    **끝나기 3시간 전** 무효가 될 참이었다. `tools/freeze_panel.py` 가 판마다 사본을
+    릴리스에 올려 얼린다. **안 얼리면 이 고침은 없는 것과 같다** — 그래서 매일 묻는다.
+
+    얼림 자체는 Actions 에서만 된다(이 컨테이너는 프록시가 바이너리 업로드를 막는다).
+    릴리스를 못 읽는 환경(토큰 없음)에서는 '확인 불가'로 넘어간다 — 없는 걸 ✅ 로 찍지 않는다.
+    """
+    import subprocess
+    sys.path.insert(0, os.path.join(BASE, 'research'))
+    from exhaustive_search import MARKETS as _MK, plan_ver
+    repo = os.environ.get('GITHUB_REPOSITORY') or 'pcy604/stock-dashboard'
+    try:
+        out = subprocess.run(['gh', 'api', f'repos/{repo}/releases/tags/quant-panel',
+                              '--jq', '[.assets[].name] | join(" ")'],
+                             check=True, capture_output=True, text=True, timeout=60).stdout
+    except Exception as e:
+        return True, f'확인 불가(릴리스를 못 읽음 — {str(e)[:60]})'
+    names = set(out.split())
+    frozen, thawed = [], []
+    for m in _MK:
+        pl = plan_ver(m)
+        (frozen if f'quant_panel_{m}.{pl}.parquet' in names else thawed).append(f'{m}/{pl}')
+    return (not thawed), (
+        f"언 패널 {' · '.join(frozen) or '없음'}"
+        + (f" · ⚠️ 안 얼린 판 {' · '.join(thawed)} — 다음 회차가 얼린다. 계속 비어 있으면 "
+           f"토요일 패널 갱신이 측정을 무효로 만든다" if thawed else ''))
+
+
 # ───────────────────────── 한국 가격제한폭 (2026-12-15) ─────────────────────────
 @check('한국 시세', '상승·하락 상위의 하루 등락률이 가격제한폭(±30%) 안인가')
 def _():

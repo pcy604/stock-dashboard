@@ -94,6 +94,10 @@ def test_저장은_월간곡선을_지우지_않는다(tmp_path, monkeypatch):
     월간곡선). 명세(spec)는 **아예 저장하지 않고** uid 로 되만든다.
     """
     monkeypatch.setattr(E, 'TRIED', str(tmp_path / 'tried.jsonl'))
+    #   ⚠️ 2026-12-24 — JOURNAL 도 막아야 한다. load() 는 TRIED·JOURNAL·CAND 를 **셋 다** 읽는데
+    #      여기서 JOURNAL 을 안 막아 두 테스트가 진짜 장부를 읽고 있었다. p5 가 저널에
+    #      8,782칸을 쓰기 전까지는 저널이 비어 있어 **우연히** 통과했다(장식 테스트).
+    monkeypatch.setattr(E, 'JOURNAL', str(tmp_path / 'journal.jsonl'))
     monkeypatch.setattr(E, 'CAND', str(tmp_path / 'cand.jsonl'))
     monkeypatch.setattr(E, 'OUT', str(tmp_path))
     done = {}
@@ -333,6 +337,10 @@ def test_3팩터_uid_는_순서가_정규화된다():
 
 def test_다른_판의_줄은_읽지_않는다(tmp_path, monkeypatch):
     monkeypatch.setattr(E, 'TRIED', str(tmp_path / 'tried.jsonl'))
+    #   ⚠️ 2026-12-24 — JOURNAL 도 막아야 한다. load() 는 TRIED·JOURNAL·CAND 를 **셋 다** 읽는데
+    #      여기서 JOURNAL 을 안 막아 두 테스트가 진짜 장부를 읽고 있었다. p5 가 저널에
+    #      8,782칸을 쓰기 전까지는 저널이 비어 있어 **우연히** 통과했다(장식 테스트).
+    monkeypatch.setattr(E, 'JOURNAL', str(tmp_path / 'journal.jsonl'))
     monkeypatch.setattr(E, 'CAND', str(tmp_path / 'cand.jsonl'))
     with open(E.TRIED, 'w', encoding='utf-8') as f:
         f.write(json.dumps({'uid': 'p2|0|KR|base', 'CAGR': 18.0}) + '\n')

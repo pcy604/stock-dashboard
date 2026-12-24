@@ -99,17 +99,14 @@ jobs:
       - run: pip install -r requirements.txt
       # 패널은 git 밖이다(54MB·105MB) — quant-panel 워크플로가 릴리스에 올린다.
       #   ui_quant._panel 도 릴리스에서 내려받지만, 비공개 저장소에서는 토큰이 필요해 여기서 받는다.
-      - name: 퀀트 패널 내려받기
-        run: |
-          mkdir -p results
-          for m in KR US; do
-            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
-                   --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
-            if [ -z "$aid" ]; then echo "::error title=패널 없음::quant_panel_$m.parquet 이 quant-panel 릴리스에 없다"; exit 1; fi
-            gh api -H "Accept: application/octet-stream" \
-              repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
-          done
-          ls -la results/quant_panel_*.parquet
+      # ⭐ 2026-12-24 — **판마다 얼린 사본**을 받는다(tools/freeze_panel.py). 살아 있는 패널은
+      #   매주 토 04:41 UTC + 패널 코드 푸시마다 덮어써진다. 측정 한 바퀴가 38시간이라
+      #   그걸 그대로 받으면 **측정 도중에 바닥이 바뀐다** — p5 는 12-26 04:41 에 끝나기 3시간 전
+      #   무효가 될 참이었다. 첫 회차가 사본을 올리고, 그 뒤로는 그것만 받는다.
+      - name: 퀀트 패널 내려받기 — 판마다 언 사본
+        run: python tools/freeze_panel.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 남은 칸 확인
         id: left
         run: |
@@ -193,17 +190,12 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 최신 샤드 받기
         run: git pull --rebase origin main
-      - name: 퀀트 패널 내려받기
-        run: |
-          mkdir -p results
-          for m in KR US; do
-            aid=$(gh api repos/${{ github.repository }}/releases/tags/quant-panel \
-                   --jq ".assets[] | select(.name==\"quant_panel_$m.parquet\") | .id")
-            if [ -n "$aid" ]; then
-              gh api -H "Accept: application/octet-stream" \
-                repos/${{ github.repository }}/releases/assets/$aid > results/quant_panel_$m.parquet
-            fi
-          done
+      # merge 잡도 **같은 언 사본**을 받는다 — 정밀격자가 여기서 돌기 때문에
+      #   측정 잡과 다른 패널을 쥐면 같은 manifest 아래 다른 자료로 잰 칸이 섞인다.
+      - name: 퀀트 패널 내려받기 — 판마다 언 사본
+        run: python tools/freeze_panel.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: 샤드 합치기
         run: python research/exhaustive_merge.py
       # 12-20: 정밀격자(분위 10·20·절대값·상하한)도 **같은 측정 조건**에서 같은 워크플로가 돌린다 —
