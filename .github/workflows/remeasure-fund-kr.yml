@@ -1,0 +1,72 @@
+# 한국 재무 전략 전 조합 — 상폐사 재무를 더한 얼린 패널로 한 번. 연구 브랜치에서만. 결과 = 프리릴리스 remeasure-price
+name: remeasure-fund-kr
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/remeasure-fund-kr.yml']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 상폐사 재무가 다 모일 때까지 기다린다
+        run: for i in $(seq 1 150); do gh release view remeasure-price --json assets -q '.assets[].name' | grep -qx delisted_shards.parquet && exit 0; sleep 60; done; exit 1
+      - name: 재료 받기
+        working-directory: main
+        run: |
+          mkdir -p data/kr_bulk/px
+          gh release download kr-bulk -p 'px-*.parquet' -D data/kr_bulk/px --clobber
+          gh release download kr-bulk -p krx_fund.parquet -p multi_acnt.parquet -p dart_hist_parsed.parquet -p dart_hist_delisted_parsed.parquet -D data/kr_bulk --clobber
+          gh release download remeasure-price -p delisted_shards.parquet -D data/kr_bulk --clobber
+          gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber
+      - name: 패널 만들고 검수하고 얼리기
+        working-directory: main
+        run: |
+          python ../br/research/op_turn/build_kr.py merge
+          python tools/kr_fund_unified.py --dl data/kr_bulk
+          python research/quant_panel.py KR
+          python ../br/research/op_turn/build_kr.py freeze
+          cp results/quant_panel_KR.parquet quant_panel_KR_frozen.parquet
+          gh release upload remeasure-price quant_panel_KR_frozen.parquet --clobber
+  run:
+    needs: panel
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: c072903c6f3914b394c86032adf14361af1742e5, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          gh release download remeasure-price -p quant_panel_KR_frozen.parquet -O results/quant_panel_KR.parquet --clobber
+          python ../br/research/op_turn/remeasure.py KR ${{ matrix.i }}/19 ../KF-${{ matrix.i }}.jsonl 0 fund
+          gzip ../KF-${{ matrix.i }}.jsonl
+      - uses: actions/upload-artifact@v4
+        with: {name: 'f${{ matrix.i }}', path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: ls -la; cat KF-*.jsonl.gz > remeasure_KR_fund.jsonl.gz; gh release upload remeasure-price remeasure_KR_fund.jsonl.gz --clobber

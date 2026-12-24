@@ -14,12 +14,12 @@ def repair(m):
     d = d.sort_values(["sym", "date"]).reset_index(drop=True); c = d["close"] / d.groupby("sym")["close"].shift(1) - 1 <= -.35
     for k in ("open", "high", "low"): d[k] = d[k].where(~(c & (d[k] > 0)), d["close"])
     d.to_parquet(p, index=False); print(m, "패널", sha, "뺀 행", n0 - len(d), "폭락 주", int(c.sum()), flush=True); return sha
-def main(m, shard, out, limit=0):
-    i, k = map(int, shard.split("/")); sha = repair(m); import exhaustive_search as E
+def main(m, shard, out, limit=0, kind="price"):
+    i, k = map(int, shard.split("/")); sha = repair(m) if kind == "price" else "얼린 판"; import exhaustive_search as E
     base = E.base_spec(m, start=START[m], end=END); U = []
     for l in open(f"results/exhaustive/tried.{m}.jsonl", encoding="utf-8"):
         u = json.loads(l)["uid"]; s = E.spec_of(u, base)
-        if s and {f["field"].split(":")[0] for f in s["filters"]} <= PRICE: U.append(u)
+        if s and ({f["field"].split(":")[0] for f in s["filters"]} <= PRICE) == (kind == "price"): U.append(u)
     U = sorted(set(U)); tot = len(U); mine = [f"p3|0|{m}|base"] + U[i::k]; mine = mine[:limit] if limit else mine
     P = E._uq()[0]._panel(m); t = time.time(); bad = 0
     with open(out, "w", encoding="utf-8") as f:
@@ -30,4 +30,4 @@ def main(m, shard, out, limit=0):
             if j % 200 == 0: f.flush(); print(j, len(mine), round(time.time() - t), flush=True)
     print(json.dumps(dict(market=m, shard=shard, total=tot, done=len(mine), err=bad, panel=sha, sec=round(time.time() - t))), flush=True)
     if bad > len(mine) * .02: sys.exit(1)
-if __name__ == "__main__": main(sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 0)
+if __name__ == "__main__": main(sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 0, sys.argv[5] if len(sys.argv) > 5 else "price")
