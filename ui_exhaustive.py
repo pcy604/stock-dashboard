@@ -939,10 +939,10 @@ def _period_note(info: list, mkts: list):
     none = [MK[m] for m in mkts if m not in {x['market'] for x in info}]
     if none:
         st.caption(f"⚠️ {' · '.join(none)}은(는) 이 기간의 연도별 자료가 없어 아래 화면에서 빠집니다.")
-    st.caption('전체 기간을 계속 돌리던 중 **그 기간만 떼어 낸** 성적입니다. 그때 새로 시작한 성적은 목록 아래 “정확히 다시 재기”에서 봅니다. '
+    st.caption('전체 기간을 계속 돌리던 중 **그 기간만 떼어 낸** 성적입니다. 해당 시점에 신규 개시한 경우의 성과는 목록 하단 「정확히 다시 재기」에 있습니다. '
                '샤프·승률·장세별 초과는 기간별 자료가 없어 비웁니다. '
                '손절은 정한 가격에 바로 팔린 것으로 계산해, 종가로 판정하는 실제 매매보다 좋게 나올 수 있습니다. '
-               '⚠️ 기간을 골라 가며 1등을 찾으면 **우연히 그 기간에만 맞은 전략**이 올라오기 쉽습니다 — 전체 기간 성적을 같이 보세요.')
+               '⚠️ 기간을 골라 가며 1등을 찾으면 **우연히 그 기간에만 맞은 전략**이 올라오기 쉽습니다 — 전체 기간 성과를 병행 확인해야 합니다.')
 
 
 AXES = {
@@ -1262,12 +1262,12 @@ def _kpi(D: dict, tsrc):
     us_v = len(_valid(T[T['market'] == 'US'], ms)) if len(T) else 0
     c = st.columns(3)
     c[0].metric(f'돌린 전략 (매도 {ms}건 이상)', f'{len(vall):,}개', f'🇰🇷 {kr_v:,} · 🇺🇸 {us_v:,}', delta_color='off',
-                help='표본이 얇아 성적을 말할 수 없는 칸과 자리표를 뺀 수. 아래 화면의 모든 숫자가 이 칸들에서 나온다.')
+                help='표본이 얇아 성적을 말할 수 없는 칸과 자리표를 뺀 수. 아래 화면의 모든 수치는 이 조합들에서 산출됩니다.')
     c[1].metric('지수를 넘은 칸', f'{over:,}개', f'{over / max(1, len(vall)) * 100:.1f}% — 검증 통과가 아닙니다',
                 delta_color='off',
-                help='벤치마크 초과는 **통계적 검증 통과가 아니다.** 많이 돌리면 운으로도 넘는 칸이 나온다.')
+                help='벤치마크 초과는 **통계적 검증 통과가 아닙니다.** 시행 횟수가 많아지면 우연으로 초과하는 조합이 발생합니다.')
     c[2].metric('파레토 최전선', f'{par:,}개', 'CAGR·MDD 동시 비교', delta_color='off',
-                help='더 좋은 칸이 하나도 없는 칸(수익률이 더 높으면서 낙폭도 더 얕은 칸이 없음). 시장별로 센 뒤 더한 수.')
+                help='우월한 조합이 존재하지 않는 조합(수익률이 더 높으면서 낙폭도 더 얕은 조합이 없음). 시장별로 집계한 뒤 합산한 값입니다.')
 
     # 뜻이 다른 나머지 숫자(실행 ≠ 고유 ≠ 유효)와 단계별 진행표 — 카드 밖, 접어서
     with st.expander('자세히 — 실행 · 고유 조합 · 단계별 진행'):
@@ -1301,7 +1301,7 @@ def _kpi(D: dict, tsrc):
     if done_sum is not None and int(done_sum) != uid_n:
         warn.append(f"summary.json 의 끝낸칸 {int(done_sum):,} ≠ 장부 실측 고유 칸 {uid_n:,}")
     if D['bad_tried'] or D['bad_cand']:
-        warn.append(f"읽지 못한 줄 — tried {D['bad_tried']:,} · cand {D['bad_cand']:,} (그 줄은 집계에서 빠졌다)")
+        warn.append(f"읽지 못한 줄 — tried {D['bad_tried']:,} · cand {D['bad_cand']:,} (해당 행은 집계에서 제외)")
     for w in warn:
         st.warning('⚠️ ' + w)
 
@@ -1325,7 +1325,7 @@ def _findings(D: dict, F: dict, min_sell: int) -> list[str]:
         n_over = int((v['CAGR'] > bmv).sum())
         out.append(f'**{MK[m]}** — 유효 {len(v):,}칸의 **중앙 CAGR {med:.2f}%** 로, 지수 {bmv:.2f}% 보다 '
                    f'{"낮습니다" if med < bmv else "높습니다"}. 지수를 넘은 칸은 {n_over:,}개'
-                   f'({n_over / len(v) * 100:.1f}%)뿐입니다 — **조건을 아무렇게나 걸면 대개 지수보다 나빠진다**는 뜻입니다.')
+                   f'({n_over / len(v) * 100:.1f}%)뿐입니다 — 즉 **조건을 임의로 설정하면 대개 지수를 하회**합니다.')
 
     # ② 과적합 지표 — 단계가 깊어질수록 나빠지나
     stages = ((S.get('검증') or {}).get('단계') or {})
@@ -1364,13 +1364,13 @@ def _findings(D: dict, F: dict, min_sell: int) -> list[str]:
         txt = ' · '.join(f'{_fname(f)}({MK[m]}, {pt["패턴"]}, 폭 {pt["폭(%p)"]}%p)' for f, m, pt in good[:6])
         out.append(f'**10분위에서 계단이 한 방향인 팩터** — {txt}'
                    f'{f" 외 {len(good) - 6}건" if len(good) > 6 else ""}. '
-                   '단조라는 것은 **구간 하나를 고른 게 아니라 방향이 있다**는 뜻이라 그나마 덜 위태롭습니다 — '
+                   '단조라는 것은 **단일 구간 선택이 아니라 방향성이 있다**는 뜻이라 그나마 덜 위태롭습니다 — '
                    '다만 이것도 탐색적 묘사이지 통계적 유의성 판정이 아닙니다.')
     elif nf:
         dtxt = ' · '.join(f'{k} {v}건' for k, v in dist.most_common())
         out.append(f'**판단 보류 — 10분위로 잘게 쪼갰더니 계단이 한 방향인 팩터가 {nf}건 중 0건**입니다({dtxt}). '
                    '어느 팩터도 "값이 클수록(작을수록) 낫다"고 단정할 근거가 없습니다. '
-                   '가장 흔한 「역U자형」은 **가운데 구간이 좋고 양 끝이 나쁘다**는 모양인데, '
+                   '가장 흔한 「역U자형」은 **가운데 구간의 성과가 높고 양 끝이 낮다**는 모양인데, '
                    '이것은 팩터의 힘이라기보다 **양 극단에 이상한 종목이 모인다**는 뜻일 수 있습니다 '
                    '(예: 극단적 저PER = 일회성 이익, 극단적 고PER = 적자 직전). '
                    '5분위에서 "한 방향"으로 보이던 팩터도 10·20분위에서는 그렇지 않습니다.')
@@ -1452,11 +1452,11 @@ def _by_market(D: dict, F: dict, min_sell: int, tsrc):
                    f'조건을 하나도 걸지 않으면 — {" · ".join(nc)}. '
                    '그러니 한 칸의 CAGR 을 v1.9 와 직접 견주면 조건의 효과를 거꾸로 읽게 됩니다.')
     st.caption(f'출발점(자리표) — {bl}. '
-               '“지배” = CAGR 이 더 높으면서 **MDD 도 더 얕은** 칸(한쪽만 좋은 칸은 세지 않는다). '
-               '**지수 초과는 검증 통과가 아니다** — 2만 칸을 돌리면 그중 수백 칸은 운으로도 지수를 넘는다. '
-               '그 칸이 진짜인지는 ⚠️ 신뢰도 점검의 PBO·DSR 로 본다. '
-               '⚠️ “지수 지배”의 MDD 비교 상대는 **지수가 아니라 v1.9** 다 — 장부에 지수의 MDD 가 없다'
-               '(`BM_CAGR` 만 적힌다). REPORT.md 의 ‘벤치마크 지배’ 와 같은 수이고, 같은 한계를 갖는다.')
+               '“지배” = CAGR 이 더 높으면서 **MDD 도 더 얕은** 칸(한쪽 지표만 우월한 조합은 집계하지 않습니다). '
+               '**지수 초과는 검증 통과가 아닙니다** — 수만 개 조합을 측정하면 그중 수백 개는 우연으로도 지수를 상회합니다. '
+               '해당 조합의 유효성은 ⚠️ 신뢰도 점검의 PBO·DSR 로 판정합니다. '
+               '⚠️ “지수 지배”의 MDD 비교 상대는 **지수가 아니라 v1.9** 입니다 — 장부에 지수의 MDD 가 없습니다'
+               '(`BM_CAGR` 만 기록됩니다). REPORT.md 의 ‘벤치마크 지배’ 와 같은 수치이며, 동일한 한계를 갖습니다.')
 
 
 def _stage_pbo(D: dict, tsrc):
@@ -1481,7 +1481,7 @@ def _stage_pbo(D: dict, tsrc):
     tsrc(SRC + ' · PBO = CSCV 16조각 월간수익률 · DSR = 시도 수 보정', asof=_asof(D))
     st.dataframe(pd.DataFrame(srow), filters=False, hide_index=True,
                  column_config={c: _num(c, '%.3f') for c in ('PBO', 'DSR', '샤프', '기대 최대 샤프', 'IS→OOS 기울기')})
-    st.caption('이 표의 PBO·DSR 은 **그 (시장 × 단계) 전체에 대한 하나의 값**이다 — 개별 전략의 합격증이 아니다. '
+    st.caption('이 표의 PBO·DSR 은 **해당 (시장 × 단계) 전체에 대한 단일 값**이며, 개별 전략의 합격 증명이 아닙니다. '
                '세 숫자가 다르다: `시도 N` = 실제로 돌린 칸(DSR 이 깎는 분모) · `PBO 표본` = 월간 곡선을 남긴 '
                '무작위 표본 · `월 수` = CSCV 가 16조각으로 자른 달 수.')
 
@@ -1543,8 +1543,8 @@ def _picked(ev, D: dict, EX, tsrc, src: pd.DataFrame | None = None, fasof: str =
     except Exception:
         inf = None
     if _f1:                                  # 정밀 격자 칸 — 단계·PBO 는 p2 계획표의 것이라 여기에 없다
-        st.caption(('🏅 **파레토 앞면** — 이 시장 안에서 두 축 모두 더 나은 칸이 없다. ' if inf else '')
-                   + '정밀 격자(f1) 칸이다 — 팩터 **하나**만 걸고 돌린 칸이라 p2 계획표의 단계·PBO 가 없다. '
+        st.caption(('🏅 **파레토 앞면** — 해당 시장 내에서 두 축 모두 우월한 조합이 없습니다. ' if inf else '')
+                   + '정밀 격자(f1) 조합입니다 — 팩터 **하나**만 적용하여 측정한 조합이므로 p2 계획표의 단계·PBO 가 없습니다. '
                    + '백테스트 끝날이 돌린 날이라 칸마다 측정창이 다르다(R1).')
         tsrc(SRC_F, asof=fasof)
         return
@@ -1556,10 +1556,10 @@ def _picked(ev, D: dict, EX, tsrc, src: pd.DataFrame | None = None, fasof: str =
         if len(q):
             when = str(q.iloc[0].get('run') or '') or None
     st.caption(
-        ('🏅 **파레토 앞면** — 이 시장 안에서 두 축 모두 더 나은 칸이 없다. ' if inf else '')
+        ('🏅 **파레토 앞면** — 해당 시장 내에서 두 축 모두 우월한 조합이 없습니다. ' if inf else '')
         + f"단계 {STAGE_TXT.get(int(r['stage']) if np.isfinite(r['stage']) else -1, '-')} · "
         + (f'측정일 {_run_dt(when).strftime("%Y-%m-%d %H:%M") if _run_dt(when) is not None else when}'
-           if when else '**측정일 기록 없음** — `tried.jsonl` 은 돌린 날짜를 적지 않는다')
+           if when else '**측정일 기록 없음** — `tried.jsonl` 에는 측정 일자가 기록되지 않습니다')
         + '. 백테스트 끝날이 돌린 날이라 칸마다 측정창이 다르다(R1).')
     S = (D.get('summary') or {})
     sk = (S.get('검증') or {}).get('단계') or {}
@@ -1570,8 +1570,8 @@ def _picked(ev, D: dict, EX, tsrc, src: pd.DataFrame | None = None, fasof: str =
         pb = (sv.get('PBO') or {}).get('pbo')
         ds = (sv.get('DSR') or {}).get('dsr')
         st.caption(f'이 칸이 속한 **{MK.get(m, m)} {key.split("/")[-1]} 전체**의 PBO {_fmt(pb, 3)} · DSR {_fmt(ds, 3)} — '
-                   '**이 전략 하나의 합격증이 아니다.** 개별 검증(종목 반분할)을 받은 전략은 '
-                   '⚠️ 신뢰도 점검의 결선 표에만 있다.')
+                   '**개별 전략 하나의 합격 증명이 아닙니다.** 개별 검증(종목 반분할)을 받은 전략은 '
+                   '⚠️ 신뢰도 점검의 결선 표에만 있습니다.')
     tsrc(SRC, asof=_asof(D))
 
 
@@ -1591,7 +1591,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     if stages:
         v = v[v['stage'].isin(stages)]
     if not len(v):
-        st.info('고른 조건에 해당하는 칸이 없습니다. 시장·단계·최소 매도 건수를 넓혀 보세요.')
+        st.info('고른 조건에 해당하는 칸이 없습니다. 시장·단계·최소 매도 건수 조건의 완화가 필요합니다.')
         return
 
     EX = _ex()
@@ -1921,18 +1921,18 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     if (anysel if _p2 else fsel) and not _nhit:
         # ⚠️ '해당 칸 0개' 는 **성적이 나쁘다**가 아니라 **그렇게 돌린 적이 없다**는 뜻이다. 지어내지 않는다.
         if _p2:
-            st.info('고른 조건에 해당하는 칸이 없습니다 — 그렇게 **돌린 적이 없다**는 뜻입니다(성적이 나쁜 게 아닙니다). '
+            st.info('선택한 조건에 해당하는 조합이 없습니다 — 해당 조건으로 **측정한 이력이 없다**는 뜻입니다(성과 부진을 의미하지 않습니다). '
                     + ('한 칸은 팩터를 **최대 3개**까지 씁니다 — AND 로 %d개를 묶으면 해당하는 칸이 없습니다. '
                        % len(fsel) if logic == 'AND' and len(fsel) > 3 else '')
                     + ('포트폴리오 규칙은 한 칸이 **1~3개**만 바꿔 돌렸습니다 — 여러 축을 AND 로 묶으면 해당하는 칸이 '
-                       '거의 없습니다. **OR** 로 바꿔 보세요. ' if asel and logic == 'AND' and (len(fsel) + len(asel)) > 1 else '')
-                    + '구간을 넓히거나, 조건 수를 줄이거나, **OR**(여럿 중 하나라도)로 바꿔 보세요.')
+                       '거의 없습니다. **OR** 결합으로의 전환이 필요합니다. ' if asel and logic == 'AND' and (len(fsel) + len(asel)) > 1 else '')
+                    + '구간 확대, 조건 수 축소, 또는 **OR**(택일) 결합으로의 전환이 필요합니다.')
             if not only:                         # 강조 모드면 전체를 회색으로라도 계속 그린다
                 hit = v['uid'].map(lambda _u: False)
         else:
             _hintf = (fsel or _ffld)[:1]
             _he = _f1_edges(_valid(_f1_scatter(F, _fkind), 0), _hintf[0]) if _hintf else []
-            st.info('고른 숫자 구간으로 **돌린 적이 없습니다**(성적이 나쁜 게 아닙니다). '
+            st.info('고른 숫자 구간으로 **돌린 적이 없습니다**(성과 부진을 의미하지 않습니다). '
                     + ('이 장부의 눈금은 ' + ' · '.join(_nfmt(x) for x in _he) + ' 입니다 — 그 사이를 통째로 덮는 칸만 있습니다. '
                        if _he else '')
                     + ('고른 팩터 중 ' + ' · '.join(_fname(f) for f in _miss) + ' 은(는) 이 눈금에 칸이 없습니다. '
@@ -2024,9 +2024,9 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     #   바로 아래 두 차트(분포·샤프)는 항목이 2개뿐이라 한 줄에 들어가므로 그대로 둔다.
     fig.update_layout(height=420, margin=dict(l=8, r=8, t=28, b=8),
                       legend=dict(orientation='h', yanchor='top', y=-0.18, x=0),
-                      xaxis=dict(title='연 수익률 CAGR (%) — 오른쪽 = 많이 벌었다',
+                      xaxis=dict(title='연 수익률 CAGR (%) — 오른쪽 = 수익률 상위',
                                  zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
-                      yaxis=dict(title='최대 낙폭 MDD (%) — 아래 = 많이 깨졌다'))
+                      yaxis=dict(title='최대 낙폭 MDD (%) — 아래 = 낙폭 확대'))
     _bt = _cond_txt() if (anysel if _p2 else fsel) else ''
     st.markdown(f'**수익 × 낙폭{_ptxt(period)}** — 고른 칸 {len(v):,}개 · 파레토 앞면 {len(front):,}개'
                 + (f' · {_bt} 만 남김(전체 {_tot:,}칸 중)' if only
@@ -2035,12 +2035,12 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
                           selection_mode='points', key='exh_scatter')
     _fas = _fasof(F) if (F and not _p2) else '미상'
     tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
-    st.caption('**오른쪽 위**로 갈수록 좋다 — 오른쪽 = 많이 벌었다, 위 = 덜 깨졌다. '
+    st.caption('**우상단**일수록 수익률이 높고 낙폭이 얕습니다(가로 = 연 수익률, 세로 = 최대 낙폭). '
                '세로 점선 = 그 시장 지수의 같은 기간 연 수익률(그 **오른쪽** 이 지수 초과). '
                '★ = 출발점(실전 규칙 v1.9). 노란 점 = 두 축 모두에서 더 나은 칸이 없는 조합이고, '
                '**점 크기 = 매도 건수**다 — 맨 위(MDD 0 근처)에 붙은 작은 노란 점은 '
-               '"거의 거래하지 않아 안 깨진 칸" 이지 좋은 전략이 아니다. '
-               '위 칸에서 팩터를 고르면 그 팩터를 쓴 칸만 색이 남는다. **점을 누르면** 아래에 그 칸이 펼쳐진다.')
+               '"거의 거래하지 않아 안 깨진 칸" 이며, 성과가 우수한 조합이 아닙니다. '
+               '위 칸에서 팩터를 고르면 그 팩터를 쓴 조합만 색이 남습니다. **점을 누르면** 아래에 해당 조합이 펼쳐집니다.')
     _picked(_ev, D, EX, tsrc, src=None if _p2 else v, fasof=_fas)
 
     # ② CAGR 분포
@@ -2061,8 +2061,8 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     st.markdown('**수익률 분포** — ' + ' · '.join(f'{MK[m]} 중앙 {x:.1f}%' for m, x in med.items()))
     st.plotly_chart(fig2, use_container_width=True)
     tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
-    st.caption('분포의 **가운데**가 점선(지수)보다 왼쪽이면, 탐색된 전략 대부분은 그냥 지수를 사는 것보다 못했다는 뜻이다. '
-               '오른쪽 꼬리(아주 좋은 칸)만 보고 판단하면 안 되는 이유가 이 그림에 있다.')
+    st.caption('분포의 **중앙값**이 점선(지수) 좌측이면, 측정된 조합의 대다수가 지수 보유를 하회했다는 의미입니다. '
+               '우측 꼬리(최상위 조합)만으로 판단해서는 안 되는 근거가 본 분포에 있습니다.')
 
     if period[0]:                                       # 기간별 샤프는 자료가 없다 — 빈 그림을 그리지 않는다
         return
@@ -2080,7 +2080,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
                    annotation_text=f'매도 {min_sell}건', annotation_position='top right')
     fig3.update_layout(height=280, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', y=1.14, x=0),
                        xaxis=dict(title='매도 건수 (표본 수)'), yaxis=dict(title='샤프'))
-    st.markdown('**표본 수 × 샤프** — 왼쪽(거래가 적은 칸)의 높은 샤프는 우연일 가능성이 크다')
+    st.markdown('**표본 수 × 샤프** — 왼쪽(거래가 적은 칸)의 높은 샤프는 우연일 가능성이 큽니다')
     st.plotly_chart(fig3, use_container_width=True)
     tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
 
@@ -2198,9 +2198,9 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
     if (df['쌍둥이'] == '↔').any():
         st.caption('↔ = 조건의 **순서만 다른 같은 전략**이 장부에 따로 있습니다(탐색기가 순서를 맞추지 않습니다). '
                    '성적이 똑같은 행이 둘씩 보이는 이유이고, 서로 다른 전략 두 개가 아닙니다.')
-    st.caption('**CAGR 이 가장 높은 칸을 “최적 전략”이라고 읽지 마세요.** 이 표는 2만 칸 중 상위 30칸이고, '
+    st.caption('**CAGR 최상위 조합을 「최적 전략」으로 해석하지 않습니다.** 이 표는 2만 칸 중 상위 30칸이고, '
                '표본을 2만 번 뒤지면 상위 몇십 칸은 실력 없이도 나옵니다. '
-               + ('전체기간 성적이 나쁘면 고른 기간에만 통한 규칙일 수 있습니다. ' if _y0 else
+               + ('전체 기간 성과가 부진하면 선택 구간에만 유효한 규칙일 수 있습니다. ' if _y0 else
                   '장세초과 세 칸(상승장·횡보장·하락장)이 **전부 플러스**가 아니면 특정 장세에만 통한 규칙입니다. ')
                + '이 중 개별 검증(종목 반분할)을 받은 전략은 아래 ⚠️ 신뢰도 점검의 결선 표에만 있습니다.')
     return shown
@@ -2577,7 +2577,7 @@ def _read_bins(rows: list[dict], bm, nm: str, mkt_txt: str) -> str:
         desc = (f'{nm} 는 **{side}이 나았지만 계단이 들쭉날쭉합니다**'
                 f'(양 끝 평균 {lo:.1f}% vs {hi:.1f}%, 중간이 뒤집힘)')
     best = max(v, key=lambda r: float(r['CAGR']))
-    tail = f"가장 좋은 구간은 **{best['구간']} CAGR {float(best['CAGR']):.1f}%**(매도 {int(best['매도']):,}건)"
+    tail = f"최상위 구간은 **{best['구간']} CAGR {float(best['CAGR']):.1f}%**(매도 {int(best['매도']):,}건)"
     if bm is not None and np.isfinite(float(bm)):
         n_over = sum(1 for r in v if float(r['CAGR']) > float(bm))
         tail += (f' — 그래도 **지수 {float(bm):.1f}% 아래**입니다. 어느 구간도 지수를 넘지 못했습니다.'
@@ -2766,11 +2766,11 @@ def _overview(D: dict, F: dict, mkts: list, min_sell: int, tsrc, nb: int, fields
          f'「조건 없음」입니다. 분위는 그 주 유니버스 안에서 매깁니다(시장·시간에 중립). '
          f'유효 = 매도 {min_sell}건 이상.',
          '팩터마다 가장 좋았던 분위 구간(5·10·20분위)·상대 임계·절대값 구간과, 2단계 조합의 중앙값입니다.',
-         '**패턴**이 「단조」면 그 팩터가 성적과 관계가 있다는 뜻이고, 「구간 집중」·「불규칙」이면 한 칸이 좋아 보여도 '
+         '**패턴**이 「단조」면 그 팩터가 성적과 관계가 있다는 뜻이고, 「구간 집중」·「불규칙」이면 단일 구간이 상위에 올라도 '
          '우연일 수 있습니다. **꼭지 집중도**가 1에 가까우면 한 칸만 솟은 것입니다. '
-         '각 줄의 **지수 CAGR** 과 반드시 같이 보세요 — 지수를 못 넘으면 "최고"여도 의미가 없습니다.',
+         '각 행의 **지수 CAGR** 과 반드시 대조해야 합니다 — 지수를 하회하면 최댓값이라도 의미가 없습니다.',
          '여기 「최고」는 **수천 칸 중 가장 높았던 한 칸**이라 운이 섞여 있습니다. 통계적 검증이 아닙니다 — '
-         '⚠️ 신뢰도 점검의 PBO·DSR 을 같이 보세요. 「미실행」은 그 격자를 아직 안 돌렸다는 뜻입니다(추정하지 않습니다).')
+         '⚠️ 신뢰도 점검의 PBO·DSR 을 병행 확인해야 합니다. 「미실행」은 그 격자를 아직 안 돌렸다는 뜻입니다(추정하지 않습니다).')
 
 
 # ── 구역 4½-②. 고른 팩터 하나 파보기 — 분석 종류마다 탭을 나눈다 ─────
@@ -2815,10 +2815,10 @@ def _f_summary(D, F, key, nm, mkts, base, min_sell, thin, tsrc):
          '어느 칸이든 v1.9 의 종목 선정 조건은 빼고 이 조건 하나만 얹은 것이라, 비교 기준은 「조건 없음」입니다. '
          '커버리지는 그 팩터 값이 있는 유니버스 칸의 비율입니다(백테스트가 아니라 패널 집계).',
          '시장마다 패턴·폭·최고 성적과 지수를 나란히 적었습니다.',
-         '**폭**이 작으면 구간을 어떻게 잘라도 성적이 비슷하다는 뜻입니다(그 팩터로는 고를 게 없다). '
+         '**폭**이 작으면 구간을 어떻게 나누어도 성과가 유사하다는 의미입니다(해당 팩터로는 선별 효과가 없습니다). '
          '**이웃차**가 크면 한 칸 옆에서 성적이 뒤집힙니다 — 그런 규칙은 실전에서 재현되지 않습니다.',
          '패턴 분류는 **탐색적 묘사**이지 통계적 유의성 판정이 아닙니다. '
-         '표본이 적은 구간이 섞여 있을 수 있습니다(구간별 매도 건수를 같이 보세요).')
+         '표본이 얇은 구간이 포함될 수 있으므로 구간별 매도 건수를 병행 확인합니다.')
 
 
 def _f_quantile(D, F, key, nm, mkts, base, tsrc):
@@ -2895,9 +2895,9 @@ def _f_quantile(D, F, key, nm, mkts, base, tsrc):
          f'그래서 비교 기준은 v1.9 가 아니라 「조건 없음」입니다. '
          f'{nb}분위 칸은 5분위를 쪼갠 것이 아니라 **칸마다 따로 백테스트**한 결과입니다.',
          '구간별 CAGR·MDD·Sharpe·승률·매도 건수와, 그 구간의 실제 팩터 값 범위·주당 종목 수입니다.',
-         '계단이 한 방향이면 관계가 있다는 뜻입니다. 20분위에서 한 칸만 솟았다면 **그 칸을 최적 조건이라고 보지 마세요** — '
+         '계단이 한 방향이면 관계가 있다는 뜻입니다. 20분위에서 한 칸만 솟았다면 **해당 구간을 최적 조건으로 해석하지 않습니다** — '
          '구간을 잘게 나눌수록 우연히 높은 칸이 반드시 생깁니다.',
-         '구간을 늘리면 **다중검정 문제가 커집니다**(같은 데이터에서 더 많이 고르면 1등이 운일 확률이 올라간다). '
+         '구간을 늘리면 **다중검정 문제가 커집니다**(같은 데이터에서 더 많이 고르면 최상위가 우연일 확률이 상승합니다). '
          '이 격자에서 늘어난 시도 수는 ⚠️ 신뢰도 점검에 따로 적어 두었습니다.')
 
 
@@ -2921,7 +2921,7 @@ def _f_cuts(D, F, key, nm, mkts, base, tsrc):
         st.caption('이 팩터의 단측 임계 칸이 아직 장부에 없습니다(확인 불가).')
         return
     fig2.update_layout(height=320, margin=dict(l=8, r=8, t=28, b=8),
-                       xaxis=dict(title='자르는 폭 (%) — 예: 20 = 그 쪽 20% 만 산다'),
+                       xaxis=dict(title='자르는 폭 (%) — 예: 20 = 해당 측 20% 만 편입'),
                        yaxis=dict(title='연 수익률 CAGR (%)'), legend=dict(orientation='h', y=1.14))
     st.plotly_chart(fig2, use_container_width=True)
     st.caption(_ref_caption(D, F, mkts, base))
@@ -2948,7 +2948,7 @@ def _f_cuts(D, F, key, nm, mkts, base, tsrc):
          '자르는 폭을 옮겨 가며 잰 성적 곡선입니다(장부의 임계 칸 전부).',
          '**선이 평평한 구간(고원)이 넓으면** 어디서 자르든 비슷하다는 뜻이라 믿을 만합니다. '
          '**한 점만 솟아 있으면** 그 숫자에 맞춘 것(과적합)일 가능성이 큽니다.',
-         '이것은 "몇 % 를 살까" 에 대한 답이지 "PER 몇 배가 좋은가" 에 대한 답이 아닙니다 — 그건 💲 절대값 탭입니다. '
+         '이것은 "몇 % 를 살까" 에 대한 답이지 「PER 몇 배가 유효한가」 에 대한 답이 아닙니다 — 그건 💲 절대값 탭입니다. '
          '두 질문은 모집단이 달라 한 그래프에 섞지 않았습니다.')
 
 
@@ -2998,7 +2998,7 @@ def _f_abs(D, F, key, nm, mkts, base, tsrc):
                                         if c.endswith('(%)') or c.endswith('(%p)')
                                         or c in ('Sharpe', '주당 종목(중앙)')})
     if any(pst_m.values()):
-        st.markdown('##### PER 상태 분류 — 적자 기업은 저PER 그룹에 들어가지 않는다')
+        st.markdown('##### PER 상태 분류 — 적자 기업은 저PER 그룹에서 제외')
         srow, yrow = [], []
         for m, pst in pst_m.items():
             n = int(pst.get('유니버스칸') or 0)
@@ -3034,7 +3034,7 @@ def _f_abs(D, F, key, nm, mkts, base, tsrc):
          '절대값은 사람이 쓰는 말과 같아 읽기 쉽지만 **시기를 고를 위험**이 있습니다 — '
          '시장 전체가 비싸진 해에는 "PER 15 이하" 가 특정 업종·특정 연도만 남길 수 있습니다.',
          '⚠️ 한국은 재무 데이터가 2017년 이후부터 쌓여 있어 초기 구간의 종목 수가 얇습니다(위 연도별 표). '
-         '절대값 구간의 성적은 그 기간 구성의 영향을 받습니다 — 분위 분석과 **반드시 같이** 보세요.')
+         '절대값 구간의 성적은 그 기간 구성의 영향을 받습니다 — 분위 분석과 **반드시 병행**하여 해석해야 합니다.')
 
 
 def _f_cap(D, F, key, nm, mkts, base, tsrc):
@@ -3093,7 +3093,7 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
          '기준값에 따른 CAGR 곡선과, 기준값마다의 MDD·Sharpe·매도 건수입니다.',
          '**넓은 구간에서 성적이 유지되면** 그 제한은 쓸 만합니다. '
          '**한 기준값에서만 튀면** 그 숫자에 맞춘 것입니다 — 옆 값에서 무너지는 규칙은 실전에서 재현되지 않습니다. '
-         '제한을 세게 걸수록 매도 건수가 줄어드는지도 같이 보세요(표본이 얇아지면 성적이 우연이 됩니다).',
+         '제한을 강화할수록 매도 건수가 감소하는지도 병행 확인합니다 — 표본이 얇아지면 성과는 우연의 산물이 됩니다.',
          '한 팩터만 제한한 결과라, 다른 조건과 겹쳤을 때도 같은 효과가 나는지는 여기서 알 수 없습니다.')
 
 
@@ -3139,8 +3139,8 @@ def _f_pair(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
          '세 겹(3팩터) 칸은 여기서 빼고 ➕➕ 3팩터 탭에만 넣었습니다.',
          '짝별 칸 수·중앙 CAGR·최고 CAGR·지수를 넘은 칸 수입니다.',
          '중앙값은 그 짝이 **평균적으로** 어땠는지, 최고는 **가장 운 좋았던 한 칸**입니다 — '
-         '칸이 수십 개면 최고 한 칸은 우연으로도 나옵니다. 판단은 중앙값과 지수 CAGR 을 같이 보세요.',
-         '여기서 좋아 보이는 짝이 통계적으로 검증된 것은 아닙니다 — PBO·DSR 은 **단계 단위** 집계값입니다.')
+         '칸이 수십 개면 최고 한 칸은 우연으로도 나옵니다. 판단 근거는 중앙값과 지수 CAGR 입니다.',
+         '본 표에서 상위에 오른 짝이 통계적으로 검증된 것은 아닙니다 — PBO·DSR 은 **단계 단위** 집계값입니다.')
 
 
 def _f_triple(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
@@ -3193,12 +3193,12 @@ def _f_triple(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
                                         if bm is not None and np.isfinite(float(bm)) else None)})
     if step:
         sdf = pd.DataFrame(step)
-        st.markdown(f'##### 팩터를 더하면 좋아지나 — {nm} 가 들어간 칸의 겹별 성적')
+        st.markdown(f'##### 팩터 추가의 한계효용 — {nm} 가 들어간 칸의 겹별 성적')
         tsrc(SRC + f' · 겹별 유효 칸(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
         st.dataframe(sdf, hide_index=True, filters=False,
                      column_config={c: _num(c) for c in sdf.columns if c.endswith('(%)')})
         st.caption('겹마다 **칸 수가 다릅니다**(1팩터 23칸 vs 2팩터 수백 칸). 칸이 많을수록 최고값은 저절로 올라가므로, '
-                   '**최고끼리 비교하지 말고 중앙값과 「지수 넘은 칸 비율」로** 보세요.')
+                   '최댓값 간 비교는 성립하지 않으며, **중앙값과 「지수 상회 비율」** 로 판단합니다.')
     _why(f'{nm} 에 팩터를 **둘 더** 걸었을 때(세 겹) 어땠는지입니다.',
          '2단계 격자 중 조건이 정확히 세 개인 칸만 모았습니다. 3팩터 격자는 2팩터에서 성적이 좋았던 짝을 '
          '이어 받아 넓히기 때문에 팩터·시장마다 칸 수가 다릅니다.',
@@ -3232,7 +3232,7 @@ def _f_digital(D, key, nm, mkts, min_sell, tsrc, digital):
     if digital:
         st.markdown(f'**계획된 이산 필터 {len(digital)}개** — ' + ' · '.join(_md(str(x[0])) for x in digital))
     st.markdown('**계획된 결합 방식** — 이산 필터는 참/거짓이라 조건을 묶는 방식이 따로 필요합니다: '
-                '`AND`(모두 참) · `OR`(하나라도 참) · `NOT`(그 조건을 뺀다). '
+                '`AND`(모두 참) · `OR`(하나라도 참) · `NOT`(해당 조건 제외). '
                 '현재 탐색기는 **단일 필터(AND 한 겹)만** 계획에 넣었습니다 — OR·NOT 조합은 미계획입니다.')
     _why(f'{nm} 에 예/아니오로 답하는 조건(이산 필터)을 걸면 어떻게 되는지입니다.',
          '분위·절대값과 달리 눈금이 없는 조건입니다(예: 「신고가 경신」·「거래량 급증」). '
@@ -3354,31 +3354,31 @@ def _spectrum(D: dict, tsrc):
         {'단계': '1단계 ① 분위 띠', '방식': '전수',
          '격자': f'{nb}분위 띠 — ' + ' · '.join(f'{int(a*100)}~{int(b*100)}%' for a, b in bins),
          '필드당 칸': len(bins), '실측 칸': tag_n.get('1b', 0),
-         '질문': '이 구간만 사면? (1분위와 3분위를 따로 본다 — 단조인지 U자인지)'},
+         '질문': '단일 팩터의 특정 분위 구간만 편입 — 1분위·3분위를 분리 측정하여 단조성 여부를 판별합니다.'},
         {'단계': '1단계 ② 단측 임계', '방식': '전수',
          '격자': f'분위 {min(cuts) if cuts else "-"}~{max(cuts) if cuts else "-"} 를 {len(cuts)}점 × 상위·하위 양방향',
          '필드당 칸': len(cuts) * 2, '실측 칸': tag_n.get('1c', 0),
-         '질문': '이 값 이상(이하)을 사면?'},
+         '질문': '단일 팩터의 단측 임계 — 기준값 이상(이하)만 편입합니다.'},
         {'단계': '2단계 ⓐ 2팩터 격자', '방식': '전수',
          '격자': f'{len(fields)}개 팩터 전 쌍 × {nb}×{nb} 구간',
          '필드당 칸': nb * nb, '실측 칸': tag_n.get('2a', 0),
-         '질문': '두 팩터를 조밀하게 교차하면?'},
+         '질문': '2팩터 교차 — 전 쌍을 5×5 구간으로 측정합니다.'},
         {'단계': '2단계 ⓑ 3팩터', '방식': '가지치기 (앞 단계 생존만)',
          #   2026-12-24 — '상위 N개'는 이제 사실과 다르다. N 은 폭주를 막는 **천장**이고,
          #   지금은 두 시장 다 그 아래라 지배 쌍이 **전부** 넘어간다(미국 233 · 한국 111).
          '격자': (f'자리표를 지배한 쌍 **전부** × 남은 팩터 × {nb} 구간 '
                 f'(천장 {getattr(EX, "S2_MAX_PAIRS_FOR_TRIPLE", "-")}쌍)'),
          '필드당 칸': nb, '실측 칸': tag_n.get('2b', 0),
-         '질문': '세 번째를 얹으면 나아지나? (전 조합은 192,500칸 = 73시간이라 못 돈다)'},
+         '질문': '3팩터 확장 — 2팩터 단계의 지배 쌍에 잔여 팩터를 더해 측정합니다(전 조합은 측정 시간이 과도하여 지배 쌍으로 한정).'},
         {'단계': '3단계 이산 필터', '방식': '전수 (크기 1~3)',
          '격자': f'이산 조건 {len(getattr(EX, "DIGITAL", []))}개의 1~3개 조합 × 생존 전략 {getattr(EX, "S3_BASES", "-")}개',
          '필드당 칸': None, '실측 칸': tag_n.get('3', 0),
-         '질문': '흑자전환·이익가속·신고가 같은 0/1 조건을 더하면?'},
+         '질문': '이산 필터 — 흑자전환·이익가속·신고가 등 0/1 조건을 추가합니다.'},
         {'단계': '4단계 포트폴리오 규칙', '방식': '축별 전수 + 난수 + 핵심 4축 전 조합',
          '격자': (f'축 {len(getattr(EX, "AX_ORDER", []))}개 하나씩 전수(민감도) + 움직인 축만 난수 '
                 f'{getattr(EX, "S4_RANDOM", "-")}개 + ' + ' × '.join(getattr(EX, 'S4_GRID', [])) + ' 전 조합'),
          '필드당 칸': None, '실측 칸': tag_n.get('4a', 0) + tag_n.get('4b', 0) + tag_n.get('4c', 0),
-         '질문': '같은 종목을 골라도 손절·비중·리밸런싱을 바꾸면? 그 넷을 **동시에** 정하면?'},
+         '질문': '포트폴리오 운용 규칙 — 동일 종목 선별 아래 손절·비중·재선정 주기를 변경하고, 네 축을 **동시에** 전수 측정합니다.'},
     ]
     # '질문' 은 표의 마지막 열로 두면 폭이 넘쳐 오른쪽이 잘렸다(2026-12-16 실측 1440px).
     #   숫자는 표에, 문장은 표 위 목록으로 나눈다.
@@ -3394,11 +3394,11 @@ def _spectrum(D: dict, tsrc):
     with st.expander('이 화면과 헷갈리기 쉬운 다른 탐색 — 팩터 곡선(factor_curve)'):
         st.markdown(
             f'- **이 화면(전수 탐색)**: 분위 {nb}띠 + 단측 임계 {len(cuts)}점 × 양방향 = 팩터당 {len(bins) + len(cuts) * 2}칸. '
-            '질문은 “이 **구간만** 사면?”\n'
+            '측정 질문은 「특정 **구간만** 편입」입니다.\n'
             '- **팩터 곡선** `research/factor_curve.py`: 분위 0.02~0.98 사이 **30점**을 조밀하게 찍어 '
-            '곡선의 *모양*(고원폭·인접안정·톱니·단조성)을 본다. 질문은 “이 값 **이상**을 사면?”\n'
-            '- 둘은 **다른 질문이고 다른 산출물**이다(`results/factor_curve_*.json`). 이 화면의 숫자와 섞어 읽으면 틀린다. '
-            '임계값 곡선에서는 U자·비단조가 안 보이고, 띠에서는 고원의 폭이 안 보인다.')
+            '곡선의 *모양*(고원폭·인접안정·톱니·단조성)을 확인합니다. 측정 질문은 「기준값 **이상**만 편입」입니다.\n'
+            '- 둘은 **상이한 질문이자 상이한 산출물**입니다(`results/factor_curve_*.json`). 본 화면의 수치와 혼용하여 해석하면 오류가 발생합니다. '
+            '임계값 곡선에서는 U자·비단조가 드러나지 않고, 띠에서는 고원의 폭이 드러나지 않습니다.')
 
 
 # ── 구역 6. 신뢰도 점검 ─────────────────────────────────────────────
@@ -3408,7 +3408,7 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
     how, stages, finals = val.get('방법') or {}, val.get('단계') or {}, val.get('결선') or []
 
     # ── 세는 단위를 먼저 갈라 둔다 (PART 9) — 이 다섯 숫자는 서로 다른 것을 센다.
-    st.markdown('#### 🔢 무엇을 세는 숫자인가 — 다섯 가지를 섞지 않는다')
+    st.markdown('#### 🔢 지표 정의 — 다섯 가지 수치의 구분')
     canon_n = D.get('canon_n') or D['uid_n']
     nN = sum(int(v.get('시도') or 0) for v in stages.values()) if stages else 0
     nS = sum(int(v.get('표본') or 0) for v in stages.values()) if stages else 0
@@ -3416,17 +3416,17 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
     fn = int(len(_fd)) if _fd is not None else 0      # DataFrame 에 `or []` 를 쓰면 진리값 판정에서 터진다
     cnt = [
         {'세는 것': '실행 횟수 (장부 줄)', '수': int(D['row_n']),
-         '뜻': '돌린 백테스트 횟수. 같은 조합을 다시 돌린 줄도 센다.'},
+         '뜻': '돌린 백테스트 횟수. 동일 조합의 재측정 기록도 집계됩니다.'},
         {'세는 것': '고유 조합 (uid)', '수': int(D['uid_n']),
          '뜻': '서로 다른 전략 조합의 수.'},
         {'세는 것': '순서만 다른 중복', '수': int(D['uid_n'] - canon_n),
          '뜻': '`A+B` 와 `B+A` 처럼 뜻이 같은데 uid 가 다른 칸. 유효 전략 수에서 빼지 않았다(장부 그대로).'},
         {'세는 것': 'DSR 시도 N (단계 합)', '수': nN,
-         '뜻': 'DSR 이 "운으로 기대되는 최대 샤프"를 계산할 때 쓰는 분모. 단계마다 따로 센다.'},
+         '뜻': 'DSR 이 "운으로 기대되는 최대 샤프"를 계산할 때 쓰는 분모. 단계별로 집계됩니다.'},
         {'세는 것': 'PBO 표본 (단계 합)', '수': nS,
-         '뜻': '월간 수익률 곡선을 남긴 칸의 수. CSCV 는 이 표본만으로 조각을 낸다.'},
+         '뜻': '월간 수익률 곡선을 남긴 칸의 수. CSCV 는 이 표본만으로 분할합니다.'},
         {'세는 것': '정밀 격자(f1) 칸', '수': int(fn),
-         '뜻': '10·20분위·절대값·상하한 실험. **다른 장부·다른 계획**이라 위 숫자에 들어 있지 않다.'},
+         '뜻': '10·20분위·절대값·상하한 실험. **별도 장부·별도 계획**이므로 위 수치에 포함되지 않습니다.'},
     ]
     tsrc(SRC + ' + ' + SRC_F + ' · 단위 개', asof=_asof(D))
     st.dataframe(pd.DataFrame(cnt), filters=False, hide_index=True)
@@ -3457,9 +3457,9 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
                           yaxis=dict(title='PBO', tickformat='.0%', range=[0, 1]))
         st.plotly_chart(fig, use_container_width=True)
         tsrc(SRC + ' · PBO = CSCV(16조각 · C(16,8)=12,870 분할) · 월간 수익률', asof=_asof(D))
-        st.caption('0 에 가까울수록 좋다. **0.5 를 넘으면 그 단계에서 1등을 고르는 일 자체가 동전 던지기보다 못하다**는 뜻이다 — '
-                   '그 단계 결과로는 전략을 고르면 안 된다. 같이 적은 `IS→OOS 기울기`가 음수면, '
-                   '학습 구간에서 잘 고를수록 다른 구간에서 더 나빴다는 뜻이다.')
+        st.caption('0 에 가까울수록 양호합니다. **0.5 를 넘으면 그 단계에서 1등을 고르는 일 자체가 동전 던지기보다 못하다**는 의미입니다 — '
+                   '해당 단계의 결과로는 전략을 선정할 수 없습니다. 같이 적은 `IS→OOS 기울기`가 음수면, '
+                   '학습 구간에서 잘 고를수록 다른 구간의 성과가 더 낮았다는 의미입니다.')
 
         st.markdown('#### 📐 DSR — 시도 횟수를 보정한 샤프')
         drow = [{'시장·단계': k, '시도 N': stages[k].get('시도'),
@@ -3469,8 +3469,8 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
         tsrc(SRC + ' · DSR = Bailey·López de Prado (2014)', asof=_asof(D))
         st.dataframe(pd.DataFrame(drow), filters=False, hide_index=True,
                      column_config={c: _num(c, '%.3f') for c in ('실제 샤프', '운만으로 기대되는 최대 샤프', 'DSR')})
-        st.caption('“운만으로 기대되는 최대 샤프”가 **실제 샤프보다 크면** 1등의 성적은 시도 횟수로 설명된다 — DSR 이 0 쪽으로 떨어진다. '
-                   '칸을 더 많이 돌릴수록 이 기준은 저절로 높아진다. 그래서 시도 장부를 지우지 않는다.')
+        st.caption('“운만으로 기대되는 최대 샤프”가 **실제 샤프보다 크면** 최상위 조합의 성과는 시행 횟수로 설명되며, DSR 이 0 으로 수렴합니다. '
+                   '측정 조합이 늘수록 이 기준선은 자동으로 상승하므로, 시행 장부를 삭제하지 않습니다.')
 
     st.markdown('#### 🧾 검증 방법 — 쓰는 것과 **쓰지 않는 것**')
     if how:
@@ -3478,9 +3478,9 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
         #   종목 목록이 아니라 방법 설명이므로 목록으로 적는다(값 안의 ** 도 굵게 살아난다).
         st.markdown('\n'.join(f'- **{k}** — {_md(v)}' for k, v in how.items()))
         tsrc(SRC, asof=_asof(D))
-    st.caption('단순 시계열 반분할(2017~21 vs 22~26)은 쓰지 않는다. 하락장이 몇 번 안 드는 짧은 표본을 둘로 쪼개면 '
-               '뒷 토막은 “검증”이 아니라 **다른 한 장세**이고, 그 구간은 사실상 사건 하나(N=1)다. '
-               '대신 ① PBO ② DSR ③ 종목 해시 반분할(기간이 아니라 **종목**이 외표본) ④ 장세 3구간 전부에서의 초과수익을 본다.')
+    st.caption('단순 시계열 반분할은 사용하지 않습니다. 하락장이 몇 번 안 드는 짧은 표본을 둘로 쪼개면 '
+               '뒷 토막은 “검증”이 아니라 **다른 한 장세**이고, 해당 구간은 사실상 단일 사건(N=1)입니다. '
+               '대신 ① PBO ② DSR ③ 종목 해시 반분할(기간이 아니라 **종목**이 외표본) ④ 장세 3구간 전부에서의 초과수익을 확인합니다.')
 
     # 결선 — 개별 검증을 실제로 받은 전략
     st.markdown('#### 🥇 결선 — 개별 검증(종목 반분할·장세)을 **실제로 받은** 전략')
@@ -3509,12 +3509,12 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
     tsrc(SRC + ' · 결선 = 자리표 지배 · 파레토 앞면 중 개별 검증 대상 · 단위 %', asof=_asof(D))
     st.dataframe(df, hide_index=True, height=min(620, 60 + 30 * len(df)),
                  column_config={c: _num(c) for c in df.columns if c.endswith('(%)')})
-    st.caption('반쪽 A·B = 종목 코드 해시로 유니버스를 둘로 가르고 같은 규칙을 양쪽에 돌린 결과다. '
-               '한쪽에서만 되는 규칙은 그 종목들에 맞춘 것이다. '
-               '⚠️ RS 백분위는 각 반쪽 **안에서 다시** 매겨지므로(분모가 반), 완전히 같은 규칙이 아니라 "같은 뜻의 규칙"이다. '
-               '“지배”는 CAGR 이 더 높으면서 MDD 도 더 얕다는 뜻이다. '
-               '**결선에 올랐다는 것은 더 볼 가치가 있다는 뜻이지, 실전에 쓸 수 있다는 뜻이 아니다** — '
-               '실전 규칙 교체는 사전 등록(`research/*_prereg_*.md`) 뒤 따로 결정한다.')
+    st.caption('반쪽 A·B = 종목 코드 해시로 유니버스를 둘로 가르고 동일 규칙을 양쪽에 적용한 결과입니다. '
+               '한쪽에서만 성립하는 규칙은 해당 종목군에 과적합된 것입니다. '
+               '⚠️ RS 백분위는 각 반쪽 **안에서 다시** 매겨지므로(분모가 반), 완전히 동일한 규칙이 아니라 「동일 취지의 규칙」입니다. '
+               '「지배」는 CAGR 이 더 높으면서 MDD 도 더 얕다는 의미입니다. '
+               '**결선 진출은 추가 검토 가치가 있다는 의미이며, 실전 적용 가능을 의미하지 않습니다** — '
+               '실전 규칙 교체는 사전 등록(`research/*_prereg_*.md`) 이후 별도로 결정합니다.')
 
 
 # ── 구역 7. 다음 탐색 방향 ──────────────────────────────────────────
@@ -3526,22 +3526,22 @@ def _next(D: dict, min_sell: int):
     for v in prog.values():
         if isinstance(v, dict) and (v.get('left') or 0) > 0:
             out.append(f"**{MK.get(v.get('market'), v.get('market'))} {STAGE_TXT.get(int(v.get('stage') or 0), '')}** — "
-                       f"남은 {int(v['left']):,}칸을 마저 돌린다(계획표는 유한하고 끝나면 멈춘다).")
+                       f"남은 {int(v['left']):,}조합을 마저 측정합니다(계획표는 유한하며 완료 시 정지합니다).")
     for k, v in stages.items():
         p = (v.get('PBO') or {}).get('pbo')
         if p is not None and p >= 0.5:
-            out.append(f"**{k}** — PBO {p:.0%}. 이 단계 결과로는 전략을 고르지 않는다. "
-                       f"다음 단계로 넘길 생존자를 이 단계에서 뽑는 것 자체를 재검토해야 한다.")
+            out.append(f"**{k}** — PBO {p:.0%}. 본 단계의 결과로는 전략을 선정하지 않습니다. "
+                       f"다음 단계로 넘길 생존자를 본 단계에서 선별하는 방식 자체를 재검토해야 합니다.")
         d = (v.get('DSR') or {}).get('dsr')
         if d is not None and d < 0.1:
-            out.append(f"**{k}** — DSR {d:.3f}. 1등의 샤프가 시도 횟수({v.get('시도'):,}번)로 설명된다. "
-                       f"칸을 더 늘리면 기준만 높아진다 — 팩터를 **더 넓게** 말고 **다르게** 봐야 한다.")
+            out.append(f"**{k}** — DSR {d:.3f}. 1등의 샤프가 시도 횟수({v.get('시도'):,}번)로 설명됩니다. "
+                       f"조합 수를 늘리면 기준선만 상승합니다 — 팩터를 **더 넓게** 가 아니라 **다르게** 보아야 합니다.")
     for m in ('KR', 'US'):
         d = _valid(T[T['market'] == m], min_sell) if len(T) else pd.DataFrame()
         bm = _baseline(D, m).get('BM_CAGR')
         if len(d) and bm is not None and np.isfinite(float(bm or np.nan)) and float(d['CAGR'].median()) < float(bm):
             out.append(f"**{MK[m]}** — 유효 {len(d):,}칸의 **중앙** CAGR {float(d['CAGR'].median()):.1f}% < 지수 {float(bm):.1f}%. "
-                       f"분포의 가운데가 지수 아래면, 상위 칸이 좋아 보이는 것은 꼬리를 고른 결과일 수 있다.")
+                       f"분포의 가운데가 지수 아래면, 상위 조합이 높게 보이는 것은 꼬리를 선택한 결과일 수 있습니다.")
     if not out:
         out.append('계획표가 비었고 경고 지표도 없습니다. 새 축을 열려면 `PLAN_VER` 를 올려야 하고, '
                    '그러면 uid 가 바뀌어 처음부터 다시 돕니다.')
@@ -3655,8 +3655,8 @@ def _conditions_banner():
     if _chg:
         n = sum(len(v) for v in _chg.values())
         with st.expander(f"⚠️ 측정 도중 데이터 지문이 바뀐 적이 있습니다 ({n}회) — 무엇이 얼마나 바뀌었나", expanded=False):
-            st.caption("관문은 그때마다 측정을 **멈췄습니다.** 아래는 사람이 규모를 실측한 뒤 "
-                       "'이어 가도 된다'고 판정한 기록입니다. 그 판정이 없으면 지금도 멈춰 있습니다.")
+            st.caption("관문은 그때마다 측정을 **멈췄습니다.** 아래는 담당자가 규모를 실측한 뒤 "
+                       "속행을 승인한 기록입니다. 해당 승인이 없으면 측정은 정지 상태로 유지됩니다.")
             for k, lst in _chg.items():
                 for e in lst:
                     st.markdown(f"**{k}** · `{e.get('old')}` → `{e.get('new')}` · 회차 `{e.get('run')}`")
