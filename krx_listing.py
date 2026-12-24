@@ -267,13 +267,18 @@ def stock_listing(market: str = "KRX", verbose: bool = True, tradable: bool = Fa
     return _filter(df, market)
 
 
+def _desc_ok(d) -> bool:
+    """행 수만 보면 안 된다 — 2026-12-23 밤 원천이 2천여 행을 주면서 업종(Industry)만 비워 보내 KR 업종이 0종이 됐다."""
+    return d is not None and len(d) > 2000 and 'Industry' in d and int(d['Industry'].notna().sum()) >= 2000
+
+
 def desc_listing() -> pd.DataFrame:
     """fdr.StockListing('KRX-DESC') 대체 — 업종(Sector)·산업. 캐시 CSV 를 직접 받는다.
     2026-10-14: KRX-DESC 도 같은 이유로 실패해 data/sectors.json 의 KR 섹터가 0종이었다."""
     try:
         import FinanceDataReader as fdr
         d = fdr.StockListing("KRX-DESC")
-        if d is not None and len(d) > 2000:
+        if _desc_ok(d):
             d.attrs = {"source": "fdr"}
             return d
     except Exception:
@@ -286,7 +291,7 @@ def desc_listing() -> pd.DataFrame:
             if r.status_code != 200:
                 continue
             d = pd.read_csv(io.StringIO(r.text), index_col=0, dtype={"Code": str})
-            if len(d) > 2000 and "Sector" in d:
+            if _desc_ok(d):                     # 업종이 빈 날은 건너뛰고 그 전날 파일로
                 d["Code"] = d["Code"].astype(str).str.zfill(6)
                 d.attrs = {"source": "fdr_krx_data_cache", "asof": dd}
                 return d.reset_index(drop=True)
