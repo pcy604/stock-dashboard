@@ -6171,6 +6171,16 @@ def _an_v2_fill(L: dict):
             _ss.save(snap)
         except Exception as e:
             print(f'[snap save] {e}')
+    if L.get('_R8C') is not None:                   # 8칸 — 여기서 실패해도 기존 화면은 그대로 나온다
+        with L['_R8C']:
+            try:
+                import report_model as _R8M, report_eight as _R8E, ui_report as _R8R, ui_eight as _R8U
+                for _m8 in (_R8M, _R8E, _R8R, _R8U):
+                    _fresh_module(_m8)
+                if _R8E.cfg()['show']:
+                    _R8U.render(_R8M.collect(L, dict(ctx, statements=unified_statements), snap, extra=False), _CMB)
+            except Exception as e:
+                st.caption(f"`8칸 요약 실패: {type(e).__name__}: {str(e)[:120]}`")
     _b2a = getattr(L['_A2'], 'BLOCK_TO_AXIS', {})
     for ax, b in snap['blocks'].items():
         if ax == '깨지는 조건·촉매' and L.get('_V2REF') is not None:
@@ -6602,6 +6612,7 @@ def _tab_analysis():
                     import analysis_v2 as _A2
                     _A2 = _fresh_module(_A2)
                     _V2C = st.container()                                   # 결론 (맨 끝에 채운다)
+                    _R8C = st.container()                                   # 2026-12-24 8칸 한 장 요약 (맨 끝에 채운다 · 설정 data/report_eight/_config.json)
                     _V2REF = st.container()                                 # 2026-11-15 깨지는 조건 — 결론 바로 아래
                     # 2026-11-16 차니 — 상단 축 선택 버튼 폐지: 4축 모두 펼치고 결론 카드를 누르면 그 섹션으로 이동
                     _AXSEL = list(_A2.AXES)
@@ -10343,18 +10354,30 @@ if tab_gov is not None:
         _lazy(tab_gov)
         # 2026-11-27 차니 — 입력형 7개 탭 폐지 → docs/현황.md·changelog 를 그대로 읽는 한 장(ui_office) + VOC
         import ui_office as _UO
-        if getattr(_UO, 'VERSION', '') != '2026-12-22a':          # 12-22 운영 일보 · 12-18 유입·퍼널 카드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
+        if getattr(_UO, 'VERSION', '') != '2026-12-24a':          # 12-24 리포트 탭 · 12-22 운영 일보 · 12-18 유입·퍼널 카드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
             import importlib as _il
             _UO = _il.reload(_UO)
-        _gv = st.tabs(['🏛️ 현황', '💬 VOC'])
+        # 2026-12-24 차니 — 첫 화면은 쉬운 말 리포트(ui_ops_brief). 기존 PM 보드는 '상세 보드'로.
+        import ui_ops_brief as _UR
+        if getattr(_UR, 'VERSION', '') != '2026-12-24b':
+            import importlib as _il
+            _UR = _il.reload(_UR)
+        _gv = st.tabs(['📋 리포트', '🗓️ 날짜별 기록', '🏛️ 상세 보드', '💬 VOC'])
+        _gov_ov = _UO.overrides()
         with _gv[0]:
+            _UR.render(st, _UO.apply_overrides(_UO.load(), _gov_ov[0]))
+            if _gov_ov[1]:
+                st.caption(f'`{_gov_ov[1]}`')
+        with _gv[1]:
+            _UR.render_diary(st)
+        with _gv[2]:
             try:
                 import access as _acc_gov
                 _owner_uid = _acc_gov.uid()          # 유입 집계에서 소유자 본인 방문 제외
             except Exception:
                 _owner_uid = ''
-            _UO.render(st, _ops_counts(), ops_today=_ops_today, owner_uid=_owner_uid)
-        with _gv[1]:
+            _UO.render(st, _ops_counts(), ops_today=_ops_today, owner_uid=_owner_uid, ov_why=_gov_ov)
+        with _gv[3]:
             _voc_render()
 
 
