@@ -97,11 +97,11 @@ def test_저장은_월간곡선을_지우지_않는다(tmp_path, monkeypatch):
     monkeypatch.setattr(E, 'CAND', str(tmp_path / 'cand.jsonl'))
     monkeypatch.setattr(E, 'OUT', str(tmp_path))
     done = {}
-    base = f'{E.PLAN_VER}|0|KR|base'
+    base = f'{E.plan_ver("KR")}|0|KR|base'
     done[base] = dict(uid=base, stage=0, market='KR', 매도=457, CAGR=18.0, MDD=-29.7,
                       m_from='2019-02', m=[1, 2, 3], mu='bp')
     for i in range(60):                      # 절반은 자리표를 지배하는 후보
-        uid = f'{E.PLAN_VER}|1b|KR|per:{i % E.NB}+x{i}:0'
+        uid = f'{E.plan_ver("KR")}|1b|KR|per:{i % E.NB}+x{i}:0'
         done[uid] = dict(uid=uid, stage=1, market='KR', 매도=100, CAGR=20.0 + i,
                          MDD=(-20.0 if i % 2 == 0 else -40.0), m_from='2019-02',
                          m=[1, 2, 3], mu='bp', spec={'x': i})
@@ -319,9 +319,9 @@ def test_같은_명세는_같은_지문():
 
 
 def test_3팩터_uid_는_순서가_정규화된다():
-    b0 = f'{E.PLAN_VER}|0|KR|base'
+    b0 = f'{E.plan_ver("KR")}|0|KR|base'
     done = {b0: dict(uid=b0, stage=0, market='KR', CAGR=10.0, MDD=-30.0, 매도=100)}
-    u = f'{E.PLAN_VER}|2a|KR|per:0+psr:3'
+    u = f'{E.plan_ver("KR")}|2a|KR|per:0+psr:3'
     done[u] = dict(E._uid_meta(u), uid=u, CAGR=20.0, MDD=-20.0, 매도=100)
     out = E._s2_triple_uids('KR', done)
     bodies = [x.split('|')[3] for x in out]
@@ -336,8 +336,8 @@ def test_다른_판의_줄은_읽지_않는다(tmp_path, monkeypatch):
     monkeypatch.setattr(E, 'CAND', str(tmp_path / 'cand.jsonl'))
     with open(E.TRIED, 'w', encoding='utf-8') as f:
         f.write(json.dumps({'uid': 'p2|0|KR|base', 'CAGR': 18.0}) + '\n')
-        f.write(json.dumps({'uid': f'{E.PLAN_VER}|0|KR|base', 'CAGR': 17.0}) + '\n')
-    assert list(E.load()) == [f'{E.PLAN_VER}|0|KR|base']
+        f.write(json.dumps({'uid': f'{E.plan_ver("KR")}|0|KR|base', 'CAGR': 17.0}) + '\n')
+    assert list(E.load()) == [f'{E.plan_ver("KR")}|0|KR|base']
 
 
 def test_엔진_동점_정렬은_안정적이다():

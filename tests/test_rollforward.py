@@ -22,6 +22,9 @@ import research.rollforward as R                # noqa: E402
 SRC = os.path.join(ROOT, 'research', 'rollforward.py')
 
 
+
+_V = __import__('research.exhaustive_search', fromlist=['x']).plan_ver('KR')   # 12-24 한국 판(시장별) — 픽은 그 판의 v1.9 자리표를 찾는다
+
 def test_고정_장부에는_쓰지_않는다():
     """`open(..., 'a'|'w')` 대상이 rollfwd/rollfwd_manifest 뿐인가 — 본문 검사."""
     txt = open(SRC, encoding='utf-8').read()
@@ -79,30 +82,31 @@ def test_전부_모드는_장부_전체를_목표로_한다():
     """차니 2026-12-23: "왜 600개만 해. 결국은 다해야지." cap=0 이면 한 칸도 빠지지 않는다."""
     #   ⚠️ MDD 를 CAGR 에 비례시키면 **모든 칸이 파레토 앞면**이 된다(서로 못 이긴다).
     #      그러면 '나머지' 가 0 이라 이 테스트가 아무것도 검사하지 못한다 — 2026-12-23 실측.
-    done = {f'p3|2a|KR|x:{i}': dict(uid=f'p3|2a|KR|x:{i}', market='KR',
+    done = {f'{_V}|2a|KR|x:{i}': dict(uid=f'{_V}|2a|KR|x:{i}', market='KR',
                                     CAGR=float(i), MDD=-20.0 - (i % 7), 매도=500.0) for i in range(200)}
     #   쓸 수 없는 칸(매도 부족·CAGR 결측)도 넣는다 — 종료일이 바뀌면 쓸 수 있게 되는 칸이 있다
-    done['p3|2a|KR|few'] = dict(uid='p3|2a|KR|few', market='KR', CAGR=9.0, MDD=-10.0, 매도=3.0)
-    done['p3|2a|KR|nan'] = dict(uid='p3|2a|KR|nan', market='KR', CAGR=None, MDD=None, 매도=None)
-    done['p3|1b|US|other'] = dict(uid='p3|1b|US|other', market='US', CAGR=9.0, MDD=-10.0, 매도=500.0)
+    done[f'{_V}|2a|KR|few'] = dict(uid=f'{_V}|2a|KR|few', market='KR', CAGR=9.0, MDD=-10.0, 매도=3.0)
+    done[f'{_V}|2a|KR|nan'] = dict(uid=f'{_V}|2a|KR|nan', market='KR', CAGR=None, MDD=None, 매도=None)
+    done[f'{_V}|1b|US|other'] = dict(uid=f'{_V}|1b|US|other', market='US', CAGR=9.0, MDD=-10.0, 매도=500.0)
     uids, why = pick_all = R.pick(done, 'KR', cap=0)
     assert len(uids) == 202, f'한국 202칸을 다 담아야 하는데 {len(uids)}칸'
     assert len(set(uids)) == len(uids), '같은 칸이 두 번 들어갔다'
-    assert 'p3|1b|US|other' not in uids, '다른 시장 칸이 섞였다'
-    assert 'p3|2a|KR|few' in uids and 'p3|2a|KR|nan' in uids, '쓸 수 없던 칸이 영영 빠졌다'
+    assert f'{_V}|1b|US|other' not in uids, '다른 시장 칸이 섞였다'
+    assert f'{_V}|2a|KR|few' in uids and f'{_V}|2a|KR|nan' in uids, '쓸 수 없던 칸이 영영 빠졌다'
     assert why['나머지(쓸 수 있는 칸)'] > 0
 
 
 def test_전부_모드에서도_중요한_칸이_먼저다():
     """한 회차 예산에 끊겨도 **화면이 보여 주는 칸**은 이미 덮여 있어야 한다."""
-    done = {f'p3|2a|KR|x:{i}': dict(uid=f'p3|2a|KR|x:{i}', market='KR',
+    V = __import__('research.exhaustive_search', fromlist=['x']).plan_ver('KR')   # 12-24 한국 판 p5
+    done = {f'{V}|2a|KR|x:{i}': dict(uid=f'{V}|2a|KR|x:{i}', market='KR',
                                     CAGR=float(i), MDD=-20.0 - i, 매도=500.0) for i in range(60)}
-    done['p3|0|KR|base'] = dict(uid='p3|0|KR|base', market='KR', CAGR=10.0, MDD=-43.0, 매도=875.0)
+    done[f'{V}|0|KR|base'] = dict(uid=f'{V}|0|KR|base', market='KR', CAGR=10.0, MDD=-43.0, 매도=875.0)
     uids, _ = R.pick(done, 'KR', cap=0)
-    assert uids[0] == 'p3|0|KR|base', 'v1.9 자리표가 맨 앞이 아니다'
+    assert uids[0] == f'{V}|0|KR|base', 'v1.9 자리표가 맨 앞이 아니다'
     front = {r['uid'] for r in __import__('research.exhaustive_search', fromlist=['x']).pareto(
         [r for r in done.values()])}
-    k = len([u for u in uids[:1 + len(front)] if u in front or u == 'p3|0|KR|base'])
+    k = len([u for u in uids[:1 + len(front)] if u in front or u == f'{V}|0|KR|base'])
     assert k == 1 + len(front), '파레토 앞면이 앞쪽에 모여 있지 않다'
 
 
@@ -133,18 +137,18 @@ def test_고르는_기준이_한_축이_아니다():
     """CAGR 한 줄로 세우지 않는다(차니 규칙: 최고 CAGR 한 칸을 최적으로 단정하지 말 것)."""
     done = {}
     for i in range(40):
-        u = f'p3|2a|KR|x:{i}'
+        u = f'{_V}|2a|KR|x:{i}'
         done[u] = dict(uid=u, market='KR', CAGR=float(i), MDD=-20.0 - i, 매도=500.0)
-    done['p3|0|KR|base'] = dict(uid='p3|0|KR|base', market='KR', CAGR=10.0, MDD=-43.0, 매도=875.0)
+    done[f'{_V}|0|KR|base'] = dict(uid=f'{_V}|0|KR|base', market='KR', CAGR=10.0, MDD=-43.0, 매도=875.0)
     uids, why = R.pick(done, 'KR', cap=150)
     assert why['출발 v1.9'] == 1, '비교의 자리표 v1.9 가 빠졌다'
     assert why['파레토 앞면'] > 0
     assert 'CAGR 상위' in why and 'Calmar 상위' in why
-    assert uids[0] == 'p3|0|KR|base'
+    assert uids[0] == f'{_V}|0|KR|base'
 
 
 def test_상한에_걸리면_몇_칸_잘렸는지_찍는다():
-    done = {f'p3|2a|KR|x:{i}': dict(uid=f'p3|2a|KR|x:{i}', market='KR',
+    done = {f'{_V}|2a|KR|x:{i}': dict(uid=f'{_V}|2a|KR|x:{i}', market='KR',
                                     CAGR=float(i), MDD=-20.0 - i, 매도=500.0) for i in range(80)}
     uids, why = R.pick(done, 'KR', cap=5)
     assert len(uids) == 5
