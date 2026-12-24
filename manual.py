@@ -28,7 +28,7 @@ from pathlib import Path
 import brand as _BRAND
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026-12-23b'
+VERSION = '2026-12-24a'
 SITE = 'https://stockstudian.streamlit.app/'
 BOT = _BRAND.URL
 
