@@ -86,6 +86,65 @@ def test_split_note_keeps_all_text():
     assert t.split_note(short) == (short, '')
 
 
+def test_footer_folds_long_source_but_keeps_both_ends():
+    """⚠️ 2026-12-24 — 출처 줄이 176자까지 통으로 깔렸다(연구실 실측 11줄 중 2줄).
+
+    `_caption_patch` 가 `출처` 로 시작하는 캡션을 접기에서 빼 두었기 때문이다(법적 문구와 묶임).
+    CLAUDE.md 2026-10-19 가 요구하는 **출처와 마지막 갱신은 화면에 남고**, 열 정의만 접혀야 한다.
+    """
+    import table_ui as t
+
+    class _St:
+        def __init__(self): self.cap, self.md, self.session_state = [], [], {}
+        def caption(self, s, **k): self.cap.append(s)
+        def markdown(self, s, **k): self.md.append(s)
+    long_src = ('research/exhaustive_search.py (GitHub Actions research-exhaustive · 2시간마다)'
+                ' · 유효 = 매도 30건 이상 · 자리표 제외 · 개수 = 칸 · 단위 %')
+    st = _St()
+    t._footer(st, long_src, '2026-12-24 07:44 UTC')
+    assert not st.cap and len(st.md) == 1, '긴 출처 줄이 접히지 않았다'
+    html = st.md[0]
+    vis = html.split('<details>')[0]
+    assert '출처:' in vis, '출처가 접혀 버렸다'
+    assert '2026-12-24 07:44 UTC' in vis, '마지막 갱신이 접혀 버렸다 — CLAUDE.md 위반'
+    import re as _re
+    assert len(_re.sub('<[^>]+>', '', vis)) <= t.NOTE_MAX
+    assert '유효 = 매도 30건 이상' in html, '열 정의를 버렸다 — 삭제가 아니라 이동이다'
+
+    st2 = _St()                                   # 짧으면 평소대로 한 줄
+    t._footer(st2, 'results/x.json', '2026-12-24')
+    assert st2.cap == ['출처: results/x.json · 마지막 갱신: 2026-12-24'] and not st2.md
+
+    st3 = _St()                                   # 안 주면 '⚠️ 미지정'(일부러)
+    t._footer(st3, None, None)
+    assert st3.cap == ['출처: ⚠️ 미지정 · 마지막 갱신: 미상']
+
+
+def test_split_note_cuts_at_middot_not_midphrase():
+    """⚠️ 2026-12-24 — `·` 로 끊어 읽는 캡션을 **토막 중간**에서 잘랐다(연구실 측정 조건 배너, 실측).
+
+    `2026-12-07` 과 `(12.8년)` 사이가 갈라져 미국 구간의 연수가 접힌 쪽으로 넘어갔다.
+    docstring 은 `·` 에서 자른다고 적혀 있었지만 **marks 목록에 `·` 가 없었다.**
+    """
+    import table_ui as t
+    banner = ('📏 **측정 조건 고정** — 계획표 US p4(옛 p3 는 보관본) · KR p5(옛 p3 는 보관본) · '
+              '측정 구간 🇰🇷 한국 2004-08-16 ~ 2026-12-07 (22.3년) · '
+              '🇺🇸 미국 2014-03-01 ~ 2026-12-07 (12.8년) · 종료일은 전 조합 동일 · '
+              '데이터 지문 US `0e04` · 실행 20회')
+    assert len(banner) > t.NOTE_MAX
+    head, rest = t.split_note(banner)
+    assert rest, '접히지 않았다'
+    assert head.endswith('(12.8년)'), f'`·` 경계가 아닌 곳에서 잘렸다: …{head[-24:]!r}'
+    assert rest.lstrip(' ·').startswith('종료일은'), f'나머지가 토막 중간에서 시작한다: {rest[:24]!r}'
+    #   글자를 버리지 않는다 — 삭제가 아니라 이동이다
+    assert len(head.replace(' ', '')) + len(rest.replace(' ', '')) >= \
+        len(banner.replace(' ', '')) - 3
+    #   문장 부호가 있으면 '첫 문장만' 규칙이 그대로여야 한다(`·` 가 그걸 밀어내면 안 된다)
+    sent = '첫 문장이 여기서 끝난다. ' + '뒤 문장 · 또 하나 · ' * 12
+    h2, r2 = t.split_note(sent)
+    assert h2.startswith('첫 문장이 여기서 끝난다.') and len(h2) <= t.NOTE_MAX and r2
+
+
 def test_auto_widths_fit_container_text_first():
     """반쪽 칸에 글 많은 표(부문·주요제품)가 넘쳐 오른쪽 숫자 열이 잘리던 사고(2026-10-24 TSLA) —
     자리를 넘으면 글 열만 줄이고 숫자 열 폭은 그대로."""
