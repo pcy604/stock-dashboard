@@ -1,0 +1,70 @@
+{
+ "sym": "SATL",
+ "written": "2026-12-23",
+ "eight": {"written": "2026-12-23",
+  "name": "새틀로직(Satellogic)",
+  "short": "새틀로직",
+  "sector": "지구관측 위성",
+  "shares": 154092763,
+  "shares_1y": 135654734,
+  "ind": {
+   "line": "매출은 빠르게 늘지만 1년 기준으로 돈을 버는 곳은 아직 없다.",
+   "src": [
+    [
+     "각 회사 SEC 공시",
+     "https://www.sec.gov/Archives/edgar/data/1874315/000187431526000058/satl-20260930.htm"
+    ]
+   ],
+   "who": "미국 상장 지구관측 위성사"
+  },
+  "pos": {
+   "big": "NewSat 위성",
+   "u": "위성사진 41%, 위성 판매·우주 시스템 59%(3분기 매출)",
+   "line": "직접 만든 위성으로 지구를 찍어 사진을 팔고, 위성 자체도 판다.",
+   "good": "해상도 50cm 위성 한 기를 발사비까지 약 130만 달러에 올린다고 회사는 밝힌다.",
+   "bad": "고객 2곳이 3분기 매출의 79%다. 위성 수명은 약 3년이라 계속 새로 쏴야 한다.",
+   "src": [
+    [
+     "10-K",
+     "https://www.sec.gov/Archives/edgar/data/1874315/000187431526000013/satl-20251231.htm"
+    ],
+    [
+     "10-Q",
+     "https://www.sec.gov/Archives/edgar/data/1874315/000187431526000058/satl-20260930.htm"
+    ]
+   ],
+   "photo": {
+    "file": "SATL.jpg",
+    "alt": "하늘에서 내려다본 바르셀로나 항구의 배와 건물",
+    "cap": "새틀로직 위성이 찍은 바르셀로나 항구(2022-10-15, 1m급). 조각을 이어 붙이고 밝기만 조정",
+    "credit": "Satellogic EarthView, CC BY 4.0",
+    "url": "https://satellogic-earthview.s3.us-west-2.amazonaws.com/index.html"
+   }
+  },
+  "fut": "위성을 넘기는 분기에 매출이 몰린다.",
+  "fut_src": [
+   [
+    "회사 실적 발표",
+    "https://www.sec.gov/Archives/edgar/data/1874315/000143774926036168/ex_1042327.htm"
+   ]
+  ],
+  "fv": "전환사채와 신주인수권이 있어 주식 수가 더 늘 수 있다.",
+  "fv_src": [
+   [
+    "10-Q",
+    "https://www.sec.gov/Archives/edgar/data/1874315/000187431526000058/satl-20260930.htm"
+   ]
+  ],
+  "also": "3분기 순이익 2,830만 달러는 대부분 현금이 들어오지 않은 평가이익이다. 본업은 230만 달러 영업손실이다.",
+  "peers": [
+   [
+    "BKSY",
+    "BlackSky"
+   ],
+   [
+    "PL",
+    "Planet"
+   ]
+  ]
+ }
+}

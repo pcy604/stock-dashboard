@@ -13,8 +13,8 @@
   "pandas": "2.3.3"
  },
  "data": {
-  "KR": "3c707d2304ae8639",
-  "US": "0e049d5e142be006"
+  "US": "0e049d5e142be006",
+  "KR": "cedda6813a4910bc"
  },
  "index": "5f11866d4fb8890c",
  "note": "종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.",
@@ -362,6 +362,30 @@
    },
    "ok": true,
    "불일치": null
+  },
+  {
+   "run": "20261224T085910",
+   "git": "c246e74d72cb",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": true,
+   "불일치": null
+  },
+  {
+   "run": "20261224T085913",
+   "git": "c246e74d72cb",
+   "env": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "2.3.3"
+   },
+   "ok": false,
+   "불일치": [
+    "US 패널 0e049d5e142be006→e4079e2ace4b3e5c"
+   ]
   }
  ],
  "index_was": "e6abacaf4e4d6d79",
@@ -396,11 +420,12 @@
   }
  ],
  "plan_was": {
-  "US": "p3"
+  "US": "p3",
+  "KR": "p3"
  },
  "plans": {
   "US": "p4",
-  "KR": "p3"
+  "KR": "p5"
  },
  "plans_done": {}
 }

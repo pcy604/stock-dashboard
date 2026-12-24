@@ -4,7 +4,7 @@ import copy
 import datetime as dt
 
 import ui_office as U
-import ui_report as R
+import ui_ops_brief as R
 
 RM = U.load()
 T = dt.date(2026, 12, 24)
@@ -102,8 +102,8 @@ def test_diary_date_picker_changes_day():
 
     def app():
         import streamlit as st
-        import ui_report
-        ui_report.render_diary(st)
+        import ui_ops_brief
+        ui_ops_brief.render_diary(st)
     at = AppTest.from_function(app).run()
     assert not at.exception and at.date_input[0].value in R.diary_days()
     at.date_input[0].set_value(dt.date(2026, 12, 14)).run()
