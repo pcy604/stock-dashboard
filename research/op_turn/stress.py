@@ -2,7 +2,7 @@
 """1차 통과작(이웃까지) → 상위 3종목 빼기 · 종목당 상한 10%/15%. MAIN=.. python stress.py KR <결과.gz> <지수.parquet> <열>"""
 import copy, json, os, re, sys
 from finalists import *
-import verdict as VD
+import strategy_verdict as VD
 m, p = sys.argv[1:3]; D = VD.load(p); px = pd.read_parquet(sys.argv[3])[sys.argv[4]].dropna(); px.index = pd.to_datetime(px.index); b = px.resample("ME").last().pct_change().dropna(); b.index = b.index.to_period("M"); _, _, W = VD.judge(m, D, b); W = [r for r in W if r["c"]]
 X = KR(); P = X.P; fix_crash(P); n = np.array(P.syms); fund = [s for s in P.syms if re.search(FUND, str(P.names.get(s, "")))]; base = E.base_spec("KR", start="2004-08-16", end="2026-12-07"); bm = D[f"p3|0|{m}|base"]["BM_CAGR"]; out = []
 def go(u, drop=(), cap=None):
