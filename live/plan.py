@@ -16,6 +16,8 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.append(os.path.join(ROOT, 'live'))
+import v19_pause as PAUSE  # noqa: E402
 LEDGER = os.path.join(ROOT, 'live', 'ledger.json')
 OUT_J = os.path.join(ROOT, 'live', 'plan_latest.json')
 OUT_M = os.path.join(ROOT, 'live', 'plan_latest.md')
@@ -342,7 +344,7 @@ def plan():
             if k in IX and not IX[k].get('ok'):
                 IX[k] = dict(IX[k], ok=True, override=OV)
     P = dict(made=str(date.today()), price_basis=_j('results/perf_latest.json').get('date'), rs_basis=_j('results/returns.json').get('date'),
-             usdkrw=fx, usdkrw_date=fx_date, index=IX, rule=RULE, sleeves={})
+             usdkrw=fx, usdkrw_date=fx_date, index=IX, rule=RULE, paused=PAUSE.why(), sleeves={})
     for m in SLEEVES:
         S = L[m]
         pos = S['positions']
@@ -396,6 +398,10 @@ def plan():
                 buys.append(dict(sym=c['sym'], name=c['name'], why=c['why'], rs=round(c['rs']), ref_px=c['price'], qty=qty,
                                  amount_local=amt_local, krw=round(spent), gap50=c.get('gap50'), add_trigger=round(c['price'] * (1 + RULE['add_steps'][0][0]), 2),
                                  stop=round(c['price'] * (1 - RULE['stop']), 2)))
+        if P.get('paused'):                                           # 일시 중지 — 매수 목록만 비우고 매도·손절선은 그대로
+            cash += sum(b['krw'] for b in buys)
+            skipped = [dict(sym=b['sym'], name=b['name'], why='신규 매수 일시 중지') for b in buys] + skipped
+            buys, adds = [], []
         P['sleeves'][m] = dict(equity_krw=round(equity), cash_krw=round(S['cash_krw']), cash_after_krw=round(cash), target_krw=round(target),
                                buys=buys, adds=adds, stops=stops, trims=trims, skipped=skipped, exits=exits,
                                candidates_top=[dict(sym=c['sym'], name=c['name'], rs=round(c['rs']), why=c['why'],
@@ -409,6 +415,8 @@ def plan():
 def render(P):
     flag = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
     L = [f"📋 다음 주 매매 계획 ({P['made']} 작성 · 가격 {P['price_basis']} 종가 · RS {P['rs_basis']} · 환율 {P['usdkrw']:,.0f})"]
+    if P.get('paused'):
+        L.append(f"⏸ v1.9 신규·추가 매수 일시 중지 — {P['paused']}. 손절·매도는 그대로.")
     for m, S in P['sleeves'].items():
         cur = '$' if m == 'US' else ''
         ix = P['index'][m]
