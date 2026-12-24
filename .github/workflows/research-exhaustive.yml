@@ -198,6 +198,10 @@ jobs:
       - name: 정밀격자(같은 manifest)
         continue-on-error: true
         run: python research/factor_fine.py --budget 600
+      # 12-23 — 롤포워드는 **전용 워크플로**(research-rollforward.yml)로 옮겼다.
+      #   차니 "결국은 다해야지" → 전부 다시 재면 KR 26.4시간 · US 9.5시간이라 여기 900초로는
+      #   어림없다. 시장별 job 에 제 예산(330분)을 준다. 파일 주인도 하나여야 한다
+      #   (두 워크플로가 같은 rollfwd 파일을 고치면 `-X theirs` 로 한쪽이 사라진다).
       # --no-write: results/known_answers.json 을 더럽히지 않는다(아래 rebase --autostash 와 충돌)
       - name: 정답 점검(전수 백테스트 항목)
         continue-on-error: true

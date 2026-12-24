@@ -29,7 +29,8 @@ jobs:
       - name: 커밋
         run: |
           git config user.name github-actions; git config user.email actions@github.com
-          git add -A docs/audit results/ext_audit
+          # 없는 경로가 섞이면 `git add` 는 exit 128 로 죽고 아무것도 담지 않는다(tests/test_workflow_git_add.py)
+          for f in docs/audit results/ext_audit; do [ -e "$f" ] && git add -A "$f"; done
           git diff --cached --quiet && exit 0
           git commit -qm "auto: 외부 감사지 $(TZ=Asia/Seoul date +%F)"
           for i in 1 2 3; do git pull -q --rebase --autostash origin main && git push -q && exit 0; sleep 5; done

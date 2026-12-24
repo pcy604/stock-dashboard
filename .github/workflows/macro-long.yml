@@ -29,7 +29,10 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add -f data/research/macro_long_fred.parquet data/research/macro_long_px.parquet
+          # 한 소스가 실패해 파일이 없으면 `git add` 가 exit 128 로 죽는다 — 있는 것만 담는다
+          for f in data/research/macro_long_fred.parquet data/research/macro_long_px.parquet; do
+            [ -f "$f" ] && git add -f "$f"
+          done
           git commit -m "auto: 매크로 장기 시계열 $(date -u +%F)" || exit 0
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
 

@@ -21,8 +21,15 @@ def _paths(args: str) -> list[str]:
     """`git add` 뒤의 **경로만** 추린다 — 플래그·리다이렉션은 경로가 아니다."""
     out = []
     for tok in args.split():
-        if tok.startswith('-') or tok in ('.', '--'):
-            return []                      # git add -A / . — 전부 담기라 해당 없음
+        #   🚨 2026-12-23 — 여기서 `-A` 를 만나면 `return []` 로 **검사를 건너뛰고 있었다.**
+        #      그런데 `git add -A <없는경로>` 도 똑같이 `fatal: pathspec … did not match` 로
+        #      exit 128 이다(-A 는 경로를 선택적으로 만들지 않는다). research-rollforward 의
+        #      커밋 단계가 바로 그 꼴이어서 측정에 성공하고도 회차가 빨갛게 떴다.
+        #      → 플래그는 **건너뛰되** 검사는 계속한다. 경로가 하나도 없을 때만 해당 없음.
+        if tok.startswith('-') or tok == '--':
+            continue                       # 플래그 — 경로가 아니다
+        if tok == '.':
+            return []                      # git add . — 전부 담기라 해당 없음
         if '>' in tok or '<' in tok:
             break                          # `2>/dev/null` 부터는 경로가 아니다
         out.append(tok)

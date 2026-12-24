@@ -1,5 +1,5 @@
 # 운영 일보(월~토 저녁 1장) · 주간 경영 보고(일요일) — 2026-12-22, 현황 O4. 내용·원칙은 tools/ops_report.py 머리말.
-#   예약 실행이 3~10시간 늦게 도는 일이 잦아(실측) 여러 번 깨운다. 그날 보고가 이미 있으면 아무것도 하지 않고 끝난다.
+#   예약 실행이 3~10시간 늦게 도는 일이 잦아(실측) 여러 번 깨운다. 정시 실행은 site-heal 안의 tools/ops_wake.py 가 맡고(19:05 KST 전후) 아래는 예비다. 그날 보고가 이미 있으면 아무것도 하지 않고 끝난다.
 #   읽기만 한다 — 주문·원장·계획표를 바꾸지 않고 다른 워크플로를 실행하지 않는다.
 name: ops-report
 on:
@@ -56,7 +56,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add -A results/ops_report.json docs/ops
+          # 그날 돌린 리포트 종류가 한쪽을 안 만들면 `git add` 가 exit 128 로 죽는다
+          for f in results/ops_report.json docs/ops; do [ -e "$f" ] && git add -A "$f"; done
           git diff --cached --quiet && exit 0
           git commit -qm "auto: 운영 보고 $(TZ=Asia/Seoul date +%F)"
           for i in 1 2 3; do git pull -q --rebase --autostash origin main && git push -q origin HEAD:main && exit 0; sleep 5; done

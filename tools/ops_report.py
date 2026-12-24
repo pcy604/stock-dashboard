@@ -50,7 +50,7 @@ WD = '월화수목금토일'
 WF_DEPT = {**{w: '운용본부' for w in ('live-plan', 'rs-refresh', 'verdict', 'research-exhaustive', 'research-ratchet', 'research-rs',
                                   'research-oneil', 'research-events', 'diag-accel')},
            'market-report': '미디어본부',
-           **{w: '제품본부' for w in ('smoke', 'ui-snap', 'manual-pdf', 'verify-analysis')},
+           **{w: '제품본부' for w in ('smoke', 'site-heal', 'ui-snap', 'manual-pdf', 'verify-analysis')},
            **{w: '리스크실' for w in ('platform-watch', 'ext-audit', 'bot-watchdog', 'diag-sources', 'diag-backlog')}}
 # 결과 파일을 직접 읽는 것(같은 고장을 두 번 적지 않는다) · 자기 자신 · 알림 시험
 WF_SKIP = {'site-check', 'keepalive', 'live-heartbeat', 'ops-report', 'tg-test'}
@@ -325,10 +325,11 @@ def owner_items(day, roadmap, status_md, days=7):
             out.append(dict(kind='작업', id=f"WBS {x['id']}", title=x['task'], due=x['due']))
     for ln in (status_md or '').splitlines():
         c = [x.strip() for x in ln.strip().strip('|').split('|')]
-        if len(c) == 4 and re.fullmatch(r'O\d+', c[0]) and c[2].startswith('차니') and re.search('제안|대기|결정', c[3]):
+        if len(c) == 4 and re.fullmatch(r'O\d+', c[0]) and c[2].startswith('차니') \
+                and '✅' not in c[3] and not re.fullmatch(r'20\d\d-\d\d', c[3]):      # 끝난 것 · 먼 달만 적힌 것은 뺀다
             t = re.sub(r'[*`]', '', c[1])
             t = re.split(r'\s+—\s+|\.\s', t)[0].strip()
-            out.append(dict(kind=c[3].split('(')[0].strip()[:12], id=c[0], title=t, due=None))
+            out.append(dict(kind=c[3].split('(')[0].strip()[:12] if re.match('제안|대기|결정', c[3]) else '조치', id=c[0], title=t, due=None))
     return out
 
 
