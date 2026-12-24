@@ -331,6 +331,27 @@ def canary(screen: dict, tr: dict, now: pd.Timestamp) -> list:
 
 
 # ── 실행 ───────────────────────────────────────────────────────────────
+def screen_ready(txt: str) -> bool:
+    """점검할 칸이 화면에 다 나왔나(값이 맞는지는 compare 가 본다)."""
+    s = parse_screen(txt)
+    return bool(s['week'] and s['head'] and s['updn'] and all(k in s[g] for g in ('rows', 'now', 'cards') for k in IDX))
+
+
+async def _read_main(pg, limit: int = 180) -> tuple[str, float]:
+    """첫 화면 글자. **점검할 칸이 다 나오고 로딩 표시도 없을 때** 읽는다.
+    2026-12-24: 전에는 로딩 표시가 없으면 다 그린 것으로 봤다. 서버가 식어 있으면 첫 화면이 35초쯤 걸리는데 접속 직후에는
+    그 표시도 아직 없어서, 빈 화면을 읽고 '못 읽음'으로 실패했다. limit 초까지 안 나오면 있는 그대로 돌려준다(→ 실패)."""
+    import time
+    t0 = time.monotonic()
+    while True:
+        await pg.wait_for_timeout(2000)
+        busy = await pg.locator('[data-testid="stStatusWidget"]').count()
+        txt = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
+        sec = time.monotonic() - t0
+        if (not busy and screen_ready(txt)) or sec > limit:
+            return txt, sec
+
+
 def read_site(url: str) -> tuple[str, dict, str, dict]:
     import asyncio
     sys.path.insert(0, ROOT)          # build_info.py 는 저장소 루트에 있다
@@ -348,11 +369,8 @@ def read_site(url: str) -> tuple[str, dict, str, dict]:
                 await btn.first.click()
                 await pg.wait_for_timeout(60000)
             await pg.goto(url.rstrip('/') + '/~/+/', timeout=120000)
-            for _ in range(60):
-                await pg.wait_for_timeout(3000)
-                if not await pg.locator('[data-testid="stStatusWidget"]').count():
-                    break
-            txt = await pg.locator('[data-testid="stMain"], body').first.inner_text(timeout=20000)
+            txt, sec = await _read_main(pg)
+            print(f'  첫 화면 {len(txt):,}자 · {sec:.0f}초' + ('' if screen_ready(txt) else ' · 점검할 칸이 끝내 다 나오지 않음'))
             raw = await pg.locator('body').first.text_content(timeout=20000)
             idx = ''
             try:                                            # 지수 화면 — 여기서 실패해도 첫 화면 비교는 한다
