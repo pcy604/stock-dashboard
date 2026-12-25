@@ -109,7 +109,6 @@ def glossary() -> str:
     parts = [GLOSSARY_STATIC]
     try:
         import manual as _M
-        c = _M.ctx()
         parts.append("[탭 기능]\n" + "\n".join(f"- {t} ({s}): " + " · ".join(x for x, _ in items) for t, s, _, items in _M.caps()))
     except Exception:
         pass
