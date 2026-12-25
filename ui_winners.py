@@ -72,7 +72,7 @@ def _lessons(r, m):
         t = ' · '.join(f"{f['feat']}(×{f['lift']:.1f})" for f in top)
         s1 = f"**무엇을 — ** 평소 아무 종목이 1년 안에 2배 될 확률 {base}%. 가장 잘 가려낸 특징은 {t}."
         if v19:
-            s1 += (f" 실전 v1.9 의 재료 **흑자전환 + RS 80** 을 같이 가지면 {v19['p2x']:.1f}%(×{v19['lift']:.1f}) — "
+            s1 += (f" **흑자전환 + RS 80** 을 같이 가지면 {v19['p2x']:.1f}%(×{v19['lift']:.1f}) — "
                    f"방향은 맞다. 단 그래도 {100 - v19['p2x']:.0f}%는 2배가 안 된다 → 한 종목에 걸지 말고 여러 장 + 손절.")
         lo = F.get('52주 고점 -40% 이하')
         if lo:
@@ -81,31 +81,20 @@ def _lessons(r, m):
         lines.append(s1)
     if bo.get('left_median') is not None:
         lines.append(f"**언제 — ** 저점은 지나고서야 안다. 저점 대비 이미 +{bo['low_to_bo_median']:.0f}% 오른 **52주 신고가 돌파 주**에 사도 "
-                     f"전체 상승의 {bo['left_median']:.0f}%가 남아 있었다 → 바닥을 맞히려 하지 말고 '강해진 걸 확인하고' 산다 "
-                     f"(v1.9 의 RS 80·5주선 위 = 돌파 쪽 매수, 그대로 유지).")
+                     f"전체 상승의 {bo['left_median']:.0f}%가 남아 있었다 → 바닥을 맞히려 하지 말고 '강해진 걸 확인하고' 산다.")
     Mc = {x['regime']: x for x in r.get('macro') or []}
     ix = Mc.get('한국 시총합 40주선 위') if m == 'KR' else Mc.get('SPY 40주선 위')
     vx = Mc.get('VIX 25 이상')
     if ix and ix.get('at_breakout') is not None:
         lines.append(f"**시장 — ** 저점(점화)은 공포 속에서(VIX 25 이상 주 {vx['at_ignition']:.0f}% vs 평소 {vx['all_weeks']:.0f}%), "
                      f"돌파는 시장이 살아난 뒤에(지수 40주선 위 {ix['at_breakout']:.0f}% vs 저점 때 {ix['at_ignition']:.0f}%) 왔다 "
-                     f"→ '지수가 선 아래면 신규 중지'(v1.9 지수 게이트)는 대박주를 놓치는 규칙이 아니다." if vx else
+                     f"→ '지수가 선 아래면 신규 중지'(지수 게이트)는 대박주를 놓치는 규칙이 아니다." if vx else
                      f"**시장 — ** 돌파는 지수 40주선 위에서 {ix['at_breakout']:.0f}% → 지수 게이트는 대박주를 놓치는 규칙이 아니다.")
     so = (h.get('stopped_out') or {}).get('20')
     if so is not None:
         lines.append(f"**보유 — ** 대박주도 가는 길에 중앙 {h['run_dd']['median']:.0f}% 빠졌고, 고점 −20% 손절이면 {so:.0f}%가 중간에 털렸다. "
                      "그런데 포트폴리오 전체로는 −20% 가 −25·30% 보다 낫다(11-08 최적 조건 탐색, 두 구간 공통) — 손절은 대박주를 '끝까지 쥐는' "
                      "규칙이 아니라 실패작을 빨리 버리는 규칙이다.")
-        try:
-            cp = json.load(open('results/winners_v19_capture.json', encoding='utf-8')) if m == 'KR' else None
-        except Exception:
-            cp = None
-        if cp:
-            lines.append(f"**실전 규칙은 대박주를 탔나 — ** 같은 5년 한국 대박주 {cp['winners']}종 중 v1.9 가 산 건 {cp['bought']}종, "
-                         f"그중 {cp['stopped']}종이 손절·래칫으로 털렸고 다시 산 건 {cp['rebought']}종, 매도 수익을 이어 곱해 손해로 끝난 게 "
-                         f"{cp['net_loss']}종이다. → **v1.9 는 대박주를 '찾기'는 하지만 '타지'는 못한다.** 수익은 대박주 몇 개를 끝까지 쥐어서가 아니라 "
-                         "여러 종목을 짧게 갈아타며 난다. 대박주를 더 오래 타려면 손절 '폭'이 아니라 **재진입 규칙**(신고가 재돌파 시 재매수 등)을 "
-                         "사전 등록으로 검증해야 한다(10-31 래칫 실험: 신고가 재진입이 승자 ×0.8 → ×2.0~2.7 회복).")
     lines.append("**한계 — ** 같은 5년을 보고 고른 특징이라 가설입니다. 규칙 변경은 반드시 사전 등록 백테스트를 거칩니다.")
     with st.container(border=True):
         st.markdown("##### 🧭 그래서 무엇을 배웠나 — 전략에 쓰는 결론")
@@ -221,6 +210,6 @@ def render(mkt_sel: str, tsrc, name_of=None):
         st.plotly_chart(_bar([f"{i * 13 + 1}~{(i + 1) * 13}주" for i in range(len(sh))], sh,
                              '저점 뒤 13주 단위 상승 몫(평균, %) — 상승은 어디에 몰리나', _C1, '상승 몫(%)', h=250), use_container_width=True)
         st.caption(f"상승 도중 최대 낙폭: 중앙 {h['run_dd']['median']:.0f}% · 하위 25% {h['run_dd']['p25']:.0f}% · 하위 10% {h['run_dd']['worst10']:.0f}%. "
-                   "대박주라도 가는 길에 이만큼 빠집니다 — 손절 폭이 이보다 좁으면 대부분 중간에 털립니다(실전 v1.9 = 고점 −20%).")
+                   "대박주라도 가는 길에 이만큼 빠집니다 — 손절 폭이 이보다 좁으면 대부분 중간에 털립니다.")
     if r.get('note'):
         st.caption(r['note'])

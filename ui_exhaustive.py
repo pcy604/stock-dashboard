@@ -11,7 +11,7 @@
 
 ① **실행 횟수 ≠ 고유 전략 수 ≠ 유효 전략 수.**
    장부는 uid 를 열쇠로 덮어쓰므로 실행 횟수와 고유 칸 수가 같을 수 있다 — 같다고 가정하지 않고 **센다.**
-   유효 = 매도 `MIN_SELL`(30)건 이상, **자리표(출발 v1.9) 제외**. 30건 미만은 성적이 아니라 우연이다.
+   유효 = 매도 `MIN_SELL`(30)건 이상, **자리표(출발 규칙) 제외**. 30건 미만은 성적이 아니라 우연이다.
 ② **단계 집계 ≠ 개별 전략 검증.**
    PBO·DSR 은 `(시장 × 단계)` 네 칸에만 있다. 개별 전략이 받은 검증은 **종목 반분할**뿐이고,
    그것도 결선에 오른 소수만 받았다. "이 전략은 검증을 통과했다" 라고 쓰지 않는다.
@@ -620,7 +620,7 @@ def _human(meta: dict, nb: int = 5) -> str:
     if not meta:
         return '-'
     if meta.get('종류') == '자리표':
-        return '출발점 — v1.9 (2026-12-25 종료)'
+        return '출발점'
     out, fs, cond = [], meta.get('팩터') or [], meta.get('조건') or []
     #   2026-12-21 — 눈금이 지표마다 다르고 **판마다도 다르다**(p2 의 per:3 은 5분위 중
     #   4번째 · p3 는 절대값 10~15). 그래서 번호를 여기서 백분위로 환산하지 않고
@@ -1041,7 +1041,7 @@ def _period_note(info: list, mkts: list):
     for x in info:
         miss = x['전체'] - x['있음'] - x['얇음']
         st.caption(f"📅 **{MK[x['market']]} {x['시작']} ~ {x['끝']}** · 지수 연 {_fmt(x['BM_CAGR'], 1)}%, 낙폭 {_fmt(x['BM_MDD'], 1)}% · "
-                   f"v1.9 연 {_fmt(x.get('CAGR'), 1)}%, 낙폭 {_fmt(x.get('MDD'), 1)}% · {x['있음']:,}칸 계산"
+                   f"출발 규칙 연 {_fmt(x.get('CAGR'), 1)}%, 낙폭 {_fmt(x.get('MDD'), 1)}% · {x['있음']:,}칸 계산"
                    + (f' · **아직 계산 안 된 칸 {miss:,}개는 빠져 있습니다**' if miss > 0 else ''))
     none = [MK[m] for m in mkts if m not in {x['market'] for x in info}]
     if none:
@@ -1150,9 +1150,9 @@ def _asof(D: dict) -> str:
 
 
 def _baseline(D: dict, market: str) -> dict:
-    """그 시장의 자리표(출발 v1.9)와 지수 수익률. 원천 우선순위: summary.검증.기준선 → cand → tried.
+    """그 시장의 자리표(출발 규칙)와 지수 수익률. 원천 우선순위: summary.검증.기준선 → cand → tried.
 
-    세 곳에 나뉘어 있어서 탭마다 다른 걸 읽으면 같은 화면에 다른 v1.9 가 뜬다(한 곳으로 모은다).
+    세 곳에 나뉘어 있어서 탭마다 다른 걸 읽으면 같은 화면에 다른 출발 규칙이 뜬다(한 곳으로 모은다).
     """
     b = ((D.get('summary') or {}).get('검증') or {}).get('기준선') or {}
     if b.get(market):
@@ -1571,25 +1571,25 @@ def _by_market(D: dict, F: dict, min_sell: int, tsrc):
             '중앙 CAGR(%)': round(float(v['CAGR'].median()), 2) if len(v) else None,
             '지수 CAGR(%)': round(float(bm), 2) if fin(bm) else None,
             '지수 지배 개수': int(((v['CAGR'] > float(bm)) & (v['MDD'] > float(bmd))).sum()) if len(v) and fin(bm) and fin(bmd) else None,
-            'v1.9 지배 개수': int(((v['CAGR'] > float(bc)) & (v['MDD'] > float(bmd))).sum()) if len(v) and fin(bc) and fin(bmd) else None,
+            '출발 규칙 지배 개수': int(((v['CAGR'] > float(bc)) & (v['MDD'] > float(bmd))).sum()) if len(v) and fin(bc) and fin(bmd) else None,
             '파레토 개수': int(len(_pareto(v))) if len(v) else None,
             '지수 초과 개수': int((v['CAGR'] > float(bm)).sum()) if len(v) and fin(bm) else None})
     tsrc(SRC + f' · 유효 = 매도 {min_sell}건 이상 · 자리표 제외 · 개수 = 칸 · 단위 %', asof=_asof(D))
     st.dataframe(pd.DataFrame(rows), filters=False, hide_index=True,
                  column_config={c: _num(c) for c in ('중앙 CAGR(%)', '지수 CAGR(%)')})
-    bl = ' · '.join(f"{MK[m]} v1.9 {_fmt(_baseline(D, m).get('CAGR'), 1)}%/{_fmt(_baseline(D, m).get('MDD'), 1)}%"
+    bl = ' · '.join(f"{MK[m]} 출발 규칙 {_fmt(_baseline(D, m).get('CAGR'), 1)}%/{_fmt(_baseline(D, m).get('MDD'), 1)}%"
                     for m in ('KR', 'US'))
     nc = [f'{MK[m]} {_fmt(_nocond(F, m), 1)}%' for m in ('KR', 'US') if _nocond(F, m) is not None]
     if nc and not S.get('기간'):                 # 이 비교값은 전체 기간뿐이다
-        st.caption('⚠️ **장부의 칸들은 v1.9 에서 출발하지 않습니다.** 한 칸 = v1.9 의 매매 방식'
-                   '(진입·청산·포트폴리오·시총 하한)만 남기고 **v1.9 의 종목 선정 조건은 뺀 뒤** 조건 하나를 얹은 것입니다. '
+        st.caption('⚠️ **장부의 칸들은 「조건 없음」에서 출발합니다.** 한 칸 = 출발 규칙의 매매 방식'
+                   '(진입·청산·포트폴리오·시총 하한)만 남기고 **출발 규칙의 종목 선정 조건은 뺀 뒤** 조건 하나를 얹은 것입니다. '
                    f'조건을 하나도 걸지 않으면 — {" · ".join(nc)}. '
-                   '그러니 한 칸의 CAGR 을 v1.9 와 직접 견주면 조건의 효과를 거꾸로 읽게 됩니다.')
+                   '그러니 한 칸의 CAGR 을 출발 규칙과 직접 견주면 조건의 효과를 거꾸로 읽게 됩니다.')
     st.caption(f'출발점(자리표) — {bl}. '
                '“지배” = CAGR 이 더 높으면서 **MDD 도 더 얕은** 칸(한쪽 지표만 우월한 조합은 집계하지 않습니다). '
                '**지수 초과는 검증 통과가 아닙니다** — 수만 개 조합을 측정하면 그중 수백 개는 우연으로도 지수를 상회합니다. '
                '해당 조합의 유효성은 ⚠️ 신뢰도 점검의 PBO·DSR 로 판정합니다. '
-               '⚠️ “지수 지배”의 MDD 비교 상대는 **지수가 아니라 v1.9** 입니다 — 장부에 지수의 MDD 가 없습니다'
+               '⚠️ “지수 지배”의 MDD 비교 상대는 **지수가 아니라 출발 규칙**입니다 — 장부에 지수의 MDD 가 없습니다'
                '(`BM_CAGR` 만 기록됩니다). REPORT.md 의 ‘벤치마크 지배’ 와 같은 수치이며, 동일한 한계를 갖습니다.')
 
 
@@ -2137,15 +2137,15 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
                                    text=[f'{n}<br>매도 {int(x) if np.isfinite(x) else 0}건'
                                          for n, x in zip(_nm(front), front['매도'].fillna(0))],
                                    hovertemplate='%{text}<br>CAGR %{x:.1f}% · MDD %{y:.1f}%<extra></extra>'))
-    for m in mkts:                                      # 자리표(출발 v1.9) · 지수
+    for m in mkts:                                      # 자리표(출발 규칙) · 지수
         b = _baseline(D, m)
         if b.get('CAGR') is not None and b.get('MDD') is not None:
-            # showlegend=False — 점 옆에 'v1.9' 글자가 이미 붙어 있다. 모바일(320px)에서 범례가
+            # showlegend=False — 점 옆에 '출발 규칙' 글자가 이미 붙어 있다. 모바일(320px)에서 범례가
             #   다섯 줄로 접히며 그림 위를 덮었다(12-20 실측). 범례를 셋으로 줄이면 한 줄에 들어간다.
             fig.add_trace(go.Scattergl(x=[b.get('CAGR')], y=[b.get('MDD')], mode='markers+text',
-                                       name=f'{MK[m]} 출발 v1.9', showlegend=False,
-                                       text=['v1.9'], textposition='top center',
-                                       hovertemplate=f'{MK[m]} 출발 v1.9<br>CAGR %{{x:.1f}}% · MDD %{{y:.1f}}%<extra></extra>',
+                                       name=f'{MK[m]} 출발 규칙', showlegend=False,
+                                       text=['출발점'], textposition='top center',
+                                       hovertemplate=f'{MK[m]} 출발 규칙<br>CAGR %{{x:.1f}}% · MDD %{{y:.1f}}%<extra></extra>',
                                        marker=dict(size=13, color=COL[m], symbol='star', line=dict(width=1, color='#111'))))
         bm = b.get('BM_CAGR')
         if bm is not None and np.isfinite(float(bm or np.nan)):
@@ -2171,7 +2171,7 @@ def _charts(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | No
     tsrc(SRC if _p2 else SRC_F, asof=_asof(D) if _p2 else _fas)
     st.caption('**우상단**일수록 수익률이 높고 낙폭이 얕습니다(가로 = 연 수익률, 세로 = 최대 낙폭). '
                '세로 점선 = 그 시장 지수의 같은 기간 연 수익률(그 **오른쪽** 이 지수 초과). '
-               '★ = 출발점(v1.9, 2026-12-25 종료). 노란 점 = 두 축 모두에서 더 나은 칸이 없는 조합이고, '
+               '★ = 출발점. 노란 점 = 두 축 모두에서 더 나은 칸이 없는 조합이고, '
                '**점 크기 = 매도 건수**다 — 맨 위(MDD 0 근처)에 붙은 작은 노란 점은 '
                '"거의 거래하지 않아 안 깨진 칸" 이며, 성과가 우수한 조합이 아닙니다. '
                '위 칸에서 팩터를 고르면 그 팩터를 쓴 조합만 색이 남습니다. **점을 누르면** 아래에 해당 조합이 펼쳐집니다.')
@@ -2289,7 +2289,7 @@ def _tops(D: dict, mkts: list, stages: list, min_sell: int, tsrc, F: dict | None
             '승률(%)': round(float(r['승률']), 1) if np.isfinite(r['승률']) else None,
             '매도(건)': int(r['매도']) if np.isfinite(r['매도']) else None,
             '지수대비(%p)': round(float(r['CAGR']) - float(bm), 2) if bm is not None and np.isfinite(float(bm or np.nan)) else None,
-            'v1.9대비(%p)': round(float(r['CAGR']) - float(base.get(m, {}).get('CAGR') or np.nan), 2)
+            '출발 규칙 대비(%p)': round(float(r['CAGR']) - float(base.get(m, {}).get('CAGR') or np.nan), 2)
                             if base.get(m, {}).get('CAGR') is not None else None,
             '단계': (STAGE_TXT.get(int(r['stage']) if np.isfinite(r['stage']) else -1, '-') if _p2
                     else {'abs': '숫자 구간', 'cap': '상한', 'flr': '하한',
@@ -2791,9 +2791,9 @@ def _cap_rows(F: dict, field: str, market: str) -> tuple[list[dict], str]:
 def _nocond(F: dict, market: str):
     """**조건을 하나도 걸지 않은** 칸의 CAGR — 이 연구의 진짜 출발점이다.
 
-    ⚠️ 자리표(v1.9)와 다르다. 전수 탐색의 모든 칸은 v1.9 의 **매매 방식**(진입 타이밍·청산·
-    포트폴리오 규칙·시총 하한)만 남기고 **v1.9 의 종목 선정 조건은 빼고** 거기에 조건 하나를 얹는다.
-    그래서 한 칸의 성적은 v1.9(KR 18.0%)가 아니라 이 값(KR −9.2%, 2026-12-18 실측)과 견줘야 뜻이 산다.
+    ⚠️ 자리표(출발 규칙)와 다르다. 전수 탐색의 모든 칸은 출발 규칙의 **매매 방식**(진입 타이밍·청산·
+    포트폴리오 규칙·시총 하한)만 남기고 **출발 규칙의 종목 선정 조건은 빼고** 거기에 조건 하나를 얹는다.
+    그래서 한 칸의 성적은 출발 규칙(KR 18.0%)가 아니라 이 값(KR −9.2%, 2026-12-18 실측)과 견줘야 뜻이 산다.
     `cap|{f}<=` / `flr|{f}>=` (제한 없음) 칸이 전부 같은 값이라 아무거나 쓴다(실측 확인).
     """
     d = F['fine'] if F else None
@@ -2845,11 +2845,11 @@ def _ref_caption(D: dict, F: dict, mkts: list, base: dict) -> str:
         b = base.get(m, {})
         nc = _nocond(F, m)
         bits.append(f'**{MK[m]}** 지수 {_fmt(b.get("BM_CAGR"), 1)}% · 조건 없음 {_fmt(nc, 1)}% · '
-                    f'실전 v1.9 {_fmt(b.get("CAGR"), 1)}%')
+                    f'출발 규칙 {_fmt(b.get("CAGR"), 1)}%')
     return ('견주는 기준 세 가지 — ' + ' / '.join(bits) + '. '
-            '**이 화면의 모든 칸은 「조건 없음」에서 출발합니다** — v1.9 의 매매 방식(진입·청산·포트폴리오·시총 하한)만 '
-            '남기고 v1.9 의 종목 선정 조건은 뺀 뒤, 그 자리에 이 조건 하나만 얹은 것입니다. '
-            '그래서 한 칸의 성적을 **v1.9 와 직접 비교하면 안 됩니다**(v1.9 는 조건이 여러 개입니다).')
+            '**이 화면의 모든 칸은 「조건 없음」에서 출발합니다** — 출발 규칙의 매매 방식(진입·청산·포트폴리오·시총 하한)만 '
+            '남기고 출발 규칙의 종목 선정 조건은 뺀 뒤, 그 자리에 이 조건 하나만 얹은 것입니다. '
+            '그래서 한 칸의 성적을 **출발 규칙과 직접 비교하면 안 됩니다**(출발 규칙은 조건이 여러 개입니다).')
 
 
 def _best(xs: list, k: str = 'CAGR'):
@@ -2908,8 +2908,8 @@ def _overview(D: dict, F: dict, mkts: list, min_sell: int, tsrc, nb: int, fields
     st.dataframe(df, hide_index=True,
                  column_config={c: _num(c) for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')})
     _why('22개 팩터를 **같은 격자**로 돌린 결과를 한 줄씩 늘어놓은 것입니다. 팩터끼리 그대로 비교됩니다.',
-         f'v1.9 의 **매매 방식**(진입·청산·포트폴리오·시총 하한)만 남기고 v1.9 의 종목 선정 조건은 뺀 뒤, '
-         f'그 자리에 **그 팩터 조건 하나만** 얹어 전 구간을 돌렸습니다 — 그래서 비교 기준은 v1.9 가 아니라 '
+         f'출발 규칙의 **매매 방식**(진입·청산·포트폴리오·시총 하한)만 남기고 출발 규칙의 종목 선정 조건은 뺀 뒤, '
+         f'그 자리에 **그 팩터 조건 하나만** 얹어 전 구간을 돌렸습니다 — 그래서 비교 기준은 출발 규칙이 아니라 '
          f'「조건 없음」입니다. 분위는 그 주 유니버스 안에서 매깁니다(시장·시간에 중립). '
          f'유효 = 매도 {min_sell}건 이상.',
          '팩터마다 가장 좋았던 분위 구간(5·10·20분위)·상대 임계·절대값 구간과, 2단계 조합의 중앙값입니다.',
@@ -2959,7 +2959,7 @@ def _f_summary(D, F, key, nm, mkts, base, min_sell, thin, tsrc):
                    f'아래 숫자는 그 조건이 아니라 **그 기간·그 종목**을 고른 결과일 수 있습니다.')
     _why(f'{nm} 하나에 대해 지금까지 돌린 모든 실험을 한 장으로 줄인 것입니다.',
          '분위(5·10·20) · 상대 임계 · 절대값 구간 · 한쪽 제한을 각각 **따로** 백테스트했습니다. '
-         '어느 칸이든 v1.9 의 종목 선정 조건은 빼고 이 조건 하나만 얹은 것이라, 비교 기준은 「조건 없음」입니다. '
+         '어느 칸이든 출발 규칙의 종목 선정 조건은 빼고 이 조건 하나만 얹은 것이라, 비교 기준은 「조건 없음」입니다. '
          '커버리지는 그 팩터 값이 있는 유니버스 칸의 비율입니다(백테스트가 아니라 패널 집계).',
          '시장마다 패턴·폭·최고 성적과 지수를 나란히 적었습니다.',
          '**폭**이 작으면 구간을 어떻게 나누어도 성과가 유사하다는 의미입니다(해당 팩터로는 선별 효과가 없습니다). '
@@ -3037,9 +3037,9 @@ def _f_quantile(D, F, key, nm, mkts, base, tsrc):
             st.warning(f'⚠️ 매도 30건 미만인 구간이 {len(thin_n)}개 있습니다 — 그 칸의 성적은 우연일 수 있습니다. '
                        '구간을 잘게 나눌수록 한 구간의 종목 수가 줄어 이 일이 잦아집니다.')
     _why(f'{nm} 를 {nb}등분해 **그 구간에 드는 종목만** 샀다면 어땠는지입니다.',
-         f'그 주 유니버스 안에서 {nm} 의 분위를 매겨 해당 띠만 남겼습니다. v1.9 의 **매매 방식**'
-         f'(진입 타이밍·청산·포트폴리오 규칙·시총 하한)은 그대로지만 **v1.9 의 종목 선정 조건은 뺐습니다** — '
-         f'그래서 비교 기준은 v1.9 가 아니라 「조건 없음」입니다. '
+         f'그 주 유니버스 안에서 {nm} 의 분위를 매겨 해당 띠만 남겼습니다. 출발 규칙의 **매매 방식**'
+         f'(진입 타이밍·청산·포트폴리오 규칙·시총 하한)은 그대로지만 **출발 규칙의 종목 선정 조건은 뺐습니다** — '
+         f'그래서 비교 기준은 출발 규칙이 아니라 「조건 없음」입니다. '
          f'{nb}분위 칸은 5분위를 쪼갠 것이 아니라 **칸마다 따로 백테스트**한 결과입니다.',
          '구간별 CAGR·MDD·Sharpe·승률·매도 건수와, 그 구간의 실제 팩터 값 범위·주당 종목 수입니다.',
          '계단이 한 방향이면 관계가 있다는 뜻입니다. 20분위에서 한 칸만 솟았다면 **해당 구간을 최적 조건으로 해석하지 않습니다** — '
@@ -3090,8 +3090,8 @@ def _f_cuts(D, F, key, nm, mkts, base, tsrc):
         st.dataframe(tdf, hide_index=True,
                      column_config={c: _num(c) for c in tdf.columns if c.endswith('(%)')})
     _why(f'매주 유니버스에서 {nm} **상위 또는 하위 몇 %** 만 사면 어땠는지입니다.',
-         '그 주 유니버스 안의 분위로 한쪽만 자릅니다(예: 하위 20%). v1.9 의 매매 방식은 그대로지만 '
-         'v1.9 의 종목 선정 조건은 빼고 이 조건 하나만 겁니다 — 비교 기준은 「조건 없음」입니다.',
+         '그 주 유니버스 안의 분위로 한쪽만 자릅니다(예: 하위 20%). 출발 규칙의 매매 방식은 그대로지만 '
+         '출발 규칙의 종목 선정 조건은 빼고 이 조건 하나만 겁니다 — 비교 기준은 「조건 없음」입니다.',
          '자르는 폭을 옮겨 가며 잰 성적 곡선입니다(장부의 임계 칸 전부).',
          '**선이 평평한 구간(고원)이 넓으면** 어디서 자르든 비슷하다는 뜻이라 믿을 만합니다. '
          '**한 점만 솟아 있으면** 그 숫자에 맞춘 것(과적합)일 가능성이 큽니다.',
@@ -3249,7 +3249,7 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
                          **{_cv: _num(_cv, '%.1f')}))
     _why(f'{nm} 를 **어떤 값 {op}로 제한**하면 성적이 어떻게 변하는지입니다.',
          '기준값을 하나씩 바꿔 가며 각각 **따로** 전 구간을 백테스트했습니다. '
-         '표의 「조건 없음」줄이 비교 기준입니다 — **v1.9 가 아니라** 조건을 하나도 걸지 않은 상태입니다.',
+         '표의 「조건 없음」줄이 비교 기준입니다 — **출발 규칙이 아니라** 조건을 하나도 걸지 않은 상태입니다.',
          '기준값에 따른 CAGR 곡선과, 기준값마다의 MDD·Sharpe·매도 건수입니다.',
          '**넓은 구간에서 성적이 유지되면** 그 제한은 쓸 만합니다. '
          '**한 기준값에서만 튀면** 그 숫자에 맞춘 것입니다 — 옆 값에서 무너지는 규칙은 실전에서 재현되지 않습니다. '
@@ -3660,7 +3660,7 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
                      '장세 전부 초과': '✅' if f.get('장세합격') else '❌',
                      'A반쪽 CAGR(%)': a.get('CAGR'), 'B반쪽 CAGR(%)': b.get('CAGR'),
                      '반쪽 둘 다 +': ('✅' if h.get('둘다양수') else '❌') if h else '-',
-                     'v1.9 지배': '✅' if f.get('v19지배') else '❌',
+                     '출발 규칙 지배': '✅' if f.get('v19지배') else '❌',
                      '지수 지배': '✅' if f.get('BM지배') else '❌',
                      '조합 키': f.get('이름') or '-'})   # 상위 전략 표와 같은 기계용 키(맨 오른쪽)
     df = pd.DataFrame(rows)

@@ -416,7 +416,7 @@ _W = {'equal': '동일 비중', 'rank': '순위 가중', 'mcap': '시총 가중'
 def _easy(m):
     """쉬운 모드 — 출발점(빈 전략 또는 예시) + 뼈대 7개(시작·종목 수·순위·리밸런싱·비중·손절·지수). 2026-11-08 빈 전략이 기본."""
     c0 = st.columns([3, 2])
-    pname = c0[0].selectbox('출발점 — 빈 전략에서 직접 만들거나 예시를 불러와 고치기', list(PRESETS), key='qb_easy_p')
+    pname = c0[0].selectbox('출발점 — 빈 전략에서 직접 만들거나 예시를 불러와 고치기', [k for k in PRESETS if '실전 규칙' not in k], key='qb_easy_p')
     base = Q.merged(_fill(PRESETS[pname], m))
     # 순위 기준 — '후보가 많을 때 무엇부터 사나'. 엔진 지표 전부(0/1·업종 제외)
     rk_keys = [k for k in Q.FIELDS if k.split(':')[0] not in ('op_turn', 'acc', 'nh', 'sector', 'month')]

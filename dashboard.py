@@ -1470,7 +1470,7 @@ def _gate_now():
 
 def _status_bar(v):
     """모든 탭 위 한 줄 — 같은 판정을 어느 탭에서 보든 같은 값으로.
-    2026-11-10 개편: 맨 앞 = 실전 규칙 v1.9(한국) 지수 게이트. 옛 '코어 ON/OFF · 50/30/20'(원칙 v1.3, 미국 SPY)은
+    2026-11-10 개편: 맨 앞 = 한국 지수 게이트. 옛 '코어 ON/OFF · 50/30/20'(원칙 v1.3, 미국 SPY)은
     실전이 한국 단독(11-04)으로 바뀐 뒤 돈을 움직이지 않는 규칙인데 맨 앞에 있어 판정을 오해하게 했다 → 참고로 내림."""
     c, ph, g = v.get('core') or {}, v.get('phase') or {}, v.get('greed') or {}
     if _on_home() and not _IS_LAB:      # 바로 아래 신호 카드와 같은 말이라 종합 탭에서는 뺀다(2026-12-22 차니 '공백')
@@ -1589,33 +1589,26 @@ with tab_screen:                           # 데이터를 건드리지 않는 �
     #   핸들 이름(t_gain·t_52·t_lead·tab3·t_turn·t_value)은 아래 블록들이 그대로 쓰므로 바꾸지 않는다.
     # 2026-11-01 차니: 공개 화면은 '교집합 후보' 하나만. 나머지 발굴 도구(상승 상위·52주 신고가·CANSLIM·이익가속·흑자전환·가치 발굴)는
     #   🔬 연구실 → 🗂 발굴 도구로(소유자만). 핸들 이름은 그대로 두고, 공개 시점엔 None → 각 블록이 _lab_enter 로 건너뛴다.
-    # 2026-11-08 차니: 맨 위 = 실전 규칙 v1.9 후보, 그 아래 = 재료 목록(공개 — 가격·재무 사실 목록이라 숨길 이유 없음). 후보 바구니 제거.
-    # 2026-11-27 차니 — 실전 후보와 재료 목록 6개를 한 줄에 나란히(맨 위). 예전엔 재료 목록이 탭 맨 아래 구석이었다.
-    #   고른 목록 하나만 계산한다(메모리 — 10-24 다운). 기본 = 실전 후보.
+    # 2026-12-25 차니 — v1.9 폐기로 '실전 후보' 목록을 뺐다. 고른 목록 하나만 계산한다(메모리 — 10-24 다운). 기본 = 시총 상위.
     # 2026-12-06 차니 — '시장' 택1이 혼자 한 줄을 먹고 그 아래 발굴 목록 줄은 오른쪽이 비어 있었다.
-    #   한 줄로 합친다: 왼쪽 = 발굴 목록 7개 · 오른쪽 빈 자리 = 시장(전체/KR/US). 세로 한 줄(약 56px)을 아낀다.
-    _CORE = "🧭 실전 후보 (v1.9)"
+    #   한 줄로 합친다: 왼쪽 = 발굴 목록 6개 · 오른쪽 빈 자리 = 시장(전체/KR/US). 세로 한 줄(약 56px)을 아낀다.
     _TOOLS = ["🏦 시총 상위", "🔥 상승 상위", "📈 52주 신고가", "⚡ 이익가속", "🔄 흑자전환", "💎 가치 발굴 (KR)"]
     _sc_l, _sc_r = st.container(key='screen_head').columns([5, 1.15], vertical_alignment='center', gap='small')
-    _tool = _sc_l.segmented_control('발굴 목록', [_CORE] + _TOOLS, default=_CORE, key='tools_pick',
-                                    label_visibility='collapsed') or _CORE
+    _tool = _sc_l.segmented_control('발굴 목록', _TOOLS, default=_TOOLS[0], key='tools_pick',
+                                    label_visibility='collapsed') or _TOOLS[0]
     _GMKT = _sc_r.segmented_control('시장', ["전체", "KR", "US"], default="전체", key="screen_mkt",
                                     label_visibility='collapsed',
                                     format_func=lambda v: {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}.get(v, v),   # 다른 탭과 같은 이름(2026-12-23)
                                     help='표에 보일 시장 — 전체 / 한국(KR) / 미국(US)') or "전체"   # 2026-11-16 표준: 택1 = segmented
-    t_core = st.container() if _tool == _CORE else None
-    if t_core is not None:
-        _TOOL_IDS.add(id(t_core))
 t_cap = t_gain = t_52 = t_lead = t_turn = t_value = None
 if True:                                          # 2026-11-08 공개(옛: 소유자만)
     # 2026-11-08 차니 "발굴 도구는 종목 발굴이랑 뭐가 다르지?" — 다른 건 '재료'(교집합 이전 목록)라는 것뿐이고,
     #   보는 이유도 '교집합에 왜 들어왔나/빠졌나' 확인이라 종목 발굴 아래가 제자리. 연구실 서브탭에서 내린다.
     #   여섯 개를 다 그리면 메모리(10-24 다운)라 고른 하나만 계산 — 기본은 안 고름.
     with tab_screen:
-        if _tool != _CORE:
-            _tc = st.container()
-            _TOOL_IDS.add(id(_tc))
-            t_cap, t_gain, t_52, t_lead, t_turn, t_value = [(_tc if _tool == _t else None) for _t in _TOOLS]
+        _tc = st.container()
+        _TOOL_IDS.add(id(_tc))
+        t_cap, t_gain, t_52, t_lead, t_turn, t_value = [(_tc if _tool == _t else None) for _t in _TOOLS]
 
 # 서브탭 공통 조회맵 — 실패해도 빈 맵으로 진행(표의 부가 열만 '-'가 된다)
 try:
@@ -1778,71 +1771,6 @@ def _std_table(rows, specific, *, sort_by=None, ascending=False, src=None, path=
 # ════════════════════════════════════════════════════════════════════
 # 종목 발굴 서브탭 콘텐츠: 주도주(t_lead) · 계절성(t_seas) · MDD 바닥(t_mdd)
 # ════════════════════════════════════════════════════════════════════
-
-# ── 🚀 주도주 · 교집합 후보 (2026-10-23 신설) ─────────────────────────
-# 정의: RS 강도 상위 20% × (이번 주 이익가속 또는 최근 흑자전환). 52주 신고가 '전에' 걸리게 하려는 것.
-# ⚠️ 검증 전이다 — research/rs_accel_bt.py(CI research-rs) 결과가 합격일 때만 '규칙'으로 승격한다.
-with (t_core or st.empty()), guard('주도주 교집합'):
-    _lab_enter(t_core)
-    # 2026-11-08 차니 "종목 발굴 전략을 실제로 쓸 그 전략으로" — 화면 = 실전 규칙 v1.9 의 후보 정의 그대로(live/plan.py 와 같은 조건).
-    #   옛 '교집합 후보(RS≥80 × 이익가속/흑자전환, 백테스트 불합격 11.35%)' 는 내렸다.
-    _lazy(tab_screen)
-    _taj = load_json(Path('results/turnaround_latest.json')) or {}
-    _v19 = load_json(Path('results/v19_bt.json')) or {}
-    _plan = _plan_public(_LD.plan() or {})   # 2026-11-14 오버라이드는 소유자만
-    _pkr = ((_plan.get('sleeves') or {}).get('KR') or {})
-    _ix = _plan.get('index') or {}
-    if _v19:
-        st.warning(f"**v1.9는 2026-12-25에 사용을 종료했습니다.** 아래 목록은 조건을 통과한 종목의 기록이며 매수 대상이 아닙니다. 백테스트(한국 {_v19.get('start', '')[:7]}~, 상폐 포함·수정주가·비용 0.3%·손절은 종가 판정 후 다음 거래일 시가) "
-                   f"연 {_v19['CAGR']:.2f}% · 최대 낙폭 {_v19['MDD']:.2f}% vs 코스피 {_v19['BM_CAGR']:.2f}% · {_v19['BM_MDD']:.2f}%. "
-                   "과거 성적이며 미래를 보장하지 않습니다.")
-    st.caption("**조건(전부)** = 한국 · 시총 1,000억원 이상 · **RS 80 이상**(3개월 40% · 6·9·12개월 각 20% 가중 수익률의 시장 내 백분위) · "
-               "**영업이익 흑자전환**(이번 분기 영업흑자 + 전년 같은 분기 영업적자) · **주봉 종가 > 5주선**. "
-               "**순서** = RS 높은 순. **매수는 소속 지수(코스피/코스닥) 주봉이 5주선 위일 때만.** "
-               "보유 중엔 고점 −20% 손절 · RS 70 아래로 떨어지면 매도 · 첫 매수 50% → +10%·+20%에 25%씩 불타기.")
-    # 2026-11-27 차니 — 큰 metric 상자 5개(두 줄)를 한 줄 요약으로. 지수 2개 + 통과·5주선 위·매수 대상.
-    _gate_bits = []
-    for _k, _lab in (('KR', '코스피'), ('KQ', '코스닥')):
-        _x = _ix.get(_k) or {}
-        if _x:
-            # 2026-11-12 감사: 오버라이드 주에는 ok=True 라 '🟢 매수 가능'인데 종가 < 5주선이 같이 찍혀 모순으로 보였다.
-            _above = (_x.get('last') or 0) > (_x.get('ma200') or 0)
-            _lbl = ('🟢 매수 가능' if _above else '🟠 오버라이드') if _x.get('ok') else '🔴 신규 중지'
-            _gate_bits.append(f"<span title='{_html.escape(str(_x.get('override') or ''))}'><b>{_lab}</b> {_lbl} "
-                              f"<span style='color:#6b7280'>" + (f"{_x['last']:,.0f} / 5주선 {_x['ma200']:,.0f}" if _x.get('last') and _x.get('ma200') else '지수 자료 없음')
-                              + "</span></span>")
-    if _GMKT == 'US':
-        st.info("v1.9 는 한국 전용입니다(2026-11-04 결정 — 미국 슬리브 중단). 같은 규칙의 미국판은 퀀트 백테스트에서 S&P500(배당 포함)에 못 미쳤습니다.")
-    elif _CMB.empty:
-        st.warning("기간 수익률 데이터 없음 — returns.json 갱신(weekly-profile) 후 다시 열어 주십시오.")
-    else:
-        _tas = {r['sym'] for r in (_taj.get('stocks') or []) if r.get('status') == '흑자전환완료'}
-        _trend_ok = {c['sym'] for c in (_pkr.get('candidates_top') or [])} | {c['sym'] for c in (_pkr.get('skipped') or [])
-                                                                              if '5주선 아래 — 신규 중지' in str(c.get('why'))}
-        _rows = []
-        for sym, r in _CMB[(_CMB.RS >= 80) & (_CMB['시장'] == 'KR')].iterrows():
-            if sym not in _tas or not ((r.get('_mc_local') or 0) >= 1e11):
-                continue
-            _rows.append({'코드': sym, '종목': r['종목'], '5주선 위': ('예' if sym in _trend_ok else '확인 전'), '_rs': r['RS']})
-        _rows.sort(key=lambda x: -x['_rs'])
-        _ok = [x for x in _rows if x['5주선 위'] == '예']
-        for n_, x in enumerate(_ok, 1):
-            x['이번 주'] = '매수 대상' if n_ <= 10 else '대기'
-        for x in _rows:
-            x.setdefault('이번 주', '추세 미확인')
-        _cnt = (f"<b>조건 통과</b> {len(_rows):,}종 → <b>5주선 위</b> {len(_ok):,}종 "
-                f"<span style='color:#6b7280'>(계획표 {_plan.get('made', '-')})</span> → <b>이번 주 매수 대상</b> {min(10, len(_ok))}종")
-        st.html("<div style='display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px;padding:8px 12px;"
-                "border:1px solid #e5e7eb;border-radius:10px;background:#fff;margin:4px 0 8px'>"
-                + ' · '.join(_gate_bits + [_cnt]) + "</div>")
-        if _rows:
-            _std_table(pd.DataFrame(_rows), ['이번 주', '5주선 위'],
-                       src='common_metrics(RS) · turnaround_latest.json(흑자전환) · live/plan_latest.json(5주선·지수)',
-                       path='results/returns.json', grid=True,
-                       note="'5주선 위'는 토요일 주간 계획표(live/plan.py)가 확인한 값 — 그 뒤 새로 들어온 종목은 '확인 전'. "
-                            "흑자전환 종목은 전년 같은 분기가 적자라 영업익YoY 가 정의되지 않아 '-'.")
-        else:
-            st.info("지금 조건을 모두 통과한 종목이 없습니다.")
 
 # ── 📚 지난 연구 (2026-11-01 연구실로 이동 — 원래 교집합 후보 아래 접힌 칸들) ──
 with (t_old or st.empty()), guard('연구실 — 지난 연구'):
@@ -4476,7 +4404,7 @@ def _macro_scoreboard(h):
                  filters=False, src='macro_long_px(Yahoo: ^SP500TR·^KS11) · FRED TB3MS · macro_timing.py',
                  asof=(str(h.index[-1])[:7] + ' 월말 기준(진행 중 달 포함)') if h is not None and len(h) else None)   # 11-12 감사: '2026-11-30' 미래 날짜로 보였다
     st.caption("읽는 법: 대부분의 신호는 **수익을 조금 내주고 낙폭을 크게 줄입니다**(보험료). 한국은 주봉 5·10주선이 수익도 이겼습니다 — "
-               "실전 v1.9 가 '소속 지수 5주선 아래면 신규 중지'를 쓰는 근거. 4계절은 전환이 적어(수십 번) 표본이 작고, "
+               "'소속 지수 5주선 아래면 신규 중지'를 쓰는 근거. 4계절은 전환이 적어(수십 번) 표본이 작고, "
                "전환 시점 정보만 썼지만 정의 자체는 사후에 다듬은 것이라 실제 성적은 이보다 나쁠 수 있습니다.")
 
 
@@ -6031,31 +5959,6 @@ def _live_rule() -> dict:
                                                 'kr_min_mc': 1e11, 'us_min_mc': 3e8}
 
 
-def _bot_status(sym: str) -> tuple[str, str]:
-    """이 종목이 실전 봇에서 지금 어떤 상태인가 → (문구, 톤). 계획 파일과 원장(live/ledger.json)만 읽는다."""
-    pl = _live_plan() or {}
-    code = sym.replace('.KS', '').replace('.KQ', '')
-    led = _LD.ledger()
-    for mk in ('KR', 'US'):
-        pos = ((led.get(mk) or {}).get('positions') or {}).get(code)
-        if pos:
-            q = pos.get('qty') or pos.get('quantity')
-            return (f"보유 중{f' {q}주' if q else ''}", 'good')
-    if any(k.split('-')[3:4] == [code] and k.endswith('BUY') for k in (led.get('pending') or {})):
-        return ("매수 주문 접수(체결 대기)", 'good')
-    for mk, sl in (pl.get('sleeves') or {}).items():
-        for b in sl.get('buys') or []:
-            if b.get('sym') == code:
-                return (f"이번 주 매수 계획 · {b.get('qty')}주 · 손절 스탑 {b.get('stop'):,.0f}", 'good')
-        for b in sl.get('skipped') or []:
-            if b.get('sym') == code:
-                return (f"후보지만 건너뜀 — {b.get('why')}", 'mid')
-        for i, b in enumerate(sl.get('candidates_top') or [], 1):
-            if b.get('sym') == code:
-                return (f"후보 {i}위 · RS {b.get('rs')} · {b.get('why')}", 'mid')
-    return ("후보 아님", 'na')
-
-
 import sym_search as _symsrch       # 2026-11-07: 검색 로직은 공유(ui_cycle.py도 씀) — 여기 두 함수는 얇은 별칭
 if not hasattr(_symsrch, '_english'):                # 클라우드가 옛 모듈을 들고 있으면(영문명 검색 2026-12-23)
     _symsrch = _il_ld.reload(_symsrch)
@@ -6215,7 +6118,7 @@ def _an_v2_fill(L: dict):
                               expanded=False):
                 ico = {'ok': '✅', 'warn': '⚠️', 'na': '·'}
                 rank = {'warn': 0, 'na': 2, 'ok': 1}
-                grp_help = {'매도 점검': '실전 규칙(RS 70·고점 −20%·지수 5주선)과 컨센서스 방향',
+                grp_help = {'매도 점검': 'RS 70·고점 −20%·지수 5주선과 컨센서스 방향',
                             '보유 리스크': '종목 자체의 재무·밸류·변동성·사업 집중',
                             '데이터 점검': '종목 리스크가 아님 — 화면 숫자의 최신성·교차 검증'}
                 cols = st.columns(3)
@@ -6246,7 +6149,6 @@ def _an_v2_fill(L: dict):
                               f"line-height:1.35;color:#475569'><div style='font-size:12px;font-weight:700;color:#6B7280'>🛑 매도 점검</div>"
                               f"<div style='font-size:15px;font-weight:800;color:{_hc};margin:2px 0'>해당 {sum(1 for r in _hl.get('rows') or [] if r['hit'])}/{len(_hl.get('rows') or [])}</div>"
                               f"{_hr}</div>", unsafe_allow_html=True)
-            rl = vd.get('rules')
             if vd.get('criteria'):
                 with st.expander("판정 기준 — 항목별 선택지와 이 종목의 위치", expanded=False):
                     _rows = []
@@ -6255,7 +6157,7 @@ def _an_v2_fill(L: dict):
                         _rows.append(f"- **{c_['axis']} → {c_['now']}** — {c_.get('why') or ''}  \n  <span style='font-size:12.5px;color:#6B7280'>{_ops}</span>")
                     st.markdown('\n'.join(_rows), unsafe_allow_html=True)
             st.caption("카드를 누르면 해당 섹션 · 선에 마우스를 올리면 날짜·값 · 점선 = 컨센서스 추정"
-                       + (f" · 실전 규칙 {rl['pass']}/{rl['total']} 통과(봇: {rl['bot']})" if (L.get('_IS_LAB') and rl) else ''))
+                       )
     except Exception as e:
         L['_V2C'].caption(f"`결론 그리기 실패: {type(e).__name__}: {str(e)[:100]}`")
 
@@ -8609,7 +8511,7 @@ def _tab_analysis():
                         _LR = _live_rule()
                         _stop_r = float(_LR.get('stop', 0.2))
                         _st = {'s1': _p * (1 - _stop_r), 's1_pct': -_stop_r * 100,
-                               'why1': f"실전 규칙 — 보유 중 최고가 대비 −{_stop_r * 100:.0f}%(매수 직후엔 매수가 기준, 주 1회 판정)",
+                               'why1': f"고점 기준 — 보유 중 최고가 대비 −{_stop_r * 100:.0f}%(매수 직후엔 매수가 기준, 주 1회 판정)",
                                's2': _st['s1'], 's2_pct': _st['s1_pct'], 'why2': '참고 · ' + _st['why1']}
                         _vb2 = _LP.get('_vb') or {}
                         _bd = (_LP.get('_band') or {})
@@ -8652,7 +8554,7 @@ def _tab_analysis():
                                 _kpi('목표 중앙값', f"{_base['up']:+.0f}%" if _base else '-',
                                      (f"{_pf_(_base['price']).replace(chr(92), '')} · 범위 {_base['lo']:+.0f}~{_base['hi']:+.0f}% · {_base['name']}" if _base else '목표가 계산 불가'),
                                      'na' if not _base else ('good' if _base['up'] >= 20 else 'mid' if _base['up'] > 0 else 'bad')),
-                                _kpi('손절선(실전 규칙)', f"{_st['s1_pct']:.0f}%", f"{_pf_(_st['s1'])} · 고점 따라 올라감 · 참고 {_pf_(_st['s2'])}({_st['s2_pct']:.0f}%)", 'mid'),
+                                _kpi('손절 참고선', f"{_st['s1_pct']:.0f}%", f"{_pf_(_st['s1'])} · 고점 따라 올라감 · 참고 {_pf_(_st['s2'])}({_st['s2_pct']:.0f}%)", 'mid'),
                                 _kpi('역사적 다운사이드', f"{_dn_pct:.0f}%" if _dn_pct is not None else '-',
                                      (f"{_pf_(_dn_px)} · 스윙 {len(_sw['declines'])}회 중앙값" if _dn_px else '표본 없음'),
                                      'na' if _dn_pct is None else ('bad' if _dn_pct <= -30 else 'mid')),
@@ -8663,43 +8565,6 @@ def _tab_analysis():
                                      'good' if _ps['rec'] > 0 else 'na'),
                             ]
                             st.markdown('<div class="mo-kpis">' + ''.join(_plan_cards).replace('\\$', '$') + '</div>', unsafe_allow_html=True)
-
-                            # 2026-11-10 — 🤖 실전 규칙 체크. 위 '판정'은 추세 템플릿(오닐·미너비니) 계산이고 봇이 실제로 사는 규칙과 달랐다
-                            #   (연결성 결손: 종목분석에서 '탈출 검토'인데 봇은 같은 주에 매수하는 일이 생긴다). 봇 규칙을 그대로 한 줄로 대조한다.
-                            try:
-                                _rs_v = float(_CMB.loc[sym8_clean, 'RS']) if (not _CMB.empty and sym8_clean in _CMB.index
-                                                                            and pd.notna(_CMB.loc[sym8_clean, 'RS'])) else None
-                            except Exception:
-                                _rs_v = None
-                            _rsmin = float(_LR.get('rs_min', 80))
-                            _mcmin = float(_LR.get('kr_min_mc' if is_kr_sym else 'us_min_mc', 1e11 if is_kr_sym else 3e8))
-                            if is_kr_sym:
-                                _et_x = _LP.get('_et0') or {}
-                                _e_lbl = f"{_et_x.get('state', '판정 불가')} (분기 영업이익 기준)"
-                                _e_ok = _et_x.get('level') == '흑자전환' or '흑자전환' in str(_et_x.get('state'))
-                            else:
-                                _ahx = _LP.get('_ah0') or {}
-                                _e_ok = bool(_ahx.get('rows')) and (pd.Timestamp.today() - pd.Timestamp(_ahx['rows'][0]['주차'])).days <= 7 * 13
-                                _e_lbl = (f"이익 가속 {_ahx['rows'][0]['주차']}" if _ahx.get('rows') else '이익 가속 신호 없음')
-                            _ix = ((_live_plan() or {}).get('index') or {}).get('KR' if is_kr_sym else 'US') or {}
-                            _bst, _btone = _bot_status(sym8_clean)
-                            _rk = [
-                                ('이익', _e_ok, f"{'영업 흑자전환' if is_kr_sym else '이익 가속(최근 13주) 또는 흑자전환'} · 지금: {_e_lbl}"),
-                                (f"RS ≥ {_rsmin:.0f}", None if _rs_v is None else _rs_v >= _rsmin, f"지금 {_rs_v:.0f}" if _rs_v is not None else '공통 지표 명단 밖'),
-                                (f"{int(_LR.get('ma_days', 50))}일선 위", None if _ma50 is None else _p > _ma50,
-                                 f"{(_p / _ma50 - 1) * 100:+.1f}%" if _ma50 else '표본 부족'),
-                                ("시총 하한", (mc >= _mcmin) if mc else None,
-                                 f"{_mcs} (하한 {('%s억원' % format(_mcmin / 1e8, ',.0f')) if is_kr_sym else ('$%.1fB' % (_mcmin / 1e9))})"),
-                                (f"지수 {_ix.get('lbl', '')}", _ix.get('ok'), (f"{_ix.get('last', 0):,.0f} vs {_ix.get('ma200', 0):,.0f}"
-                                                                             + (' · ⚠️ 오버라이드' if _ix.get('override') else '')) if _ix else '계획 파일 없음'),
-                            ]
-                            _ic = {True: '✅', False: '❌', None: '·'}
-                            _pass = sum(1 for _, o, _ in _rk if o)
-                            st.markdown(f"**🤖 실전 규칙 대조 — {_pass}/{len(_rk)} 통과 · 봇 상태: {_bst}**")
-                            st.markdown("  ·  ".join(f"{_ic[o]} {n} <span style='color:#6B7280'>({t})</span>" for n, o, t in _rk),
-                                        unsafe_allow_html=True)
-                            st.caption(f"봇 규칙 원문 live/PREREG_2026-11.md · 계획 {(_live_plan() or {}).get('made', '-')} 작성 · RS 는 종목 발굴 표와 같은 공통 지표"
-                                       "(봇은 월요일 스냅샷이라 하루 이틀 다를 수 있다). 위 '판정'(추세 템플릿)은 참고 — 실제 주문은 이 줄의 규칙으로 나간다.")
 
                             _pl, _pr = st.columns(2, gap='large')
                             with _pl:
@@ -8712,11 +8577,8 @@ def _tab_analysis():
                                 else:
                                     st.caption("목표가를 계산할 재료(컨센서스·PER 밴드·12MF EPS)가 없다.")
                                 st.markdown("**🛑 손절 참고선**")
-                                st.markdown(f"- 🔴 **실전 손절** {_pf_(_st['s1'])} ({_st['s1_pct']:.0f}%) — {_st['why1']}\n"
-                                            f"- 트레이더식 참고 {_pf_(_st['s2'])} ({_st['s2_pct']:.0f}%) — {_st['why2'].replace('참고 · ', '')}\n"
-                                            f"- 실전 규칙: {int(_LR.get('slots', 10))}종목 · 첫 매수 {float(_LR.get('first', 0.5)) * 100:.0f}% → "
-                                            + ' · '.join(f"+{a * 100:.0f}%에 {w * 100:.0f}%" for a, w in (_LR.get('add_steps') or []))
-                                            + f" 불타기 · RS {int(_LR.get('rs_exit', 70))} 미만이면 매도(규칙 원문: live/PREREG)")
+                                st.markdown(f"- 🔴 **손절 참고** {_pf_(_st['s1'])} ({_st['s1_pct']:.0f}%) — {_st['why1']}\n"
+                                            f"- 트레이더식 참고 {_pf_(_st['s2'])} ({_st['s2_pct']:.0f}%) — {_st['why2'].replace('참고 · ', '')}")
                             with _pr:
                                 st.markdown(f"**✅ 판정 근거 — {_vd['state']}**")
                                 _ico = {'ok': '✅', 'warn': '⚠️', 'bad': '❌', 'na': '·'}
