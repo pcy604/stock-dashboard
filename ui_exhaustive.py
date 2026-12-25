@@ -958,7 +958,7 @@ def _ykey() -> tuple:
 
 
 @st.cache_resource(ttl=3600 * 6, max_entries=1, show_spinner=False)
-def _years(_key: tuple) -> dict:
+def _years(key: tuple) -> dict:                      # ⚠️ 이름이 _ 로 시작하면 streamlit 캐시가 무시해 새 파일이 6시간 안 보인다
     """{시장: dict(uid=Index, A={'r': 칸×연도, …}, meta=…)}. 파일이 없거나 깨진 시장은 빠진다."""
     out = {}
     for m in ('KR', 'US'):

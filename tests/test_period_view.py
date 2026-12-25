@@ -186,3 +186,13 @@ def test_새_판이_완주하기_전에는_옛_판_조각을_지우지_않는다
     assert not EY.still_shown(man, 'KR', ['p5|0|KR|base'])
     assert not EY.still_shown({**man, 'plans_done': {'KR': 'p5'}}, 'KR', ['p3|0|KR|base'])
     assert not EY.still_shown({}, 'KR', ['p3|0|KR|base'])
+
+
+def test_연도별_자료_파일이_바뀌면_캐시도_바뀐다(monkeypatch, tmp_path):
+    """2026-12-25 — 인자 이름이 _key 라 캐시가 파일 시각을 무시했고, 배포한 한국 자료가 화면에 안 나왔다."""
+    UE._years.clear()
+    monkeypatch.setattr(UE, 'YDIR', str(tmp_path))
+    assert UE._years((1.0,)) == {}
+    monkeypatch.undo()
+    assert 'US' in UE._years((2.0,))
+    UE._years.clear()
