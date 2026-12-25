@@ -193,7 +193,7 @@ def render(mkt_sel: str, tsrc, name_of=None):
             F = F.drop(columns=['오른 종목의 돌파 주 보유(%)'])
         tsrc(SRC, path=PATH)
         st.dataframe(F, use_container_width=True, hide_index=True, color=False,
-                     column_config={c: st.column_config.NumberColumn(format='%.1f') for c in F.columns if c.endswith('(%)')}
+                     column_config={c: st.column_config.NumberColumn(format='%.1f') for c in F.columns if c.endswith('(%)')} | {'특징': st.column_config.TextColumn(width=230)}
                      | {'리프트(배)': st.column_config.NumberColumn(format='%.2f'), '표본(주·종목)': st.column_config.NumberColumn(format='%,d')})
         with st.expander('특징 두 개를 함께 볼 때 — 리프트 상위 (표본 500 이상)'):
             tsrc(SRC, path=PATH)

@@ -3798,8 +3798,6 @@
  "평소 아무 주나 #주 #배 확률 #": "Chance of #2x in #1 weeks, any week: #3",
  "#주 돌파에 사도 남은 상승": "Rise left after the #-week breakout",
  "저점 뒤 #주": "# weeks after the low",
- "저점 대비": "vs the low",
- "#에서 돌파": "breakout at #",
  "저점→고점 상승(로그) 중 #주 신고가 돌파 주 이후에 남아 있던 몫의 중앙값. 저점은 지나야 알지만 돌파는 그 주에 안다": "Median share of the low-to-high rise (log) still ahead after the #-week high breakout. A low is only known afterwards; a breakout is known that week",
  "상승 도중 최대 낙폭 중앙 #": "Median deepest drop on the way up: #",
  "점화→고점 사이 고점 대비 # 를 한 번이라도 찍고, 그 뒤 더 오른 승자 비율": "Share of winners that fell # from a high at least once before rising further",
@@ -3808,8 +3806,6 @@
  "**무엇을** — 평소 아무 종목이 #년 안에 #배 될 확률 #. 가장 잘 가려낸 특징은 RS # 이상(×#)": "**What to buy**: any stock has a #3 chance of rising #2x within #1 year. The most useful traits were RS #4 or higher (×#5)",
  "#주 고점 # 이내(×#). **흑자전환": "within #2 of the #1-week high (×#3). **Return to profit",
  "RS #** 을 같이 가지면 #(×#) — 그래도 #는 #배가 되지 않았다 → 한 종목에 걸지 말고 나눠 사고 손절을 둔다. '많이 빠진 종목(#주 고점 # 이하)'은 ×# — 바닥 줍기는 한국에선 오히려 불리.": "RS #1** together gave #2 (×#3). Still, #4 did not rise #5x, so spread purchases and use a stop. Stocks far below the #6-week high (#7 or lower) scored ×#8: buying the bottom was a disadvantage in Korea.",
- "**언제** — 저점은 지나고서야 안다. 저점 대비 이미": "**When**: a low is only known afterwards. Even buying in the week of the breakout, already up",
- "# 오른 **#주 신고가 돌파 주**에 사도 전체 상승의 #가 남아 있었다 → 바닥을 맞히려 하지 말고 '강해진 걸 확인하고' 산다.": "#1 from the low (**#2-week high breakout**), left #3 of the whole rise. Wait for strength instead of guessing the bottom.",
  "**시장** — 저점(점화)은 공포 속에서(VIX # 이상 주 # vs 평소 #), 돌파는 시장이 살아난 뒤에(지수 #주선 위 # vs 저점 때 #) 왔다 → '지수가 선 아래면 신규 중지'(지수 게이트)는 크게 오를 종목을 놓치는 규칙이 아니다.": "**Market**: lows came in fear (VIX # or higher in # of weeks vs # normally); breakouts came after the market recovered (index above its #-week average # vs # at lows). Pausing new buys while the index is below its average does not miss big winners.",
  "**보유** — 크게 오른 종목도 가는 길에 중앙 # 빠졌고, 고점 # 손절이면 #가 중간에 팔렸다. 그런데 포트폴리오 전체로는 # 가 #·# 보다 낫다(## 최적 조건 탐색, 두 구간 공통) — 손절은 오르는 종목을 '끝까지 쥐는' 규칙이 아니라 실패작을 빨리 버리는 규칙이다.": "**Holding**: big winners fell # (median) on the way, and a # trailing stop would have sold # of them early. For a whole portfolio, though, # did better than # or # (## parameter study, both periods). A stop is there to drop failures early, not to hold winners to the end.",
  "**한계** — 같은 #년을 보고 고른 특징이라 가설입니다. 규칙 변경은 반드시 사전 등록 백테스트를 거칩니다.": "**Limits**: these traits were chosen by looking at the same # years, so they are hypotheses. Any rule change must pass a pre-registered backtest.",
@@ -3895,5 +3891,7 @@
  "**무엇을** — 평소 아무 종목이 #년 안에 #배 될 확률 #. 가장 잘 가려낸 특징은 #주 고점 # 이하(×#)": "**What to buy**: any stock has a #3 chance of rising #2x within #1 year. The most useful traits were #5 or more below the #4-week high (×#6)",
  "시총 \\$#B 미만(×#). '많이 빠진 종목(#주 고점 # 이하)'은 ×# — 미국에선 반등 후보로 의미 있음(단 RS # 과 같이일 때).": "market cap under \\$#1B (×#2). Stocks far below the #3-week high (#4 or lower) scored ×#5: useful as rebound candidates in the US, but only together with RS #6.",
  "시총($B)": "Market cap ($B)",
- "시총 $#B 미만": "Market cap under $#B"
+ "시총 $#B 미만": "Market cap under $#B",
+ "저점 대비 #에서 돌파": "breakout at #1 from the low",
+ "**언제** — 저점은 지나고서야 안다. 저점 대비 이미 # 오른 **#주 신고가 돌파 주**에 사도 전체 상승의 #가 남아 있었다 → 바닥을 맞히려 하지 말고 '강해진 걸 확인하고' 산다.": "**When**: a low is only known afterwards. Even buying in the **#2-week high breakout**, already #1 above the low, left #3 of the whole rise. Wait for strength instead of guessing the bottom."
 }
