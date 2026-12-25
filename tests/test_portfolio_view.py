@@ -88,3 +88,13 @@ def test_update_never_overwrites_when_read_fails(monkeypatch):
 def test_dashboard_writes_only_through_update():
     src = (Path(__file__).resolve().parents[1] / 'dashboard.py').read_text(encoding='utf-8')
     assert '_us.save(' not in src and '_usm.save(' not in src
+
+
+def test_headline_return_matches_broker_app_and_account_total_stays():
+    """2026-12-25 차니 — 대표 수익률 = 평가금액 ÷ 보유 종목 매입금액(증권사 앱과 같은 기준). 계좌 전체 손익은 따로, 지우지 않는다."""
+    s = P.summary([dict(value=1200., cost=1000., prev_value=None)], 300, 1600)       # 보유 +20% · 계좌 전체 −6.25%
+    h = P.head_html(s, None, 0, None, '', ('-', ''), ('-', ''))
+    cell = lambda name: h.split(f'<div class="l">{name}</div>')[1].split('</div></div>')[0]
+    assert '1,000원' in cell('투자원금') and '+200원' in cell('평가손익') and '+20.00%' in cell('수익률')
+    assert '−100원' in cell('계좌 전체 손익').replace('-', '−') and '6.25%' in cell('계좌 전체 손익')
+    assert h.index('+20.00%') < h.index('6.25%')

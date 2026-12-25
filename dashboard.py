@@ -8212,7 +8212,7 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                             _pf_use_toss(_toss_srv)
                         _tp = st.session_state.get('pf_toss_prin')
                         _sc2.caption(f"토스 잔고 기준 {_toss_srv.get('asof')} · " + (
-                            f"투자 원금 = 입금 {_tp['deposit']:,.0f}원 − 출금 {_tp['withdraw']:,.0f}원"
+                            f"계좌에 넣은 돈 = 입금 {_tp['deposit']:,.0f}원 − 출금 {_tp['withdraw']:,.0f}원"
                             + (f" + 옮겨 온 주식 {_tp['xfer']:,.0f}원" if _tp['xfer'] >= 1 else '') if _tp
                             else '⚠️ 입출금 내역을 다 받지 못해 원금을 자동 계산하지 않았습니다 — 아래 입력란에 적어 주십시오'))
                     elif st.session_state.get('pf_src') == 'toss':
@@ -8439,9 +8439,9 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                 _cash0 = max(int(st.session_state['pf_cap'] - sum(p_['value'] for p_ in _pf_eval(_rows)[0])), 0)
             _c1, _c2, _btn_col = st.columns([2, 2, 1], vertical_alignment='bottom')
             _tp = st.session_state.get('pf_toss_prin') if _is_toss else None      # 토스 입출금 내역으로 계산한 원금
-            _prin = _c1.number_input('투자 원금 (입금 합계 − 출금 합계, 원)', min_value=0, step=1_000_000, format='%d',
+            _prin = _c1.number_input('계좌에 넣은 돈 (입금 합계 − 출금 합계, 원)', min_value=0, step=1_000_000, format='%d',
                                      value=int(_tp['principal'] if _tp else st.session_state.get('pf_prin_toss' if _is_toss else 'pf_prin') or 0), disabled=bool(_tp),
-                                     help='지금까지 계좌에 넣은 돈에서 뺀 돈을 뺀 금액. 원금 대비 수익률의 기준입니다. 입출금이 있으면 고쳐 적습니다.')
+                                     help='지금까지 계좌에 넣은 돈에서 뺀 돈을 뺀 금액. 계좌 전체 손익의 기준입니다. 입출금이 있으면 고쳐 적습니다.')
             _cash = _c2.number_input('현금 (원, 달러는 환산)', min_value=0, value=int(_cash0 or 0), step=1_000_000, format='%d',
                                      disabled=_is_toss, help='토스 연동 중에는 계좌의 현금을 그대로 씁니다.')
             if _old_cap:
@@ -8481,7 +8481,7 @@ with (tab_pf or st.container()), guard('포트폴리오 가드레일'):
                         _rt = getattr(getattr(_e, 'response', None), 'text', '') or ''
                         st.session_state['pf_db_msg'] = f'⚠️ 계정 저장 실패(이 세션에만 반영): {str(_e)[:80]} {_rt[:120]}'
                 elif st.session_state.get('pf_src') == 'toss':
-                    st.session_state['pf_db_msg'] = 'ℹ️ 토스 연동 자료는 계정에 저장하지 않습니다(직접 적은 투자 원금만 저장) — 🔒 잠그기 후 직접 입력분만 저장됩니다'
+                    st.session_state['pf_db_msg'] = 'ℹ️ 토스 연동 자료는 계정에 저장하지 않습니다(직접 적은 계좌에 넣은 돈만 저장) — 🔒 잠그기 후 직접 입력분만 저장됩니다'
                     if _us.ready() and _pf_email:
                         try:
                             if not _tp:
