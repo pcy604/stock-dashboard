@@ -147,7 +147,8 @@ def build_perf(led: dict | None = None) -> dict:
     dn = [r for sl in out['sleeves'].values() for r in sl['positions'] if r['ret_pct'] is not None]
     out['avg_ret_pct'] = round(sum(r['ret_pct'] for r in dn) / len(dn), 2) if dn else None
     out['win_n'] = sum(1 for r in dn if r['ret_pct'] > 0)
-    out['asof'] = (led.get('toss') or {}).get('at', '')[:10] or None
+    # 2026-12-25 — 수익률은 last_px 로 낸다. 기준일도 그 시세의 날짜여야 한다(휴장일 12-25 에 12-24 종가가 '12-25 기준'으로 나갔다).
+    out['asof'] = str(led.get('px_day') or (led.get('toss') or {}).get('at') or '')[:10] or None
     return out
 
 

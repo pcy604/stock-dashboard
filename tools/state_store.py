@@ -140,14 +140,22 @@ def _now():
     return datetime.now(timezone.utc).isoformat()
 
 
+UNSENT = 'UNSENT'     # .state_base/UNSENT — 봇을 돌렸는데 아직 원격에 못 올린 원장이 디스크에 있다는 표시
+
+
 def pull(only: list | None = None) -> int:
     """원격 → 디스크. 받은 내용을 .state_base 에도 적어 둔다(push 가 '바뀐 것만' 가리게).
     only = 이 파일들만(2026-12-20 H3 — 노트북은 원장의 주인이라 **계획표만** 받는다. 원장까지 받으면 노트북 기록을 덮는다)."""
     names = [n for n in PRIVATE if not only or n in only]
     if only and len(names) != len(set(only)):
         raise RuntimeError(f'모르는 파일: {sorted(set(only) - set(names))} — PRIVATE 목록에 있는 것만')
-    got = _remote(_sb(), names)
     BASE.mkdir(parents=True, exist_ok=True)
+    if not only and (BASE / UNSENT).exists():
+        # 2026-12-25 점검 — 지난 올리기가 실패했으면 디스크가 원격보다 새것이다. 그대로 받으면 지난 실행의
+        #   주문·체결 기록이 사라진다. 먼저 올리고, 그것도 실패하면 예외로 멈춘다(봇은 돌지 않고 경보가 간다).
+        print('⬆️ 지난 실행에서 못 올린 원장이 있다 — 먼저 올린다')
+        push(whole_json=True)
+    got = _remote(_sb(), names)
     for n in names:
         p, b = ROOT / n, BASE / n.replace('/', '__')
         if n in got:
@@ -165,7 +173,7 @@ def pull(only: list | None = None) -> int:
 SHRINK_OK = 0.3      # 원격의 30% 밑으로 줄어든 파일은 사고로 본다
 
 
-def push(force: bool = False) -> int:
+def push(force: bool = False, whole_json: bool = False) -> int:
     """디스크 → 원격.
 
     pull 을 안 했어도 올린다 — **차니 PC 가 원장의 주인**이고 거기선 pull 할 일이 없다
@@ -185,6 +193,12 @@ def push(force: bool = False) -> int:
         if not mine.strip():
             warn.append(f'{n}: 빈 파일 — 올리지 않음')
             continue
+        if whole_json and n.endswith('.json'):             # 봇이 도중에 죽었을 수 있는 올리기 — 쓰다 만 파일을 거른다
+            try:
+                json.loads(mine)
+            except ValueError:
+                warn.append(f'{n}: 쓰다 만 JSON — 올리지 않음')
+                continue
         if b.exists() and b.read_text(encoding='utf-8') == mine:
             continue                                   # pull 한 그대로면 올릴 것이 없다
         cur = remote.get(n)
@@ -196,9 +210,11 @@ def push(force: bool = False) -> int:
     for w in warn:
         print(f'::warning::{w}')
     if not rows:
+        (BASE / UNSENT).unlink(missing_ok=True)
         print('원장 변경 없음' if not warn else '올린 것 없음(위 경고 확인)')
         return 1 if warn else 0
     _upsert(sb, rows)
+    (BASE / UNSENT).unlink(missing_ok=True)
     print('⬆️ 원장 올리기: ' + ', '.join(r['name'][len(PREFIX):] for r in rows))
     return 1 if warn else 0
 

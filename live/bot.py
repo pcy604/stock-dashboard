@@ -337,7 +337,9 @@ def apply_fill(L, o, q, px, fee, day):
         p = P.get(o["sym"])
         if p:                                                    # 불타기
             tot = p["shares"] + q
-            p.update(avg=(p["avg"] * p["shares"] + px * q) / tot, shares=tot, adds=_adds(p) + 1, added=True, last_add=day)
+            p.update(avg=(p["avg"] * p["shares"] + px * q) / tot, shares=tot)
+            if not o.get("more"):                                # 같은 주문의 나머지 체결은 단계를 또 올리지 않는다
+                p.update(adds=_adds(p) + 1, added=True, last_add=day)
         else:
             P[o["sym"]] = dict(name=o.get("name") or o["sym"], shares=q, avg=px, first_px=px, peak=px, stop=px * (1 - STOP),
                                added=False, adds=0, last_px=px, opened=day)
@@ -346,7 +348,7 @@ def apply_fill(L, o, q, px, fee, day):
         net = q * px - fee
         S["cash_krw"] += net
         S.setdefault("deposits", []).append([day, round(net)])  # 성과 계산에서 '입금'으로 — 수익으로 잡히지 않게
-    elif o.get("trim") and q < P[o["sym"]]["shares"]:           # 상한 덜기 — 일부만 판다(손절선·고점은 그대로)
+    elif q < P[o["sym"]]["shares"]:                             # 상한 덜기 또는 일부 체결 — 남은 수량은 원장에 남긴다(손절선·고점은 그대로)
         P[o["sym"]]["shares"] -= q
         S["cash_krw"] += q * px - fee
     else:
@@ -378,23 +380,125 @@ def _keys():
     return rd("TOSS_CLIENT_ID", ".toss_client_id"), rd("TOSS_CLIENT_SECRET", ".toss_client_secret")
 
 
-def settle_pending(L, T, acct, day, msg):
+def take_fill(L, c_id, res, day, apply=None):
+    """주문 상세 응답 → 새로 체결된 만큼만 원장에 반영. (이번에 반영한 수량, 단가, 다 끝났나) 를 돌려준다.
+
+    2026-12-25 점검: 예전엔 한 주라도 체결되면 주문이 끝난 것으로 보고 대기에서 지웠다.
+      매도 10주 중 4주 → 원장에서 종목이 통째로 사라져 남은 6주는 손절 대상에서 빠졌다(대조도 못 잡는다).
+      매수 5주 중 3주 → 나머지가 체결되면 원장 ≠ 토스가 되어 손절까지 멈췄다.
+    그래서 반영한 누적치(got)를 대기 칸에 적고, 다 찰 때까지 대기로 둔다."""
+    pd_ = L["pending"][c_id]
+    o = pd_["o"]
+    q, px, fee = _fill(res)
+    got = pd_.get("got") or [0.0, 0.0, 0.0]                       # 수량 · 금액 · 수수료 누적
+    if not (q and px):
+        return 0, None, False
+    dq = q - got[0]
+    if dq > 0:
+        dpx = (q * px - got[1]) / dq
+        (apply or apply_fill)(L, dict(o, more=True) if got[0] else o, dq, dpx, fee - got[2], day)
+        pd_["got"] = [q, q * px, fee]
+        px = dpx
+    full = q >= float(o["quantity"])
+    if full:
+        L["done_ids"].append(c_id); L["pending"].pop(c_id)
+    return max(dq, 0), px, full
+
+
+def settle_pending(L, T, acct, day, msg, apply=None):
     """지난 실행의 주문 체결을 원장에 먼저 반영한다. 반영한 건수를 돌려준다.
 
     2026-11-12 감사: 예전엔 원장↔토스 대조가 이 확인보다 앞에 있었다 → 08:40 시가 주문이 09:00 체결되면
     09:10 실행에서 토스 수량 > 원장 수량(pending)으로 '불일치 → 중단'이 되고, 체결 반영 코드에 영영 닿지 못했다.
+    2026-12-25: 한 주문의 조회 실패가 다른 종목의 손절까지 막지 않게 주문마다 따로 본다.
     """
     n = 0
     for c_id, pd_ in list(L["pending"].items()):
-        q, px, fee = _fill(T.order(acct, pd_["orderId"]))
-        if q and px:
-            apply_fill(L, pd_["o"], q, px, fee, day)
-            L["done_ids"].append(c_id); L["pending"].pop(c_id); n += 1
-            msg.append(f"  ✅ 지난 주문 체결: {pd_['o']['side']} {pd_['o'].get('name')} {q:.0f}주 @ {px:,.0f}")
-        elif pd_.get("at") != day:                          # DAY 주문은 그날 끝나면 소멸 — 묶어 두지 않고 다음 판단으로
+        o = pd_["o"]
+        who = f"{o['side']} {o.get('name')}"
+        try:
+            q, px, full = take_fill(L, c_id, T.order(acct, pd_["orderId"]), day, apply)
+        except Exception as e:
+            msg.append(f"  ⛔ 지난 주문 확인 실패: {who} ({pd_.get('at')}) — {type(e).__name__}: {str(e)[:80]}")
+            continue
+        if q:
+            n += 1
+            msg.append(f"  ✅ 지난 주문 체결: {who} {q:.0f}주 @ {px:,.0f}" + ("" if full else f" (주문 {o['quantity']}주 중 일부)"))
+        if not full and pd_.get("at") != day:               # DAY 주문은 그날 끝나면 소멸 — 묶어 두지 않고 다음 판단으로
             L["pending"].pop(c_id)
-            msg.append(f"  ⌛ 지난 주문 미체결 소멸: {pd_['o']['side']} {pd_['o'].get('name')} ({pd_['at']}) — 오늘 다시 판단")
+            if pd_.get("got") and o["side"] == "BUY":       # 일부라도 샀으면 같은 매수를 또 내지 않는다. 덜 팔린 매도는 다시 판단
+                L["done_ids"].append(c_id)
+            msg.append(f"  ⌛ 지난 주문 {'나머지 ' if pd_.get('got') else ''}미체결 소멸: {who} ({pd_['at']}) — 오늘 다시 판단")
     return n
+
+
+def settle_other_lab(T, acct, day, msg):
+    """대조 전에 리버모어 랩의 지난 체결도 그 원장에 반영한다(두 랩이 같은 종목을 들면 그 몫을 알아야 대조가 맞는다)."""
+    f = LIVE / "ledger_livermore.json"
+    L2 = _load(f, None)
+    if not (L2 or {}).get("pending") or _load(SWITCH, {}).get("livermore") is not True:
+        return 0
+    import bot_livermore as LV
+    L2.setdefault("done_ids", [])
+    n = settle_pending(L2, T, acct, day, msg, apply=LV.apply_fill)
+    f.write_text(json.dumps(L2, ensure_ascii=False, indent=1), encoding="utf-8")
+    return n
+
+
+def _kst_day(at, default):
+    """주문 시각(시간대 표기 포함) → 한국 날짜. 못 읽으면 default."""
+    try:
+        t = datetime.fromisoformat(str(at).replace("Z", "+00:00"))
+        return str((t.astimezone(KST) if t.tzinfo else t).date())
+    except ValueError:
+        return default
+
+
+def find_sent(T, acct, o, known, day):
+    """주문을 보냈는데 응답을 못 받았을 때 — 토스 주문 목록에서 그 주문을 찾는다. 없으면 None."""
+    from executor.broker_toss import list_orders
+    for st, kw in (("OPEN", {}), ("CLOSED", dict(frm=day, to=day))):
+        for x in list_orders(T, acct, st, symbol=o["sym"], **kw):
+            if (x.get("orderId") and x["orderId"] not in known and str(x.get("symbol")) == o["sym"]
+                    and x.get("side") == o["side"] and float(x.get("quantity") or 0) == float(o["quantity"])
+                    and _kst_day(x.get("orderedAt"), day) == day
+                    and "REJECT" not in str(x.get("status")).upper()):
+                return x["orderId"]
+    return None
+
+
+def send_order(T, acct, o, L, day):
+    """주문 하나를 보낸다. (응답, 실패 문구) — 거절이 아니라 '응답 없음'이면 접수됐는지 확인한 뒤 답한다."""
+    import requests
+    kw = dict(order_type="LIMIT", price=o["lim"]) if "lim" in o else {}
+    try:
+        return T.place(acct, symbol=o["sym"], side=o["side"], client_order_id=o["cid"], quantity=o["quantity"], **kw), ""
+    except Exception as e:
+        if not isinstance(e, requests.exceptions.RequestException) and "HTTP 5" not in str(e):
+            return None, f"실패 {str(e)[:300]}"                   # 증권사가 거절 — 접수되지 않았다
+        err = type(e).__name__
+    try:
+        time.sleep(3)
+        oid = find_sent(T, acct, o, {p.get("orderId") for p in L["pending"].values()}, day)
+        return (dict(orderId=oid), "") if oid else (None, f"응답 없음({err}) — 토스 주문 목록에는 없음")
+    except Exception as e2:
+        return None, f"응답 없음({err}) — 접수 여부 확인 실패({type(e2).__name__}). 토스 앱에서 확인"
+
+
+def wait_fill(T, acct, L, o, oid, day, apply=None, tries=10):
+    """정규장 시장가 — 체결을 30초까지 기다리며 원장에 반영하고 결과 문구를 돌려준다. 조회가 실패해도 죽지 않는다(대기로 남아 다음 실행이 확인)."""
+    tot, last, err = 0, None, ""
+    for _ in range(tries):
+        time.sleep(3)
+        try:
+            q, px, full = take_fill(L, o["cid"], T.order(acct, oid), day, apply)
+        except Exception as e:
+            err = f" · 조회 실패 {type(e).__name__}"; continue
+        if q:
+            tot, last = tot + q, px
+        if full:
+            return f" ✅ {tot:.0f}주 @ {last:,.0f}"
+    return (f" ⏳ {tot:.0f}주만 체결 — 나머지는" if tot else " ⏳ 미체결 —") + f" 다음 실행에서 확인{err}"
 
 
 def run(send=False, phase="reg"):
@@ -418,6 +522,9 @@ def run(send=False, phase="reg"):
             hold = T.holdings(acct)
             if live and L["pending"] and settle_pending(L, T, acct, day, msg):
                 _save(L)                                         # 체결 반영은 대조 결과와 무관하게 남긴다
+                hold = T.holdings(acct)
+            if live and settle_other_lab(T, acct, day, msg):
+                o_qty, o_cash = other_lab()
                 hold = T.holdings(acct)
             diff, legacy = reconcile(L[M]["positions"], hold, o_qty)
             cash = T.cash(acct).get("KRW")
@@ -480,11 +587,9 @@ def run(send=False, phase="reg"):
             line += f" · 시가 체결({'지정가 ≤ ' + format(o['lim'], ',') + '원' if 'lim' in o else '시장가'})"
         if T is None:
             msg.append(line + " (모의)"); continue
-        try:
-            kw = dict(order_type="LIMIT", price=o["lim"]) if "lim" in o else {}
-            r = T.place(acct, symbol=o["sym"], side=o["side"], client_order_id=o["cid"], quantity=o["quantity"], **kw)
-        except Exception as e:
-            msg.append(line + f" ⛔ 실패 {str(e)[:120]}"); continue
+        r, bad = send_order(T, acct, o, L, day)
+        if r is None:
+            msg.append(line + f" ⛔ {bad}"); continue
         if not live:
             msg.append(line + " (모의 — 보낼 요청 생성만)"); continue
         oid = r.get("orderId")
@@ -492,14 +597,8 @@ def run(send=False, phase="reg"):
         _save(L)                                                  # 2026-11-11: 주문 직후 바로 저장 — 중간에 죽어도 다음 실행이 같은 주문을 또 내지 않게
         if phase == "pre":                                        # 09:00 시가에 체결 — 09:10 실행이 확인
             msg.append(line + " ⏳ 시가 체결 대기"); continue
-        for _ in range(10):                                       # 시장가라 대개 바로 체결
-            time.sleep(3)
-            q, px, fee = _fill(T.order(acct, oid))
-            if q and px:
-                apply_fill(L, o, q, px, fee, day)
-                L["done_ids"].append(o["cid"]); L["pending"].pop(o["cid"]); line += f" ✅ {q:.0f}주 @ {px:,.0f}"; break
-        else:
-            line += " ⏳ 미체결 — 다음 실행에서 확인"
+        line += wait_fill(T, acct, L, o, oid, day)                # 시장가라 대개 바로 체결
+        _save(L)
         msg.append(line)
     msg.append(f"  슬리브 자산 ≈ {eq['equity_krw']:,}원 · 종목당 목표 {eq['target_krw']:,}원")
     if T is not None and live and orders:                        # 2026-11-12: 스냅샷이 주문 '전' 것이라 메가터치 6 vs 5 오경보
