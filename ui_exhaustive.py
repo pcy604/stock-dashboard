@@ -2729,7 +2729,7 @@ def _f_quantile(D, F, key, nm, mkts, base, tsrc):
          '계단이 한 방향이면 관계가 있다는 뜻입니다. 20분위에서 한 칸만 솟았다면 **해당 구간을 최적 조건으로 해석하지 않습니다** — '
          '구간을 잘게 나눌수록 우연히 높은 칸이 반드시 생깁니다.',
          '구간을 늘리면 **다중검정 문제가 커집니다**(같은 데이터에서 더 많이 고르면 최상위가 우연일 확률이 상승합니다). '
-         '이 격자에서 늘어난 시도 수는 결과 지도의 신뢰도 점검에 따로 적어 두었습니다.')
+         '이 격자에서 늘어난 시도 수는 「해석과 한계」에 따로 적어 두었습니다.')
 
 
 def _f_cuts(D, F, key, nm, mkts, base, tsrc):
@@ -2941,211 +2941,34 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
          '한 팩터만 제한한 결과라, 다른 조건과 겹쳤을 때도 같은 효과가 나는지는 여기서 알 수 없습니다.')
 
 
-def _combo(FD, key, m, tag, min_sell, EX):
-    """그 팩터가 들어간 조합 칸 → 짝(또는 두 짝)별 집계. tag 2a = 정확히 2팩터 · 2b = 정확히 3팩터."""
-    d = _valid(FD[(FD['market'] == m) & (FD['tag'] == tag)], min_sell) if len(FD) else FD
-    buck: dict[tuple, list] = {}
-    for _, r in d.iterrows():
-        ks = tuple(sorted({k for k, _c in _parts(str(r['uid']).split('|')[-1]) if k != key}))
-        if ks:
-            buck.setdefault(ks, []).append(r)
-    return d, buck
-
-
-def _f_pair(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
-    """➕ 2팩터 — **정확히 두 겹**인 칸만. 3팩터와 섞으면 '짝' 이라는 말이 거짓이 된다."""
-    FD = _fx_rows(D, key)
-    pair = []
-    for m in mkts:
-        bm = base.get(m, {}).get('BM_CAGR')
-        bmv = float(bm) if bm is not None and np.isfinite(float(bm)) else None
-        _d, buck = _combo(FD, key, m, '2a', min_sell, EX)
-        for ks, rs in buck.items():
-            cg = np.array([float(x['CAGR']) for x in rs], float)
-            bst = rs[int(np.argmax(cg))]
-            pair.append({'시장': MK[m], '짝 팩터': _fname(ks[0]),
-                         '칸(개수)': len(rs),
-                         '중앙 CAGR(%)': round(float(np.median(cg)), 2),
-                         '최고 CAGR(%)': round(float(cg.max()), 2),
-                         '최고 칸 MDD(%)': round(float(bst['MDD']), 2),
-                         '지수 CAGR(%)': round(bmv, 2) if bmv is not None else None,
-                         '지수 넘은 칸(개수)': int((cg > bmv).sum()) if bmv is not None else None,
-                         '최고 칸 조건': _label(str(bst['uid']), EX)[1]})
-    if not pair:
-        st.caption('2단계 2팩터 칸이 아직 없습니다(확인 불가).')
-        return
-    pf = pd.DataFrame(pair).sort_values(['시장', '중앙 CAGR(%)'], ascending=[True, False])
-    tsrc(SRC + f' · 2단계 2팩터 칸(2a) 중 유효(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
-    st.dataframe(pf, hide_index=True,
-                 column_config={c: _num(c) for c in pf.columns if c.endswith('(%)')})
-    _why(f'{nm} **+ 다른 팩터 하나**, 딱 두 겹인 칸만 모은 것입니다.',
-         '짝마다 칸 수가 같은 격자(짝당 25칸)라 짝끼리 그대로 비교됩니다. '
-         '세 겹(3팩터) 칸은 여기서 빼고 ➕➕ 3팩터 탭에만 넣었습니다.',
-         '짝별 칸 수·중앙 CAGR·최고 CAGR·지수를 넘은 칸 수입니다.',
-         '중앙값은 그 짝이 **평균적으로** 어땠는지, 최고는 **가장 운 좋았던 한 칸**입니다 — '
-         '칸이 수십 개면 최고 한 칸은 우연으로도 나옵니다. 판단 근거는 중앙값과 지수 CAGR 입니다.',
-         '본 표에서 상위에 오른 짝이 통계적으로 검증된 것은 아닙니다 — PBO·DSR 은 **단계 단위** 집계값입니다.')
-
-
-def _f_triple(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
-    """➕➕ 3팩터 — 정확히 세 겹. 2팩터 결과에 섞지 않는다(격자 크기가 시장마다 다르다)."""
-    FD = _fx_rows(D, key)
-    rows, counts = [], {}
-    for m in mkts:
-        bm = base.get(m, {}).get('BM_CAGR')
-        bmv = float(bm) if bm is not None and np.isfinite(float(bm)) else None
-        d3, buck = _combo(FD, key, m, '2b', min_sell, EX)
-        counts[m] = len(d3)
-        for ks, rs in buck.items():
-            cg = np.array([float(x['CAGR']) for x in rs], float)
-            bst = rs[int(np.argmax(cg))]
-            rows.append({'시장': MK[m], '더한 두 팩터': ' + '.join(_fname(k) for k in ks),
-                         '칸(개수)': len(rs),
-                         '중앙 CAGR(%)': round(float(np.median(cg)), 2),
-                         '최고 CAGR(%)': round(float(cg.max()), 2),
-                         '최고 칸 MDD(%)': round(float(bst['MDD']), 2),
-                         '지수 CAGR(%)': round(bmv, 2) if bmv is not None else None,
-                         '지수 넘은 칸(개수)': int((cg > bmv).sum()) if bmv is not None else None,
-                         '최고 칸 조건': _label(str(bst['uid']), EX)[1]})
-    if not rows:
-        st.info(f'**{nm} 가 들어간 3팩터 칸이 아직 없습니다**(확인 불가). '
-                '3팩터 격자는 2팩터에서 성적이 좋았던 짝만 이어 받아 돌기 때문에 팩터마다 칸 수가 다릅니다.')
-        return
-    st.caption('⚠️ 3팩터 격자는 **2팩터에서 살아남은 짝만** 이어 받습니다 — 짝마다 칸 수가 달라 '
-               '여기 중앙값은 팩터끼리 그대로 비교되지 않습니다(2팩터 탭과 다른 점).'
-               + ''.join(f' {MK[m]} {n:,}칸.' for m, n in counts.items() if n))
-    tf = pd.DataFrame(rows).sort_values(['시장', '중앙 CAGR(%)'], ascending=[True, False])
-    tsrc(SRC + f' · 2단계 3팩터 칸(2b) 중 유효(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
-    st.dataframe(tf, hide_index=True,
-                 column_config={c: _num(c) for c in tf.columns if c.endswith('(%)')})
-    # 팩터를 더하면 좋아지나 — 1 → 2 → 3 겹 중앙값 (칸 수가 다르므로 '경향'으로만 읽는다)
-    step = []
-    for m in mkts:
-        bm = base.get(m, {}).get('BM_CAGR')
-        d1 = _valid(FD[(FD['market'] == m) & (FD['stage'] == 1)], min_sell) if len(FD) else FD
-        d2 = _valid(FD[(FD['market'] == m) & (FD['tag'] == '2a')], min_sell) if len(FD) else FD
-        d3 = _valid(FD[(FD['market'] == m) & (FD['tag'] == '2b')], min_sell) if len(FD) else FD
-        for lab, dd in (('1팩터(단독)', d1), ('2팩터', d2), ('3팩터', d3)):
-            if not len(dd):
-                continue
-            step.append({'시장': MK[m], '겹': lab, '칸(개수)': int(len(dd)),
-                         '중앙 CAGR(%)': round(float(dd['CAGR'].median()), 2),
-                         '상위 10% CAGR(%)': round(float(dd['CAGR'].quantile(0.9)), 2),
-                         '최고 CAGR(%)': round(float(dd['CAGR'].max()), 2),
-                         '지수 CAGR(%)': round(float(bm), 2) if bm is not None and np.isfinite(float(bm)) else None,
-                         '지수 넘은 칸(개수)': (int((dd['CAGR'] > float(bm)).sum())
-                                        if bm is not None and np.isfinite(float(bm)) else None)})
-    if step:
-        sdf = pd.DataFrame(step)
-        st.markdown(f'##### 팩터 추가의 한계효용 — {nm} 가 들어간 칸의 겹별 성적')
-        tsrc(SRC + f' · 겹별 유효 칸(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
-        st.dataframe(sdf, hide_index=True, filters=False,
-                     column_config={c: _num(c) for c in sdf.columns if c.endswith('(%)')})
-        st.caption('겹마다 **칸 수가 다릅니다**(1팩터 23칸 vs 2팩터 수백 칸). 칸이 많을수록 최고값은 저절로 올라가므로, '
-                   '최댓값 간 비교는 성립하지 않으며, **중앙값과 「지수 상회 비율」** 로 판단합니다.')
-    _why(f'{nm} 에 팩터를 **둘 더** 걸었을 때(세 겹) 어땠는지입니다.',
-         '2단계 격자 중 조건이 정확히 세 개인 칸만 모았습니다. 3팩터 격자는 2팩터에서 성적이 좋았던 짝을 '
-         '이어 받아 넓히기 때문에 팩터·시장마다 칸 수가 다릅니다.',
-         '두 짝 조합별 칸 수·중앙/최고 CAGR 과, 겹을 늘렸을 때의 중앙값 변화입니다.',
-         '겹을 늘렸는데 **중앙값이 안 오르면** 그 팩터들은 서로 같은 얘기를 하고 있을 가능성이 큽니다. '
-         '중앙값은 그대로인데 최고만 올랐다면 그건 **칸이 늘어난 효과**(운)입니다.',
-         '겹이 늘수록 매주 살 수 있는 종목이 줄어 매도 건수가 얇아집니다 — 표본이 얇은 칸의 성적은 우연입니다. '
-         '여기 숫자는 통계적 검증이 아닙니다.')
-
-
-def _f_digital(D, key, nm, mkts, min_sell, tsrc, digital):
-    """🔘 이산 필터 — 아직 안 돌았다면 **안 돌았다고** 적는다(만들어내지 않는다)."""
-    FD = _fx_rows(D, key)
-    rows = []
-    if len(FD):
-        for _, r in _valid(FD[(FD['stage'] == 3) & (FD['market'].isin(mkts))], min_sell).iterrows():
-            rows.append({'시장': MK.get(r['market'], r['market']), '필터': _md(str(r['uid']).split('|')[-1]),
-                         'CAGR(%)': round(float(r['CAGR']), 2), 'MDD(%)': round(float(r['MDD']), 2),
-                         '매도(건)': int(r['매도']) if np.isfinite(r['매도']) else None})
-    if rows:
-        rdf = pd.DataFrame(rows)
-        tsrc(SRC + ' · 3단계 이산 필터 · 단위 %/건', asof=_asof(D))
-        st.dataframe(rdf, hide_index=True,
-                     column_config={c: _num(c) for c in ('CAGR(%)', 'MDD(%)')})
-    else:
-        T = D['tried']
-        n3 = int((T['stage'] == 3).sum()) if len(T) else 0
-        st.info(f'**3단계(이산 필터)는 아직 돌지 않았습니다.** 장부 전체의 3단계 칸이 {n3}개입니다 — '
-                f'{nm} 에 아래 필터를 걸었을 때의 성적은 **아직 확인 불가**입니다. '
-                '1·2단계가 끝나면(🧭 다음 방향의 남은 칸) 여기 숫자가 채워집니다.')
-    if digital:
-        st.markdown(f'**계획된 이산 필터 {len(digital)}개** — ' + ' · '.join(_md(str(x[0])) for x in digital))
-    st.markdown('**계획된 결합 방식** — 이산 필터는 참/거짓이라 조건을 묶는 방식이 따로 필요합니다: '
-                '`AND`(모두 참) · `OR`(하나라도 참) · `NOT`(해당 조건 제외). '
-                '현재 탐색기는 **단일 필터(AND 한 겹)만** 계획에 넣었습니다 — OR·NOT 조합은 미계획입니다.')
-    _why(f'{nm} 에 예/아니오로 답하는 조건(이산 필터)을 걸면 어떻게 되는지입니다.',
-         '분위·절대값과 달리 눈금이 없는 조건입니다(예: 「신고가 경신」·「거래량 급증」). '
-         '지금은 계획만 있고 **실행 전**입니다.',
-         '실행된 칸이 없으므로 결과가 없습니다 — 빈 상태를 그대로 표시합니다.',
-         '1·2단계가 끝난 뒤 채워집니다. 그 전까지 이 칸의 성적을 추정하지 않습니다.',
-         'AND·OR·NOT 중 지금 계획된 것은 AND 한 겹뿐이라, 「A 이거나 B」 같은 규칙은 아직 탐색 범위 밖입니다.')
-
-
-def _f_top(D, key, nm, mkts, min_sell, tsrc, EX):
-    """🏆 상위 전략 — 매수 후보가 아니라 **운이 섞인 상위 칸**."""
-    FD = _fx_rows(D, key)
-    d = _valid(FD[FD['market'].isin(mkts)], min_sell) if len(FD) else FD
-    if not len(d):
-        st.caption('해당하는 칸이 없습니다.')
-        return
-    d = d.sort_values('CAGR', ascending=False).head(20)
-    rr = [{'시장': MK.get(r['market'], r['market']), '전략 조건': _label(str(r['uid']), EX)[1],
-           '겹': {'1b': '1팩터', '1c': '1팩터', '2a': '2팩터', '2b': '3팩터'}.get(str(r['tag']), str(r['tag'])),
-           'CAGR(%)': round(float(r['CAGR']), 2), 'MDD(%)': round(float(r['MDD']), 2),
-           '매도(건)': int(r['매도']) if np.isfinite(r['매도']) else None,
-           '상승장초과(%p)': r['장세_상승'], '횡보장초과(%p)': r['장세_횡보'], '하락장초과(%p)': r['장세_하락']}
-          for _, r in d.iterrows()]
-    rf = pd.DataFrame(rr)
-    tsrc(SRC + ' · 상위 20칸 · 단위 %/%p/건', asof=_asof(D))
-    st.dataframe(rf, hide_index=True,
-                 column_config={c: _num(c) for c in rf.columns if c.endswith('(%)') or c.endswith('(%p)')})
-    _why(f'{nm} 가 들어간 칸 중 CAGR 이 높았던 상위 20개입니다.',
-         f'유효 칸(매도 {min_sell}건 이상)만 줄을 세웠습니다. 1·2단계가 섞여 있어 「겹」 열로 구분했습니다.',
-         '전략 조건과 성적, 장세별 지수 초과폭입니다.',
-         '**이 목록은 매수 후보가 아닙니다.** 2만 칸 중 상위만 모은 것이라 운으로 올라온 칸이 섞여 있습니다. '
-         '장세 세 칸이 모두 양수인 칸이 그나마 덜 위태롭습니다.',
-         '**벤치마크 초과는 통계적 검증 통과와 다릅니다.** 개별 칸에 대한 검증 결과는 없습니다 — '
-         'PBO·DSR 은 단계 단위 집계값입니다(결과 지도 → 신뢰도 점검).')
-
-
 def _factor(D: dict, F: dict, mkts: list, min_sell: int, tsrc):
     EX = _ex()
     T = D['tried']
     if EX is None or not len(T):
-        st.info('팩터별 보기는 장부와 탐색기 모듈이 둘 다 있어야 합니다.')
+        st.info('팩터별 성적은 장부와 탐색기 모듈이 둘 다 있어야 합니다.')
         return
     nb = int(getattr(EX, 'NB', 5))
     fields = list(getattr(EX, 'FIELDS', []))
     thin = dict(getattr(EX, 'THIN', {}))
-    digital = list(getattr(EX, 'DIGITAL', []))
     if not fields:
         st.warning('⚠️ 팩터 목록을 읽지 못했습니다(확인 불가).')
         return
 
-    st.markdown(f'### ① {len(fields)}개 팩터 한눈에')
-    st.markdown('팩터마다 **같은 격자**(분위 5칸 · 단측 임계 18칸 · 2팩터 조합 525칸, 시장마다)로 돌렸습니다. '
-                '여기에 **정밀 격자**(10·20분위 · 절대값 · 한쪽 제한)를 따로 돌려 붙였습니다. '
-                '그래서 아래 숫자는 팩터끼리 그대로 비교됩니다.')
+    st.markdown(f'#### 팩터 {len(fields)}개 비교')
+    st.caption('팩터 **하나만** 써서 측정한 성적입니다(전체 기간). 여러 개를 함께 쓴 성적은 위 「조건 조합」에 있습니다.')
     _overview(D, F, mkts, min_sell, tsrc, nb, fields, thin)
 
-    st.divider()
-    st.markdown('### ② 하나 골라 파보기')
+    st.markdown('#### 팩터 하나 자세히')
     opts = [f for _, f in fields]
     lab = {f: f'{_fname(f)}  ·  {g}' for g, f in fields}
-    key = st.selectbox('팩터', opts, index=0, format_func=lambda f: lab.get(f, f), key='exh_fkey')
+    pick = [f for f in opts if st.session_state.get(f'exh_v|f|{f}')]          # 위에서 고른 팩터부터 보여 준다
+    if pick and st.session_state.get('_exh_fpick') != pick:
+        st.session_state['exh_fkey'] = pick[-1]
+    st.session_state['_exh_fpick'] = pick
+    key = st.selectbox('팩터', opts, format_func=lambda f: lab.get(f, f), key='exh_fkey')
     nm = _fname(key)
     base = {m: _baseline(D, m) for m in mkts}
-    st.caption(f'**{nm}** — 아래 탭은 **분석 종류**입니다. 종류마다 모집단과 질문이 달라 섞지 않았습니다: '
-               '분위 = 「유니버스 안 몇 등인가」 · 절대값 = 「실제 숫자가 몇인가」 · '
-               '상대 임계 = 「몇 % 를 살까」 · 상·하한 = 「한쪽을 걸러낼까」.')
-
-    tabs = st.tabs(['📌 요약', '📊 분위수', '✂️ 상대 임계', '💲 절대값', '📉 상·하한',
-                    '➕ 2팩터', '➕➕ 3팩터', '🔘 이산 필터', '🏆 상위 전략'])
+    tabs = st.tabs(['요약', '순위 구간', '상·하위 몇 %', '실제 값 구간', '한쪽 제한'])
     with tabs[0]:
         _f_summary(D, F, key, nm, mkts, base, min_sell, thin, tsrc)
     with tabs[1]:
@@ -3156,14 +2979,6 @@ def _factor(D: dict, F: dict, mkts: list, min_sell: int, tsrc):
         _f_abs(D, F, key, nm, mkts, base, tsrc)
     with tabs[4]:
         _f_cap(D, F, key, nm, mkts, base, tsrc)
-    with tabs[5]:
-        _f_pair(D, F, key, nm, mkts, base, min_sell, tsrc, EX)
-    with tabs[6]:
-        _f_triple(D, F, key, nm, mkts, base, min_sell, tsrc, EX)
-    with tabs[7]:
-        _f_digital(D, key, nm, mkts, min_sell, tsrc, digital)
-    with tabs[8]:
-        _f_top(D, key, nm, mkts, min_sell, tsrc, EX)
 
 
 # ── 구역 5. 팩터 탐색 범위 ──────────────────────────────────────────
@@ -3476,13 +3291,10 @@ def _conditions_banner():
                     st.caption(e.get('why') or '근거 없음 — 이건 기록 쪽 문제입니다')
 
 
-def render(tsrc, market: str | None = None, section: str = 'map'):
+def render(tsrc, market: str | None = None):
     """전수 탐색(= 🔬 연구실의 카탈로그) 화면. `tsrc(label, path=)` = 표 위에 '출처 · 마지막 갱신' 콜백.
 
-    2026-12-21 차니 — 🔭 전수 탐색과 🔬 연구실을 **'연구실' 하나로** 합치면서 이 모듈을 두 쪽으로 나눈다.
-      `section='map'`    🗺️ 결과 지도 — 요약 카드 → 시장별 표 → **산점도 → 바로 아래 전략 목록 표** → 보고 카드.
-      `section='factor'` 🧩 팩터별 보기 — 팩터 한 개를 파고든다 + 탐색 범위(같은 주제라 합쳤다).
-    ⚠️ 장부 읽기·경고·컨트롤은 **두 쪽이 똑같이** 쓴다 — 같은 필터를 두 번 적지 않는다.
+    2026-12-25 차니 — 결과 지도와 팩터별 보기를 **백테스트 결과** 한 화면으로 합쳤다. 팩터 하나를 파고드는 것은 아래 단추 '팩터별 성적'.
     """
     # ⚠️ 2026-12-21 — '연구 기록 · 과거 성적 · 권유 아님' 캡션은 **바깥 🔬 연구실 탭이 한 번** 적는다.
     #   여기서 또 적으면 같은 문장이 두 줄 연속으로 나온다(차니: 중복되는 내용 모두 합칠 것).
@@ -3537,7 +3349,7 @@ def render(tsrc, market: str | None = None, section: str = 'map'):
     msel = bar.segmented_control('시장', _opt, default=_dflt if _dflt in _opt else '전체', key='exh_mkt', width='content') or '전체'
     mkts = have_m if msel == '전체' else [m for m in have_m if MK[m] == msel]
     _per, DP, _info = (None, None), D, []
-    if section != 'factor' and ACTIVE == DIR:    # 기간 — 비교표·산점도·목록이 모두 따른다
+    if ACTIVE == DIR:    # 기간 — 비교표·산점도·목록이 모두 따른다
         Y = _years(_ykey())
         with bar:
             _per = _period_pick(Y, mkts)
@@ -3549,15 +3361,6 @@ def render(tsrc, market: str | None = None, section: str = 'map'):
         DP, _info = _apply_period(D, Y, *_per)
         _period_note([x for x in _info if x['market'] in mkts], mkts)
 
-    if section == 'factor':                      # 🧩 팩터별 보기 — 팩터 한 개를 파고드는 쪽
-        _factor(D, F, mkts, int(mins), tsrc)
-        #   '무엇을 어디까지 돌려 봤나'(격자·내부 키)와 자료 기준은 접는다 — 팩터 표가 먼저다
-        with st.expander('🗂️ 측정 기록 — 자료 기준 · 측정 범위'):
-            _spectrum(D, tsrc)
-            st.divider()
-            _conditions_banner()
-        return
-
     with top:
         _headline(DP, mkts, int(mins), [x for x in _info if x['market'] in mkts], tsrc)   # ① 결론 · 비교표
 
@@ -3567,14 +3370,18 @@ def render(tsrc, market: str | None = None, section: str = 'map'):
     shown = _tops(DP, v, mkts, tsrc, period=_per)
     _exact_block(shown or [], _per)
     st.divider()
-    more = st.pills('자세히 보기', ['수익률 분포', '해석과 한계', '측정 방법', '측정 기록'], key='exh_more')
-    if more == '수익률 분포' and v is not None and len(v):
+    more = st.pills('자세히 보기', ['팩터별 성적', '수익률 분포', '해석과 한계', '측정 방법', '측정 기록'], key='exh_more')
+    if more == '팩터별 성적':
+        _factor(D, F, mkts, int(mins), tsrc)
+    elif more == '수익률 분포' and v is not None and len(v):
         _spread(v, DP, mkts, int(mins), _per, tsrc)
     elif more == '해석과 한계':
         _findings_block(D, F, MIN_SELL)
         _trust(D, F, int(mins), tsrc)
     elif more == '측정 방법':
         _brief(D, F, tsrc)
+        st.divider()
+        _spectrum(D, tsrc)
     elif more == '측정 기록':
         _conditions_banner()
         _kpi(D, tsrc)
