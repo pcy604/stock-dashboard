@@ -973,6 +973,9 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         _hw = int(7.9 * _dw(_hn(str(c)))) + 20
         _cw = int(min(360, 7.4 * _w + 30))
         opts = {'width': max(_cw, _hw), 'minWidth': max(_hw, min(_cw, 120))}
+        _need = (cfg.get(c) or {}).get('width') if isinstance(cfg.get(c), dict) else None
+        if isinstance(_need, int) and _need > 360:             # 호출부가 '이 글은 다 보여야 한다'고 정한 열(전략 조건)만
+            opts.update(width=_need, minWidth=_need)
         if _en:
             opts['headerName'] = _hn(str(c))
         _cv = cfg.get(c) if isinstance(cfg.get(c), dict) else {}
