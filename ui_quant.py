@@ -17,6 +17,7 @@ import streamlit as st
 
 import quant_engine as Q
 
+SRC = 'STOCK STUDIAN 자체 백테스트'
 REL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/quant_panel_{m}.parquet'
 _MK = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
 _IDX = {'US': ['SPX', 'NDX'], 'KR': ['MKT', 'KOSPI']}   # 첫 번째 = 기본 지수 게이트
@@ -731,7 +732,7 @@ def _halves(eq, bm, bmn, tsrc):
     if len(rows) == 2:
         both = all((r['차이(%p)'] or 0) > 0 for r in rows)
         st.markdown(f"**기간 나눠 보기** — {'✅ 두 구간 모두 ' + bmn + ' 보다 높음' if both else '⚠️ 한 구간에서만 이김 — 그 시절 운일 수 있음' if any((r['차이(%p)'] or 0) > 0 for r in rows) else '❌ 두 구간 모두 못 이김'}")
-        tsrc('quant_engine.py (화면에서 계산)', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(pd.DataFrame(rows), filters=False)
 
 
@@ -758,7 +759,7 @@ def _diag_box(m, spec, tsrc, eq_last=None, expanded=False):
             st.markdown(f'- ⚠️ {w}')
         if not why:
             st.caption('막히는 단계 없음 — 후보가 있는 주에는 순위대로 매수합니다.')
-        tsrc(f'quant_engine.diagnose · 패널 quant_panel_{m} · 충족 = 그 주 조건을 만족한 종목 수(가격 있는 종목 중)', asof=eq_last)
+        tsrc(SRC + ' · 충족 = 그 주 조건을 만족한 종목 수(가격 있는 종목 중)', asof=eq_last)
         st.dataframe(D, filters=False)
 
 
@@ -791,7 +792,7 @@ def _yearly_vs(R, bmn, eq, tsrc):
         line += (f" · 아무 때나 1년 보유 시 최악 {rl['최악']:.1f}% · 중앙 {rl['중앙']:.1f}% · 최고 {rl['최고']:.1f}%"
                  f" · 플러스 {rl['플러스비율']:.0f}%" + (f" · {bmn} 상회 {rl['지수상회비율']:.0f}%" if rl.get('지수상회비율') is not None else ''))
     st.markdown(line)
-    tsrc('quant_engine.report (화면에서 계산) · 연도 수익 = 전년 마지막 주 → 그해 마지막 주 · 단위 %', asof=str(eq.index[-1].date()))
+    tsrc(SRC + ' · 연도 수익 = 전년 마지막 주 → 그해 마지막 주 · 단위 %', asof=str(eq.index[-1].date()))
     st.dataframe(t, filters=False)
 
 
@@ -812,14 +813,14 @@ def _dd_tab(R, eq, bm, bmn, tsrc):
     Y = R['yearly']
     if len(Y):
         cols = ['연도', '전략 MDD(%)'] + (['지수 MDD(%)'] if '지수 MDD(%)' in Y.columns else [])
-        tsrc('quant_engine.report · 그해 안의 최대 낙폭 · 단위 %', asof=str(eq.index[-1].date()))
+        tsrc(SRC + ' · 그해 안의 최대 낙폭 · 단위 %', asof=str(eq.index[-1].date()))
         st.dataframe(Y[cols].rename(columns={'지수 MDD(%)': f'{bmn} MDD(%)'}).sort_values('연도', ascending=False).round(2), filters=False)
     ev = R['dd_events']
     if len(ev):
         t = ev.sort_values('깊이(%)').head(15).copy()
         for c in ('고점일', '바닥일', '회복일'):
             t[c] = t[c].map(lambda d: d.strftime('%Y-%m-%d') if pd.notna(d) else '미회복')
-        tsrc('quant_engine.dd_events · −5% 이상 낙폭, 깊은 순 15개 · 기간 단위 주', asof=str(eq.index[-1].date()))
+        tsrc(SRC + ' · −5% 이상 낙폭, 깊은 순 15개 · 기간 단위 주', asof=str(eq.index[-1].date()))
         st.dataframe(t, filters=False)
 
 
@@ -834,12 +835,18 @@ def _trade_tab(S, R, eq, tsrc):
     if R.get('상위기여') is not None:
         sh = R.get('상위5비중')
         st.markdown('**수익 기여 상위 5종목**' + (f' — 이익 합계의 {sh:.0f}%' if sh is not None else ''))
-        tsrc('quant_engine.report · 실현 기여 = 매도 금액(자산 대비 %) × 수익률 ÷ (1+수익률), 매도 시점 자산 기준 근사 · 단위 %p',
+        tsrc(SRC + ' · 실현 기여 = 매도 금액(자산 대비 %) × 수익률 ÷ (1+수익률), 매도 시점 자산 기준 근사 · 단위 %p',
              asof=str(eq.index[-1].date()))
         st.dataframe(R['상위기여'], filters=False)
 
 
+MIN_SELL = 30                                       # 이보다 적으면 이겼다·졌다를 말하지 않는다(연구실 결과 지도와 같은 기준)
+
+
 def _verdict(S, bmn):
+    n = S.get('매도건수', 0) or 0
+    if n < MIN_SELL:                                # 2026-12-25 — 매도 0건·신뢰 D 인데 ✅ 가 떴다
+        return f"**판단 보류** — 매도가 {n}건입니다. {MIN_SELL}건은 되어야 {bmn}와 비교할 수 있습니다"
     dc, dm = S['CAGR'] - S.get('BM_CAGR', 0), S['MDD'] - S.get('BM_MDD', 0)    # MDD 는 음수 — 클수록(0에 가까울수록) 좋음
     if dc >= 0 and dm >= 0:
         v = f"✅ **{bmn}보다 수익도 높고 낙폭도 작았습니다**"
@@ -849,9 +856,6 @@ def _verdict(S, bmn):
         v = f"🛡️ **수익은 {bmn}보다 낮지만 낙폭은 작았습니다**"
     else:
         v = f"❌ **수익·낙폭 모두 {bmn}보다 나빴습니다**"
-    n = S.get('매도건수', 0) or 0
-    if n < 30:
-        v += f" · 매도 {n}건뿐이라 우연일 수 있음"
     return v
 
 
@@ -995,8 +999,7 @@ def _advanced(m, base, pname):
 
 
 def render(mkt_sel: str, tsrc):
-    st.markdown("#### 🧪 퀀트 백테스트")
-    st.caption("전략을 고르면 바로 계산합니다. 주봉 종가로 판단 → 다음 주 시가 매매 · 손절은 주중 스탑 · 편도 0.3% · 상장폐지 종목 포함.")
+    st.caption("조건을 고르면 바로 계산합니다. 주봉 종가로 판단 → 다음 주 시가 매매 · 손절은 주중 스탑 · 편도 0.3% · 상장폐지 종목 포함.")
     mk = [m for m in (['US', 'KR'] if mkt_sel == '전체' else [mkt_sel])]
     m = mk[0] if len(mk) == 1 else st.segmented_control('시장', mk, default='KR', key='qb_m', format_func=_MK.get) or 'KR'
     pname, base = _easy(m)
@@ -1027,7 +1030,7 @@ def render(mkt_sel: str, tsrc):
         st.caption(r['note'])
     if T is None or not len(T):                     # 2026-11-22 차니 제보 — 성립 가능한 조건인데 전부 0: 원인을 결과 맨 위에
         st.warning('매매가 한 건도 없습니다 — 조건 진단(아래 🧪 신뢰·진단 탭)에 0 이 된 단계와 이유가 있습니다.')
-    st.markdown(_verdict(S, bmn))
+    st.markdown('#### ' + _verdict(S, bmn).replace('**', ''))
     R = Q.report(eq, bm, T)
     _cards(S, R, bmn)
     tabs = st.tabs(['📈 수익', '📉 낙폭', '🔁 거래', '🧪 신뢰·진단'])
@@ -1039,10 +1042,11 @@ def render(mkt_sel: str, tsrc):
         fig.add_trace(go.Scatter(x=r['exposure'].index, y=r['exposure'].values * 100, name='주식 비중(%)', yaxis='y2',
                                  line=dict(color='#2453C8', width=0.8), fill='tozeroy', fillcolor='rgba(36,83,200,0.08)'))
         fig.update_layout(height=360, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', y=1.08, x=0),
-                          yaxis=dict(type='log', title='100에서 시작'), yaxis2=dict(overlaying='y', side='right', range=[0, 300], showgrid=False, title=None))
+                          yaxis=dict(type='log', title='100에서 시작'), yaxis2=dict(overlaying='y', side='right', range=[0, 300], showgrid=False, title=None, tickvals=[0, 50, 100]))
         st.plotly_chart(fig, use_container_width=True)
         _yearly_vs(R, bmn, eq, tsrc)
-        _yearly(eq, bm, bmn, m, tsrc)
+        with st.expander('월별 수익 — 달마다 얼마나 벌고 잃었나'):
+            _yearly(eq, bm, bmn, m, tsrc)
     with tabs[1]:
         _dd_tab(R, eq, bm, bmn, tsrc)
     with tabs[2]:
@@ -1301,15 +1305,15 @@ def _yearly(eq, bm, bmn, m, tsrc):
         c.update({k: st.column_config.NumberColumn(k, format='%.1f', width=54) for k in MS.MONTHS})
         c['연간'] = st.column_config.NumberColumn('연간', format='%.1f', width=66)
         return c
-    tsrc(f'quant_engine.py · 패널 quant_panel_{m} (화면에서 계산) · 단위 %' + (' · 차이 = %p' if view.startswith('차이') else ''),
+    tsrc(SRC + ' · 단위 %' + (' · 차이 = %p' if view.startswith('차이') else ''),
          asof=str(eq.index[-1].date()))
     st.dataframe(raw, column_config=cfg('연도'), filters=False, footer=False)
     if summ is not None and len(summ):
         _avg = summ[summ['구분'].str.endswith('평균')].reset_index(drop=True)
         _win = summ[summ['구분'].str.endswith('승률')].reset_index(drop=True)
-        tsrc(f'quant_engine.py · 패널 quant_panel_{m}', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(_avg, column_config=cfg('구분'), filters=False)
-        tsrc(f'quant_engine.py · 패널 quant_panel_{m}', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(_win, column_config=cfg('구분'), filters=False, color=False)
     st.caption("칸 = 그 달 수익률(%), 연간 = 전년 말 대비(첫 해는 시작일부터, 올해는 연초부터). 주봉 자산곡선이라 달의 경계는 "
                "그 주 마지막 거래일 기준(월말이 주 중간이면 며칠이 옆 달로 갈 수 있음). 승률 = 그 달이 오른 해의 비율.")
@@ -1324,7 +1328,7 @@ def _trades(T, eq, m, tsrc):
         TT.insert(1, '연월', _d.dt.strftime('%Y-%m'))
         TT = TT.rename(columns={'날짜': '체결 주(월요일)'})
         TT = TT.rename(columns={'가격': '수정주가(현지)', '금액비중': '금액(자산 대비 %)', '수익률': '수익률(%)'})
-        tsrc('quant_engine.py (화면에서 계산)', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(TT.iloc[::-1].reset_index(drop=True), hide_index=True, use_container_width=True, height=380)
         st.download_button('⬇ 매매 내역 CSV', TT.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv')
         why = T[T.구분 == '매도'].groupby('사유').수익률.agg(['count', 'median']).sort_values('count', ascending=False)

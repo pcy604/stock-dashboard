@@ -226,7 +226,7 @@ def _readl(path: str) -> tuple[list[dict], int]:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _rollfwd(_key: tuple) -> dict:
+def _rollfwd(key: tuple) -> dict:
     """롤포워드 — **살아남은 칸을 최신 종료일로 다시 잰** 값(2026-12-23 차니 지시).
 
     왜 따로 있나: 전수 장부는 종료일을 고정한다(그래야 88,000칸을 서로 비교할 수 있다).
@@ -318,7 +318,7 @@ def _plan_mk(path: str) -> dict:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _oldplan(_key: tuple) -> dict:
+def _oldplan(key: tuple) -> dict:
     """판을 올렸지만 **새 판이 아직 옛 판보다 얇은** 시장 → 옛 판 보관본을 같이 읽는다.
 
     2026-12-23 차니 — "지금 꺼 끝에 다음꺼 시작 붙이면 깔끔하게 되는거 아냐?" 맞다.
@@ -433,8 +433,8 @@ def _merge_prog(S: dict) -> dict:
 
 
 @st.cache_data(ttl=600, show_spinner=False, max_entries=2)
-def _load(_key: tuple) -> dict:
-    """장부 → 표. `_key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다."""
+def _load(key: tuple) -> dict:
+    """장부 → 표. `key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다."""
     S = {}
     if os.path.exists(SUMMARY):
         try:
@@ -2524,7 +2524,7 @@ def _ff_mod():
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _load_fine(_key: tuple) -> dict:
+def _load_fine(key: tuple) -> dict:
     """정밀 격자 장부. 없거나 깨져도 화면이 죽지 않는다 — 빈 틀을 돌려준다."""
     FF = _ff_mod()
     cols = ['uid', 'kind', 'market', 'field', 'bin', 'nb', 'lo', 'hi', 'cap',
@@ -2958,11 +2958,27 @@ def _overview(D: dict, F: dict, mkts: list, min_sell: int, tsrc, nb: int, fields
     if not rows:
         st.caption('장부에 1단계 칸이 아직 없습니다(확인 불가).')
         return
-    tsrc(SRC + ' + ' + SRC_F + f' · 유효 = 매도 {min_sell}건 이상 · 단위 %/%p/개', asof=_asof(D))
     df = pd.DataFrame(rows)
-    st.caption(_ref_caption(D, F, mkts, base))
-    st.dataframe(df, hide_index=True,
-                 column_config={c: _num(c) for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')})
+    #   첫 화면은 여섯 열만(2026-12-25) — 23열짜리 표는 아래 접은 상자에 그대로 둔다.
+    lead = pd.DataFrame({'시장': df['시장'], '팩터': df['팩터'], '분류': df['분류'], '최고 구간': df['10분위 최고'],
+                         '연 수익률(%)': pd.to_numeric(df['10분위 CAGR(%)'], errors='coerce'),
+                         '지수와의 차이(%p)': pd.to_numeric(df['10분위 CAGR(%)'], errors='coerce') - pd.to_numeric(df['지수 CAGR(%)'], errors='coerce'),
+                         '유리한 쪽': df['유리한 쪽'], '구간별 모양': df['패턴']})
+    bits = []
+    for m in mkts:
+        g = lead.loc[lead['시장'] == MK.get(m, m), '지수와의 차이(%p)'].dropna()
+        bits.append(f"{MK.get(m, m)[3:]} {int((g > 0).sum())}개" if len(g) else f"{MK.get(m, m)[3:]} 확인 불가")
+    st.markdown(f"### 팩터 {len(fields)}개 중 최고 구간이 지수를 넘은 것은 {' · '.join(bits)}")
+    st.markdown('조건 하나만 걸고 그 조건의 순위를 10칸으로 나눠 측정한 결과입니다. '
+                '**열 칸 중 수익률이 가장 높은 칸**이라 우연이 섞여 있습니다. 한 칸만 높은 팩터보다 한쪽으로 갈수록 고르게 높아지는 팩터가 더 믿을 만합니다.')
+    tsrc(SRC_PUB + f' · 매도 {min_sell}건 이상만', asof=_asof(D))
+    st.dataframe(lead.sort_values('지수와의 차이(%p)', ascending=False, na_position='last'), hide_index=True,
+                 column_config={c: _num(c, '%.1f') for c in ('연 수익률(%)', '지수와의 차이(%p)')})
+    with st.expander('전체 측정값 — 5·10·20분위 · 임계값 · 절대값 구간'):
+        st.caption(_ref_caption(D, F, mkts, base))
+        tsrc(SRC_PUB + f' · 매도 {min_sell}건 이상만 · 단위 %/%p/개', asof=_asof(D))
+        st.dataframe(df, hide_index=True,
+                     column_config={c: _num(c) for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')})
     _why('22개 팩터를 **같은 격자**로 돌린 결과를 한 줄씩 늘어놓은 것입니다. 팩터끼리 그대로 비교됩니다.',
          f'출발 규칙의 **매매 방식**(진입·청산·포트폴리오·시총 하한)만 남기고 출발 규칙의 종목 선정 조건은 뺀 뒤, '
          f'그 자리에 **그 팩터 조건 하나만** 얹어 전 구간을 돌렸습니다 — 그래서 비교 기준은 출발 규칙이 아니라 '
@@ -3002,7 +3018,7 @@ def _f_summary(D, F, key, nm, mkts, base, min_sell, thin, tsrc):
                      '제한 곡선 칸(개수)': len(caps)})
     if rows:
         rdf = pd.DataFrame(rows)
-        tsrc(SRC + ' + ' + SRC_F + ' · 10분위 기준 패턴 · 단위 %/%p/개', asof=_asof(D))
+        tsrc(SRC_PUB + ' · 10분위 기준 패턴 · 단위 %/%p/개', asof=_asof(D))
         st.dataframe(rdf, hide_index=True, filters=False,
                      column_config={c: _num(c) for c in rdf.columns
                                     if c.endswith('(%)') or c.endswith('(%p)') or c == '꼭지 집중도'})
@@ -3136,13 +3152,13 @@ def _f_cuts(D, F, key, nm, mkts, base, tsrc):
                 pats.append(dict({'시장': MK[m], '쪽': side}, **_pattern(v)))
     if pats:
         pdf = pd.DataFrame(pats)
-        tsrc(SRC + ' · 1단계 단측 임계(p2 1c) 곡선 패턴 · 단위 %p/개', asof=_asof(D))
+        tsrc(SRC_PUB + ' · 1단계 단측 임계(p2 1c) 곡선 패턴 · 단위 %p/개', asof=_asof(D))
         st.dataframe(pdf, hide_index=True, filters=False,
                      column_config={c: _num(c) for c in pdf.columns
                                     if c.endswith('(%p)') or c.endswith('(%)') or c == '꼭지 집중도'})
     if tbl:
         tdf = pd.DataFrame(tbl)
-        tsrc(SRC + ' · 1단계 단측 임계(p2 1c) · 단위 %/건', asof=_asof(D))
+        tsrc(SRC_PUB + ' · 1단계 단측 임계(p2 1c) · 단위 %/건', asof=_asof(D))
         st.dataframe(tdf, hide_index=True,
                      column_config={c: _num(c) for c in tdf.columns if c.endswith('(%)')})
     _why(f'매주 유니버스에서 {nm} **상위 또는 하위 몇 %** 만 사면 어땠는지입니다.',
@@ -3195,7 +3211,7 @@ def _f_abs(D, F, key, nm, mkts, base, tsrc):
                                          else None)})
         if tbl:
             adf = pd.DataFrame(tbl)
-            tsrc(SRC_F + ' · 절대값 구간 [이상, 미만) · 단위 %/%p/건', asof=_fasof(F))
+            tsrc(SRC_PUB + ' · 절대값 구간 [이상, 미만) · 단위 %/%p/건', asof=_fasof(F))
             st.dataframe(adf, hide_index=True,
                          column_config={c: _num(c) for c in adf.columns
                                         if c.endswith('(%)') or c.endswith('(%p)')
@@ -3216,12 +3232,12 @@ def _f_abs(D, F, key, nm, mkts, base, tsrc):
                 yrow.append(dict({'시장': MK[m]}, **y))
         if srow:
             sdf = pd.DataFrame(srow)
-            tsrc(SRC_F + ' · PER 상태 분류(패널 집계) · 단위 %/개', asof=_fasof(F))
+            tsrc(SRC_PUB + ' · PER 상태 분류(패널 집계) · 단위 %/개', asof=_fasof(F))
             st.dataframe(sdf, hide_index=True, filters=False,
                          column_config={c: _num(c) for c in sdf.columns if c.endswith('(%)')})
         if yrow:
             ydf = pd.DataFrame(yrow)
-            tsrc(SRC_F + ' · PER 상태 연도별 · 단위 %/개', asof=_fasof(F))
+            tsrc(SRC_PUB + ' · PER 상태 연도별 · 단위 %/개', asof=_fasof(F))
             st.dataframe(ydf, hide_index=True,
                          column_config={c: _num(c) for c in ydf.columns if c.endswith('(%)')})
         st.caption('패널은 `PER = 시총 ÷ TTM 순이익` 을 **순이익이 양수일 때만** 적습니다. 그래서 '
@@ -3290,13 +3306,13 @@ def _f_cap(D, F, key, nm, mkts, base, tsrc):
             pats.append(dict({'시장': MK[m]}, **_pattern(lim)))
     if pats:
         pdf = pd.DataFrame(pats)
-        tsrc(SRC_F + f' · {op} 곡선 패턴 · 단위 %p/개', asof=_fasof(F))
+        tsrc(SRC_PUB + f' · {op} 곡선 패턴 · 단위 %p/개', asof=_fasof(F))
         st.dataframe(pdf, hide_index=True, filters=False,
                      column_config={c: _num(c) for c in pdf.columns
                                     if c.endswith('(%p)') or c.endswith('(%)') or c == '꼭지 집중도'})
     if tbl:
         cdf = pd.DataFrame(tbl)
-        tsrc(SRC_F + f' · {op} 민감도 · 단위 %/%p/건', asof=_fasof(F))
+        tsrc(SRC_PUB + f' · {op} 민감도 · 단위 %/%p/건', asof=_fasof(F))
         st.dataframe(cdf, hide_index=True,
                      column_config=dict(
                          {c: _num(c) for c in cdf.columns
@@ -3347,7 +3363,7 @@ def _f_pair(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
         st.caption('2단계 2팩터 칸이 아직 없습니다(확인 불가).')
         return
     pf = pd.DataFrame(pair).sort_values(['시장', '중앙 CAGR(%)'], ascending=[True, False])
-    tsrc(SRC + f' · 2단계 2팩터 칸(2a) 중 유효(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
+    tsrc(SRC_PUB + f' · 2단계 2팩터 칸(2a) 중 유효(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
     st.dataframe(pf, hide_index=True,
                  column_config={c: _num(c) for c in pf.columns if c.endswith('(%)')})
     _why(f'{nm} **+ 다른 팩터 하나**, 딱 두 겹인 칸만 모은 것입니다.',
@@ -3387,7 +3403,7 @@ def _f_triple(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
                '여기 중앙값은 팩터끼리 그대로 비교되지 않습니다(2팩터 탭과 다른 점).'
                + ''.join(f' {MK[m]} {n:,}칸.' for m, n in counts.items() if n))
     tf = pd.DataFrame(rows).sort_values(['시장', '중앙 CAGR(%)'], ascending=[True, False])
-    tsrc(SRC + f' · 2단계 3팩터 칸(2b) 중 유효(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
+    tsrc(SRC_PUB + f' · 2단계 3팩터 칸(2b) 중 유효(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
     st.dataframe(tf, hide_index=True,
                  column_config={c: _num(c) for c in tf.columns if c.endswith('(%)')})
     # 팩터를 더하면 좋아지나 — 1 → 2 → 3 겹 중앙값 (칸 수가 다르므로 '경향'으로만 읽는다)
@@ -3410,7 +3426,7 @@ def _f_triple(D, F, key, nm, mkts, base, min_sell, tsrc, EX):
     if step:
         sdf = pd.DataFrame(step)
         st.markdown(f'##### 팩터 추가의 한계효용 — {nm} 가 들어간 칸의 겹별 성적')
-        tsrc(SRC + f' · 겹별 유효 칸(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
+        tsrc(SRC_PUB + f' · 겹별 유효 칸(매도 {min_sell}건 이상) · 단위 %/개', asof=_asof(D))
         st.dataframe(sdf, hide_index=True, filters=False,
                      column_config={c: _num(c) for c in sdf.columns if c.endswith('(%)')})
         st.caption('겹마다 **칸 수가 다릅니다**(1팩터 23칸 vs 2팩터 수백 칸). 칸이 많을수록 최고값은 저절로 올라가므로, '
@@ -3436,7 +3452,7 @@ def _f_digital(D, key, nm, mkts, min_sell, tsrc, digital):
                          '매도(건)': int(r['매도']) if np.isfinite(r['매도']) else None})
     if rows:
         rdf = pd.DataFrame(rows)
-        tsrc(SRC + ' · 3단계 이산 필터 · 단위 %/건', asof=_asof(D))
+        tsrc(SRC_PUB + ' · 3단계 이산 필터 · 단위 %/건', asof=_asof(D))
         st.dataframe(rdf, hide_index=True,
                      column_config={c: _num(c) for c in ('CAGR(%)', 'MDD(%)')})
     else:
@@ -3473,7 +3489,7 @@ def _f_top(D, key, nm, mkts, min_sell, tsrc, EX):
            '상승장초과(%p)': r['장세_상승'], '횡보장초과(%p)': r['장세_횡보'], '하락장초과(%p)': r['장세_하락']}
           for _, r in d.iterrows()]
     rf = pd.DataFrame(rr)
-    tsrc(SRC + ' · 상위 20칸 · 단위 %/%p/건', asof=_asof(D))
+    tsrc(SRC_PUB + ' · 상위 20칸 · 단위 %/%p/건', asof=_asof(D))
     st.dataframe(rf, hide_index=True,
                  column_config={c: _num(c) for c in rf.columns if c.endswith('(%)') or c.endswith('(%p)')})
     _why(f'{nm} 가 들어간 칸 중 CAGR 이 높았던 상위 20개입니다.',
@@ -3499,25 +3515,19 @@ def _factor(D: dict, F: dict, mkts: list, min_sell: int, tsrc):
         st.warning('⚠️ 팩터 목록을 읽지 못했습니다(확인 불가).')
         return
 
-    st.markdown(f'### ① {len(fields)}개 팩터 한눈에')
-    st.markdown('팩터마다 **같은 격자**(분위 5칸 · 단측 임계 18칸 · 2팩터 조합 525칸, 시장마다)로 돌렸습니다. '
-                '여기에 **정밀 격자**(10·20분위 · 절대값 · 한쪽 제한)를 따로 돌려 붙였습니다. '
-                '그래서 아래 숫자는 팩터끼리 그대로 비교됩니다.')
     _overview(D, F, mkts, min_sell, tsrc, nb, fields, thin)
 
     st.divider()
-    st.markdown('### ② 하나 골라 파보기')
+    st.markdown('### 팩터 하나 자세히 보기')
     opts = [f for _, f in fields]
     lab = {f: f'{_fname(f)}  ·  {g}' for g, f in fields}
     key = st.selectbox('팩터', opts, index=0, format_func=lambda f: lab.get(f, f), key='exh_fkey')
     nm = _fname(key)
     base = {m: _baseline(D, m) for m in mkts}
-    st.caption(f'**{nm}** — 아래 탭은 **분석 종류**입니다. 종류마다 모집단과 질문이 달라 섞지 않았습니다: '
-               '분위 = 「유니버스 안 몇 등인가」 · 절대값 = 「실제 숫자가 몇인가」 · '
-               '상대 임계 = 「몇 % 를 살까」 · 상·하한 = 「한쪽을 걸러낼까」.')
+    st.caption('분위수 = 전 종목 안에서 몇 등인가 · 상대 임계 = 상위 몇 %를 살까 · 절대값 = 실제 숫자가 얼마인가 · 상·하한 = 한쪽만 걸러내면 어떤가')
 
-    tabs = st.tabs(['📌 요약', '📊 분위수', '✂️ 상대 임계', '💲 절대값', '📉 상·하한',
-                    '➕ 2팩터', '➕➕ 3팩터', '🔘 이산 필터', '🏆 상위 전략'])
+    tabs = st.tabs(['요약', '분위수', '상대 임계', '절대값', '상·하한',
+                    '2팩터', '3팩터', '이산 필터', '상위 전략'])
     with tabs[0]:
         _f_summary(D, F, key, nm, mkts, base, min_sell, thin, tsrc)
     with tabs[1]:
