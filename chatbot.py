@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-VERSION = '2026-12-25a'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
+VERSION = '2026-12-26a'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
 BASE = os.path.dirname(os.path.abspath(__file__))
 MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"]     # 무료 한도는 모델별 — Lite 가 넓다
 GROQ_MODEL = "llama-3.3-70b-versatile"
@@ -184,7 +184,9 @@ def context(q: str) -> str:
     gate = {k: {kk: v.get(kk) for kk in ("last", "ma200", "date")} | {"종가>5주선": (v.get("last") or 0) > (v.get("ma200") or 0)}
             for k, v in (pl.get("index") or {}).items() if isinstance(v, dict)}
     if gate:
-        parts.append(json.dumps({"한국 지수 5주선 판정(주봉 5주선 — 종가가 위면 그 시장 신규 매수 가능)": gate},
+        from live import v19_pause
+        note = "자동매매는 신규 매수를 멈춘 상태 — 지수 위치만 참고" if v19_pause.why() else "종가가 위면 그 시장 신규 매수 가능"
+        parts.append(json.dumps({f"한국 지수 5주선 판정(주봉 5주선 — {note})": gate},
                                 ensure_ascii=False))
     m = _j("results/macro.json")
     if m:

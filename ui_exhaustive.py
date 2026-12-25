@@ -897,7 +897,7 @@ def _run_dt(stamp) -> pd.Timestamp | None:
 #   12-22 판은 후보(cand.jsonl) 월간 곡선을 썼다 — 전체 칸의 4% 뿐이고 전체 기간 성적순으로 남긴 것이라 '최근에만 좋은' 칸이
 #   안 보였고, MDD 도 월말이라 최대 13.5%p 얕았다. 그래서 바꿨다.
 YDIR = os.path.join(ROOT, 'results', 'exhaustive_years')
-P_QUICK = {'전체 기간': 0, '최근 10년': 10, '최근 5년': 5, '최근 3년': 3, '직접': -1}
+P_QUICK = {'최근 3년': 3, '최근 5년': 5, '최근 10년': 10, '전체 기간': 0, '직접': -1}
 
 
 def _yr_mod():
