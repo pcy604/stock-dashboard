@@ -2000,7 +2000,7 @@ with (t_lead or st.empty()), guard('주도주'):
             # weeks 를 종목별로 역인덱스하면 추가 파일 없이 심층조회가 된다.
             # 2026-08-25: 나란히 있던 L/S 심층조회는 제거했다(규칙 자체가 폐기).
             @st.cache_data(show_spinner=False)
-            def _accel_bysym(_fkey: str):
+            def _accel_bysym(fkey: str):          # 이름이 _ 로 시작하면 캐시가 무시해 새 파일이 와도 옛 자료가 남는다
                 _d = load_json(Path('results/leaders_accel.json')) or {}
                 out = {}
                 for _w, _rows in (_d.get('weeks') or {}).items():
@@ -2407,15 +2407,14 @@ with (t_lead or st.empty()), guard('주도주'):
 # 2026-12-21 — 모드 택1(segmented_control) 두 겹을 **탭 두 개**로 폈다. 한 번 더 누르게 하면 안 보이는 것과 같다.
 with t_lab, guard('연구실 — 직접 돌리기'):
     _lazy(t_lab)
-    st.caption('조건을 직접 짜서 **그 자리에서 돌립니다** — 📊 백테스트 결과에 없는 조건도 여기서는 잴 수 있습니다.')
     import ui_quant as _uiq
     _uiq = _fresh_module(_uiq)
     _uiq.render(_GMKT, _tsrc)
 
 with t_sym, guard('연구실 — 종목 심층 분석'):
     _lazy(t_sym)
-    _deep = st.segmented_control('', ['🔭 대박주 역분석', '🎯 전략 시험 (대박주 vs 평범한 종목)'], default='🔭 대박주 역분석',
-                                 key='lab_deep', label_visibility='collapsed') or '🔭 대박주 역분석'
+    _deep = st.segmented_control('', ['🔭 2배 오른 종목 분석', '🎯 전략 시험 (대박주 vs 평범한 종목)'], default='🔭 2배 오른 종목 분석',
+                                 key='lab_deep', label_visibility='collapsed') or '🔭 2배 오른 종목 분석'
     if _deep.startswith('🔭'):
         import ui_winners as _uiw
         _uiw = _fresh_module(_uiw)
@@ -3657,7 +3656,7 @@ def _season_why(sn, h):
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
-def _macro_score_cached(_h_last):
+def _macro_score_cached(h_last):
     import macro_season as _ms, macro_timing as _mt
     L = _ms.load_long()
     return _mt.table(_ms.history(**L), _season_kr_lens())
@@ -8913,7 +8912,7 @@ _GO_TOOL = {'h52': '📈 52주 신고가', 'gain': '🔥 상승 상위', 'cap': 
 
 
 @st.cache_data(ttl=3600 * 3, show_spinner=False)
-def _hilo_hist(_mtime: float, kr: bool, period: str):
+def _hilo_hist(mtime: float, kr: bool, period: str):
     """주간·월간 신고가·신저가 종목 수 — perf_latest.json 의 nh·nl. (칸별 값, 자료 날짜)"""
     p = load_json(PERF_JSON) or {}
     asof = str(p.get('date') or '')[:10]

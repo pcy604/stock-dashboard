@@ -227,7 +227,7 @@ def _readl(path: str) -> tuple[list[dict], int]:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _rollfwd(_key: tuple) -> dict:
+def _rollfwd(key: tuple) -> dict:
     """롤포워드 — **살아남은 칸을 최신 종료일로 다시 잰** 값(2026-12-23 차니 지시).
 
     왜 따로 있나: 전수 장부는 종료일을 고정한다(그래야 88,000칸을 서로 비교할 수 있다).
@@ -319,7 +319,7 @@ def _plan_mk(path: str) -> dict:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _oldplan(_key: tuple) -> dict:
+def _oldplan(key: tuple) -> dict:
     """판을 올렸지만 **새 판이 아직 옛 판보다 얇은** 시장 → 옛 판 보관본을 같이 읽는다.
 
     2026-12-23 차니 — "지금 꺼 끝에 다음꺼 시작 붙이면 깔끔하게 되는거 아냐?" 맞다.
@@ -475,8 +475,8 @@ def _use_real(tried: list, cand: list, S: dict, old_plan: dict) -> tuple:
 
 
 @st.cache_data(ttl=600, show_spinner=False, max_entries=2)
-def _load(_key: tuple) -> dict:
-    """장부 → 표. `_key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다."""
+def _load(key: tuple) -> dict:
+    """장부 → 표. `key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다."""
     S = {}
     if os.path.exists(SUMMARY):
         try:
@@ -2152,7 +2152,7 @@ def _ff_mod():
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def _load_fine(_key: tuple) -> dict:
+def _load_fine(key: tuple) -> dict:
     """정밀 격자 장부. 없거나 깨져도 화면이 죽지 않는다 — 빈 틀을 돌려준다."""
     FF = _ff_mod()
     cols = ['uid', 'kind', 'market', 'field', 'bin', 'nb', 'lo', 'hi', 'cap',
