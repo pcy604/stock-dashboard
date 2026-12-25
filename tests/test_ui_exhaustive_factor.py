@@ -6,7 +6,7 @@
   ① 22개 팩터가 전부 같은 격자(분위 NB칸 · 단측 임계 18칸)를 시장마다 갖는다
      — 한 팩터만 손으로 채워 넣으면 여기서 걸린다.
   ② 팩터 색인(_fx_index)이 장부를 **직접 훑은 결과와 같다** — 색인이 틀리면 남의 칸이 섞인다.
-  ③ ⓒ '짝' 표는 2팩터 칸(2a)만 쓴다 — 3팩터 칸(2b)을 섞으면 '짝' 이 거짓말이 된다
+  ③ 장부의 2팩터 칸(2a)은 두 겹, 3팩터 칸(2b)은 세 겹이다 — 섞이면 '짝' 이 거짓말이 된다
      (12-16 실측: 'RS 상대강도' 줄의 최고 칸이 사실은 이익개선폭+RS+PER 3겹이었다).
   ④ _shape 는 정해진 말만 돌려준다(표에서 잘리지 않게 짧게).
 """
@@ -106,8 +106,8 @@ def test_factor_index_matches_a_plain_scan():
         assert set(pos) == raw.get(k, set()), f'{k}: 색인이 장부와 다르다'
 
 
-def test_pair_view_uses_two_factor_cells_only():
-    """③ 2a 는 두 겹, 2b 는 세 겹 — '짝' 표가 2a 만 쓰는 근거."""
+def test_two_and_three_factor_cells_have_right_layers():
+    """③ 2a 는 두 겹, 2b 는 세 겹 인지."""
     n2 = n3 = 0
     for tag, _mk, body in _rows():
         if tag == '2a':
@@ -116,17 +116,9 @@ def test_pair_view_uses_two_factor_cells_only():
         elif tag == '2b':
             n3 += 1
             assert len(_keys(body)) == 3, f'2b 인데 겹이 3개가 아니다: {body}'
-    #   2026-12-22 — p3 는 1단계부터 다시 재는 중이라 2a·2b 칸이 아직 없다.
-    #   '칸이 있으면 겹 수가 맞아야 한다'는 위에서 이미 검사했다. 화면 쪽 검사는
-    #   장부가 비어도 할 수 있으니 계속 간다 — 여기서 멈추면 ③이 통째로 빠진다.
+    #   2026-12-25 — 2·3팩터 탭은 '조건 조합' 으로 합쳤다. 장부의 겹 수만 지킨다.
     if not (n2 or n3):
-        print('[참고] 2a·2b 칸이 아직 없다 — 겹 수 검사는 건너뛰고 화면 검사만 한다')
-    src = open(os.path.join(ROOT, 'ui_exhaustive.py'), encoding='utf-8').read()
-    # 2팩터 탭은 2a 만, 3팩터 탭은 2b 만 — 섞으면 '짝'·'세 겹'이라는 말이 거짓이 된다
-    pair = src[src.index('def _f_pair('):src.index('def _f_triple(')]
-    assert "'2a'" in pair and "'2b'" not in pair, '2팩터 탭이 3팩터 칸을 섞고 있다'
-    trip = src[src.index('def _f_triple('):src.index('def _f_digital(')]
-    assert "'2b'" in trip, '3팩터 탭이 2b 칸을 쓰지 않는다'
+        pytest.skip('2a·2b 칸이 아직 없다')
 
 
 def test_shape_words_are_short_and_fixed():
