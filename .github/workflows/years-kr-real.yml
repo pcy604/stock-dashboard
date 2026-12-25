@@ -1,0 +1,44 @@
+# 한국 전 조합 연도별 조각 — 연구실 기간 필터용. 연구 브랜치에서만. 결과 = 프리릴리스 remeasure-price
+name: years-kr-real
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/years-kr-real.yml']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: c072903c6f3914b394c86032adf14361af1742e5, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          gh release download remeasure-price -p quant_panel_KR_frozen.parquet -O results/quant_panel_KR.parquet --clobber
+          gh release download remeasure-price -p fills_KR.parquet --clobber
+          gh release download remeasure-price -p remeasure_KR_real.jsonl.gz --clobber
+          python ../br/research/op_turn/years_run.py KR ${{ matrix.i }}/19 remeasure_KR_real.jsonl.gz ../KA-${{ matrix.i }}.jsonl || rc=1
+          gzip ../KA-${{ matrix.i }}.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'f${{ matrix.i }}', path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: ls -la; cat KA-*.jsonl.gz > years_KR_real.jsonl.gz; gh release upload remeasure-price years_KR_real.jsonl.gz --clobber
