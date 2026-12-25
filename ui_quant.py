@@ -423,15 +423,15 @@ def _easy(m):
     cur_rk = base['rank']['field']
     cur_b = cur_rk.split(':')[0]
     rk_k = next((k for k in rk_keys if k.split(':')[0] == cur_b), rk_keys[0])
-    r1, r2, r3 = c0[1].columns([2.2, 1, 1])
+    r1, r2, r3 = c0[1].columns([2, .7, 1.6])
     rkf = r1.selectbox('순위 기준 (무엇부터 살까)', rk_keys, index=rk_keys.index(rk_k), key=f'qb_easy_rk|{pname}',
                        format_func=lambda k: Q.FIELDS[k][0])
     rkn = None
     if ':' in rkf:
         rkn = r2.text_input('n', cur_rk.split(':')[1] if ':' in cur_rk and cur_b == rkf.split(':')[0] else str(_NUM_N.get(rkf.split(':')[0], 13)),
                             key=f'qb_easy_rkn|{pname}')
-    desc = r3.radio('방향', [True, False], index=0 if base['rank'].get('desc', True) else 1, key=f'qb_easy_rkd|{pname}',
-                    format_func=lambda v: '높은 순' if v else '낮은 순')
+    _dsc0 = '높은 순' if base['rank'].get('desc', True) else '낮은 순'
+    desc = (r3.segmented_control('방향', ['높은 순', '낮은 순'], default=_dsc0, key=f'qb_easy_rkd|{pname}') or _dsc0) == '높은 순'
     base['rank'] = dict(field=(f"{rkf.split(':')[0]}:{(rkn or '').strip() or _NUM_N.get(rkf.split(':')[0], 13)}" if ':' in rkf else rkf), desc=bool(desc))
     c = st.columns([1, 1, 1, 1.3, 1, 1.2])
     rb = c[2].number_input('리밸런싱 (주마다)', 1, 52, int(base.get('rebalance') or 4), 1, key=f'qb_easy_rb|{pname}',
@@ -613,7 +613,7 @@ def _filter_bar(m, base, pname):
         lg0 = base.get('logic') or ''
         modes = ['모두 만족 (AND)', '하나라도 (OR)', '결합식 직접']
         g1, g2 = st.columns([2, 3])
-        mode = g1.radio('결합', modes, index=2 if lg0 else 0, horizontal=True, key=f'{K}|mode', label_visibility='collapsed')
+        mode = g1.segmented_control('결합', modes, default=modes[2 if lg0 else 0], key=f'{K}|mode', label_visibility='collapsed') or modes[2 if lg0 else 0]
         logic = ''
         if mode == modes[1] and len(out) > 1:
             logic = ' OR '.join(str(i) for i in range(1, len(out) + 1))

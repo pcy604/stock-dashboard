@@ -44,12 +44,15 @@ A_MIN, A_MAX = 0.07, 0.48          # 0.48 보다 진하면 검정 글자가 배�
 #   (2026-12-06 전까지는 같은 기준으로 '🔎 필터·정렬' 팝오버를 붙였다. 팝오버는 폐지.)
 MIN_ROWS_FOR_FILTER = 6
 MIN_COLS_FOR_FILTER = 5
-API_VERSION = 14          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 14: 필터 팝오버 폐지(2026-12-06)
+API_VERSION = 16          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 14: 필터 팝오버 폐지(2026-12-06)
 
 # 크기가 의미 없는 열 — 식별자·순번·날짜
 NO_COLOR = {'No.', '회차', '주차', '코드', '종목', '종목명', '연도', '달', '연월', '월', '시장', '섹터',
             '그 해 회차', '신호', '표본', '신호 수', '첫 신호', '마지막 신호', '기준일', '날짜',
-            '지수 CAGR(%)'}   # 벤치마크 기준값 — 성적이 아니라 '비교 대상'이라 칠하면 뜻이 뒤집힌다(2026-12-16)
+            '지수 CAGR(%)',   # 벤치마크 기준값 — 성적이 아니라 '비교 대상'이라 칠하면 뜻이 뒤집힌다(2026-12-16)
+            '진행(%)', '덮음률(%)', '커버리지(%)'}
+#   2026-12-24 — 진행률·덮음률은 **부호에 뜻이 없는 진척도**인데 `%` 때문에 성적처럼 초록이 됐다
+#   (연구실 측정 진행 표, 실측: 100% 가 짙은 초록). CLAUDE.md '부호에 뜻이 있는 열만' 위반.
 # '수준' 열 — 부호가 아니라 크기라서 칠하지 않는다(음수가 있어도: PER<0 은 적자일 뿐)
 _LEVEL = re.compile(r'PER|PBR|PSR|PEG|EV/|시총|가격|현재가|진입가|매수가|평단|종가|52주고|52주저|'
                     r'점수|등급|백분위|수량|주수|비중|통과율|통과수|개수|표본|건수|거래량|배수|RS ?\(L\)|퍼센타일|'
@@ -592,6 +595,10 @@ def _patch_blocks():
         return dg
     _block._mo_frac = True
     _DG._block = _block
+    if not getattr(_DG.metric, '_mo', False):
+        _DG.metric = _metric_patch(_DG.metric)
+    if not getattr(_DG.plotly_chart, '_mo', False):
+        _DG.plotly_chart = _plotly_patch(_DG.plotly_chart)
 
 
 def avail_px() -> int:
@@ -666,9 +673,26 @@ def src(text: str, asof: str | None = None):
 
 
 def _footer(st, text, asof):
+    """표 아래 `출처 · 마지막 갱신` (CLAUDE.md 2026-10-19 — 안 주면 '⚠️ 미지정'이 뜬다).
+
+    ⚠️ 2026-12-24 — `_caption_patch` 는 `출처` 로 시작하는 캡션을 **접기에서 빼 둔다**(법적 문구와
+       같이 묶여 있었다). 그래서 연구실 출처 줄이 176자까지 통으로 깔렸다(실측 11줄 중 2줄).
+       여기서 **원천과 마지막 갱신은 보이게 두고 열 정의만 접는다** — CLAUDE.md 가 요구하는
+       두 가지는 화면에 남고, 긴 설명만 '자세히'로 간다. **글자는 버리지 않는다(이동).**
+    """
     if not text:
         text, asof = st.session_state.get('_tbl_src') or (None, None)
-    st.caption(f"출처: {text or '⚠️ 미지정'} · 마지막 갱신: {asof or '미상'}")
+    txt, ao = text or '⚠️ 미지정', asof or '미상'
+    tail = f" · 마지막 갱신: {ao}"
+    room = NOTE_MAX - len('출처: ') - len(tail)
+    if len(txt) > room and ' · ' in txt:
+        head, rest = split_note(txt, max(room, 40))
+        if rest:
+            return st.markdown(
+                f"<div class='mo-note'>{_md_inline('출처: ' + head + tail)}"
+                f"<details><summary>자세히 ▾</summary>{_md_inline(rest)}</details></div>",
+                unsafe_allow_html=True)
+    st.caption(f"출처: {txt}{tail}")
 
 
 # ── 긴 설명 접기 (2026-10-24) ─────────────────────────────────────
@@ -697,6 +721,12 @@ def split_note(text: str, limit: int = NOTE_MAX):
         if i != -1 and i + 1 <= limit and (cut < 0 or i + 1 < cut):
             cut = i + (1 if mark == '. ' else 0)
     if cut < 20:
+        #   ⚠️ 2026-12-24 — docstring 은 `·` 에서 자른다고 했지만 **목록에 없었다.**
+        #      그래서 `· 미국 2014-03-01 ~ 2026-12-07` / `(12.8년) ·` 처럼 **토막 중간**이
+        #      잘렸다(연구실 측정 조건 배너, 실측). 이런 캡션은 `·` 로 끊어 읽는 글이므로
+        #      마지막 `·` 경계에서 자른다 — 문장 부호가 있을 때의 '첫 문장만' 규칙은 그대로.
+        cut = t.rfind(' · ', 0, limit)
+    if cut < 20:
         cut = t.rfind(' ', 0, limit)
     if cut < 20:
         cut = limit
@@ -716,19 +746,83 @@ def clean_num(t):
     return _LONGF.sub(lambda m: f"{float(m.group(1)):,.2f}".rstrip('0').rstrip('.'), t)
 
 
+def md_safe(t, html=False):
+    """글 속 '2016.12~2026.09 … 2021.12~' 의 물결 두 개가 취소선으로, '$B/$M' 가 수식으로 바뀌지 않게 한다.
+    일부러 쓴 취소선(~~)·이미 막은 것(\\~ \\$)·코드(`)·HTML 은 그대로 둔다. 2026-12-23"""
+    if not isinstance(t, str) or html or '`' in t or '$$' in t:
+        return t
+    t = re.sub(r'(?<![\\~])~(?!~)', r'\\~', t)
+    return re.sub(r'(?<![\\\w])\$(?=[BMKT]\b|\d)', r'\\$', t)
+
+
+_SIGNED_IN = re.compile(r'(?<![\w.~%()\-−])([+\-−])(?=\d)')
+
+
+def delta_sign(delta):
+    """지표 카드 보조글 속 숫자의 부호: 1·-1, 부호 있는 숫자가 없으면 0. 부호로 시작하거나 숫자 하나뿐이면 None(원래대로)."""
+    if not isinstance(delta, str) or not delta.strip() or re.match(r'\s*([+\-−]|\$?[\d.,]+\s*[^\s\d]{0,3}\s*$)', delta):
+        return None
+    m = _SIGNED_IN.search(delta)
+    return 0 if not m else (1 if m.group(1) == '+' else -1)
+
+
+def _metric_patch(orig):
+    """'5일 -3.23조원' 처럼 글로 시작하면 Streamlit 은 늘 '오름'으로 보고 ↑·초록을 붙였다(뜻이 반대). 2026-12-23
+    화살표를 직접 정한 호출(delta_arrow)과 off 색은 건드리지 않는다."""
+    def metric(self, label, value, delta=None, delta_color='normal', *a, **kw):
+        if not a and 'delta_arrow' not in kw:
+            s = delta_sign(delta)
+            if s == 0:
+                kw['delta_arrow'] = 'off'
+            elif s == -1:
+                kw['delta_arrow'] = 'down'
+                delta_color = {'normal': 'inverse', 'inverse': 'normal'}.get(delta_color, delta_color)
+        return orig(self, label, value, delta, delta_color, *a, **kw)
+    metric._mo = True
+    return metric
+
+
+#   날짜 간격에만 맞는 범위만 쓴다 — 왼쪽을 None 으로 열면 숫자 축에도 걸린다
+DATE_STOPS = [dict(dtickrange=[86400000, 'M1'], value='%m/%d'), dict(dtickrange=['M1', 'M6'], value='%Y-%m'),
+              dict(dtickrange=['M12', None], value='%Y')]
+
+
+def chart_std(fig):
+    """모든 Plotly 차트 공통 — 날짜 축은 숫자로('Nov 2025' → 2025-11), 오른쪽 축은 자기 눈금(16.99·14.38 같은 값 방지).
+    호출부가 정한 형식은 그대로 둔다. Streamlit 이 템플릿을 자기 것으로 바꿔서 그림에 직접 적는다. 2026-12-23"""
+    try:
+        for ax in fig.select_xaxes():
+            if ax.tickformat is None and not ax.tickformatstops and ax.ticktext is None:
+                ax.tickformatstops = DATE_STOPS
+        for ax in fig.select_yaxes():
+            if ax.overlaying and ax.tickmode is None and ax.tickvals is None:
+                ax.tickmode = 'auto'
+    except AttributeError:                       # Figure 가 아니면(dict 등) 그대로
+        pass
+    return fig
+
+
+def _plotly_patch(orig):
+    def plotly_chart(self, figure_or_data, *a, **kw):
+        return orig(self, chart_std(figure_or_data), *a, **kw)
+    plotly_chart._mo = True
+    return plotly_chart
+
+
 def _text_patch(orig):
     def f(body=None, *a, **kw):
-        return orig(clean_num(body), *a, **kw)
+        return orig(md_safe(clean_num(body), kw.get('unsafe_allow_html')), *a, **kw)
     return f
 
 
 def _caption_patch(st, orig):
     def caption(body, *a, **kw):
-        body = clean_num(body)
+        raw = clean_num(body)
+        body = md_safe(raw, kw.get('unsafe_allow_html'))
         try:
             if a or set(kw) - {'unsafe_allow_html'} or not isinstance(body, str):
                 return orig(body, *a, **kw)
-            t = body.strip()
+            t = raw.strip()
             # 법적 안내(투자 권유 아님·면책)는 접지 않는다 — 다 보여야 한다
             if t.startswith('`') or t.startswith('출처') or '<' in t or '$' in t or '권유' in t or '책임' in t:
                 return orig(body, *a, **kw)
@@ -830,6 +924,16 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
     from st_aggrid import AgGrid, GridOptionsBuilder, JsCode
 
     data, bgs = grid_frame(df, color)
+    import i18n as _I
+    _en = _I.lang() != 'ko'
+    _hn = _I.tr if _en else str                         # 머리글 표시 이름(열 이름 자체는 한국어 그대로)
+    if _en:                                             # 칸 값도 표시용 사본만 — 종목 이름은 회사 이름 사전으로
+        for c in data.columns:
+            if c in ('종목', '종목명'):
+                data[c] = [_I.company(v) for v in data[c]]
+            elif not str(c).startswith('__') and c != '코드' and data[c].dtype == object:
+                q = str(c) == '분위'                      # 분위 '열'의 10분위 = 10번째 백분위(연구실의 '10분위로 나눔'과 뜻이 다르다)
+                data[c] = [(_I.pct(v) if q else _I.tr(v)) if isinstance(v, str) else v for v in data[c]]
     if select:
         data['__pos'] = range(len(data))
     if 'No.' in data.columns:
@@ -858,7 +962,7 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         if c == 'No.':
             continue
         # 폭 = 머리글·값 중 가장 긴 표시 폭(한글 2칸) — 내용 맞춤. 종목명이 '…'으로 잘리던 것(실측)
-        _w = max([_dw(str(c))] + [_fmt_len(v) for v in df[c].head(200)])
+        _w = max([_dw(_hn(str(c)))] + [_fmt_len(v) for v in data[c].head(200)])
         # minWidth = 머리글이 절대 안 잘리는 폭. 열이 많은 표에서 AgGrid 가 폭을 균등하게 줄이면서
         #   '매출YoY(…' · '52주고점대비(…' 로 머리글이 잘렸다(2026-12-06 실측 — 사용자 지적).
         #   머리글 글자 실측 비율 = 반각 한 칸당 최대 7.7px(YoY 같은 ASCII) + 칸 여백 14px → 7.9×폭 + 20.
@@ -866,9 +970,11 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         #   짧은 값 열(코드·시총·%)은 **값도 잘리면 안 된다** — 'GOOGL' 이 'GO…' 가 되면 종목이 바뀐다.
         #   그래서 바닥 = max(머리글 폭, 값 폭 단 120px 까지). 긴 글 열(종목명·업종)만 120px 에서 줄고,
         #   잘린 글자는 마우스를 올리면 tooltip 으로 전체가 보인다.
-        _hw = int(7.9 * _dw(str(c))) + 20
+        _hw = int(7.9 * _dw(_hn(str(c)))) + 20
         _cw = int(min(360, 7.4 * _w + 30))
         opts = {'width': max(_cw, _hw), 'minWidth': max(_hw, min(_cw, 120))}
+        if _en:
+            opts['headerName'] = _hn(str(c))
         _cv = cfg.get(c) if isinstance(cfg.get(c), dict) else {}
         if _cv.get('label') and _cv['label'] != c:        # column_config 라벨(예: 'sym' → '코드')을 머리행에
             opts['headerName'] = str(_cv['label'])
@@ -951,6 +1057,11 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
             '.ag-header-cell.ag-spec-col ~ .ag-header-cell.ag-spec-col': {'box-shadow': 'none'},
             '.ag-root-wrapper': {'font-family': _FONT + ' !important', 'font-size': '14px !important',
                                  'border-radius': '6px !important'},
+            # 2026-12-23 — 줄·머리글에는 그리드 테마가 따로 준 글꼴('Apple SD Gothic Neo' 하나)이 이겨서
+            #   애플 기기가 아니면 표만 명조체로 나왔다. 줄·칸에 직접 지정하고, 표(iframe) 안에서도 글꼴 파일을 읽는다.
+            '@font-face': {'font-family': 'Pretendard', 'font-weight': '100 900', 'font-display': 'swap',
+                           'src': "url('../../app/static/fonts/PretendardVariable.woff2') format('woff2')"},
+            '.ag-row, .ag-header, .ag-cell, .ag-header-cell': {'font-family': _FONT + ' !important'},
             '.ag-cell, .ag-header-cell': {'font-size': '14px !important'},
             '.ag-header': {'background-color': '#F7F8FA !important'},
             '.ag-header-cell-text': {'font-weight': '600 !important'}}
@@ -1155,6 +1266,8 @@ def install(st):
 
     st.dataframe = dataframe
     st.caption = _caption_patch(st, st._main.caption)
+    for _n in ('metric', 'plotly_chart'):        # st.metric 은 import 때 묶인 옛 함수라 클래스만 바꾸면 안 바뀐다
+        setattr(st, _n, getattr(st._main, _n))
     for _n in ('markdown', 'warning', 'info', 'success'):          # 2026-11-08 글 속 긴 소수 정리
         setattr(st, _n, _text_patch(getattr(st._main, _n)))
     st._tbl_patched = True

@@ -43,7 +43,7 @@ PROMPT = """너는 'STOCK DASHBOARD' 사이트의 AI 도우미다. 아래 [자�
 
 TABS = ("🏠 종합: 이번 주 시장 신호(한국 주봉 5주선)·글로벌 마켓·히트맵·신고가/신저가·상승 종목 비율·수급·신용잔고 추이·오늘의 시장(한·미 업종·신고가·테마·특징주) | "
         "🌍 매크로: 경기 국면·돈의 흐름·한국 수급·신용 | 🧭 종목 발굴: 실전 규칙 후보·52주 신고가·상승 상위·시총 상위 | "
-        "🔍 종목 분석: 종목 코드 입력 → 결론(4축 카드 + 매도 점검)·펀더멘탈·밸류에이션·히스토리·수급·업종 | 🛡️ 내 포트폴리오: 보유 종목 점검(로그인) | "
+        "🔍 지수/종목 분석: 지수(코스피·S&P500 등 14개 — 차트·PER·PBR·구성 종목) | 종목 코드 입력 → 결론(4축 카드 + 매도 점검)·펀더멘탈·밸류에이션·히스토리·수급·업종 | 🛡️ 내 포트폴리오: 보유 종목 점검(화면 오른쪽 위 구글 로그인 후에만 탭이 보인다) | "
         # 2026-12-16 — 탭을 하나 열었는데 여기에 안 적어 챗봇이 '자료에 없습니다'라고 답했다(차니 제보).
         #   탭을 늘리면 TABS·GLOSSARY_EXH·context() 셋을 같이 본다.
         # 2026-12-21 — 🔭 전수 탐색 + 🔬 연구실 → '🔬 연구실' 한 탭(공개). 안쪽 탭 4개.
@@ -83,7 +83,7 @@ GLOSSARY_STATIC = """[종목 분석 — 결론]
 - 외국인·기관(한국): 최근 20거래일 순매매 금액(주식수 × 종가 근사)과 외국인 보유율 추이.
 - 잠재 희석: 전환사채·신주인수권부사채·교환사채가 주식으로 바뀔 수 있는 물량 ÷ 발행주식수.
 [연구실 — 연구 기록 · 직접 돌리기]
-- 무엇인가: 선별 조건(팩터)과 포트폴리오 규칙의 조합을 무인 탐색기가 6시간마다 하나씩 백테스트하고 결과를 장부에 쌓는다. 화면은 그 장부를 읽기만 한다.
+- 무엇인가: 선별 조건(팩터)과 포트폴리오 규칙의 조합을 무인 탐색기가 주기적으로 하나씩 백테스트하고 결과를 장부에 쌓는다. 화면은 그 장부를 읽기만 한다.
 - 전체 결과를 한눈에 보려면: 🔬 연구실 → 🗺️ 결과 지도(맨 앞 탭). 돌린 전략이 수익×낙폭 산점도 하나에 찍힌다 — 오른쪽 = 많이 벌었다, 위 = 덜 깨졌다. 차트 위 '🧩 팩터 고르기'에서 체크하면 그 팩터를 쓴 칸만 색이 남고 나머지는 회색이 된다. 여러 개 고르면 AND(모두 쓴 칸)·OR(하나라도)로 묶이고, 백분위 구간으로 더 좁힐 수 있다. 점을 누르면 그 전략의 조건·CAGR·MDD·샤프·매도·승률·측정일이 펼쳐지고, 바로 아래에 전략 목록 표가 있다.
 - 특정 팩터(PER·PBR·RS 등)가 궁금하면: 🔬 연구실 → 🧩 팩터별 보기(두 번째 탭). ① 22개 팩터 한눈에 ② 팩터 하나를 고르면 분석 종류별 9개 탭 — 📌 요약 · 📊 분위수(5·10·20 전환) · ✂️ 상대 임계(하위/상위 X%) · 💲 절대값(PER 10~15배 같은 실제 숫자) · 📉 상·하한(PER 15 이하 같은 한쪽 제한) · ➕ 2팩터 · ➕➕ 3팩터 · 🔘 이산 필터 · 🏆 상위 전략.
 - 장부에 없는 조건을 재고 싶으면: 🔬 연구실 → 🧪 직접 돌리기. 결과 지도의 장부는 **이미 돌린 칸의 목록**이라 'PER 12~17배'·'3월만 보유'·'S&P500 5주선 이탈 시 전량 매도' 같은 칸은 없다(돌린 적이 없다). 그런 조건은 직접 돌리기에서 그 자리에 잰다.
@@ -180,7 +180,7 @@ def context(q: str) -> str:
     for x in _find_syms(q):
         row = {k: v for k, v in x.items() if not isinstance(v, (list, dict))}
         sn = _snap(str(x.get("sym")))
-        parts.append(json.dumps({"종목": row, "스냅샷": sn or "스냅샷 없음 — 🔍 종목 분석 탭에서 직접 조회"},
+        parts.append(json.dumps({"종목": row, "스냅샷": sn or "스냅샷 없음 — 🔍 지수/종목 분석 탭에서 직접 조회"},
                                 ensure_ascii=False)[:3000])
     pl = __import__("live_data").plan()
     gate = {k: {kk: v.get(kk) for kk in ("last", "ma200", "date")} | {"종가>5주선": (v.get("last") or 0) > (v.get("ma200") or 0)}
@@ -204,9 +204,9 @@ def context(q: str) -> str:
 
 
 def _exhaustive_ctx() -> str:
-    """🔭 전수 탐색 요약 — summary.json(20KB)만 읽는다.
+    """🔭 전수 탐색 요약 — summary.json(20KB)과 manifest.json(작다)만 읽는다.
 
-    장부 본문(tried.jsonl 3.5MB)은 질문마다 읽기엔 무겁다. 분포 중앙값처럼 본문이 있어야
+    장부 본문(tried.jsonl 21MB·시장별 샤드)은 질문마다 읽기엔 무겁다. 분포 중앙값처럼 본문이 있어야
     나오는 수는 **여기에 넣지 않는다** — 화면에서 보라고 안내하는 편이 지어내는 것보다 낫다.
     """
     S = _j("results/exhaustive/summary.json")
@@ -225,6 +225,21 @@ def _exhaustive_ctx() -> str:
            "단계별 진행": {k: {"끝낸 칸": v.get("done"), "남은 칸": v.get("left")}
                       for k, v in prog.items() if isinstance(v, dict)},
            "마지막 실행": S.get("run"), "계획표": S.get("plan")}
+    #   ⚠️ 2026-12-24 — 이 요약은 **살아 있는 판만** 담는다(판이 다르면 자료가 달라 PBO 를 같이
+    #      계산할 수 없다). 그래서 판을 갓 올린 시장은 여기서 **0칸으로 빠진다** — 그날 한국이
+    #      통째로 사라졌는데 챗봇은 "91,936칸"이라고만 답했다. 빠진 사실을 적어 둔다.
+    mk_cells = S.get("시장별") if isinstance(S.get("시장별"), dict) else {}
+    plans = (_j("results/exhaustive/manifest.json").get("plans") or {})
+    redo = [m for m in plans if not int((mk_cells or {}).get(m) or 0)]
+    if mk_cells:
+        out["시장별 칸"] = mk_cells
+    if plans:
+        out["시장별 계획표"] = plans
+    if redo:
+        out["지금 처음부터 다시 재는 중(이 요약에 숫자 없음)"] = {
+            m: f"계획표 {plans.get(m)} 로 올려 다시 재는 중 — 옛 판 결과는 보관했고 "
+               f"🔬 연구실 화면에는 새 판이 옛 판을 넘어설 때까지 같이 보인다. "
+               f"여기 숫자에는 {m} 가 들어 있지 않다" for m in redo}
     st = {}
     for k, v in (val.get("단계") or {}).items():
         p_, d_ = (v.get("PBO") or {}), (v.get("DSR") or {})
@@ -238,8 +253,10 @@ def _exhaustive_ctx() -> str:
                                   "지수 CAGR(%)": (b or {}).get("BM_CAGR")}
                              for m, b in (val.get("기준선") or {}).items()}
     out["주의"] = ("과거 성적이며 실전 규칙이 아님. 유효 칸 수·수익 분포 중앙값·상위 전략 목록은 "
-                 "🔬 연구실 탭에서 확인(여기 자료에는 없음).")
-    return json.dumps({"🔬 연구실(연구 기록)": out}, ensure_ascii=False, default=str)[:2500]
+                 "🔬 연구실 탭에서 확인(여기 자료에는 없음)."
+                 + (" 위 숫자는 " + '·'.join(mk_cells) + " 만의 것이다 — 다른 시장을 '없다'고 말하지 말 것."
+                    if redo and mk_cells else ""))
+    return json.dumps({"🔬 연구실(연구 기록)": out}, ensure_ascii=False, default=str)[:3000]
 
 
 def _groq(prompt: str, key: str) -> str:
@@ -305,16 +322,16 @@ def _cmd_dashboard(arg: str) -> str:
         return "종목을 함께 입력 — 예: /dashboard 삼성전자 · /dashboard 005930 · /dashboard NVDA"
     hit = _find_syms(arg, limit=1)
     if not hit:
-        return f"'{arg}' 종목을 찾지 못함 — 🔍 종목 분석 탭에서 코드로 조회."
+        return f"'{arg}' 종목을 찾지 못함 — 🔍 지수/종목 분석 탭에서 코드로 조회."
     x = hit[0]
     sym, name = str(x.get("sym")), x.get("name") or ""
     s = _j(f"results/snap/{sym}.json")
     v = (s.get("verdict") or {}) if s else {}
     if not v:
-        return f"**{name} ({sym})** — 스냅샷 없음. 🔍 종목 분석 탭에서 실시간 조회: [열기](?sym={sym})"
+        return f"**{name} ({sym})** — 스냅샷 없음. 🔍 지수/종목 분석 탭에서 실시간 조회: [열기](?sym={sym})"
     lines = [f"**{name} ({sym})** — {v.get('head', '')} · 유형 {v.get('type_chip') or '-'} (기준 {s.get('asof')})"]
     lines += [f"- {c.get('label')}: {c.get('value')} — {c.get('sub')}" for c in (v.get("cards") or [])[:4]]
-    lines.append(f"\n상세: [🔍 종목 분석에서 열기](?sym={sym})")
+    lines.append(f"\n상세: [🔍 지수/종목 분석에서 열기](?sym={sym})")
     return "\n".join(lines)
 
 

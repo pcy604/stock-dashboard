@@ -156,12 +156,14 @@ def build_plan(pl: dict | None = None) -> dict:
     pl = pl if pl is not None else _j(LIVE / 'plan_latest.json')
     keep_row = ('sym', 'name', 'why', 'rs', 'ref_px', 'gap50', 'add_trigger', 'stop')
     out = {k: pl.get(k) for k in ('made', 'price_basis', 'rs_basis', 'usdkrw', 'usdkrw_date')}
+    if pl.get('paused'):
+        out['paused'] = pl['paused']            # v1.9 신규·추가 매수 일시 중지(live/v19_pause.json) — 이유 글만
     out['rule'] = pl.get('rule') or {}          # 규칙 상수는 이미 설명서에 공개돼 있다
     out['index'] = {}
     for k, x in (pl.get('index') or {}).items():
         if isinstance(x, dict):
             # override(운영자의 이번 주 예외)는 공개하지 않는다 — dashboard._plan_public 과 같은 규칙
-            out['index'][k] = {kk: x.get(kk) for kk in ('ok', 'last', 'ma200', 'lbl', 'date')}
+            out['index'][k] = {kk: x[kk] for kk in ('ok', 'last', 'ma200', 'lbl', 'date') if x.get(kk) is not None}
     out['sleeves'] = {}
     for sl, s in (pl.get('sleeves') or {}).items():
         if not isinstance(s, dict):

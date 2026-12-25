@@ -24,7 +24,7 @@ _MEM = {}
 #   토요일에 새 계획표가 올라가도 화면은 처음 읽은 옛 계획표(12-11 주봉 '부분 허용')를 계속 보였다(차니 폰 실측).
 #   → 5분이 지나면 다시 읽는다. 화면 쪽 st.cache_data(ttl=600) 와 합쳐 최대 15분 늦다.
 TTL = 300
-API_VERSION = 2          # dashboard 가 이보다 낮은 모듈을 메모리에 들고 있으면 다시 읽는다
+API_VERSION = 3          # dashboard 가 이보다 낮은 모듈을 메모리에 들고 있으면 다시 읽는다
 
 
 def _read(name: str) -> str | None:
@@ -83,6 +83,11 @@ def plan() -> dict:
 def ledger() -> dict:
     """실전 원장(금액 포함). 못 읽으면 {} — 소유자 화면만 비어 보인다."""
     return _json('ledger.json')
+
+
+def toss_account() -> dict:
+    """토스 전체 계좌(잔고·입출금) — 주문 서버가 매 거래일 올린다(tools/toss_account.py). **소유자 화면에서만** 부를 것."""
+    return _json('toss_account.json')
 
 
 def public_perf() -> dict:

@@ -23,10 +23,10 @@ sys.path.insert(0, str(ROOT))
 # 기대하는 탭 구성 — 이름이 바뀌면 테스트도 같이 고쳐야 한다(의도한 변경인지 확인용)
 # 💼 포트폴리오와 📒 성적표는 2026-08-22 제거했다(사유는 dashboard.py 상단 주석).
 # 지운 탭이 되살아나면 그것도 회귀이므로, 있어야 할 목록과 **없어야 할 목록**을 같이 건다.
-EXPECTED_TOP_TABS = ['🏠 종합', '🌍 매크로', '🧭 종목 발굴', '🔍 종목 분석', '🛡️ 내 포트폴리오', '🔬 연구실']
+EXPECTED_TOP_TABS = ['🏠 종합', '🌍 매크로', '🧭 종목 발굴', '🔍 지수/종목 분석', '🔬 연구실']
 LAB_MODULES = ('ui_exhaustive', 'ui_quant', 'ui_winners', 'ui_lab')   # 🔬 연구실을 열 때만 불러와야 하는 화면
 EXPECTED_SUB = []   # 2026-11-08 공개 🧭 종목 발굴 = v1.9 후보 + 재료 목록(세그먼트, 서브탭 없음)
-REMOVED_TABS = ['💼 포트폴리오', '📒 성적표 — 신호가 실제로 맞았나', '📰 시황 리포트',
+REMOVED_TABS = ['🛡️ 내 포트폴리오', '💼 포트폴리오', '📒 성적표 — 신호가 실제로 맞았나', '📰 시황 리포트',
                 '🔥 모멘텀', '💎 펀더멘털', 'CANSLIM', '🔭 전수 탐색', '🏛️ 경영실']   # 운영 전용 탭이 새면 실패. 2026-12-21 🔬 연구실은 공개로 전환(전수 탐색과 통합) — 옛 이름이 되살아나면 실패   # 시황은 🏠 종합으로(2026-10-21)
 
 
@@ -81,6 +81,35 @@ def test_tab_structure(app):
         assert want in labels, f'탭 없음: {want} (현재: {labels})'
     for gone in REMOVED_TABS:
         assert gone not in labels, f'제거한 탭이 되살아났다: {gone}'
+
+
+def test_로그인하면_내_포트폴리오_탭이_열린다(monkeypatch):
+    """2026-12-23 — 방문자에게는 탭이 없고, 로그인한 사람에게만 생긴다. 저장된 보유 종목이 그 안에만 있다."""
+    import access
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setattr(access, 'email', lambda: 'tester@example.com')
+    monkeypatch.setattr(access, 'allowed', lambda em=None: True)
+    monkeypatch.setattr(access, 'auth_ready', lambda: True)
+    at = AppTest.from_file(str(ROOT / 'dashboard.py'), default_timeout=900)
+    at.session_state['main_tab'] = '🛡️ 내 포트폴리오'
+    at.run()
+    labels = [t.label for t in at.tabs]
+    assert '🛡️ 내 포트폴리오' in labels and '🔬 연구실' in labels
+    assert not at.exception and not at.error, [e.value[:300] for e in at.error] + [c.value[:300] for c in at.caption if (c.value or '').startswith('`')]
+    assert any('원칙 가드레일' in (m.value or '') for m in at.markdown), '탭은 있는데 내용이 안 그려졌다'
+    keys = [b.key for b in at.button]
+    assert 'acc_open_pf' in keys and 'acc_logout_top' in keys
+
+
+def test_방문자에게는_로그인_단추(monkeypatch):
+    import access
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setattr(access, 'auth_ready', lambda: True)
+    at = AppTest.from_file(str(ROOT / 'dashboard.py'), default_timeout=900)
+    at.session_state['main_tab'] = '🛡️ 내 포트폴리오'            # 옛 세션이 없어진 탭을 가리켜도 죽지 않는다
+    at.run()
+    assert 'acc_login_top' in [b.key for b in at.button]
+    assert '🛡️ 내 포트폴리오' not in [t.label for t in at.tabs] and not at.exception
 
 
 def test_data_registry_matches_files():

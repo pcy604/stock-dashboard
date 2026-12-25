@@ -17,7 +17,7 @@
   · 저장소가 공개라 **금액·수량·봇 로그 원문을 싣지 않는다**(비율·종목명·건수만). 쓰기 직전에 검사한다.
   · 예약 실행은 3~10시간 늦게 돈다(실측) → 하루 여러 번 깨워, 그날 보고가 없을 때만 만든다.
 
-산출물  results/ops_report.json(최신본 · 지적 대장 · 이력) · docs/ops/daily.md · docs/ops/weekly.md
+산출물  results/ops_report.json(최신본 · 지적 대장 · 이력) · docs/ops/daily.md · docs/ops/weekly.md · docs/ops/days/<날짜>.json(날짜별 기록)
         지난 판은 git 이력에 남는다.
 실행    python tools/ops_report.py [--daily|--weekly] [--force] [--send]
 """
@@ -50,7 +50,7 @@ WD = '월화수목금토일'
 WF_DEPT = {**{w: '운용본부' for w in ('live-plan', 'rs-refresh', 'verdict', 'research-exhaustive', 'research-ratchet', 'research-rs',
                                   'research-oneil', 'research-events', 'diag-accel')},
            'market-report': '미디어본부',
-           **{w: '제품본부' for w in ('smoke', 'ui-snap', 'manual-pdf', 'verify-analysis')},
+           **{w: '제품본부' for w in ('smoke', 'site-heal', 'ui-snap', 'manual-pdf', 'verify-analysis')},
            **{w: '리스크실' for w in ('platform-watch', 'ext-audit', 'bot-watchdog', 'diag-sources', 'diag-backlog')}}
 # 결과 파일을 직접 읽는 것(같은 고장을 두 번 적지 않는다) · 자기 자신 · 알림 시험
 WF_SKIP = {'site-check', 'keepalive', 'live-heartbeat', 'ops-report', 'tg-test'}
@@ -325,10 +325,11 @@ def owner_items(day, roadmap, status_md, days=7):
             out.append(dict(kind='작업', id=f"WBS {x['id']}", title=x['task'], due=x['due']))
     for ln in (status_md or '').splitlines():
         c = [x.strip() for x in ln.strip().strip('|').split('|')]
-        if len(c) == 4 and re.fullmatch(r'O\d+', c[0]) and c[2].startswith('차니') and re.search('제안|대기|결정', c[3]):
+        if len(c) == 4 and re.fullmatch(r'O\d+', c[0]) and c[2].startswith('차니') \
+                and '✅' not in c[3] and not re.fullmatch(r'20\d\d-\d\d', c[3]):      # 끝난 것 · 먼 달만 적힌 것은 뺀다
             t = re.sub(r'[*`]', '', c[1])
             t = re.split(r'\s+—\s+|\.\s', t)[0].strip()
-            out.append(dict(kind=c[3].split('(')[0].strip()[:12], id=c[0], title=t, due=None))
+            out.append(dict(kind=c[3].split('(')[0].strip()[:12] if re.match('제안|대기|결정', c[3]) else '조치', id=c[0], title=t, due=None))
     return out
 
 
@@ -511,9 +512,47 @@ def load_roadmap():
         return rm
 
 
+# ── 날짜별 기록(2026-12-24 차니 "나중에 12월 24일쯤에 뭐했지 하면 알 수 있어?") ─────────
+#   사람 말로 쓴 '한 일·정한 것'  = docs/diary/<날짜>.json — 그날 일한 Claude 세션이 마감 때 쓴다(session-close).
+#   그날 저녁의 상태(남은 일·매매·문제) = docs/ops/days/<날짜>.json — 여기서 일보와 함께 쓴다. 덮어쓰지 않고 날마다 한 장씩 남는다.
+DAYS = ROOT / 'docs/ops/days'
+DIARY_FROM = dt.date(2026, 12, 24)
+
+
+def day_record(rep, rm, trades):
+    left = [dict(t=x.get('plain') or x['task'], owner=x['owner'], due=x.get('due'), status=x['status'])
+            for x in sorted(rm.get('wbs') or [], key=lambda x: str(x.get('due'))) if x.get('status') != '완료']
+    return dict(date=rep['date'], generated=rep['generated'], left=left,
+                trades=None if trades is None else [dict(name=t['name'], side=t['side']) for t in trades],
+                grave=[x['title'] for x in rep['issues'] if x['level'] == '중대'], minor=sum(x['level'] != '중대' for x in rep['issues']))
+
+
+def diary_missing(day, changelog, have, back=5):
+    """일은 했는데(변경 이력이 있는데) 쉬운 말 기록이 없는 지난 날. 그날 밤까지는 기다린다."""
+    out = []
+    for i in range(1, back + 1):
+        d = day - dt.timedelta(days=i)
+        if d >= DIARY_FROM and f'- {d}' in changelog and d.isoformat() not in have:
+            out.append(d)
+    return out
+
+
+def _day_trades(day):
+    try:
+        txt = _state(['live/trades.jsonl'])['live/trades.jsonl']
+        return week_trades([json.loads(x) for x in txt.splitlines() if x.strip()], day, day)
+    except Exception as e:
+        print(f'(그날 매매 읽기 실패: {type(e).__name__})')
+        return None
+
+
 # ── 일보 ────────────────────────────────────────────────────────────────
 def build_daily(day, now, prev):
     bits, iss, unread, blind, raw = collect(day, now)
+    iss += [issue('diary', f'diary:{d}', '리스크실', '주의', f'{d.month}월 {d.day}일 날짜별 기록 없음',
+                  '변경 이력은 있으나 쉬운 말 기록이 없음 — docs/diary 에 작성')
+            for d in diary_missing(day, (ROOT / 'docs/changelog.md').read_text(encoding='utf-8'),
+                                   {p.stem for p in (ROOT / 'docs/diary').glob('*.json')})]
     book, new, solved = merge_issues(prev.get('issues') or {}, iss, set(unread), day)
     # 다른 본부에 걸린 지적(예: 미디어본부 소속 자동 작업)도 그 본부 판정에 들어간다
     depts = [dict(name=d, state=dept_state(d, book, blind), text=' · '.join(bits[d]) or '-') for d in DEPTS]
@@ -747,7 +786,7 @@ def main(argv):
     st = json.loads(OUT.read_text(encoding='utf-8')) if OUT.exists() else {}
     only = {'daily': '--daily' in argv, 'weekly': '--weekly' in argv}
     want = lambda k: only[k] or not any(only.values())         # noqa: E731
-    made = []
+    made, dayrec = [], None
 
     day = daily_target(now) or (last_weekday(now.date()) if force and only['daily'] else None)
     if want('daily') and day and (force or str((st.get('daily') or {}).get('date', '')) < day.isoformat()):
@@ -757,6 +796,7 @@ def main(argv):
                    incidents=sorted(INCIDENT & set(book)))
         st.update(daily=rep, issues=book,
                   history=([h for h in st.get('history') or [] if h['date'] != rep['date']] + [rec])[-KEEP_DAYS:])
+        dayrec = day_record(rep, load_roadmap(), _day_trades(day))
         made.append(('daily', rep, md_daily(rep), tg_daily(rep)))
 
     mon = weekly_target(now) or (now.date() - dt.timedelta(days=now.weekday()) if force and only['weekly'] else None)
@@ -768,12 +808,15 @@ def main(argv):
     if not made:
         print('낼 보고 없음 — 이미 냈거나 아직 때가 아님')
         return 0
-    bad = [x for _, r, _, _ in made for x in leaks(r)]
+    bad = [x for _, r, _, _ in made for x in leaks(r)] + leaks(dayrec or {})
     if bad:
         print('::error::공개하면 안 되는 문구가 섞여 저장하지 않음 — ' + ' / '.join(bad[:3]))
         return 1
     st['asof'] = f'{now:%Y-%m-%d}'
     OUT.write_text(json.dumps(st, ensure_ascii=False, indent=1), encoding='utf-8')
+    if dayrec:
+        DAYS.mkdir(parents=True, exist_ok=True)
+        (DAYS / f"{dayrec['date']}.json").write_text(json.dumps(dayrec, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     for kind, rep, md, tg in made:
         MD[kind].parent.mkdir(parents=True, exist_ok=True)
         MD[kind].write_text(md, encoding='utf-8')

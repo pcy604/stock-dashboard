@@ -28,7 +28,7 @@ def _restore(E, old):
 def test_journal_survives_a_run_that_never_finished():
     E, tmp, old = _iso()
     try:
-        V = E.PLAN_VER
+        V = E.plan_ver('KR')     # 12-24 시장별 판 — 한국 판은 PLAN_MARKET 에 있을 수 있다
         open(E.TRIED, 'w', encoding='utf-8').write(
             json.dumps({'uid': f'{V}|1b|KR|per:0', 'CAGR': 10.0, 'stage': 1}) + '\n')
         #   지난 실행이 저널에만 남기고 죽었다

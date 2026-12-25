@@ -16,6 +16,8 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.append(os.path.join(ROOT, 'live'))
+import v19_pause as PAUSE  # noqa: E402
 LEDGER = os.path.join(ROOT, 'live', 'ledger.json')
 OUT_J = os.path.join(ROOT, 'live', 'plan_latest.json')
 OUT_M = os.path.join(ROOT, 'live', 'plan_latest.md')
@@ -66,7 +68,73 @@ def _index_px():
     if not cands:
         raise FileNotFoundError('지수 일봉 없음')
     best = max(cands, key=lambda d: min(d[c].dropna().index.max() for c in d.columns)).copy()
-    return _official_kr(best)
+    return _live_kr(_official_kr(best))
+
+
+KR_SRC = {'KOSPI': ('KOSPI', '%5EKS11'), 'KOSDAQ': ('KOSDAQ', '%5EKQ11')}
+LIVE_TRIES, LIVE_WAIT = 3, 5            # 출처마다 세 번, 5·10초 쉬고 다시
+
+
+def _live_fetch(src: str, k: str):
+    """네이버·야후 지수 일봉(실사이트 점검기와 같은 함수)."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import site_check as _sc
+    return _sc._naver(KR_SRC[k][0]) if src == 'naver' else _sc._yahoo(KR_SRC[k][1])
+
+
+def _live_kr(d):
+    """2026-12-23 — 계획표를 만드는 순간 네이버·야후에서 **직접** 받아 파일 값을 덮는다. 파일만 믿으면 GitHub 예약이 밀린 주에
+    금요일 종가가 없다. 받은 결과를 attrs['kr_src'] 에 남기고, 그 주 종가를 확인했는지는 kr_unconfirmed 가 판정한다."""
+    import time
+    now, info, d = _now_kst(), {}, d.copy()
+    for k in KR_SRC:
+        got = {}
+        for src in ('naver', 'yahoo'):
+            for i in range(LIVE_TRIES):
+                try:
+                    x = _live_fetch(src, k)
+                    if (now.hour, now.minute) < (15, 45):          # 장중 값은 종가가 아니다
+                        x = x[x.index < now.normalize()]
+                    if len(x) >= 30:
+                        got[src] = x; break
+                except Exception as e:
+                    print(f'  [지수] {k} {src} {i + 1}회 실패: {type(e).__name__}')
+                if i < LIVE_TRIES - 1:
+                    time.sleep(LIVE_WAIT * (i + 1))
+        base = got.get('naver', got.get('yahoo'))
+        gap = 0.0
+        if len(got) == 2:
+            c = got['naver'].index.intersection(got['yahoo'].index)[-30:]
+            base = got['naver'].combine_first(got['yahoo'])          # 네이버에 빠진 날은 야후로
+            gap = float(((got['naver'][c] / got['yahoo'][c] - 1).abs() * 100).max()) if len(c) else 0.0
+        if base is not None:
+            d = d.reindex(d.index.union(base.index))
+            d.loc[base.index, k] = base.values
+        info[k] = dict(src='+'.join(got), gap=round(gap, 3))
+    d = d.sort_index()
+    d.attrs['kr_src'] = info
+    return d
+
+
+def kr_unconfirmed(ix, k: str, now=None) -> str:
+    """그 주 마지막 종가를 확인하지 못한 이유('' = 확인됨).
+    네이버를 직접 받았으면 마지막 봉이 곧 마지막 거래일이다(금요일 휴장 포함). 아니면 금요일 봉이 실제로 있어야 한다 —
+    주봉 이름표는 늘 금요일이라, 월요일까지만 있는 자료도 '금요일 주봉'으로 보인다."""
+    info = (ix.attrs.get('kr_src') or {}).get(k) or {}
+    if 'naver' in info.get('src', ''):
+        return ''
+    fri = last_week(now)
+    if fri in ix[k].dropna().index:
+        return ''
+    last = ix[k].dropna().index
+    last = last[last <= fri]
+    return f"{fri:%m-%d} 종가 없음(자료 끝 {last.max():%m-%d})" if len(last) else '자료 없음'
+
+
+def kr_split(ix, k: str, last: float, ma: float) -> str:
+    """두 출처 값이 다르고, 그 차이가 판정을 뒤집을 만큼 크면 이유를 돌려준다."""
+    gap = ((ix.attrs.get('kr_src') or {}).get(k) or {}).get('gap') or 0
+    return f'네이버·야후 값이 {gap:.2f}% 다름' if gap > 0.05 and abs(last / ma - 1) * 100 <= gap else ''
 
 
 def _official_kr(d):
@@ -116,20 +184,39 @@ def index_stale(out: dict, now=None) -> list:
 def index_ok(now=None):
     """S&P500·코스피가 200일선 위인가 (위면 신규 매수 가능)."""
     out = {}
+
+    def hold(m, why):     # 확인하지 못했으면 사지 않는다. 손절·RS 탈락 매도는 이 값을 보지 않는다
+        out[m] = dict(ok=False, stale=True, lbl='200일선' if m == 'US' else f"{RULE['kr_ix_weeks']}주선",
+                      note=f'⚠️ 지수 확인 못 함({why}) — 판정 불가, 신규·불타기 보류')
     try:
-        ix = _index_px()
-        # v1.2(2026-11-01 차니): 한국은 종목이 속한 시장 지수로 — 코스닥 종목은 코스닥 200일선, 코스피 종목은 코스피 200일선
-        for m, k in (('US', 'SPX'), ('KR', 'KOSPI'), ('KQ', 'KOSDAQ')):
+        ix, err = _index_px(), None
+    except Exception as e:
+        ix, err = {}, type(e).__name__
+    # v1.2(2026-11-01 차니): 한국은 종목이 속한 시장 지수로 — 코스닥 종목은 코스닥 200일선, 코스피 종목은 코스피 200일선
+    for m, k in (('US', 'SPX'), ('KR', 'KOSPI'), ('KQ', 'KOSDAQ')):
+        if err:
+            hold(m, err); continue
+        try:
             s = ix[k].dropna()
+            why = kr_unconfirmed(ix, k, now) if m != 'US' else ''
+            if why:
+                hold(m, why)
+                if len(s) and len(w := weekly_close(s, now)):
+                    out[m]['date'] = str(w.index[-1])[:10]          # 한 주 넘게 멈췄으면 index_stale 이 그 날짜를 경고에 싣는다
+                continue
             if m == 'US':
                 ma, lbl = s.rolling(200).mean(), '200일선'
             else:   # v1.4(2026-11-01 차니): 한국 지수 게이트 = 주봉 5주선(백테스트 수익÷낙폭 0.58→0.67)
                 s = weekly_close(s, now); ma, lbl = s.rolling(RULE['kr_ix_weeks']).mean(), f"{RULE['kr_ix_weeks']}주선"
+            if pd.isna(ma.iloc[-1]):
+                hold(m, '기간 부족'); continue
+            why = kr_split(ix, k, float(s.iloc[-1]), float(ma.iloc[-1])) if m != 'US' else ''
+            if why:
+                hold(m, why); continue
             out[m] = dict(ok=bool(s.iloc[-1] > ma.iloc[-1]), last=round(float(s.iloc[-1]), 1), ma200=round(float(ma.iloc[-1]), 1),
                           lbl=lbl, date=str(s.index[-1])[:10])
-    except Exception as e:
-        for m in ('US', 'KR', 'KQ'):
-            out[m] = dict(ok=True, note=f'지수 자료 없음({type(e).__name__}) — 신규 매수 허용으로 둠')
+        except Exception as e:
+            hold(m, type(e).__name__)
     return out
 
 
@@ -257,7 +344,7 @@ def plan():
             if k in IX and not IX[k].get('ok'):
                 IX[k] = dict(IX[k], ok=True, override=OV)
     P = dict(made=str(date.today()), price_basis=_j('results/perf_latest.json').get('date'), rs_basis=_j('results/returns.json').get('date'),
-             usdkrw=fx, usdkrw_date=fx_date, index=IX, rule=RULE, sleeves={})
+             usdkrw=fx, usdkrw_date=fx_date, index=IX, rule=RULE, paused=PAUSE.why(), sleeves={})
     for m in SLEEVES:
         S = L[m]
         pos = S['positions']
@@ -288,7 +375,7 @@ def plan():
             for c in C[m]:
                 if not gate(c['sym']):
                     bd = '코스닥' if BOARD.get(c['sym']) == 'KQ' else '코스피'
-                    skipped.append(dict(sym=c['sym'], name=c['name'], why=f"{bd} {IX[BOARD.get(c['sym'], 'KR')].get('lbl', '200일선')} 아래 — 신규 중지")); continue
+                    skipped.append(dict(sym=c['sym'], name=c['name'], why=f"{bd} 지수 판정 불가 — 신규 보류" if IX[BOARD.get(c['sym'], 'KR')].get('stale') else f"{bd} {IX[BOARD.get(c['sym'], 'KR')].get('lbl', '200일선')} 아래 — 신규 중지")); continue
                 if c.get('_excluded') and not OV:                     # 오버라이드 주간엔 종목별 5주선도 무시(차니: 리스크 관리보다 실행 검증)
                     skipped.append(dict(sym=c['sym'], name=c['name'], why=f"5주선 아래({c.get('gap50')}%) — RS 는 높지만 최근 추세 꺾임")); continue
                 if len(buys) >= free:
@@ -311,6 +398,10 @@ def plan():
                 buys.append(dict(sym=c['sym'], name=c['name'], why=c['why'], rs=round(c['rs']), ref_px=c['price'], qty=qty,
                                  amount_local=amt_local, krw=round(spent), gap50=c.get('gap50'), add_trigger=round(c['price'] * (1 + RULE['add_steps'][0][0]), 2),
                                  stop=round(c['price'] * (1 - RULE['stop']), 2)))
+        if P.get('paused'):                                           # 일시 중지 — 매수 목록만 비우고 매도·손절선은 그대로
+            cash += sum(b['krw'] for b in buys)
+            skipped = [dict(sym=b['sym'], name=b['name'], why='신규 매수 일시 중지') for b in buys] + skipped
+            buys, adds = [], []
         P['sleeves'][m] = dict(equity_krw=round(equity), cash_krw=round(S['cash_krw']), cash_after_krw=round(cash), target_krw=round(target),
                                buys=buys, adds=adds, stops=stops, trims=trims, skipped=skipped, exits=exits,
                                candidates_top=[dict(sym=c['sym'], name=c['name'], rs=round(c['rs']), why=c['why'],
@@ -324,6 +415,8 @@ def plan():
 def render(P):
     flag = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
     L = [f"📋 다음 주 매매 계획 ({P['made']} 작성 · 가격 {P['price_basis']} 종가 · RS {P['rs_basis']} · 환율 {P['usdkrw']:,.0f})"]
+    if P.get('paused'):
+        L.append(f"⏸ v1.9 신규·추가 매수 일시 중지 — {P['paused']}. 손절·매도는 그대로.")
     for m, S in P['sleeves'].items():
         cur = '$' if m == 'US' else ''
         ix = P['index'][m]
@@ -332,7 +425,7 @@ def render(P):
         for nm, x in ixs:
             if x.get('stale'):
                 L.append(f"  {x['note']}")
-            L.append(f"  {nm} {x.get('lbl', '200일선')}: {('⚠️ 아래지만 ' + x['override'] + ' → 신규 허용') if x.get('override') else ('위 → 신규 가능' if x.get('ok') else '아래 → 그 시장 종목 신규·불타기 중지')}" + (f" ({x.get('last')} vs {x.get('ma200')}, {x.get('date')})" if 'last' in x else ''))
+            L.append(f"  {nm} {x.get('lbl', '200일선')}: {('⚠️ 아래지만 ' + x['override'] + ' → 신규 허용') if x.get('override') else ('위 → 신규 가능' if x.get('ok') else '판정 불가 → 그 시장 종목 신규·불타기 보류' if x.get('stale') else '아래 → 그 시장 종목 신규·불타기 중지')}" + (f" ({x.get('last')} vs {x.get('ma200')}, {x.get('date')})" if 'last' in x else ''))
         if S['buys']:
             L.append("  🟢 월요일 시가 매수:")
             for b in S['buys']:

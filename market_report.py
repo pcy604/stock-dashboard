@@ -30,6 +30,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 BASE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(BASE, "results", "market_report.json")
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+import us_days as _USD                 # 미국 일봉에서 빠진 하루 찾기·메우기(2026-12-24)
 import kr_index as _KRIX          # 한국 지수 일봉 정본(네이버) · 결손 감지 · 지난 금요일
 
 INDICES = [("^KS11", "코스피"), ("^KQ11", "코스닥"), ("^GSPC", "S&P500"), ("^IXIC", "나스닥"), ("^DJI", "다우"),
@@ -154,18 +155,31 @@ def _spark(s, n=63):
         return None
 
 
+def _prior_us() -> dict:
+    """직전 미국 리포트에 적힌 {심볼: (날짜, 종가)} — Yahoo 가 하루를 비웠을 때 메우는 값."""
+    try:
+        f = (json.load(open(os.path.join(BASE, "results", "market_report.json"), encoding="utf-8")).get("latest_daily") or {}).get("facts") or {}
+        us = f.get("us") or {}
+        rows = [x for x in f.get("indices") or [] if x.get("sym") not in _KRIX.NAVER_CODE]
+        return {x["sym"]: (x["date"], x["close"]) for g in (rows, us.get("assets"), us.get("sectors"), us.get("megacaps"))
+                for x in g or [] if x.get("date") and x.get("close") is not None}
+    except Exception as e:
+        print("  직전 미국 리포트 종가 못 읽음:", type(e).__name__)
+        return {}
+
+
 def quote_facts(pairs, df=None, short=False):
     """(심볼, 이름) 목록 → 1일·5일 등락. short=True 면 지수용 긴 항목(1개월·52주·200일선)은 뺀다."""
     df = df if df is not None else _download([s for s, _ in pairs])
-    out = []
+    out, prior = [], _prior_us()
     for sym, name in pairs:
         try:
-            s = drop_open_bar(_series(sym, df), sym)
+            s = _USD.fill(drop_open_bar(_series(sym, df), sym), sym, prior)
             if s is None or len(s) < 30:
                 raise ValueError("시세 없음")
             c = s.iloc[-1]
             row = dict(name=name, sym=sym, date=str(s.index[-1].date()), close=_r(c),
-                       d1=_r((c / s.iloc[-2] - 1) * 100), d5=_r((c / s.iloc[-6] - 1) * 100))
+                       d1=_r((c / s.iloc[-2] - 1) * 100) if _USD.prev_ok(s) else None, d5=_r((c / s.iloc[-6] - 1) * 100))
             if not short:
                 row.update(m1=_r((c / s.iloc[-22] - 1) * 100), from_52w_high=_r((c / s.max() - 1) * 100),
                            above_200d=bool(c > s.iloc[-200:].mean()) if len(s) >= 200 else None, spark=_spark(s))
@@ -182,7 +196,7 @@ def us_extra_facts():
     # 2026-11-14: 자산(달러·금·유가·비트코인)도 지수처럼 1개월·52주 고점·200일선 — 종합 카드 정보가 칸마다 달랐다
     q.update({x["sym"]: x for x in quote_facts(US_ASSETS, df, short=False)})
     pick = lambda L: [q[s] for s, _ in L if "close" in q.get(s, {})]
-    sec = sorted(pick(US_SECTORS), key=lambda x: -x["d1"])
+    sec = sorted(pick(US_SECTORS), key=lambda x: -x["d1"] if x["d1"] is not None else 999)
     return dict(assets=pick(US_ASSETS), sectors=sec, megacaps=pick(US_MEGA))
 
 
@@ -220,18 +234,21 @@ def _extend_kr(s, sym):
 
 
 def index_facts():
-    out = []
+    out, prior = [], _prior_us()
     df = _download([s for s, _ in INDICES])
     for sym, name in INDICES:
         try:
             s = _extend_kr(drop_open_bar(_series(sym, df), sym), sym)
             if s is None or len(s) < 30:
                 raise ValueError("시세 없음")
+            us = sym not in _KRIX.NAVER_CODE
+            if us:
+                s = _USD.fill(s, sym, prior)
             c = s.iloc[-1]
             #  ⭐ 2026-12-16 — 전일 종가를 **날짜와 함께** 가져온다. 앞 거래일이 비어 있으면
             #  (None, None) 이 와서 d1 이 빠진다 — 한 칸 밀린 등락률을 내놓느니 '-' 가 낫다.
             #  prev_close·prev_date 를 산출물에 남겨, 화면·쇼츠가 '무엇 대비' 인지 말할 수 있게.
-            pv, pvd = _KRIX.prev_close(s, sym)
+            pv, pvd = _KRIX.prev_close(s, sym) if not us or _USD.prev_ok(s) else (None, None)
             gaps = _KRIX.check_gaps(s, sym=sym)
             hi52, _ = _KRIX.high_52w(s)
             out.append(dict(name=name, sym=sym, date=str(s.index[-1].date()), close=_r(c),
@@ -327,6 +344,14 @@ def signal_facts():
         accel_new=[dict(sym=c.get("sym"), name=c.get("name"), up=c.get("up"), mc_b=c.get("mc"))
                    for c in (acc.get("candidates") or [])[:10]],
         turnaround={"KR": ta.get("kr"), "US": ta.get("us"), "date": ta.get("date")})
+
+
+def fresh_gap(f):
+    """S&P500 200일선 거리는 **이 리포트의 종가**로 다시 낸다(2026-12-25). macro.json 은 하루 이상 늦어
+    12-24 판이 200일선 위(+0.5%)인데 '아래(-0.3%)' 로 나갔다. 비중 판정(core_on)은 건드리지 않는다."""
+    x = next((x for x in f.get("indices") or [] if x.get("name") == "S&P500"), None)
+    if f.get("verdict") and x and x.get("close") and x.get("ma200"):
+        f["verdict"]["core_gap_200d"] = round((x["close"] / x["ma200"] - 1) * 100, 2)
 
 
 def verdict_facts():
@@ -1023,6 +1048,7 @@ def facts(kind):
         return f
     f = dict(kind=kind, generated=_now_kst(), verdict=verdict_facts(),
              indices=intraday_range(_fresher_kr(index_facts())), stocks=stock_facts(kind), signals=signal_facts())
+    fresh_gap(f)
     if kind == "daily":
         try:
             f["us"] = us_extra_facts()
