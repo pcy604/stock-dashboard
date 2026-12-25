@@ -62,6 +62,17 @@ def same_data(man: dict, mk: str) -> set:
     return {man['data'][mk]} | {w['old'] for w in (man.get('data_was') or {}).get(mk, [])}
 
 
+def still_shown(man: dict, mk: str, uids) -> bool:
+    """저장된 조각이 **옛 판** 것이고 새 판이 아직 완주 전인가 — 그동안 화면은 옛 판 결과를 보여 준다(ui_exhaustive._oldplan).
+
+    2026-12-25 차니 "한국은 왜 기간 적용이 안 돼?" — 판을 올리자마자 옛 조각을 지워, 화면의 한국 결과는 옛 판인데
+    기간 필터만 사라졌다. 지운 조각 37,880칸은 그 결과와 전부 일치했다. 칸 이름에 판이 들어 있어 새 판과 섞이지 않는다.
+    """
+    new = (man.get('plans') or {}).get(mk)
+    return bool(new) and len(uids) > 0 and not any(u.startswith(new + '|') for u in uids) \
+        and (man.get('plans_done') or {}).get(mk) != new
+
+
 def _job(uid):
     spec = G['X'].spec_of(uid, G['base'])
     r = G['UQ'].run_raw(G['mk'], spec, G['P']); t = r['trades']
@@ -94,6 +105,8 @@ def main():
     if os.path.exists(os.path.join(OUT, f'{mk}.json')):       # 이미 저장된 칸도 다시 안 돌린다(같은 패널·종료일일 때만)
         m0 = json.load(open(os.path.join(OUT, f'{mk}.json'), encoding='utf-8'))
         stale = not (m0['data'] in same_data(man, mk) and m0['end'] == man['end'])
+        if stale and still_shown(man, mk, pd.read_parquet(os.path.join(OUT, f'{mk}.parquet'), columns=['uid'])['uid']):
+            print(f'{mk} 새 판이 완주 전 — 화면이 옛 판을 보여 주는 동안 옛 판 조각을 그대로 둔다'); return
         if not stale:
             d0 = pd.read_parquet(os.path.join(OUT, f'{mk}.parquet'))
             V = d0[[f'{c}{y}' for y in m0['years'] for c in COLS]].to_numpy().reshape(len(d0), len(m0['years']), len(COLS)).tolist()

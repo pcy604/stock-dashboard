@@ -69,13 +69,16 @@ def test_저장된_자료는_전체_구간에서_장부와_같다(mk):
         pytest.skip('연도별 자료가 아직 없는 시장')
     ys, meta = y['meta']['years'], y['meta']
     man = json.load(open(os.path.join(ROOT, 'results', 'exhaustive', 'manifest.json'), encoding='utf-8'))
-    assert meta['data'] in _mod('ey', 'research/exhaustive_years.py').same_data(man, mk) and meta['end'] == man['end'], '장부와 다른 자료로 잰 조각이다'
+    EY = _mod('ey', 'research/exhaustive_years.py')
+    old = EY.still_shown(man, mk, y['uid'])           # 새 판이 완주할 때까지 화면은 옛 판 — 그 판의 장부와 맞춰 본다
+    assert (old or meta['data'] in EY.same_data(man, mk)) and meta['end'] == man['end'], '장부와 다른 자료로 잰 조각이다'
     c, d, n = YR.period(y['A'], ys, ys[0], ys[-1], YR.span_days(meta, ys[0], ys[-1]))
     led = {}
-    with open(os.path.join(ROOT, 'results', 'exhaustive', 'tried.jsonl'), encoding='utf-8') as fh:
-        for ln in fh:
-            r = json.loads(ln)
-            led[r['uid']] = r
+    for f in ('tried.jsonl', f'tried.{mk}.jsonl'):
+        with open(os.path.join(ROOT, 'results', 'exhaustive', f), encoding='utf-8') as fh:
+            for ln in fh:
+                r = json.loads(ln)
+                led[r['uid']] = r
     bad = [u for i, u in enumerate(y['uid']) if u in led and (abs(c[i] - led[u]['CAGR']) > .02 or abs(d[i] - led[u]['MDD']) > .02
                                                               or n[i] != led[u]['매도'])]
     assert not bad, f'장부와 다른 칸 {len(bad)}개: {bad[:3]}'
@@ -174,3 +177,12 @@ def test_매매가_한_번도_없던_칸을_아직_계산_안_됐다고_하지_�
     after = UE._apply_period(dict(D, tried=pd.concat([D['tried'], pd.DataFrame([row])], ignore_index=True)), Y, 2021, 2022)[1]
     f = lambda info: [x['전체'] - x['있음'] - x['얇음'] for x in info if x['market'] == 'KR']
     assert f(after) == f(before)
+
+
+def test_새_판이_완주하기_전에는_옛_판_조각을_지우지_않는다():
+    EY = _mod('ey', 'research/exhaustive_years.py')
+    man = {'plans': {'KR': 'p5'}, 'plans_done': {}}
+    assert EY.still_shown(man, 'KR', ['p3|0|KR|base'])
+    assert not EY.still_shown(man, 'KR', ['p5|0|KR|base'])
+    assert not EY.still_shown({**man, 'plans_done': {'KR': 'p5'}}, 'KR', ['p3|0|KR|base'])
+    assert not EY.still_shown({}, 'KR', ['p3|0|KR|base'])
