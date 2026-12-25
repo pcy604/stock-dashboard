@@ -1,5 +1,6 @@
 # 실전 주문 봇이 오늘 실제로 돌았나 — tools/live_heartbeat.py 상단 참고 (2026-12-07).
-# 평일 09:35 KST(00:35 UTC) — 08:40·09:10 두 번 실행이 끝난 뒤. 공개 레포라 Actions 무료, 1회 1분 미만.
+# 평일 09:25 KST 에 Cloudflare(buza-bot webhook PLAN 표)가 깨운다. 아래 예약은 예비(GitHub 예약은 실측 3~7시간 밀린다).
+# 공개 레포라 Actions 무료, 1회 1분 미만.
 name: live-heartbeat
 
 on:

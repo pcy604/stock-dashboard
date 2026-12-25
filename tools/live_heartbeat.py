@@ -4,15 +4,16 @@
     platform-watch 의 '토스' 항목은 산출물 신선도로 간접 판정해 계속 '정상'이었다.
     → 봇 자체가 남기는 흔적(Supabase 의 live/bot_last.txt)을 직접 본다.
 
-본다 (평일 09:35 KST, 08:40·09:10 두 번 실행이 끝난 뒤):
-  ① 오늘 날짜 실행 기록이 있는가          없음 → 노트북 꺼짐·절전·스케줄러·업로드 실패
+본다 (평일 09:25 KST — Cloudflare 가 깨운다. GitHub 예약은 6시간쯤 밀려 장이 끝난 뒤에야 돌았다. 08:40·09:10 두 번 실행이 끝난 뒤):
+  ① 오늘 날짜 실행 기록이 있는가          없음 → 서버 꺼짐·예약·업로드 실패. 08:40 것만 있고 09:10 것이 없어도 알린다
   ② '🔴 실전' 인가                          '🧪 모의' → switch.json 없음·LIVE_TRADING 꺼짐
   ③ '⛔' 가 있는가                          원장≠토스 대조 실패·토스 연결 실패로 실행 중단
 알린다: 운영자 텔레그램(TELEGRAM_TOKEN·TELEGRAM_CHAT_ID).
 돈이 걸린 감시라 **자격(SUPABASE_URL·SUPABASE_KEY)이 없어도 조용히 넘어가지 않고 알린다.**
-휴장일은 모른다 — 휴장일 경보는 메시지에 그렇게 적는다.
+휴장일은 증권사 답으로 안다 — '주문가능일이 아닙니다'(order-hours-closed) 로 거절된 주문은 고장으로 세지 않는다.
 """
 import os
+import re
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -55,6 +56,11 @@ def fetch(url, key):
     return rows[0].get('updated_at'), (d.get('text') if isinstance(d, dict) else str(d)) or ''
 
 
+def closed_day(line: str) -> bool:
+    """휴장일이라 거절된 주문 줄인가 — 코드와 문구가 둘 다 맞을 때만(장중 시간 문제로 거절된 것은 고장으로 본다)."""
+    return 'order-hours-closed' in line and '주문가능일이 아닙' in line
+
+
 def check(now=None, url=None, key=None):
     """문제 목록을 돌려준다. 빈 목록 = 정상."""
     now = now or datetime.now(KST)
@@ -68,14 +74,16 @@ def check(now=None, url=None, key=None):
     except Exception as e:
         return [f'감시 불가 — Supabase 조회 실패: {type(e).__name__}: {str(e)[:120]}']
     if at is None:
-        return ['오늘 실행 기록 없음 — Supabase 에 bot_last.txt 가 한 번도 올라온 적 없다 (노트북 키·업로드 확인)']
+        return ['오늘 실행 기록 없음 — Supabase 에 bot_last.txt 가 한 번도 올라온 적 없다 (서버 키·업로드 확인)']
     probs = []
     if f'주문 봇 {today}' not in text:
-        probs.append(f'오늘({today}) 실행 기록 없음 — 마지막 업로드 {at[:16]} UTC. 노트북 꺼짐·절전·스케줄러·git·업로드 확인')
+        probs.append(f'오늘({today}) 실행 기록 없음 — 마지막 업로드 {at[:16]} UTC. 서버·예약 실행·git·업로드 확인')
         return probs
+    if not re.search(rf'주문 봇 {today}.*정규장', text):
+        probs.append('09:10 정규장 실행 기록 없음 — 08:40 시가 주문의 체결 확인과 재주문이 안 됐다')
     if '🔴 실전' not in text:
         probs.append('오늘 실행이 모의(🧪) — live/switch.json 이 없거나 live:false, 또는 LIVE_TRADING 꺼짐 → 주문이 안 나간다')
-    stops = [ln.strip() for ln in text.splitlines() if '⛔' in ln]
+    stops = [ln.strip() for ln in text.splitlines() if '⛔' in ln and not closed_day(ln)]
     if stops:
         probs.append('실행 중단/실패: ' + ' | '.join(stops[:3])[:300])
     return probs
@@ -107,8 +115,7 @@ def main():
     if not probs:
         print('✅ 오늘 실전 봇 정상 실행')
         return 0
-    msg = '🚨 실전 주문 봇 경보 ' + str(now.date()) + '\n' + '\n'.join('• ' + p for p in probs) + \
-          '\n(오늘이 휴장일이면 무시)'
+    msg = '🚨 실전 주문 봇 경보 ' + str(now.date()) + '\n' + '\n'.join('• ' + p for p in probs)
     print(msg)
     tok, chat = os.environ.get('TELEGRAM_TOKEN'), os.environ.get('TELEGRAM_CHAT_ID')
     if tok and chat:

@@ -3,6 +3,7 @@
 #   v1.9: live/plan.py → live/plan_latest.json · 리버모어: live/plan_livermore.py → live/plan_livermore_local.json(봇이 이것을 먼저 읽음)
 set -uo pipefail
 source ~/.botenv; cd ~/stock-dashboard; PY=~/venv/bin/python
-git pull -q --rebase origin main || echo "⚠️ git pull 실패 — 지난 데이터로"
+git checkout -q HEAD -- live/public_perf.json live/plan_public.json 2>/dev/null
+git pull -q --rebase --autostash origin main || echo "⚠️ git pull 실패 — 지난 데이터로"
 $PY live/plan.py --send || echo "⚠️ v1.9 계획표 실패"
 LV_LOCAL=1 $PY live/plan_livermore.py --send || echo "⚠️ 리버모어 계획표 실패"

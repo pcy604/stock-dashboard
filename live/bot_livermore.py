@@ -141,11 +141,16 @@ def apply_fill(L, o, q, px, fee, day):
         p = P.get(o["sym"])
         if p:
             tot = p["shares"] + q
-            p.update(avg=(p["avg"] * p["shares"] + px * q) / tot, shares=tot, adds=int(p.get("adds", 0)) + 1, last_add=day)
+            p.update(avg=(p["avg"] * p["shares"] + px * q) / tot, shares=tot)
+            if not o.get("more"):                                # 같은 주문의 나머지 체결은 단계를 또 올리지 않는다
+                p.update(adds=int(p.get("adds", 0)) + 1, last_add=day)
         else:
             P[o["sym"]] = dict(name=o.get("name") or o["sym"], shares=q, avg=px, first_px=px, peak=px, stop=px * (1 - STOP),
                                adds=0, last_px=px, opened=day)
         L["cash_krw"] -= q * px + fee
+    elif o["sym"] in P and q < P[o["sym"]]["shares"]:            # 일부만 체결 — 남은 수량은 원장에 남긴다
+        P[o["sym"]]["shares"] -= q
+        L["cash_krw"] += q * px - fee
     else:
         P.pop(o["sym"], None)
         L["cash_krw"] += q * px - fee
@@ -188,14 +193,7 @@ def run(send=False, phase="reg"):
             accts = T.accounts()
             acct = (accts[0] or {}).get("accountSeq") if accts else None
             if live and L["pending"]:
-                for c_id, pd_ in list(L["pending"].items()):
-                    q, px, fee = B._fill(T.order(acct, pd_["orderId"]))
-                    if q and px:
-                        apply_fill(L, pd_["o"], q, px, fee, day)
-                        L["done_ids"].append(c_id); L["pending"].pop(c_id)
-                        msg.append(f"  ✅ 지난 주문 체결: {pd_['o']['side']} {pd_['o'].get('name')} {q:.0f}주 @ {px:,.0f}")
-                    elif pd_.get("at") != day:
-                        L["pending"].pop(c_id); msg.append(f"  ⌛ 지난 주문 미체결 소멸: {pd_['o'].get('name')} — 오늘 다시 판단")
+                B.settle_pending(L, T, acct, day, msg, apply=apply_fill)
                 _save(L)
             hold = T.holdings(acct)
             diff = reconcile(L["positions"], hold, other_qty())
@@ -233,25 +231,17 @@ def run(send=False, phase="reg"):
         line = f"  {'🔵 매도' if o['side'] == 'SELL' else '🔴 매수'} {o.get('name') or o['sym']}({o['sym']}) {o['quantity']}주 — {o['why']}"
         if T is None:
             msg.append(line + " (모의)"); continue
-        try:
-            kw = dict(order_type="LIMIT", price=o["lim"]) if "lim" in o else {}
-            r = T.place(acct, symbol=o["sym"], side=o["side"], client_order_id=o["cid"], quantity=o["quantity"], **kw)
-        except Exception as e:
-            msg.append(line + f" ⛔ 실패 {str(e)[:120]}"); continue
+        r, bad = B.send_order(T, acct, o, L, day)
+        if r is None:
+            msg.append(line + f" ⛔ {bad}"); continue
         if not live:
             msg.append(line + " (모의 — 보낼 요청 생성만)"); continue
         L["pending"][o["cid"]] = dict(orderId=r.get("orderId"), o=o, at=day)
         _save(L)
         if phase == "pre":
             msg.append(line + " ⏳ 시가 체결 대기"); continue
-        for _ in range(10):
-            time.sleep(3)
-            q, px, fee = B._fill(T.order(acct, r.get("orderId")))
-            if q and px:
-                apply_fill(L, o, q, px, fee, day)
-                L["done_ids"].append(o["cid"]); L["pending"].pop(o["cid"]); line += f" ✅ {q:.0f}주 @ {px:,.0f}"; break
-        else:
-            line += " ⏳ 미체결 — 다음 실행에서 확인"
+        line += B.wait_fill(T, acct, L, o, r.get("orderId"), day, apply=apply_fill)
+        _save(L)
         msg.append(line)
     msg.append(f"  랩 보유 {len(L['positions'])}종목 · 계획표 {plan.get('made')}")
     if live:
