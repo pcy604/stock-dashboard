@@ -11,12 +11,12 @@ SRC = (Path(__file__).resolve().parents[1] / 'ui_exhaustive.py').read_text(encod
 RENDER = SRC[SRC.index('\ndef render('):]
 
 
-def test_작업_기록은_접는_상자_안에만():
-    for m in re.finditer(r'\n( *)_conditions_banner\(\)', RENDER):
-        head = '\n'.join(RENDER[:m.start()].rstrip().splitlines()[-3:])
-        assert '측정 기록' in head and 'expander' in head and len(m.group(1)) > 4, head
+def test_작업_기록은_고를_때만_보인다():
+    head = RENDER[:RENDER.rindex('_conditions_banner()')]
+    assert "more == '측정 기록'" in head.rstrip().splitlines()[-1], head[-200:]
     i = RENDER.index('_headline(')
     assert i < RENDER.index('_charts(DP') < RENDER.index('_tops(DP') < RENDER.index('_kpi(D')
+    assert 'st.expander' not in RENDER.split('_tops(DP')[1], '목록 아래에 접는 상자가 다시 쌓였다(2026-12-25 차니 "보기 안 좋아")'
 
 
 def test_합본에_지수가_비어도_시장별_파일에서_채운다(monkeypatch, tmp_path):
@@ -45,3 +45,43 @@ def test_운용_규칙에_코드_이름이_보이지_않는다():
     assert t == '3종목 · 종목당 50% · 2주마다 교체 · 고점 -35% 매도'
     assert U._rule_txt('p3|2a|KR|rsi:14:7') == '기본'
     assert '안 씀' in U._rule_txt('p3|4a|KR|x:1:1~trail=0')
+
+
+def _uids(*u):
+    return pd.DataFrame({'uid': list(u), 'market': 'KR', 'facs': [U._uid_facs(x) for x in u]})
+
+
+def test_팩터_신호_운용_규칙을_한꺼번에_묶는다(monkeypatch):
+    monkeypatch.setattr(U, '_ax_base', lambda m: {**U.AX0, 'max_pos': '10', 'trail': '20'})
+    v = _uids('p3|2a|KR|rsi:14:7+vol:26:0', 'p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=3,trail=30',
+              'p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10', 'p3|2a|KR|per:3+vol:26:0')
+    m = lambda *a, **k: list(U._match(v, *a, **k))
+    assert m({'rsi:14': None}, [], {}) == [True, True, True, False]
+    assert m({'rsi:14': (6, 7), 'vol:26': (0, 0)}, ['20주선 위'], {}) == [False, True, True, False]
+    assert m({'vol:26': None}, [], {'max_pos': ['10']}) == [True, False, True, True], '규칙을 안 바꾼 전략은 기본값(10종목)이다'
+    assert m({'rsi:14': None}, ['20주선 위'], {'max_pos': ['10'], 'trail': ['20']}) == [False, False, True, False]
+    assert m({'per': None}, [], {'max_pos': ['3']}, 'OR') == [False, True, False, True]
+    assert m({'per': None}, [], {'max_pos': []}) == [False, False, False, True], '값을 안 고른 규칙은 조건이 아니다'
+
+
+def test_고를_수_있는_값은_장부에_있는_값과_기본값뿐이다(monkeypatch):
+    monkeypatch.setattr(U, '_ax_base', lambda m: {'max_pos': '10', 'trail': '20'})
+    r = U._rule_values(_uids('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3', 'p3|2a|KR|rsi:14:7'))['KR']
+    assert r == {'sig': ['20주선 위'], 'ax': {'max_pos': ['3', '10']}}
+
+
+def test_기본값은_출발_규칙과_같다():
+    b = U._ex_mod().base_spec('KR', 'v19')
+    g = U._ax_base('KR')
+    assert (g['max_pos'], g['max_w'], g['rebalance'], g['trail']) == (str(b['max_pos']), str(b['max_w']), str(b['rebalance']), str(b['exit']['trail'][0][1]))
+    assert set(g) == set(U.AXES), '기본값을 모르는 규칙이 있다'
+
+
+def test_새_결과가_있는_시장에_옛_결과가_섞이지_않는다():
+    D = U._load.__wrapped__(())
+    for m, r in D['real'].items():
+        t = D['tried'][D['tried']['market'] == m]
+        assert len(t) == r['cells'] == t['uid'].nunique()
+        assert m not in D['old_plan'] and not (len(D['cand']) and (D['cand']['market'] == m).any())
+        v = D['summary']['검증']
+        assert not any(k.startswith(m) for k in v['단계']) and not any(f['market'] == m for f in v['결선'])

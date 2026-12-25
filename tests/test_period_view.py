@@ -7,7 +7,6 @@
   ① 조각을 이으면 어느 구간이든 원곡선에서 바로 잰 CAGR·주간 MDD 와 같다
   ② 저장된 자료의 전체 구간은 장부의 CAGR·MDD·매도와 같다
   ③ 자료가 없는 칸은 빈칸이다 — 전체 기간 값을 섞지 않는다. 샤프·장세처럼 기간 값이 없는 열도 비운다
-  ④ 포트폴리오 규칙 칸은 **4단계 결과가 없어도 사라지지 않는다**
 """
 from __future__ import annotations
 
@@ -68,6 +67,12 @@ def test_저장된_자료는_전체_구간에서_장부와_같다(mk):
     if y is None:
         pytest.skip('연도별 자료가 아직 없는 시장')
     ys, meta = y['meta']['years'], y['meta']
+    real = UE._real(mk)[0]
+    if real is not None:                              # 새로 다 잰 시장 — 그 결과 표와 맞춰 본다
+        c, d, n = YR.period(y['A'], ys, ys[0], ys[-1], YR.span_days(meta, ys[0], ys[-1]))
+        w = real.set_index('uid').loc[y['uid']]
+        assert np.abs(c - w['CAGR']).max() <= .03 and np.abs(d - w['MDD']).max() <= .03 and (n == w['매도']).all()
+        return
     man = json.load(open(os.path.join(ROOT, 'results', 'exhaustive', 'manifest.json'), encoding='utf-8'))
     EY = _mod('ey', 'research/exhaustive_years.py')
     old = EY.still_shown(man, mk, y['uid'])           # 새 판이 완주할 때까지 화면은 옛 판 — 그 판의 장부와 맞춰 본다
@@ -119,33 +124,10 @@ def test_기간을_고르면_자료가_없는_칸은_빈칸이고_원본은_그�
 
 def test_자료가_없거나_깨지면_지어내지_않는다(tmp_path, monkeypatch):
     monkeypatch.setattr(UE, 'YDIR', str(tmp_path))
+    monkeypatch.setattr(UE, 'REAL', str(tmp_path))
     (tmp_path / 'KR.json').write_text('{깨짐', encoding='utf-8')
     assert UE._years.__wrapped__(()) == {}
     assert UE._period_pick({}, ['KR']) == (None, None)
-
-
-def test_포트폴리오_규칙_칸은_4단계가_없어도_사라지지_않는다():
-    """2026-12-22 차니 — "연구실 필터에 포트폴리오 팩터 빠져있던데 다시 넣어줘".
-
-    원인은 코드가 지워진 게 아니라 **장부가 p2 → p3 로 바뀌어 4단계 칸이 0개**가 된 것.
-    `if _p2 and _axv:` 로 칸 자체를 안 그려서 기능이 없어진 것처럼 보였다 → `if _p2:` 로.
-    """
-    src = open(os.path.join(ROOT, 'ui_exhaustive.py'), encoding='utf-8').read()
-    body = '\n'.join(l for l in src.splitlines() if not l.lstrip().startswith('#'))
-    assert 'if _p2 and _axv:' not in body, \
-        '4단계 칸이 없으면 포트폴리오 규칙 칸이 통째로 사라진다 — 칸은 두고 이유를 적을 것'
-    assert '_arch_axis_count' in body, '4단계가 비었을 때 보관본 칸 수를 세어 알려 주는 길이 없다'
-
-
-def test_보관본_4단계_칸을_파일에서_센다():
-    f = os.path.join(ROOT, 'results', 'exhaustive', 'archive_p2', 'tried.jsonl')
-    if not os.path.exists(f):
-        pytest.skip('보관본이 없는 체크아웃')
-    n = UE._arch_axis_count.__wrapped__()
-    real = sum(1 for l in open(f, encoding='utf-8')
-               if (lambda u: bool(u) and u.split('|')[1:2] and u.split('|')[1].startswith('4'))(
-                   (json.loads(l).get('uid') if l.strip().startswith('{') else '') or ''))
-    assert n == real, f'보관본 4단계 칸을 {n} 로 셌는데 실제는 {real}'
 
 
 def test_연도별_반올림이_쌓이지_않는다():
@@ -192,6 +174,7 @@ def test_연도별_자료_파일이_바뀌면_캐시도_바뀐다(monkeypatch, t
     """2026-12-25 — 인자 이름이 _key 라 캐시가 파일 시각을 무시했고, 배포한 한국 자료가 화면에 안 나왔다."""
     UE._years.clear()
     monkeypatch.setattr(UE, 'YDIR', str(tmp_path))
+    monkeypatch.setattr(UE, 'REAL', str(tmp_path))
     assert UE._years((1.0,)) == {}
     monkeypatch.undo()
     assert 'US' in UE._years((2.0,))
