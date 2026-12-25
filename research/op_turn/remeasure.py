@@ -16,15 +16,19 @@ def repair(m):
     for k in ("open", "high", "low"): d[k] = d[k].where(~(c & (d[k] > 0)), d["close"])
     d.to_parquet(p, index=False); print(m, "패널", sha, "뺀 행", n0 - len(d), "폭락 주", int(c.sum()), flush=True); return sha
 def main(m, shard, out, limit=0, kind="price"):
-    i, k = map(int, shard.split("/")); sha = repair(m) if kind != "fund" else "얼린 판"; import exhaustive_search as E
+    i, k = map(int, shard.split("/")); real = kind == "real"; sha = "얼린 판" if real or kind == "fund" else repair(m)
+    if real: import fills as F; F.patch(".")
+    import exhaustive_search as E
     base = E.base_spec(m, start=START[m], end=END); U = []
     for l in open(f"results/exhaustive/tried.{m}.jsonl", encoding="utf-8"):
         u = json.loads(l)["uid"]; s = E.spec_of(u, base)
         if not s: continue
         F = {f["field"].split(":")[0] for f in s["filters"]}; k0 = "price" if F <= PRICE else "rev" if F & REV else "norev"
-        if k0 == kind or (kind == "fund" and k0 != "price"): U.append(u)
-    U = sorted(set(U)); tot = len(U); mine = [f"p3|0|{m}|base"] + U[i::k]; mine = mine[:limit] if limit else mine
-    P = E._uq()[0]._panel(m); t = time.time(); bad = 0
+        if real or k0 == kind or (kind == "fund" and k0 != "price"): U.append(u)
+    U = sorted(set(U)); tot = len(U); mine = [f"p3|0|{m}|base"] + [u for u in U[i::k] if u != f"p3|0|{m}|base"]; mine = mine[:limit] if limit else mine
+    P = E._uq()[0]._panel(m)
+    if real: F.attach(P, "fills_KR.parquet")
+    t = time.time(); bad = 0
     with open(out, "w", encoding="utf-8") as f:
         for j, u in enumerate(mine):
             try: r = dict(uid=u, **{a: b for a, b in E.evaluate(m, u, E.spec_of(u, base), P).items() if a != "이름"})
