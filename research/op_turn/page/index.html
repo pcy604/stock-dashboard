@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전 전략 백테스트 표</title>
+<meta name="claude:search" content="한국과 미국 주식 전략 155,231개의 백테스트 결과를 거르지 않고 모두 보여주는 표. 연 수익률과 최대 낙폭 산점도, 조건 검색, 정렬, 필터, 페이지 넘김이 있다. 전략 스크리너, 백테스트 순위표.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--p:light-dark(#fff,#211e1b);--ink:light-dark(#141210,#f1ede7);--mut:light-dark(#5d5750,#b0a89e);--line:light-dark(#cfc9c1,#3b3631);--red:light-dark(#c8371e,#ff7a5c);--kr:light-dark(#c8371e,#ff7a5c);--us:light-dark(#20507f,#7db4ea)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding:28px max(16px,3vw)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.1;margin:0 0 8px}h2{font-size:20px;margin:28px 0 8px}p{margin:0 0 10px;max-width:70ch}.mut{color:var(--mut);font-size:14px}
+canvas{width:100%;height:340px;display:block;background:var(--p);margin:14px 0 6px;touch-action:pan-y}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0 12px}label{font-size:14px;color:var(--mut);display:grid;gap:3px}label.q{grid-column:1/-1}
+input,select,button{font:16px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 11px;border:1px solid var(--line);background:var(--p);color:var(--ink);border-radius:3px;width:100%}
+button{width:auto;cursor:pointer}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid var(--us);outline-offset:1px}
+table{border-collapse:collapse;width:100%;background:var(--p);font-variant-numeric:tabular-nums}th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}thead{border-top:3px solid var(--ink)}th{font-size:14px}th button{border:0;background:none;padding:0;min-height:44px;font-weight:700;text-align:inherit}th button[aria-sort]{color:var(--red)}
+td:nth-child(2),th:nth-child(2){text-align:left;white-space:normal}td:first-child,th:first-child{text-align:left}td b{font-size:17px}.K{color:var(--kr);font-weight:700}.U{color:var(--us);font-weight:700}tr.base{outline:2px solid var(--ink);outline-offset:-2px}
+.pg{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}ul{padding-left:20px;max-width:75ch}li{margin:6px 0}
+@media(max-width:760px){thead{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:repeat(3,1fr);padding:10px 12px;border-bottom:1px solid var(--line);gap:4px 10px}td{border:0;padding:0;text-align:left}td:nth-child(2){grid-column:1/-1;order:-1;font-weight:600}td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mut);font-weight:400}td:nth-child(2)::before{display:none}canvas{height:280px}}
+</style></head><body><div class="w">
+<h1>전략 155,231개, 전부</h1>
+<p>한국 63,295개(2004-08~2026-12)와 미국 91,936개(2014-03~2026-12)를 합격·불합격으로 거르지 않고 모두 실었습니다.</p>
+<p class="mut" id="st" role="status">자료를 불러오는 중…</p>
+<canvas id="cv" role="img" aria-label="전략별 연 수익률과 최대 낙폭 산점도"></canvas>
+<p class="mut">가로는 최대 낙폭(오른쪽일수록 얕음), 세로는 연 수익률. 점 하나가 전략 하나이며, 큰 점은 v1.9입니다. <span class="K">한국</span> · <span class="U">미국</span></p>
+<form id="f">
+<label class="q">조건 검색 (띄어쓰기로 여러 개)<input id="q" type="search" placeholder="예: 변동성 하위 20%" autocomplete="off"></label>
+<label>시장<select id="mk"><option value="">전체</option><option value="K">한국</option><option value="U">미국</option></select></label>
+<label>연 수익률 최소 %<input id="c0" type="number" inputmode="decimal"></label>
+<label>최대 낙폭 한도 %<input id="m0" type="number" inputmode="decimal" placeholder="예: 30"></label>
+<label>매도 횟수 최소<input id="n0" type="number" inputmode="numeric"></label>
+<label>정렬<select id="so"><option value="c">연 수익률</option><option value="m">낙폭 얕은 순</option><option value="k">수익÷낙폭</option><option value="s">샤프</option><option value="w">승률</option><option value="n">매도 횟수</option></select></label>
+</form>
+<table><thead><tr><th>시장</th><th>조건</th><th>연 수익률</th><th>최대 낙폭</th><th id="lh">한국 가혹 기준</th><th>샤프</th><th>승률</th><th>매도</th></tr></thead><tbody id="tb"></tbody></table>
+<div class="pg"><button id="pv" type="button">이전</button><span id="pn"></span><button id="nx" type="button">다음</button></div>
+<h2>숫자를 읽기 전에</h2><ul id="notes"></ul>
+</div><script>{
+const $=i=>document.getElementById(i),PER=100;let R=[],C=[],V=[],pg=0,real=false;
+const row=(l)=>{const a=l.split(','),n=x=>x===''||x===undefined?null:+x,r={u:a[0],i:a[1].split(' ').map(Number),c:n(a[2]),m:n(a[3]),s:n(a[4]),w:n(a[5]),n:n(a[6]),c1:n(a[7]),m1:n(a[8]),rv:a[11]==='1'};if(a[9]){r.c2=r.c;r.m2=r.m;r.c=+a[9];r.m=+a[10];real=true}r.k=r.c!=null&&r.m?r.c/-r.m:null;return r};
+const css=v=>{const e=document.createElement('i');e.style.color=`var(${v})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return c};
+function draw(){const cv=$('cv'),d=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*d;cv.height=H*d;const x=cv.getContext('2d');x.scale(d,d);const X=m=>44+(100+m)/100*(W-60),Y=c=>H-28-(Math.max(-20,Math.min(35,c))+20)/55*(H-44),line=css('--line'),mut=css('--mut');x.font='13px system-ui';x.strokeStyle=line;x.fillStyle=mut;
+for(const c of[-20,-10,0,10,20,30]){x.beginPath();x.moveTo(44,Y(c));x.lineTo(W-16,Y(c));x.stroke();x.fillText(c+'%',6,Y(c)+4)}for(const m of[-100,-75,-50,-25,0]){x.textAlign=m===0?'right':m===-100?'left':'center';x.fillText(m+'%',X(m),H-8)}x.textAlign='left';
+const col={K:css('--kr'),U:css('--us')};x.globalAlpha=.28;for(const r of V)if(r.c!=null&&r.m!=null){x.fillStyle=col[r.u];x.fillRect(X(r.m)-.8,Y(r.c)-.8,1.7,1.7)}x.globalAlpha=1;for(const r of V)if(r.b){x.fillStyle=col[r.u];x.strokeStyle=css('--ink');x.lineWidth=2;x.beginPath();x.arc(X(r.m),Y(r.c),6,0,7);x.fill();x.stroke()}}
+const f1=x=>x==null?'–':x.toFixed(1)+'%';
+function page(){const T=$('tb');T.textContent='';const L=['시장','조건','연 수익률','최대 낙폭',real?'한국 옛 장부':'한국 가혹 기준','샤프','승률','매도'];for(const r of V.slice(pg*PER,pg*PER+PER)){const t=T.insertRow();if(r.b)t.className='base';const lo=r.u==='K'?(real?[r.c2,r.m2]:[r.c1,r.m1]):null;[r.u==='K'?'한국':'미국',r.i.map(i=>C[i]).join(' · ')+(r.rv?' (매출 수정 전 값)':''),f1(r.c),f1(r.m),lo?`${f1(lo[0])} / ${f1(lo[1])}`:'–',r.s==null?'–':r.s.toFixed(2),r.w==null?'–':r.w+'%',r.n==null?'–':r.n.toLocaleString()].forEach((v,i)=>{const c=t.insertCell();c.dataset.l=L[i];if(i===2||i===3){const b=document.createElement('b');b.textContent=v;c.append(b)}else c.textContent=v;if(!i)c.className=r.u})}
+const P=Math.max(1,Math.ceil(V.length/PER));$('pn').textContent=`${(pg+1).toLocaleString()} / ${P.toLocaleString()}쪽`;$('pv').disabled=!pg;$('nx').disabled=pg>=P-1;$('st').textContent=`${R.length.toLocaleString()}개 중 ${V.length.toLocaleString()}개 표시`}
+function go(){const q=$('q').value.trim().split(/\s+/).filter(Boolean),hit=q.map(w=>new Set(C.flatMap((c,i)=>c.toLowerCase().includes(w.toLowerCase())?[i]:[]))),mk=$('mk').value,v=i=>$(i).value===''?null:+$(i).value,c0=v('c0'),m0=v('m0'),n0=v('n0'),k=$('so').value;
+V=R.filter(r=>(!mk||r.u===mk)&&(c0==null||r.c>=c0)&&(m0==null||r.m!=null&&-r.m<=Math.abs(m0))&&(n0==null||r.n>=n0)&&hit.every(h=>r.i.some(i=>h.has(i))));V.sort((a,b)=>(b[k]??-1e9)-(a[k]??-1e9));pg=0;page();draw()}
+const NOTE=[['미국의 매출 관련 전략(매출 증가율·PSR·영업이익률)은 매출 자료를 고치기 전 값입니다. 12월 26일 수정 자료로 다시 재면 바뀝니다. 해당 줄에 표시했습니다.'],['미국 자료에는 상장폐지 종목이 거의 없어 실제보다 좋게 나옵니다.'],['매도 횟수가 적은 전략은 몇 종목의 운이 성적을 좌우합니다. 15만 개 중 맨 위는 운이 좋았던 전략일 가능성도 큽니다.'],['과거 모의 계산이며 앞으로의 수익을 보장하지 않습니다. 투자 권유가 아닙니다.']];
+async function get(u){const r=await fetch(u);if(!r.ok)throw Error(u);const rd=r.body.getReader(),b=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n+=value.length;$('st').textContent=`자료를 불러오는 중… ${(n/1048576).toFixed(1)}MB`}return new Blob(b).text()}
+(async()=>{try{C=JSON.parse(await get('conds.json'));const t=await get('rows.csv');R=t.trim().split('\n').slice(1).map(row);const bi=C.indexOf('v1.9 (기준)');for(const r of R)r.b=r.i[0]===bi;
+if(real)$('lh').textContent='한국 옛 장부';const k=real?'한국의 연 수익률·낙폭은 2026-12-25에 다시 잰 값입니다. 하한가로 못 파는 날을 일별 시세로 반영했습니다. 옛 장부 값(손절가에 다 팔렸다고 본 값)을 옆 칸에 함께 적었습니다. 샤프·승률·매도는 옛 장부 값입니다.':'한국의 연 수익률·낙폭은 하한가에서도 손절가에 다 팔렸다고 본 옛 장부 값이라 실제보다 좋습니다. 옆 칸의 가혹 기준은 폭락한 주의 종가에 팔렸다고 본 값이라 실제보다 나쁩니다. 일별 시세로 계산한 현실 기준은 재는 중입니다.';
+for(const n of[k,...NOTE.flat()]){const l=document.createElement('li');l.textContent=n;$('notes').append(l)}go()}catch(e){$('st').textContent='자료를 불러오지 못했습니다. 새로고침해 주세요. ('+e.message+')'}})();
+let tm;$('f').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(go,250)});$('f').addEventListener('submit',e=>e.preventDefault());const mv=d=>{pg+=d;page();$('f').scrollIntoView()};$('pv').onclick=()=>mv(-1);$('nx').onclick=()=>mv(1);
+const ro=new ResizeObserver(()=>R.length&&draw());ro.observe($('cv'));const mo=new MutationObserver(()=>R.length&&draw());mo.observe(document.documentElement,{attributeFilter:['data-theme']})
+}</script></body></html>
