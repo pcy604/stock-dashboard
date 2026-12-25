@@ -27,7 +27,7 @@ from pathlib import Path
 import brand as _BRAND
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026-12-25e'
+VERSION = '2026-12-26a'
 SITE = 'https://stockstudian.streamlit.app/'
 BOT = _BRAND.URL
 
@@ -39,133 +39,141 @@ TAG_DESC = {'g': '먼저 확인할 항목', 'y': '검증 중 · 해석 보조 �
 # (따라 하기 요청·규제 노출 — 2026-11-15 차니 결정).
 # 2026-11-16 4차: 리드 = 프로젝트 목표(TSR 최대 · MDD 최소)를 한 문장으로, 근거는 백테스트 숫자(자동)로.
 LEAD = "수익은 시장보다 크게, 낙폭은 시장보다 작게."
-LEAD_SUB = "공시와 시장 가격을 매일 반영합니다. 모든 백테스트 수치는 상장폐지 종목과 거래비용을 포함한 과거 성적입니다."
+LEAD_SUB = "이 사이트가 지향하는 목표입니다. 백테스트 수치는 상장폐지 종목과 거래비용을 포함한 과거 성적이며, 앞으로의 수익을 보장하지 않습니다."
 
 # (탭 이름, 답하는 질문, 한 줄 요약, [(기능, 등급)]) — 탭 이름은 dashboard._MAIN_TABS 와 글자까지 같아야 버튼이 작동한다
+# 2026-12-26 — 카드에는 ' — ' 앞 이름만 나온다. 한 줄에 들어가게 짧게 쓰고 설명은 뒤에(PDF '탭별 기능'에 나온다).
 CAPS = [
-    ("🏠 종합", "시장 국면 판정 · 신규 진입 가부", "", [
-        ("주간 시장 신호 — 한국 지수 주봉 5주선 기준 신규 진입 가능/중지", 'g'),
+    ("🏠 종합", "오늘 시장은 어떤가", "", [
+        ("주간 시장 신호 — 코스피·코스닥 주봉 종가가 {kr_ix_weeks}주선 위인지 아래인지", 'g'),
         ("글로벌 마켓 14종 — 일·주·월 등락 · 3개월 추이", 'k'),
-        ("히트맵 · 시총 상위 10 · 신고가·신저가·상승 비율·투자자별 순매수·신용잔고 추이(같은 기간 축)", 'y'),
-        ("당일 시장(한국·미국 × 일·주·월) — 업종 등락·52주 신고가·테마 등락·특징주", 'k'),
-        ("지수별(코스피·코스닥·S&P500·나스닥)·기간별(시작~종료) 보기 · 차트 확대 · 지수 차트 14종", 'k')]),
-    ("🌍 매크로", "유동성 · 경기 국면 분석", "", [
-        ("세계 증시 상대강도 순위", 'k'),
-        ("축 1 유동성 · 축 2 경기(선행·동행)", 'y'),
-        ("실전 판정 — 신규 매수 여부를 정하는 유일한 매크로 지표", 'g'),
-        ("국면 지도(4계절·코스톨라니 달걀) · 국면 판정 근거 · 신호 적중 이력", 'y'),
-        ("한국 수급·신용 · 정책금리·국채·수익률곡선·물가·유동성", 'k')]),
-    ("🧭 종목 발굴", "주도주 후보 선별", "", [
-        ("스크리닝 목록 — 상승률 상위·52주 신고가·시총 상위·이익가속·흑자전환·가치", 'k')]),
-    ("🔍 지수/종목 분석", "지수 위치 확인 · 개별 종목 실사", "", [
-        ("지수 — 14개 지수·자산 차트 · PER·PBR·CAPE·배당의 역사 속 위치 · 구성 종목 비중 · 한국 업종별 밸류에이션", 'k'),
-        ("결론 — 4축 카드(누르면 해당 섹션) + 매도 점검", 'y'),
-        ("한 장 요약 — 산업 · 산업 내 위치 · 펀더멘털과 밸류에이션의 과거·현재·미래 8칸", 'y'),
-        ("펀더멘탈 — 분기 매출·영업이익 YoY·이익률 · 기업 요약·사업부문·재무제표·컨센서스 추세", 'y'),
-        ("밸류에이션 — 멀티플 밴드(주가 변화 = 멀티플 × 이익 분해)·목표주가 범위·재무 지표", 'y'),
-        ("히스토리 — 차트·상승·하락 사이클·낙폭 매수 백테스트·월별 계절성", 'y'),
-        ("수급·업종 — RS 라인·업종 온도·외국인·기관(한국)·업종 내 순위·잠재 희석·내부자 거래", 'y'),
-        ("매도 점검 — 결론 오른쪽(RS 70·고점 대비 −{stop}%·지수 주봉선·컨센서스)", 'k')]),
-    ("🛡️ 내 포트폴리오", "보유 종목 리스크 관리", "", [
-        ("화면 오른쪽 위 구글 로그인 후 열림 · 보유 종목 입력 · 계정별 저장", 'k'),
-        ("자산 내역 — 총자산·원금 대비 수익률·평가손익·MDD·현금 비중, 수익률·낙폭 그래프, 종목별 잔고", 'k'),
-        ("손절선(보유 중 고점 대비 −{stop}%) · 종목 비중 한도({cap}%) 위반 점검", 'g'),
-        ("위반 건수·등급 요약 · 텔레그램 알림 연동", 'k')]),
-    # 2026-12-21 — 🔭 전수 탐색(장부 조회)과 🔬 연구실(직접 돌리기)을 한 탭으로 합쳐 **전부 공개**(차니).
-    #   연구 '성과'가 아니라 **성과와 한계**를 같이 보여 주는 화면이라 전부 'y'(참고·검증 중)다.
-    #   여기 숫자로 매매하지 않는다 — 실전 규칙이 아니다.
-    ("🔬 연구실", "규칙 조합을 다 돌려 보면 무엇이 나오나", "", [
-        ("연구 개요 — 왜 재는가 · 어느 기간을 쟀나(한국 2004년~ · 미국 2014년~) · 분해능 · 해석상 한계. "
-         "숫자는 장부에서 읽어 자동 갱신된다", 'y'),
-        ("백테스트 결과 — 측정한 전략 전부를 수익 × 낙폭 그래프 하나에. 점을 누르면 그 전략의 조건·성적이 펼쳐진다", 'y'),
-        ("조건 조합 — 팩터 · 신호 · 운용 규칙(보유 종목 수 · 손절 폭 등)을 함께 골라 그래프와 목록을 좁힌다", 'y'),
-        ("전략 목록 표 — 그래프 바로 아래. 5가지 기준(수익·낙폭·샤프·위험 대비 수익·파레토) · 장세별 초과수익", 'y'),
-        ("팩터별 성적 — 팩터 하나만 썼을 때의 구간별 성적(순위 구간 · 상·하위 몇 % · 'PER 10~15배' 같은 실제 값 · 한쪽 제한)", 'y'),
-        ("직접 돌리기 — 지표를 체크해 범위(이상·이하·사이)와 결합식을 짜고, 투자할 달·지수 이탈 시 현금화·"
-         "보유 종목 수·종목당 최대 비중까지 정해 그 자리에서 백테스트", 'y'),
-        ("종목 심층 분석 — 대박주 역분석 · 전략 시험(대박주 vs 평범한 종목)", 'y'),
-        ("신뢰도 점검 — PBO(과적합 확률) · DSR(시도 수 보정 샤프) · 종목 반분할", 'y')]),
-    ("💬 VOC", "기능 요청 · 개선 · 버그 제보", "", [
-        ("영역·분류·제목·내용 접수 — 로그인 없이도 가능", 'k'),
+        ("히트맵 · 시총 상위 — 한국·미국 · 일간·주간·월간·기간 설정", 'k'),
+        ("신고가 · 수급 · 신용잔고 — 신고가·신저가, 상승 종목 비율, 투자자별 순매수(한국)", 'y'),
+        ("업종 · 테마 · 특징주 — 많이 오르고 내린 묶음과 종목", 'k')]),
+    ("🌍 매크로", "돈의 흐름과 경기는 어디쯤인가", "", [
+        ("세계 증시 순위 — 나라별 상대강도", 'k'),
+        ("유동성 · 경기 — 유동성 축과 경기 축(선행·동행)", 'y'),
+        ("국면 지도 — 4계절·코스톨라니 달걀 · 판정 근거 · 신호 적중 이력", 'y'),
+        ("금리 · 물가 — 정책금리 · 10년 국채 · 수익률곡선 · 물가 · 유동성", 'k'),
+        ("한국 수급 · 신용 — 투자자별 매매와 신용잔고", 'k')]),
+    ("🧭 종목 발굴", "어떤 종목을 볼까", "", [
+        ("시총 · 상승률 상위 — 한국·미국 전체 또는 시장별", 'k'),
+        ("52주 신고가 — 주별 신고가 종목", 'k'),
+        ("이익가속 — 이익 증가 속도가 빨라진 종목", 'k'),
+        ("흑자전환 — 적자에서 흑자로 바뀐 종목", 'k'),
+        ("가치 발굴 — 한국 종목", 'k')]),
+    ("🔍 지수/종목 분석", "이 종목, 이 지수는 어떤가", "", [
+        ("결론 — 4축 카드(누르면 해당 자리로) · 한 장 요약 · 매도 점검(RS 70 · 고점 대비 −{stop}% · 지수 주봉선 · 컨센서스)", 'y'),
+        ("펀더멘탈 — 분기 매출·영업이익 증가율·이익률 · 기업 요약 · 사업부문 · 재무제표 · 컨센서스 추세", 'y'),
+        ("밸류에이션 — PER·PBR 밴드 · 목표주가 범위 · 재무 지표", 'y'),
+        ("히스토리 — 차트 · 상승·하락 사이클 · 낙폭 매수 백테스트 · 월별 계절성", 'y'),
+        ("수급·업종 — RS · 업종 내 순위 · 외국인·기관(한국) · 잠재 희석 · 내부자 거래", 'y'),
+        ("지수 분석 — 14개 지수·자산 차트 · PER·PBR·CAPE 의 과거 대비 위치 · 구성 종목 비중", 'k')]),
+    ("🛡️ 내 포트폴리오", "내 보유 종목은 괜찮은가", "", [
+        ("총자산 · 수익률 — 원금 대비 수익률·평가손익·최대 낙폭·현금 비중 · 종목별 잔고", 'k'),
+        ("손절선 · 비중 점검 — 보유 중 고점 대비 −{stop}% · 종목당 비중 한도 {cap}%", 'g'),
+        ("계정별 저장 — 화면 오른쪽 위에서 구글로 로그인하면 이 탭이 생긴다", 'k'),
+        ("텔레그램 연동 — 보유 종목 알림", 'k')]),
+    # 여기 숫자로 매매하지 않는다 — 성과와 한계를 같이 보여 주는 화면이라 전부 'y'(참고)다.
+    ("🔬 연구실", "과거에는 어떤 조건이 통했나", "", [
+        ("백테스트 결과 — 측정한 전략 전부를 수익 × 낙폭 그래프 하나에. 기간·시장·조건 조합으로 좁히고, 점을 누르면 그 전략의 조건과 성적이 나온다", 'y'),
+        ("팩터별 성적 — 'PER 10~15배'처럼 조건 하나만 썼을 때의 구간별 성적", 'y'),
+        ("직접 돌리기 — 조건·보유 종목 수·손절 폭을 정해 그 자리에서 백테스트. 매도가 30건보다 적으면 판단을 보류한다", 'y'),
+        ("종목 심층 분석 — 2배 오른 종목의 공통점과 그 조건으로 샀을 때의 결과", 'y'),
+        ("해석과 한계 — 측정 방법 · 우연히 뽑힌 전략일 확률 점검", 'y')]),
+    ("💬 VOC", "불편한 점, 바라는 기능", "", [
+        ("의견 보내기 — 로그인 없이 가능", 'k'),
         ("화면 캡처 첨부 — Ctrl+V 붙여넣기 · 최대 3장", 'k'),
-        ("처리 상태(접수 → 검토 → 진행 → 완료) · 운영 답변 공개 · 공감 수", 'g')]),
+        ("처리 상태 · 답변 — 접수 → 검토 → 진행 → 완료", 'k')]),
 ]
 
 # 2026-11-16 4차: 짧은 주기 → 긴 주기(일간 → 주간 → 분기), 수시 항목은 마지막에 다른 상자(kind='o').
 # 텔레그램을 쓰지 않는 사람도 따라 할 수 있게 사이트 화면만으로 적는다.
+# 2026-12-26 — 특정 매매 규칙(손절 후 매도·RS 탈락)을 지시하던 줄을 뺐다. 실전 규칙이 정해지기 전이고, 여기는 '어느 화면을 보나'만 적는다.
 ROUTINES = [
-    ("일간 · 장 마감 후", "보유 종목 손절 점검", 'r', [
-        "🏠 종합 — 당일 시장(한국 15:50 · 미국 익일 06:30 갱신)",
-        "🛡️ 내 포트폴리오 — 손절가(보유 중 고점 대비 −{stop}%) 도달 종목",
-        "고점 갱신 종목은 손절가 상향",
-        "도달 종목은 규칙상 매도 대상"]),
-    ("주간 · 토요일", "다음 주 매매 계획", 'r', [
-        "🏠 종합 — 지수 게이트(주봉 {kr_ix_weeks}주선) · 하회 시 신규 진입 중지",
-        "보유 종목 RS 70 미만 여부 확인",
-        "🧭 종목 발굴 — 52주 신고가 · 이익가속 · 흑자전환 목록 확인",
-        "🔍 지수/종목 분석 — 관심 종목 매도 점검"]),
-    ("분기 · 실적 시즌", "후보군 변동 점검", 'r', [
-        "보유 종목 실적 발표일 확인",
-        "🧭 종목 발굴 — 이익가속 · 흑자전환 목록 변동 확인",
-        "규칙 변경은 백테스트 검증 후에만"]),
-    ("수시 · 필요 시", "종목 실사 · 국면 해석", 'o', [
-        "🔍 지수/종목 분석 — 결론 · 매도 점검",
-        "펀더멘탈 · 밸류에이션 · 히스토리 · 수급 근거 확인",
-        "🌍 매크로 — 유동성 · 경기 국면 해석(참고 · 매매 규칙 미반영)",
-        "국면 전환은 주간 지수 게이트가 매매에 반영"]),
+    ("매일 · 한국 오후 4시, 미국 다음 날 오전 7시부터", "오늘 시장 확인", 'r', [
+        "🏠 종합 — 오늘 오른 업종과 종목",
+        "🌍 매크로 — 금리 · 세계 증시 순위",
+        "🛡️ 내 포트폴리오(로그인) — 손절선에 닿은 종목"]),
+    ("매주 · 주말", "다음 주 준비", 'r', [
+        "🏠 종합 — 주간 시장 신호",
+        "🧭 종목 발굴 — 새로 올라온 52주 신고가 · 이익가속",
+        "🔍 지수/종목 분석 — 관심 종목의 결론과 매도 점검"]),
+    ("분기 · 실적 시즌", "실적 변화 확인", 'r', [
+        "보유 종목의 실적 발표일",
+        "🧭 종목 발굴 — 이익가속 · 흑자전환 목록",
+        "🔍 지수/종목 분석 — 펀더멘탈"]),
+    ("궁금할 때", "종목 · 시장 들여다보기", 'o', [
+        "🔍 지수/종목 분석 — 종목 이름이나 티커로 검색",
+        "🌍 매크로 — 금리 · 유동성 · 경기",
+        "🔬 연구실 — 떠오른 조건을 과거 주가로 시험"]),
 ]
 
-# 데이터 워크플로(2026-11-15): 출처 → 항목 → 주기(워크플로 cron) → 마지막 갱신(data_freshness 의 파일 안 날짜).
-# (출처, [(항목, 워크플로 이름들 또는 주기 문자열, data_freshness 경로 또는 None, 한계)])
+# 데이터(2026-11-15): 출처 → 항목 → 갱신 시점 → 마지막 갱신(data_freshness 의 파일 안 날짜).
+# (출처, [(항목, 갱신 시점(문자열) 또는 워크플로 이름들, data_freshness 경로 또는 None, 한계)])
+# 2026-12-26 — 시점은 예약 시각이 아니라 **실제로 파일이 바뀐 시각**이다. 예약(cron)을 그대로 옮겼더니 '17:47' 이라 적힌 수급이
+#   새벽 1시에 바뀌었다(GitHub 예약은 몇 시간씩 밀린다). 12-23~25 커밋 시각·12월 실행 기록으로 쟀다.
 DATA_FLOW = [
     ("네이버 금융 · KRX", [
-        ("한국 가격 · 시총 · RS", ['daily-refresh'], 'results/screener_latest.json', ""),
-        ("한국 수급 · 신용", ['kr-flow'], 'results/kr_flow.json', "비공식 API"),
-        ("한국 컨센서스", "주 1회(월요일)", 'results/consensus_history.jsonl', "네이버 기업분석(WiseReport)"),
-        ("한국 분기 재무 보충", ['weekly-profile'], 'data/kr_fundamentals_q.parquet', "DART 미수신 시"),
-        ("업종 · 테마", ['sector-detail'], 'data/sector_detail.json', "시장 통용 분류"),
+        ("한국 가격 · 시총 · RS", "평일 오전 7시경", 'results/screener_latest.json', "전일 종가 기준"),
+        ("한국 투자자별 매매 · 신용잔고", "평일 낮 12시 · 새벽 1시경", 'results/kr_flow.json', ""),
+        ("한국 컨센서스", "주 1회(월요일)", 'results/consensus_history.jsonl', ""),
+        ("업종 · 테마", "주 1회(일요일 밤)", 'data/sector_detail.json', "시장에서 흔히 쓰는 분류"),
     ]),
-    ("DART · 한국 공시", [
-        ("한국 재무 원문", ['weekly-profile'], 'results/value_kr.json', "해외 서버 접속 자주 거부"),
+    ("DART · 네이버", [
+        ("한국 분기 재무", "새 실적이 나온 날", 'data/kr_fundamentals_q.parquet', "DART 접속이 안 되면 네이버 기업분석으로 보충"),
+        ("한국 재무(시총 상위)", "평일 오전 7시경", 'results/value_kr.json', ""),
     ]),
-    ("SEC EDGAR · 미국 공시", [
-        ("미국 재무 · 주식수", ['fin-daily'], 'data/us_shares.csv', "실적 발표 후 공시까지 1~3주"),
+    ("SEC EDGAR", [
+        ("미국 분기 재무", "평일 낮 12시경", 'results/fund_snapshot.json', "실적 발표 후 공시까지 1~3주 걸리는 회사도 있음"),
+        ("미국 주식수", "주 1회(월요일)", 'data/us_shares.csv', ""),
     ]),
     ("Yahoo Finance", [
-        ("미국 가격 · 시총", ['daily-refresh'], 'data/us_marketcap.csv', "비공식 — 수신 실패 시 빈칸"),
+        ("미국 가격 · 시총", "평일 오전 7시경", 'data/us_marketcap.csv', "받지 못한 종목은 빈칸"),
     ]),
     ("FRED · 미 연준", [
-        ("금리 · 물가 · 신용 스프레드", ['macro-long'], 'data/research/macro_long_fred.parquet', "하루 지연"),
+        ("금리 · 물가 · 신용 스프레드", "월~토 낮 12시경", 'data/research/macro_long_fred.parquet', "하루 늦은 값"),
     ]),
     ("World Bank", [
         ("국가별 증시 시가총액", "매월 2일", None, "연간 통계"),
     ]),
-    ("Google Gemini · Groq (AI)", [
-        ("시황 해설 · 기업 요약 · AI 질문 문장", "리포트 생성 시", None, "숫자는 규칙 계산, 문장만 AI"),
+    ("STOCK STUDIAN 계산", [
+        ("한국 시황 리포트", "평일 오후 4시경", 'results/market_report.json', "한국 장 마감 후"),
+        ("미국 시황 리포트", "화~토 오전 6시 30분경", 'results/market_report.json', "미국 장 마감 후"),
+        ("이익가속 종목", "주 1회(주말)", 'results/leaders_accel.json', "금요일 종가 기준"),
     ]),
-    ("STOCK DASHBOARD", [
-        ("주도주 후보", "주 1회(토요일)", 'results/leaders_accel.json', "금요일 종가 기준"),
-        ("다음 주 계획표", ['live-plan'], 'live/plan_public.json', "토요일 저녁 확정"),
-        ("한국 시황 리포트", "평일 15:50", 'results/market_report.json', "한국 장 마감 후"),
-        ("미국 시황 리포트", "화~토 06:30", 'results/market_report.json', "미국 장 마감 후"),
-        ("공통 재무(매출·영업익 YoY·PER)", ['snap'], 'results/fund_snapshot.json', ""),
+    ("Google Gemini · Groq (AI)", [
+        ("시황 해설 · 기업 요약 · AI 질문 문장", "리포트를 만들 때", None, "숫자는 규칙으로 계산, 문장만 AI가 씀"),
     ]),
 ]
 
 # 텔레그램 봇 — 이름은 tg_link 한 곳에서. 문구는 buza-bot bot.py WELCOME 과 맞춘다.
+# 2026-12-26 — /report 는 미국만(한국은 개선 중, 봇 안내와 같다) · 종목 이름만 보내면 버튼이 뜬다(12-23 봇 추가).
+BOT_STEPS = [
+    ("1", "봇 열기", "위 주소를 누르고 '시작'을 누릅니다."),
+    ("2", "종목 이름 보내기", "예: 삼성전자 · 005930 · TSLA"),
+    ("3", "버튼 누르기", "감시를 등록하면 공시와 주요 뉴스가 옵니다."),
+]
 BOT_CMDS = [
-    ("📊 /market", "장 마감 시황 카드 — 한국 15:50 이후 · 미국 익일 오전(KST) · /market on 설정 시 자동 수신"),
-    ("📰 /watch 종목", "공시 실시간 · 주요 뉴스 08·20시 요약(해당 없으면 미발송) · 한국 종목은 수급 포함"),
-    ("🔍 /dashboard 종목", "종목 분석 결론 카드"),
-    ("📑 /report 티커", "기업 개요·사업부문·재무 추이·밸류에이션·경쟁사 심층 리포트"),
-    ("🎬 유튜브 링크", "영상 요약 · /add 채널 등록 시 신규 영상 자동 요약"),
+    ("알림 받기", [
+        ("/watch 종목", "공시는 나오는 대로 · 주요 뉴스는 오전 8시와 오후 8시 요약(없으면 보내지 않음) · 한국 종목은 수급 포함"),
+        ("/watchlist · /unwatch 종목", "감시 중인 종목 보기 · 감시 해제"),
+        ("/market on", "장 마감 시황 자동 받기 · 끄기는 /market off"),
+        ("/settings", "뉴스 받는 시각 · 시간대 · 언어 바꾸기")]),
+    ("바로 보기", [
+        ("/market", "가장 최근 장 마감 시황(한국은 오후 4시경, 미국은 다음 날 오전부터)"),
+        ("/dashboard 종목", "종목 분석 결론 카드"),
+        ("/report 티커", "기업 개요 · 사업부문 · 재무 · 경쟁사 리포트. 미국 종목만 · 처음 요청한 종목은 3~5분 걸림")]),
+    ("유튜브 요약", [
+        ("유튜브 링크 보내기", "영상 요약"),
+        ("/add 채널주소", "채널 구독 — 새 영상 자동 요약")]),
 ]
 
 FLOW = [
     ("① 원천", ["가격·시총 — 네이버·KRX·Yahoo", "재무·공시 — DART·SEC EDGAR", "매크로·수급 — FRED·네이버"]),
-    ("② 가공 · 점검", ["공통 지표 단일 계산(RS·YoY·PER)", "시장 판정 단일 엔진", "일일 정합성 점검(기준 사실 대조)"]),
-    ("③ 화면", ["🏠 종합 — 시장 판정", "🧭 종목 발굴 → 🔍 지수/종목 분석 — 선별·검증", "🛡️ 내 포트폴리오 — 보유 점검"]),
-    ("④ 알림", ["주간 계획(토요일)", f"텔레그램 알림 봇 {_BRAND.AT}"]),
+    ("② 가공 · 점검", ["RS·증가율·PER 을 한 곳에서 계산", "매일 기준값과 대조해 오류 점검"]),
+    ("③ 화면", ["🏠 종합 — 시장", "🧭 종목 발굴 → 🔍 지수/종목 분석", "🔬 연구실 — 과거 성적"]),
+    ("④ 알림", [f"텔레그램 봇 {_BRAND.AT}", "장 마감 시황 · 관심 종목 공시"]),
 ]
 
 METHOD = [
@@ -371,6 +379,7 @@ CSS = """
   .mn-tbl td.nw:last-child { width:1%; }
   .mn-tbl td.v { color:var(--ink); } .mn-tbl td.nw { white-space:nowrap; font-variant-numeric:tabular-nums; }
   .mn-wrap { overflow-x:auto; }
+  .mn-tbl td.cmd { width:240px; }
   .mn-flow { display:grid; grid-template-columns:repeat(4,minmax(150px,1fr)); gap:8px; }
   .mn-flow .mn-card { position:relative; }
   @media (max-width:720px) { .mn-flow { grid-template-columns:repeat(2,minmax(0,1fr)); } .mn-tbl td:first-child { white-space:normal; } }
@@ -384,29 +393,15 @@ CSS = """
   }
   .mn-src { font-size:11.5px; color:var(--ink-3); margin:6px 2px 0; line-height:1.6; }
   .mn-gap { height:14px; }
-  .mn-df-wrap { column-count:2; column-gap:8px; }
   .mn-rt.rg { border-left:3px solid var(--accent); }
   .mn-rt.od { border-left:3px dashed #b45309; background:#fffbeb; }
   .mn-rt .t { font-size:14px; font-weight:750; color:var(--ink); margin:2px 0 6px; }
   .mn-sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 4px 0 2px; vertical-align:-1px; }
   .mn-sw.rg { background:var(--accent); } .mn-sw.od { background:#fbbf24; }
-  .mn-df { break-inside:avoid; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:8px 12px 4px; margin:0 0 8px; }
-  .mn-df-src { font-size:13px; font-weight:750; color:var(--ink); padding:0 0 4px; border-bottom:2px solid var(--accent-2); }
-  .mn-df-row { display:grid; grid-template-columns:minmax(0,1fr) 112px 74px; align-items:center; gap:2px 10px; padding:5px 0; border-top:1px dashed var(--line-2); }
-  .mn-df-row.pdf { grid-template-columns:minmax(0,1fr) 120px; }
-  .mn-df-hd { border-top:0; padding:4px 0 2px; font-size:11px; color:var(--ink-3); }
-  .mn-df-hd + .mn-df-row { border-top:1px solid var(--line-2); }
-  .mn-df-row > .mn-st { justify-self:start; }
-  .mn-df-row:first-child { border-top:0; }
-  .mn-df-it { font-size:12.5px; } .mn-df-it b { font-weight:650; color:var(--ink); }
-  .mn-df-it small, .mn-df-row small { display:block; font-size:11px; color:var(--ink-3); }
-  .mn-df-cy { font-size:12px; color:var(--ink-2); font-variant-numeric:tabular-nums; }
-  .mn-df-row > span:last-child small { display:inline; margin-left:6px; }
   .mn-ar { color:var(--ink-3); font-size:12px; }
   .mn-st { font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:999px; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .mn-st.ok { background:var(--pos-bg); color:var(--pos); } .mn-st.bad { background:var(--neg-bg); color:var(--neg); }
   .mn-st.na { background:var(--line-2); color:var(--ink-3); }
-  @media (max-width:980px) { .mn-df-wrap { column-count:1; } }
 </style>
 """
 
@@ -430,7 +425,7 @@ def sec_overview() -> str:
     flow = ''.join(f"""<div class="mn-card"><div class="k">{_e(k)}</div><ul>{''.join(f'<li>{_e(x)}</li>' for x in xs)}</ul></div>"""
                    for k, xs in FLOW)
     return f"""<div class="mn-lead"><b style="color:var(--ink)">{_e(lead())}</b><br>{_e(lead_sub())}</div>
-      <div class="mn-h"><b>데이터 흐름</b><span>화면 · 백테스트 · 알림 공통 정의</span></div>
+      <div class="mn-h"><b>데이터 흐름</b><span>원천에서 화면과 알림까지</span></div>
       <div class="mn-flow">{flow}</div>
       <div class="mn-src">구분 — {_legend()} · '-' 는 데이터 없음</div>"""
 
@@ -495,35 +490,27 @@ FIXED_DATE = {'국가별 증시 시가총액': _world_year, '시황 해설 · �
 
 
 def panel_info() -> list:
-    """과거 데이터(백테스트 패널) — results/quant_panel_info.json(quant-panel 워크플로) + 한국 분기 재무 시작 연도."""
+    """과거 데이터(백테스트 패널) — results/quant_panel_info.json(quant-panel 워크플로). 재무 시작 연도는 패널에서 종목 6천 행 넘게 차는 첫해(2026-12-26 측정)."""
     try:
         info = json.loads((ROOT / 'results' / 'quant_panel_info.json').read_text(encoding='utf-8'))
     except Exception:
         return []
-    try:
-        import pandas as _pd
-        fq = _pd.read_parquet(ROOT / 'data' / 'kr_fundamentals_q.parquet', columns=['year'])
-        kr_fin = f"{int(fq.year.min())}년~"
-    except Exception:
-        kr_fin = '-'
     out = []
-    for mk, lab, fin in (('KR', '한국', kr_fin + ' (DART · 네이버)'), ('US', '미국', '2014년~ (SEC EDGAR · 공시일 기준)')):
+    for mk, lab, fin in (('KR', '한국', '2003년~ (DART · 네이버)'), ('US', '미국', '2014년~ (SEC EDGAR)')):
         x = info.get(mk) or {}
         if x:
             out.append((lab, f"{x.get('start')} ~ {x.get('end')}", f"{x.get('syms', 0):,}종",
-                        '500억원+' if mk == 'KR' else '$0.2B+', fin))
+                        '500억원 이상' if mk == 'KR' else '2억 달러 이상', fin))
     return out
 
 
 def sec_data(live: bool = True) -> str:
-    """출처 → 항목 → 주기 → 기준일(2열 · 출처 상자 위에서부터 채움). live=False(PDF)는 기준일 칸을 뺀다."""
-    groups = []
-    hd = ('<div class="mn-df-row mn-df-hd"><span>항목</span><span>갱신 주기(KST)</span>'
-          + ('<span>갱신일</span>' if live else '') + '</div>')
+    """항목 → 출처 → 갱신 시점 → 갱신일. 표 하나(2026-12-26 — 출처마다 상자를 따로 그려 같은 머리줄이 8번 나왔다).
+    live=False(PDF)는 갱신일 칸을 뺀다."""
+    rows = []
     for src, items in DATA_FLOW:
-        rows = []
         for item, wf, path, lim in items:
-            st_ = ''
+            row = [_e(item), _e(src), _e(schedule(wf)), _e(lim) if lim else '']
             if live:
                 r = fresh(path)
                 if item in FIXED_DATE:
@@ -536,21 +523,23 @@ def sec_data(live: bool = True) -> str:
                     st_ = f'<span class="mn-st {"ok" if ok else "bad"}">{"✓" if ok else "!"} {_e(lab)}</span>'
                 else:
                     st_ = '<span class="mn-st na">-</span>'
-            rows.append(f"""<div class="mn-df-row{'' if live else ' pdf'}"><div class="mn-df-it"><b>{_e(item)}</b>{f'<small>{_e(lim)}</small>' if lim else ''}</div>
-              <span class="mn-df-cy">{_e(schedule(wf))}</span>{st_}</div>""")
-        groups.append(f'<div class="mn-df"><div class="mn-df-src">{_e(src)}</div>{hd}{"".join(rows)}</div>')
-    head = ('출처별 항목 · 갱신 주기 · 갱신일(마지막으로 반영된 데이터의 날짜) · ✓ 주기 내 정상 · ! 지연'
-            if live else '출처별 항목 · 갱신 주기 · 갱신일과 정상 여부는 화면에서 확인')
+                row.insert(3, st_)
+            rows.append(row)
+    head = ('✓ 제때 갱신됨 · ! 늦어지고 있음' if live else '항목별 최신 날짜와 정상 여부는 사이트에서 확인')
+    tbl = _table(['항목', '출처', '갱신 시점(한국 시간)'] + (['최신 날짜'] if live else []) + ['참고'], rows, {2: 'nw', 3: 'nw' if live else ''})
     pin = panel_info()
     past = ''
     if pin:
-        past = ('<div class="mn-h" style="margin-top:14px"><b>과거 데이터 — 백테스트 패널</b>'
+        past = ('<div class="mn-h" style="margin-top:14px"><b>백테스트에 쓰는 과거 자료</b>'
                 '<span>주봉 · 매주 토요일 갱신</span></div>'
-                + _table(['시장', '가격 기간', '종목 수', '편입 시총', '재무'], [tuple(_e(v) for v in r) for r in pin])
-                + '<div class="mn-src">편입 = 그 주 시가총액이 기준 이상인 종목 · 한 번 편입되면 이후 시총이 줄어도 제외하지 않음 · '
-                  '상장폐지 종목 포함, 상장폐지 시 마지막 거래 가격으로 청산 처리 · 재무는 공시 다음 날부터 사용(한국 DART 제출일 · 없으면 분기말 +45일·4분기 +90일, 미국 SEC 공시일).</div>')
-    return (f'<div class="mn-src" style="margin:0 2px 8px">{head}</div><div class="mn-df-wrap">' + ''.join(groups) + '</div>'
-            + '<div class="mn-src">전 항목 무료 공개 원천 · 각 표 하단에 출처 · 기준일 표기 · 예약 실행은 수 분~수십 분 지연 가능</div>' + past)
+                + _table(['시장', '가격 기간', '종목 수', '시가총액 기준', '재무'], [tuple(_e(v) for v in r) for r in pin])
+                + '<div class="mn-card" style="margin-top:8px"><ul>'
+                  '<li>시가총액이 기준을 한 번 넘은 종목은 이후 작아져도 계속 포함합니다.</li>'
+                  '<li>상장폐지 종목도 포함하고, 마지막 거래 가격으로 청산한 것으로 계산합니다.</li>'
+                  '<li>재무는 공시된 다음 날부터 씁니다. 한국은 제출일을 모르면 분기 말 45일 뒤(4분기는 90일 뒤)부터 씁니다.</li>'
+                  '<li>한국의 초기 연도는 재무가 있는 종목이 적고, 2016년 이전에 상장폐지된 회사는 재무가 빠져 있을 수 있습니다.</li></ul></div>')
+    return (f'<div class="mn-src" style="margin:0 2px 8px">{head}</div>' + tbl
+            + '<div class="mn-src">모두 무료로 공개된 자료입니다 · 보통 이 시각에 갱신되고, 작업이 밀리면 몇 시간 늦을 수 있습니다</div>' + past)
 
 
 def tg_icon_uri() -> str:
@@ -568,12 +557,13 @@ def tg_icon(px: int = 16) -> str:
 
 
 def sec_bot() -> str:
-    rows = [(f'<b style="color:var(--ink)">{_e(c)}</b>', _e(d)) for c, d in BOT_CMDS]
-    return (f'<div class="mn-lead">{tg_icon(18)}텔레그램 알림 봇 <a href="{BOT}" target="_blank" '
-            f'style="color:var(--accent);font-weight:700;text-decoration:none">{_BRAND.AT}</a>({_BRAND.NAME}). '
-            '종목 입력은 티커 · 6자리 코드 · 한글 종목명 지원.</div>'
-            + _table(['명령', '하는 일'], rows, {1: 'v'})
-            + '<div class="mn-src">종목 분석 화면의 텔레그램 버튼으로 /watch 즉시 등록 · 전체 명령어 /help</div>')
+    steps = ''.join(f'<div class="mn-card"><div class="k">{_e(n)}</div><div class="t">{_e(t)}</div><p>{_e(d)}</p></div>' for n, t, d in BOT_STEPS)
+    cmds = ''.join(f'<div class="mn-gap"></div><div class="mn-h"><b>{_e(g)}</b></div>'
+                   + _table(['보낼 말', '하는 일'], [(_e(c), _e(d)) for c, d in rows], {0: 'cmd', 1: 'v'}) for g, rows in BOT_CMDS)
+    return (f'<div class="mn-lead">{tg_icon(18)}<a href="{BOT}" target="_blank" '
+            f'style="color:var(--accent);font-weight:700;text-decoration:none">{_BRAND.AT}</a></div>'
+            f'<div class="mn-grid">{steps}</div>' + cmds
+            + '<div class="mn-src">사이트의 종목 분석 화면에 있는 텔레그램 버튼으로도 등록할 수 있습니다 · 전체 명령어는 /help</div>')
 
 
 def sec_method() -> str:
@@ -598,11 +588,11 @@ def sec_notes(limit: int | None = 20) -> str:
 
 # (id, 제목, 한 줄, 함수) — 공개. 화면 '전체 설명서' 하위 탭은 SCREEN 만, PDF 는 전부(같은 순서).
 SECTIONS = [
-    ('overview', '개요', '서비스 구성 · 데이터 흐름', sec_overview),
-    ('features', '탭별 기능', '탭별 기능 명세', sec_features),
-    ('routines', '운용 루틴', '주기별 점검 항목', sec_routines),
-    ('data', '데이터', '출처 · 항목 · 갱신 주기 · 최신성', sec_data),
-    ('bot', '텔레그램 봇', '알림 봇 명령어', sec_bot),
+    ('overview', '개요', '무엇을 볼 수 있나', sec_overview),
+    ('features', '탭별 기능', '화면마다 있는 기능', sec_features),
+    ('routines', '운용 루틴', '언제 무엇을 보나', sec_routines),
+    ('data', '데이터', '어디서 언제 가져오나', sec_data),
+    ('bot', '텔레그램 봇', '공시 · 시황 · 유튜브 요약을 받아 보기', sec_bot),
 ]
 SCREEN = ('data', 'bot')            # 개요·탭별 기능·루틴은 사용법의 '개요'·'운용 루틴' 탭과 중복이라 화면에서는 뺀다
 # 비공개(경영실) — 고객에게 다 보여줄 필요 없는 것. 공개 문서·PDF 에 넣지 않는다(2026-11-15).
@@ -621,7 +611,7 @@ def build_html(font_url: str | None = None) -> str:
     toc = ''.join(f'<li><b>{_e(t)}</b> — {_e(d)}</li>' for _i, t, d, _fn in SECTIONS)
     body = ''.join(f"""<section><div class="pg-h"><span>{i:02d}</span><h2>{_e(t)}</h2><em>{_e(d)}</em></div>
         {fn(False) if sid == 'data' else fn()}</section>""" for i, (sid, t, d, fn) in enumerate(SECTIONS, 1))
-    return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>STOCK DASHBOARD 사용설명서</title>
+    return f"""<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>STOCK STUDIAN 사용설명서</title>
 <style>{font}{_VARS}
 @page{{size:A4;margin:14mm 13mm 15mm}}
 body{{margin:0;background:#fff;font-family:'Pretendard','Noto Sans CJK KR','Malgun Gothic',sans-serif;color:var(--ink);
@@ -640,11 +630,11 @@ section{{page-break-before:always}} section:first-of-type{{page-break-before:aut
 .mn-flow{{grid-template-columns:repeat(4,1fr)!important}}
 .foot{{margin-top:18px;font-size:11px;color:var(--ink-3);line-height:1.7;border-top:1px solid var(--line);padding-top:8px}}
 </style>{CSS}</head><body><div class="mn">
-<div class="cover"><div class="kick">STOCK DASHBOARD · 사용설명서</div>
+<div class="cover"><div class="kick">STOCK STUDIAN · 사용설명서</div>
 <h1>{_e(lead())}</h1>
-<p>{_e(lead_sub())}<br>시장 국면 판정 → 주도주 후보 선별 → 개별 종목 실사 → 보유 종목 리스크 관리. DART · SEC EDGAR 공시와 시장 가격 매일 반영.</p>
+<p>{_e(lead_sub())}<br>시장 확인 → 종목 찾기 → 종목 분석 → 보유 종목 점검.</p>
 <ol>{toc}</ol>
-<div class="meta">화면 '📘 사용법 → 설명서'와 동일 원천에서 자동 생성.<br>
+<div class="meta">사이트의 '📘 사용법'과 같은 내용입니다.<br>
 사이트 {SITE}<br>텔레그램 {BOT}</div></div>
 {body}
 <div class="foot">{_e(DISCLAIMER)}</div></div></body></html>"""
