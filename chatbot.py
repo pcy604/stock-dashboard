@@ -14,6 +14,7 @@ import json
 import os
 import re
 
+VERSION = '2026-12-25a'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
 BASE = os.path.dirname(os.path.abspath(__file__))
 MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"]     # 무료 한도는 모델별 — Lite 가 넓다
 GROQ_MODEL = "llama-3.3-70b-versatile"

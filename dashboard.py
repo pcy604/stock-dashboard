@@ -1250,7 +1250,7 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 3:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-22g'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-25a'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
@@ -9565,7 +9565,7 @@ def _chat_box():
     import ui_fab as _FAB
     if getattr(_FAB, 'VERSION', None) != '2026-11-16b':      # 클라우드가 옛 모듈을 들고 있을 때
         _FAB = importlib.reload(_FAB)
-    if not hasattr(_CB, 'command'):
+    if getattr(_CB, 'VERSION', None) != '2026-12-25a':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
         _CB = importlib.reload(_CB)
     # 2026-11-16 — 고정 버튼 → 화면 위를 끌어 옮기는 원형 버튼(스터디언 로고 + AI 배지, 위치는 브라우저에 기억).
     _FAB.mount()
