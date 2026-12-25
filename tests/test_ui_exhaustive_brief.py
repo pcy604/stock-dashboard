@@ -86,25 +86,14 @@ def test_그_검사가_장식이_아니다():
 
 
 # ── 차니가 요구한 네 가지가 실제로 들어 있나 ───────────────────────
-def test_네_가지_요구가_다_들어_있다():
-    """⚠️ **화면 문자열만** 본다 — 주석으로 통과하면 절을 지워도 안 걸린다(실측)."""
+def test_요구한_절이_다_들어_있다():
+    """⚠️ **화면 문자열만** 본다 — 주석으로 통과하면 절을 지워도 안 걸린다(실측).
+    측정 기간은 맨 위 비교표, 조건 변경은 '조건 조합' 이 맡는다 — 같은 말을 여기서 되풀이하지 않는다(2026-12-25)."""
     seen = '\n'.join(_screen_strings(_fn_src('_brief')))
-    need = {'왜 만들었나': '연구 목적',
-            '어느 기간': '측정 구간',
-            '분해능 피력': '측정 분해능',
-            '필터 어필': '조건 변경',
-            '한계': '해석상 한계'}
-    miss = [k for k, v in need.items() if v not in seen]
+    miss = [v for v in ('연구 목적', '측정 분해능', '해석상 한계') if v not in seen]
     assert not miss, f'리포트 화면에 빠진 절: {miss}'
-
-
-def test_조건_변경_버튼이_실제로_탭을_바꾼다():
-    """장식 방지 — 버튼만 있고 아무 일도 안 하면 '바로 볼 수 있다'가 거짓이 된다."""
-    body = _fn_src('_brief')
-    assert "st.session_state['lab_sec']" in body, '버튼이 탭을 바꾸지 않는다'
-    assert 'st.rerun()' in body, '탭을 바꾸고 다시 그리지 않으면 화면이 그대로다'
-    for sec in ('🗺️ 결과 지도', '🧩 팩터별 보기', '🧪 직접 돌리기'):
-        assert sec in body, f'{sec} 로 가는 경로가 없다'
+    assert '측정 기간' in '\n'.join(_screen_strings(_fn_src('_headline')))
+    assert '조건 조합' in '\n'.join(_screen_strings(_fn_src('_combo_ui')))
 
 
 def test_render_가_리포트를_실제로_부른다():

@@ -368,6 +368,7 @@ hr { margin: 0.6rem 0 !important; }
 @media (max-width: 640px) {
   [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
   [data-testid="stHorizontalBlock"] > div { flex: 1 1 100% !important; min-width: 100% !important; }
+  [data-testid="stHorizontalBlock"][class*="st-key-exh_flow"] > div { flex: 0 0 auto !important; min-width: 0 !important; }  /* 연구실 조건 조합 — 체크박스는 폰에서도 옆으로 흐른다 */
   .block-container { padding-left: 0.7rem !important; padding-right: 0.7rem !important;
     padding-top: 2.5rem !important; }
   .stTabs [data-baseweb="tab"] { padding: 6px 10px !important; font-size: 12.5px !important; }
