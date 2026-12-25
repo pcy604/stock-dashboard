@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """매크로 변곡점 연구 검산 — 미래 정보 차단 · 알려진 정답 · 채점기 정답. 시세 캐시(MT_CACHE)가 없으면 그 검사만 건너뛴다."""
+import pytest
+pytest.importorskip("scipy")   # 연구용 의존성 — 앱 requirements 에는 없다
 import json, os, sys
 import numpy as np, pandas as pd, pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
