@@ -114,12 +114,23 @@ def _f(x):
     return float(x.replace(',', '')) if x else None
 
 
+def buy_paused() -> bool:
+    """주문 봇이 매수를 멈췄나(live/v19_pause.json) — 화면 문구가 봇 상태와 같은지 비교하는 기준."""
+    try:
+        d = json.load(open(os.path.join(ROOT, 'live', 'v19_pause.json'), encoding='utf-8'))
+        return d.get('paused') is not False
+    except FileNotFoundError:
+        return False
+    except Exception:
+        return True
+
+
 def parse_screen(txt: str) -> dict:
     s = {}
     m = re.search(r'이번 주 시장 신호[^\n]*?(\d{4}-\d{2}-\d{2}) 주봉 기준', txt)
     s['week'] = m.group(1) if m else None
     i = txt.find('주봉 기준')                       # 상단 상태줄이 아니라 종합 카드의 판정 문구
-    m = re.search(r'(신규 매수 가능|부분 허용|신규 매수 중지)[^\n]*(?:\n+[^\n]+)?', txt[i:] if i >= 0 else txt)
+    m = re.search(r'(자동매매 매수 중지|신규 매수 가능|부분 허용|신규 매수 중지)[^\n]*(?:\n+[^\n]+)?', txt[i:] if i >= 0 else txt)
     s['head'] = re.sub(r'\s*\n+\s*', ' — ', m.group(0).strip()) if m else None
     s['rows'], s['now'] = {}, {}
     for lab in IDX:                               # 2026-12-22 두 칸: '코스피 5,173.41 / 이번 주 5주선보다 +0.8% / 확정 12-18 주봉 5,150.48 · 5주선 … (위)'
@@ -208,7 +219,7 @@ def compare(screen: dict, tr: dict, now: pd.Timestamp) -> list:
                 f"화면 {card['dd']:+.1f}% · 원자료 {dd:+.1f}%")
     if len(flags) == 2:
         n = sum(flags.values())
-        exp = '신규 매수 가능' if n == 2 else '신규 매수 중지' if n == 0 else '부분 허용'
+        exp = '자동매매 매수 중지' if buy_paused() else '신규 매수 가능' if n == 2 else '신규 매수 중지' if n == 0 else '부분 허용'
         h = screen.get('head') or ''
         add('판정 문구', h.startswith(exp), f"화면 '{h[:30]}' · 원자료 기준 '{exp}'")
     return res

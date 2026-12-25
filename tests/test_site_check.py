@@ -1,6 +1,7 @@
 """실사이트 값 검증기(tools/site_check.py) — 화면 글자 파싱·비교·카나리. 네트워크 없이 고정 화면 글자로."""
 import os, sys
 import pandas as pd
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -8,6 +9,12 @@ import site_check as S  # noqa: E402
 
 TXT = open(os.path.join(ROOT, 'tests', 'fixtures', 'site_home.txt'), encoding='utf-8').read()
 NOW = pd.Timestamp('2026-12-21 09:00')
+
+
+@pytest.fixture(autouse=True)
+def _buying(monkeypatch):
+    """화면 예시는 봇이 매수하던 때의 것 — 매수 중지 상태는 아래 test_paused_wording 이 따로 본다."""
+    monkeypatch.setattr(S, 'buy_paused', lambda: False)
 
 
 def _truth(kospi_1218=5150.48, kosdaq_1218=746.92):
@@ -162,3 +169,10 @@ def test_slow_first_screen_is_waited_for(monkeypatch):
 def test_screen_that_never_finishes_still_fails(monkeypatch):
     txt, sec = _read(monkeypatch, [(0, 0, '사용법')], limit=60)
     assert sec > 60 and not S.compare(S.parse_screen(txt), {}, S.pd.Timestamp('2026-12-24 10:00'))[0]['ok']
+
+
+def test_paused_wording(monkeypatch):
+    monkeypatch.setattr(S, 'buy_paused', lambda: True)
+    t = TXT.replace('신규 매수 가능', '자동매매 매수 중지')
+    bad = lambda x: [r for r in S.compare(S.parse_screen(x), _truth(5160.4, 748.1), NOW) if r['item'] == '판정 문구' and not r['ok']]
+    assert not bad(t) and bad(TXT)

@@ -19,7 +19,7 @@ import quant_engine as Q
 
 SRC = 'STOCK STUDIAN 자체 백테스트'
 REL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/quant_panel_{m}.parquet'
-_MK = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
+_MK = {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}
 _IDX = {'US': ['SPX', 'NDX'], 'KR': ['MKT', 'KOSPI']}   # 첫 번째 = 기본 지수 게이트
 KR_FIN_START = '2017-06-01'   # 12-20 이제 **예비값** — 실제 시작은 fin_start(P)(패널에서 잰다). 패널을 못 읽을 때만 쓴다
 # 2026-11-08 점검: 미국 패널 종가는 배당 반영 수정주가(AAPL 2024-11 219.2 vs 원가격 ~222) → 가격지수 SPX 와 비교하면 전략이 연 1.5%p 안팎 공짜로 앞섬.
@@ -577,8 +577,9 @@ def _filter_bar(m, base, pname):
                     continue
                 if b in _BIN:
                     v0 = 0 if o and o.get('value') in (0, 0.0) and o.get('op') == '==' else 1
-                    v = st.radio('값', [1, 0], index=[1, 0].index(v0), horizontal=True, key=f'{K}|{b}|b',
+                    v = st.segmented_control('값', [1, 0], default=v0, key=f'{K}|{b}|b',
                                  format_func=lambda z: '예' if z == 1 else '아니오', label_visibility='collapsed')
+                    v = v0 if v is None else v          # 고른 버튼을 다시 누르면 None 이 온다
                     out.append(dict(field=fk, op='==', value=v)); pos[i] = len(out); txt.append(f"{i}. {lab} {'예' if v else '아니오'}")
                     continue
                 lo0 = hi0 = None
@@ -662,12 +663,14 @@ def _cash_box(m, base, pname):
             base = json.loads(json.dumps(base)); base.pop('cash', None)
             return base
         c = st.columns([1.2, 1, 0.8, 0.8, 1])
-        rule = c[0].radio('이탈 신호', ['ma', 'stall'], index=1 if cs0.get('rule') == 'stall' else 0, horizontal=True, key=f'{K}|rule',
-                          format_func=lambda v: '이평선 이탈' if v == 'ma' else '신고가 정체')
+        _r0 = 'stall' if cs0.get('rule') == 'stall' else 'ma'
+        rule = c[0].segmented_control('이탈 신호', ['ma', 'stall'], default=_r0, key=f'{K}|rule',
+                                      format_func=lambda v: '이평선 이탈' if v == 'ma' else '신고가 정체') or _r0
         ixs = _CIX[m]
         ix = c[1].selectbox('지수', ixs, index=ixs.index(cs0['index']) if cs0.get('index') in ixs else 0, key=f'{K}|ix', format_func=_IDXN.get)
-        unit = c[2].radio('단위', ['w', 'd'], index=1 if cs0.get('unit') == 'd' else 0, horizontal=True, key=f'{K}|u',
-                          format_func=lambda v: '주' if v == 'w' else '일')
+        _u0 = 'd' if cs0.get('unit') == 'd' else 'w'
+        unit = c[2].segmented_control('단위', ['w', 'd'], default=_u0, key=f'{K}|u',
+                                      format_func=lambda v: '주' if v == 'w' else '일') or _u0
         u = '주' if unit == 'w' else '일'
         n = c[3].number_input(f"n({u})", 1, 500, int(cs0.get('n') or (10 if unit == 'w' else 50)), 1, key=f'{K}|n',
                               help='이평선 이탈: n선 · 신고가 정체: 신고가 뒤 n봉 동안 새 신고가 없음')
@@ -895,7 +898,8 @@ def _advanced(m, base, pname):
         rk_lab = next(o for o, kk in _FKEY.items() if kk.split(':')[0] == base['rank']['field'].split(':')[0])
         rk = r1.selectbox('③ 순위 매기는 지표', _FOPT, index=_FOPT.index(rk_lab))
         rk_n = r2.text_input('순위 지표의 n(해당 시)', base['rank']['field'].split(':')[1] if ':' in base['rank']['field'] else '13')
-        rk_d = r3.radio('방향', ['큰 값 먼저', '작은 값 먼저'], index=0 if base['rank'].get('desc', True) else 1, horizontal=True)
+        _d0 = '큰 값 먼저' if base['rank'].get('desc', True) else '작은 값 먼저'
+        rk_d = r3.segmented_control('방향', ['큰 값 먼저', '작은 값 먼저'], default=_d0) or _d0
 
         st.markdown("**④ 비중 (요구 2·3)** — 종목 비중의 합 = 주식 비중, 나머지 = 현금")
         b1, b2, b3 = st.columns(3)
@@ -1000,7 +1004,7 @@ def _advanced(m, base, pname):
 
 def render(mkt_sel: str, tsrc):
     st.caption("조건을 고르면 바로 계산합니다. 주봉 종가로 판단 → 다음 주 시가 매매 · 손절은 주중 스탑 · 편도 0.3% · 상장폐지 종목 포함.")
-    mk = [m for m in (['US', 'KR'] if mkt_sel == '전체' else [mkt_sel])]
+    mk = [m for m in (['KR', 'US'] if mkt_sel == '전체' else [mkt_sel])]
     m = mk[0] if len(mk) == 1 else st.segmented_control('시장', mk, default='KR', key='qb_m', format_func=_MK.get) or 'KR'
     pname, base = _easy(m)
     if not st.session_state.get('qb_adv'):

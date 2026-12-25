@@ -13,7 +13,7 @@ import streamlit as st
 
 PATH = 'results/winners_reverse.json'
 SRC = 'STOCK STUDIAN 자체 분석'
-_MK = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
+_MK = {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}
 _C1, _C2 = '#0e5a6b', '#D9363E'
 
 

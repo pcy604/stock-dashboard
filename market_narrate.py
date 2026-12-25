@@ -86,6 +86,12 @@ def summary(f):
     return " ".join(S)
 
 
+def _buy_paused():
+    """주문 봇이 매수를 멈췄나(live/v19_pause.json)."""
+    from live import v19_pause
+    return bool(v19_pause.why())
+
+
 def signal(f):
     """2026-11-26 차니: '시장 방향은 어떻게 활용하는 건지 모르겠다' → 신호등 + 지금 무엇을 뜻하나 + 무엇이 바뀌면 바뀌나.
     한국 = 우리 실전 규칙(주봉 5주선, 금요일 종가). 미국 = S&P500 200일선(참고 지표 · 11-28 오닐 제거)."""
@@ -95,6 +101,8 @@ def signal(f):
             return "", ""
         below = [x for x in g if not x["gate5w"]["on"]]
         if not below:
+            if _buy_paused():
+                return "🟢", "코스피·코스닥 모두 주봉 5주선 위 — 지수 추세는 살아 있습니다. 자동매매는 신규 매수를 멈춘 상태입니다."
             return "🟢", "신규 매수 가능 — 코스피·코스닥 모두 주봉 5주선 위(실전 규칙)."
         parts = []
         for x in below:
@@ -102,6 +110,8 @@ def signal(f):
             if lg is not None:
                 ma = x["close"] / (1 + lg / 100)
                 parts.append(f"{x['name']} 5주선 {ma:,.0f}(" + (f"{abs(lg):.1f}% 위" if lg >= 0 else f"+{(1 / (1 + lg / 100) - 1) * 100:.1f}% 필요") + ")")
+        if _buy_paused():
+            return "🔴", "주봉 5주선 아래에 있는 지수가 있습니다 — " + ", ".join(parts) + ". 자동매매는 신규 매수를 멈춘 상태입니다."
         return "🔴", ("신규 매수 쉬는 구간 — 실전 규칙은 지수가 주봉 5주선 위로 금요일 마감해야 다시 산다. "
                       + "재개 조건: " + ", ".join(parts) + " 위에서 금요일 마감.")
     # 2026-11-28 — 미국 신호등에서 오닐(팔로스루·분배일) 제거. 미국은 실전 규칙이 없다 → 참고 지표 S&P500 200일선만.

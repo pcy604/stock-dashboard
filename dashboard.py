@@ -133,7 +133,7 @@ _COL_HELP = {
     '종가': '신호가 난 주의 종가(달러).',
     '고점대비': '(종가 ÷ 52주 최고가 − 1) × 100. 0%면 신고가, 음수면 그만큼 내려와 있습니다.',
     'YTD': '연초 첫 거래일 종가 대비 수익률(%). 신호 시점 기준입니다.',
-    '52주고': '최근 52주 중 가장 높았던 **주봉 종가**. 장중 고가가 아닙니다.',
+    '52주고': '최근 52주 중 가장 높았던 가격(장중 고가 포함). 종목 분석 화면의 52주 고점은 종가 기준이라 이 값보다 낮을 수 있습니다.',
     '52주저': '최근 52주 중 가장 낮았던 **주봉 종가**.',
     '저점대비': '(종가 ÷ 52주 최저가 − 1) × 100. 바닥에서 얼마나 올라왔는지입니다.',
     '매출가속': '매출 성장률의 **전분기 대비 변화**(%p). '
@@ -1251,7 +1251,7 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 3:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-26a'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-26b'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
@@ -1466,7 +1466,18 @@ def _gate_now():
                 done[lab] = g
     except Exception as _e:
         print(f'주봉 판정 계산 실패 — 계획표 값으로: {type(_e).__name__}: {_e}')
-    return _UH.gate(_live_plan() or {}, done)
+    return _UH.gate(_live_plan() or {}, done, _buy_paused())
+
+
+def _buy_paused() -> str:
+    """주문 봇이 매수를 멈췄으면 이유(live/v19_pause.json) — 화면이 봇과 다른 말을 하지 않게.
+    새 실전 규칙이 매수를 시작하면 이 표시도 그 규칙 기준으로 바꿔야 한다(리버모어 랩은 이 스위치와 무관하다)."""
+    try:
+        from live import v19_pause as _P
+        return _P.why()
+    except Exception as _e:
+        print(f'매수 중지 여부 확인 실패: {type(_e).__name__}: {_e}')
+        return ''
 
 
 def _status_bar(v):
@@ -1479,7 +1490,7 @@ def _status_bar(v):
     gt = _gate_now()
     col = {'g': '#15803d', 'r': '#b91c1c', 'y': '#b45309'}.get(gt['tone'], '#6b7280')
     if gt['rows']:
-        sw = (f"<b style='color:{col}'>신규 매수 {'가능' if gt['tone'] == 'g' else '중지' if gt['tone'] == 'r' else '부분'}</b> "
+        sw = (f"<b style='color:{col}'>" + ('자동매매 매수 중지' if gt['paused'] else f"신규 매수 {'가능' if gt['tone'] == 'g' else '중지' if gt['tone'] == 'r' else '부분'}") + "</b> "
               + ' · '.join(f"{r['lab']} 5주선 {'위' if r['rule_ok'] else '아래'}" for r in gt['rows'])
               + (" <span style='color:#b45309'>(이번 주 오버라이드)</span>" if gt.get('override') else ''))
     else:
@@ -1780,7 +1791,7 @@ with (t_cap or st.empty()), guard('시총 상위'):
     # 2026-11-14 — 종합 '시총 상위 10'의 확장판. 몇 개를 볼지 숫자를 직접 넣는다(목록 하드코딩 금지 규칙).
     _lab_enter(t_cap)
     _retc = load_json(Path('results/returns.json')) or {}
-    _cn = st.number_input("표시 종목 수", min_value=10, max_value=500, value=50, step=10, key="cap_n")
+    _cn = st.number_input("표시 종목 수", min_value=10, max_value=500, value=50, step=10, key="cap_n", width=180)
     _crows = [{'종목': s_['name'], '코드': s_['sym'], '1개월(%)': s_.get('ret_1m'), 'YTD(%)': s_.get('ret_ytd'),
                '1년(%)': s_.get('ret_12m')} for s_ in (_retc.get('stocks') or [])
               if _GMKT == '전체' or s_.get('market') == _GMKT]
@@ -1791,10 +1802,11 @@ with (t_cap or st.empty()), guard('시총 상위'):
         _cdf = _cdf.head(int(_cn))
         st.subheader(f"🏦 시총 상위 {len(_cdf)}종 — 정렬: 시총(달러 환산)")
         _tsrc('KRX·SEC 시총 → common_metrics · 기간 수익률 returns.json · ' + _cm.source_label(_CMM), path='results/returns.json')
+        _ccfg = _cm.help_config(st, _cdf) | {c: st.column_config.NumberColumn(c, format='%+.1f') for c in ('YTD(%)', '1년(%)')}   # 1개월 열과 같은 부호 표기
         if getattr(st, '_tbl_ver', 0) >= 7:
-            st.dataframe(_cdf, hide_index=True, column_config=_cm.help_config(st, _cdf), tkey='cap_top')   # spec 은 df.attrs 로 전달
+            st.dataframe(_cdf, hide_index=True, column_config=_ccfg, tkey='cap_top')   # spec 은 df.attrs 로 전달
         else:
-            st.dataframe(_cdf, hide_index=True, column_config=_cm.help_config(st, _cdf), key='cap_top')
+            st.dataframe(_cdf, hide_index=True, column_config=_ccfg, key='cap_top')
         st.caption(cap_caption())
 
 
@@ -3424,8 +3436,10 @@ def _alert_px():
 
 def _macro_live_top():
     P = _alert_px()
-    st.subheader("실전 판정 — 지금 돈을 움직이는 규칙")
-    st.caption("실전 시범(토스·한국 단독)은 종목이 속한 시장(코스피/코스닥)의 **주봉 종가가 5주선 위일 때만** 신규 매수·불타기를 한다(live/PREREG v1.4). "
+    _pz = _buy_paused()
+    st.subheader("지수 신호 — 주봉 5주선" if _pz else "실전 판정 — 지금 돈을 움직이는 규칙")
+    st.caption("자동매매는 신규 매수를 멈췄습니다. 아래는 지수가 주봉 5주선 위에 있는지만 보여 줍니다." if _pz else
+               "실전 시범(토스·한국 단독)은 종목이 속한 시장(코스피/코스닥)의 **주봉 종가가 5주선 위일 때만** 신규 매수·불타기를 한다(live/PREREG v1.4). "
                "S&P500 200일선(옛 원칙 v1.3 코어 스위치)은 미국 슬리브 중단(2026-11-04) 뒤 **참고** — 지금 돈을 움직이는 건 앞의 두 카드와 봇 계획표뿐이다.")
     kg, qg = _V.weekly_gate(P['^KS11'][0]), _V.weekly_gate(P['^KQ11'][0])
     spy = fetch_index_history('SPY', 400)
@@ -3455,7 +3469,9 @@ def _macro_live_top():
     kr_ok, kq_ok = (pix.get('KR') or {}).get('ok'), (pix.get('KQ') or {}).get('ok')
     _pv = ('신규 중지' if kr_ok is False and kq_ok is False else ('신규 가능' if kr_ok and kq_ok else '시장별로 다름')) if pix else '계획표 없음'
     _ovr = [(pix.get(k) or {}).get('override') for k in ('KR', 'KQ') if (pix.get(k) or {}).get('override')]
-    if _ovr:                                # 2026-11-12 감사: 오버라이드 주에 '신규 가능'·'계산 불일치' 경고가 같이 떠 모순으로 보였다
+    if _pz:
+        _pv = '매수 중지'
+    elif _ovr:                              # 2026-11-12 감사: 오버라이드 주에 '신규 가능'·'계산 불일치' 경고가 같이 떠 모순으로 보였다
         _pv = '오버라이드'
     c4.metric('봇 계획표 · 이번 주', _pv, f"{plan.get('made', '-')} 작성", delta_color='off', delta_arrow='off',
               help='live/plan_latest.json — 매주 토 18:23 KST 에 금요일 주봉으로 다시 만든다. 봇(live/bot.py)은 이 표만 따른다.')
@@ -3570,6 +3586,7 @@ def _macro_kr_block():
                                     line=dict(width=2, color='#b4462b'), hovertemplate='%{x|%m-%d} %{y:,.1f}조원<extra></extra>'))
         fig2.update_layout(height=220, margin=dict(l=8, r=8, t=24, b=8), hovermode='x unified', showlegend=False,
                            title=dict(text='신용잔고(빚) 추이', font=dict(size=13), x=0), yaxis_title='조원')
+        fig2.update_xaxes(tickformat='%Y-%m-%d' if (_dd['date'].iloc[-1] - _dd['date'].iloc[0]).days < 90 else '%Y-%m')   # 옆 차트와 같은 날짜 표기
         st.plotly_chart(fig2, use_container_width=True, key='mac_kr_credit')
         st.caption(f"신용잔고 = 증권사 돈을 빌려 산 주식 잔액(유가+코스닥) · 수집 시작 {_dep[0]['date']} 이후만 표시")
     st.caption(f"출처: {K.get('src', '네이버 금융')} · OECD/FRED(수출) · 마지막 갱신: {K.get('generated', '⚠️ 미수집')}"
@@ -3781,7 +3798,7 @@ def _index_valuation_block():
     st.subheader("지수 밸류에이션 — 지금은 역사적으로 싼가")
     _c1, _c2 = st.columns([1, 2])
     _k = _c1.segmented_control('지표', ['PER', 'PBR', 'CAPE'], default='PER', key='ixv_k', label_visibility='collapsed') or 'PER'
-    _yr = _c2.segmented_control('기간', ['전체', '30년', '10년'], default='전체', key='ixv_y', label_visibility='collapsed') or '전체'
+    _yr = _c2.segmented_control('기간', ['10년', '30년', '전체'], default='전체', key='ixv_y', label_visibility='collapsed') or '전체'
     cols = st.columns(3)
     for title, col in zip(('코스피', '코스닥', 'S&P500'), cols):       # 계산·그림은 index_val — 지수 화면(ui_index)과 같은 값
         r = _IV.read(L, ix, *_IV.NAMES[_UIX.BY_NAME[title]], _k.lower(), None if _yr == '전체' else int(_yr[:2]))
@@ -5737,10 +5754,10 @@ def _tab_analysis():
                     _dd = (price_now / _hi52 - 1) * 100
                     _wk = _ttp.get('weeks_since_high')
                     _hi52d = pd.Timestamp(hist['Close'].tail(252).idxmax())      # 2026-11-10 차니: 고점 날짜도 같이
-                    _chips.append(('neg' if _dd < -20 else '', f"52주 고점({_hi52d:%y.%m.%d}) 대비", f"{_dd:+.1f}%"
+                    _chips.append(('neg' if _dd < -20 else '', f"52주 종가 고점({_hi52d:%y.%m.%d}) 대비", f"{_dd:+.1f}%"
                                    + (f" · 신고가 후 {_wk}주" if _wk else " · 이번 주 신고가" if _wk == 0 else '')))
                     if _lo52 > 0:
-                        _chips.append(('pos', '52주 저점 대비', f"{(price_now / _lo52 - 1) * 100:+.0f}%"))
+                        _chips.append(('pos', '52주 종가 저점 대비', f"{(price_now / _lo52 - 1) * 100:+.0f}%"))
                     if len(hist) > 252:
                         _r1 = (price_now / float(hist['Close'].iloc[-253]) - 1) * 100
                         _chips.append(('pos' if _r1 >= 0 else 'neg', '1년 수익률', f"{_r1:+.1f}%"))
@@ -6589,7 +6606,7 @@ def _tab_analysis():
 
 
                     yr1  = hist.tail(252)
-                    yr_h = yr1['High'].max();   yr_l = yr1['Low'].min()
+                    yr_h = yr1['Close'].max();  yr_l = yr1['Close'].min()      # 같은 화면의 다른 52주 숫자와 같은 종가 기준(2026-12-25)
                     ret_1m  = (price_now / hist['Close'].iloc[-22] - 1)*100  if len(hist) > 22  else None
                     ret_3m  = (price_now / hist['Close'].iloc[-66] - 1)*100  if len(hist) > 66  else None
                     ret_6m  = (price_now / hist['Close'].iloc[-126] - 1)*100 if len(hist) > 126 else None
@@ -6676,8 +6693,8 @@ def _tab_analysis():
 
                     # 지표: (라벨, 표시값)  — 없으면 '-'
                     val_rows = [
-                        ('52주 고점',   _pcur(yr_h)),
-                        ('52주 저점',   _pcur(yr_l)),
+                        ('52주 고점(종가)', _pcur(yr_h)),
+                        ('52주 저점(종가)', _pcur(yr_l)),
                         ('52주 저점 대비', f"{(price_now/yr_l-1)*100:+.0f}%" if yr_l else '-'),   # '52주 위치 %'는 뜻이 안 읽혀 교체(2026-10-21)
                         ('연간 변동성',  _fx(vol_20, '%')),
                         ('PER (TTM)',   _fx(_vb.get('per_ttm'), 'x')),
@@ -6793,9 +6810,9 @@ def _tab_analysis():
                     for (lab, _mser), colr in zip(_ma_s, ['#2453C8', '#B45309']):
                         fig.add_trace(go.Scatter(x=disp.index, y=_cut(_mser), mode='lines',
                                                  line=dict(color=colr, width=1.6), name=lab), row=1, col=1)
-                    _hi52 = float(hist['High'].tail(252).max())
+                    _hi52 = float(hist['Close'].tail(252).max())
                     fig.add_hline(y=_hi52, line_color='rgba(17,24,39,.45)', line_dash='dot', row=1, col=1,
-                                  annotation_text=f"52주 고점 {price_unit}{_hi52:,.0f} ", annotation_position='top right',
+                                  annotation_text=f"52주 고점(종가) {price_unit}{_hi52:,.0f} ", annotation_position='top right',
                                   annotation_font=dict(size=11, color='#374151'))
                     fig.add_hline(y=_hi52 * 0.8, line_color='rgba(220,38,38,.55)', line_dash='dash', row=1, col=1,
                                   annotation_text=f"고점 −20% {price_unit}{_hi52 * 0.8:,.0f} · 청산 기준선 ",
@@ -8836,7 +8853,7 @@ def _chat_box():
     import ui_fab as _FAB
     if getattr(_FAB, 'VERSION', None) != '2026-11-16b':      # 클라우드가 옛 모듈을 들고 있을 때
         _FAB = importlib.reload(_FAB)
-    if getattr(_CB, 'VERSION', None) != '2026-12-25a':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
+    if getattr(_CB, 'VERSION', None) != '2026-12-26a':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
         _CB = importlib.reload(_CB)
     # 2026-11-16 — 고정 버튼 → 화면 위를 끌어 옮기는 원형 버튼(스터디언 로고 + AI 배지, 위치는 브라우저에 기억).
     _FAB.mount()
@@ -9316,7 +9333,7 @@ def _home_todo(V, owner=False):
     st.subheader("이번 주 할 일")
     pl = _live_plan() or {}
     kr = (pl.get('sleeves') or {}).get('KR') or {}
-    gt = _UH.gate(pl)
+    gt = _UH.gate(pl, paused=_buy_paused())
     led = _led()
     ka, stl = _ops_counts()
     pf = st.session_state.get('pf_eval')
@@ -9367,7 +9384,7 @@ def _home_todo(V, owner=False):
 def _ops_today():
     """📟 오늘 운영(2026-11-12, 소유자만) — 종합에서 옮김: 오늘 할 일·봇 기록 · 실전 계좌 · 보유 종목 실적 기한 · 이번 주 실행 점검."""
     st.subheader("📟 오늘 운영 — 소유자만")
-    gt = _UH.gate(_live_plan() or {})
+    gt = _UH.gate(_live_plan() or {}, paused=_buy_paused())
     ka, stl = _ops_counts()
     _home_today(gt, ka, stl)
     _home_account()

@@ -11,7 +11,7 @@ import streamlit as st
 import quant_lab as Q
 
 PX, IX = 'results/trade_px.parquet', 'results/trade_idx.parquet'
-_MK = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
+_MK = {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}
 _GRP = {'승자100': '대박주 100', '대조100': '평범한 종목 100'}
 
 
@@ -73,7 +73,7 @@ def render(mkt_sel: str, tsrc):
         return
     mt = os.path.getmtime(PX)
     S, I = _load(mt)
-    mkts = tuple(m for m in (['US', 'KR'] if mkt_sel == '전체' else [mkt_sel]) if any(x['mkt'] == m for x in S))
+    mkts = tuple(m for m in (['KR', 'US'] if mkt_sel == '전체' else [mkt_sel]) if any(x['mkt'] == m for x in S))
     if not mkts:
         st.info("이 시장의 표본이 아직 없습니다.")
         return
@@ -153,7 +153,7 @@ def render(mkt_sel: str, tsrc):
     # ── 한 종목 차트 ───────────────────────────────────
     with st.expander("🔍 종목 하나 골라 매수·매도 지점 보기", expanded=False):
         g1, g2 = st.columns([1, 2])
-        grp = g1.radio("그룹", list(_GRP), format_func=_GRP.get, key='lab_grp')
+        grp = g1.segmented_control("그룹", list(_GRP), default=list(_GRP)[0], format_func=_GRP.get, key='lab_grp') or list(_GRP)[0]
         Dg = D[D.grp == grp].sort_values('bh', ascending=False)
         lab = {f"{r['name']} ({r.sym}) — 전략 ×{r.mult:.2f} / 보유 ×{r.bh:.2f}": (r.market, r.sym) for _, r in Dg.iterrows()}
         pick = g2.selectbox("종목", list(lab), key='lab_pick')

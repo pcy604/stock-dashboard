@@ -366,6 +366,8 @@ def _sections(f, long, checkpoints=None):
             gates.append((x["name"], bool(g["on"]), ma, lg))
         if gates:
             on = [g for g in gates if g[1]]
+            from live import v19_pause
+            halted = bool(v19_pause.why())       # 2026-12-25 — 봇이 매수를 멈춘 동안 '매수 가능'이라고 쓰지 않는다
             head = "신규 매수 가능" if len(on) == len(gates) else "신규 매수 중지" if not on else "일부만 허용"
             parts = []
             for nm, is_on, ma, lg in gates:
@@ -376,8 +378,12 @@ def _sections(f, long, checkpoints=None):
                 else:
                     parts.append(f"{nm} 매수 {'가능' if is_on else '중지'}"
                                  + (f"(5주선 {ma:,.0f} {'위' if (lg or 0) >= 0 else '아래'})" if ma else ""))
-            box.append(f"{head} — " + " · ".join(parts))
-            desc.append("우리 규칙은 지수가 5주선(최근 5주 평균 가격) 위에서 금요일 종가로 마감해야 그 시장 종목을 새로 삽니다.")
+            if halted:
+                box.append("지수 신호 — " + " · ".join(f"{nm} 5주선{f' {ma:,.0f}' if ma else ''} {'위' if (lg or 0) >= 0 else '아래'}" for nm, _, ma, lg in gates))
+                desc.append("5주선(최근 5주 평균 가격) 위아래로 추세를 봅니다. 지금 자동매매는 신규 매수를 멈춘 상태입니다.")
+            else:
+                box.append(f"{head} — " + " · ".join(parts))
+                desc.append("우리 규칙은 지수가 5주선(최근 5주 평균 가격) 위에서 금요일 종가로 마감해야 그 시장 종목을 새로 삽니다.")
         if pf:
             bits = []
             if pf.get("since") and pf.get("asof"):

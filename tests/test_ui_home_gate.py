@@ -51,3 +51,12 @@ def test_two_column_rank_keeps_tags_in_tooltip():
     h = U._rank_two([dict(name=f'종목{i}', sym=str(i), ret=1.0, tag='거래대금 3위', young=True) for i in range(8)], 'tag')
     assert '--rows:4' in h and "title='종목0 · 거래대금 3위 · 상장 1년 미만'" in h and '<em>' not in h
     assert len(re.findall("class='hm-row'", h)) == 8
+
+
+def test_card_says_paused_while_the_bot_does_not_buy():
+    """2026-12-25 — 봇은 매수를 멈췄는데 화면은 지수만 보고 '신규 매수 가능'이라고 했다."""
+    g = U.gate(MID, DONE, paused='x')
+    assert g['head'] == '자동매매 매수 중지 — 코스피·코스닥 모두 주봉 5주선 위' and g['tone'] == 'k' and g['paused']
+    half = U.gate(MID, dict(DONE, 코스피=dict(close=5000, ma=5048.40, week='2026-12-18')), paused='x')
+    assert half['head'].endswith('코스닥만 주봉 5주선 위')
+    assert U.gate({}, None, paused='x')['tone'] == 'k' and not U.gate({}, None, paused='x')['paused']

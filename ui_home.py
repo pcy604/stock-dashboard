@@ -20,7 +20,7 @@ import ui_index as _IX
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
-VERSION = '2026-12-26a'
+VERSION = '2026-12-26b'
 
 CSS = """
 <style>
@@ -268,7 +268,7 @@ def _num(v) -> str:
 
 
 # ── 데이터 조립 ──────────────────────────────────────────────────────────
-def gate(plan: dict, done: dict | None = None) -> dict:
+def gate(plan: dict, done: dict | None = None, paused: str = '') -> dict:
     """지수 게이트 — 규칙상 판정(rule_ok)과 봇이 실제로 쓰는 값(ok, 오버라이드 포함)을 따로.
 
     done = {'코스피': verdict.weekly_gate 결과, …} — **끝난 주**의 주봉. 있으면 숫자·판정은 이걸 쓴다(2026-12-22 차니:
@@ -300,7 +300,12 @@ def gate(plan: dict, done: dict | None = None) -> dict:
     else:
         on = [r['lab'] for r in rows if r['rule_ok']]
         head, tone = f"부분 허용 — {'·'.join(on)} 소속 종목만 신규 매수", 'y'
-    return dict(rows=rows, head=head, tone=tone, override=ov, conflict=conflict, made=(plan or {}).get('made'))
+    if paused and rows:      # 2026-12-25 — 봇은 매수를 멈췄는데 지수 조건만 보고 '신규 매수 가능'이라고 나갔다
+        on = [r['lab'] for r in rows if r['rule_ok']]
+        where = '모두 주봉 5주선 위' if n_ok == len(rows) else '모두 주봉 5주선 아래' if not on else None
+        head, tone = ('자동매매 매수 중지 — ' + (f"{'·'.join(r['lab'] for r in rows)} {where}" if where
+                      else f"{'·'.join(on)}만 주봉 5주선 위")), 'k'
+    return dict(rows=rows, paused=bool(paused and rows), head=head, tone=tone, override=ov, conflict=conflict, made=(plan or {}).get('made'))
 
 
 def one_liner(rep: dict) -> tuple[str, str]:

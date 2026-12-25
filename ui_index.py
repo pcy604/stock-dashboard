@@ -204,7 +204,7 @@ def _valuation(key: str, home, src: dict) -> None:
     if opts:
         c1, c2 = st.columns([1, 1.6])
         a = c1.segmented_control('지표', list(opts), default=list(opts)[0], key=f'idxv_{key}', label_visibility='collapsed') or list(opts)[0]
-        y = c2.segmented_control('기간', ['전체', '30년', '10년'], default='전체', key=f'idxy_{key}', label_visibility='collapsed') or '전체'
+        y = c2.segmented_control('기간', ['10년', '30년', '전체'], default='전체', key=f'idxy_{key}', label_visibility='collapsed') or '전체'
         k, yr = opts[a], None if y == '전체' else int(y[:2])
         ln, on = IV.NAMES[key]
         dv = ((src.get('krx') or {}).get('dividend') or {}).get(ln)
