@@ -368,6 +368,7 @@ hr { margin: 0.6rem 0 !important; }
 @media (max-width: 640px) {
   [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
   [data-testid="stHorizontalBlock"] > div { flex: 1 1 100% !important; min-width: 100% !important; }
+  [data-testid="stHorizontalBlock"][class*="st-key-exh_flow"] > div { flex: 0 0 auto !important; min-width: 0 !important; }  /* 연구실 조건 조합 — 체크박스는 폰에서도 옆으로 흐른다 */
   .block-container { padding-left: 0.7rem !important; padding-right: 0.7rem !important;
     padding-top: 2.5rem !important; }
   .stTabs [data-baseweb="tab"] { padding: 6px 10px !important; font-size: 12.5px !important; }
@@ -1544,11 +1545,11 @@ with tab_lab:
     st.caption("🔬 **연구실** — 규칙 조합을 기계적으로 돌려 본 **연구 기록**과, 직접 조건을 짜서 돌리는 백테스트. "
                "전부 과거 성적이고, 개별 종목에 대한 매수·매도 권유가 아닙니다.")
     # 안쪽 탭도 on_change='rerun' — 열린 탭만 계산한다(_lazy). 같은 위젯 키를 두 번 만들지 않기 위해서도 필요하다.
-    _SECS = ["🗺️ 결과 지도", "🧩 팩터별 보기", "🧪 직접 돌리기", "🔬 종목 심층 분석"] + (["📚 지난 연구"] if _IS_LAB else [])
+    _SECS = ["🗺️ 결과 지도", "🧩 팩터별 보기", "🧪 직접 돌리기", "🔬 종목 심층 분석"]
     _rt = st.tabs(key='lab_sec', on_change='rerun', tabs=_SECS)
     tab_exh, tab_fac, t_lab, t_sym = _rt[:4]
     _TAB_PARENT.update({id(_x): tab_lab for _x in _rt})
-    t_old = _rt[4] if _IS_LAB else None
+    t_old = None                                 # 2026-12-25 차니 — 지난 연구는 사이트에서 뺀다(기록은 저장소). 아래 블록은 _lab_enter 가 건너뛴다
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
 
