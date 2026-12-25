@@ -1,4 +1,4 @@
-# 한국 전 조합 — 하한가 주 손절을 일봉 기준 체결가로. 연구 브랜치에서만. 결과 = 프리릴리스 remeasure-price
+# 한국 전 조합 — 하한가 주 손절을 일봉 기준 체결가로. 연구 브랜치에서만. 결과 = 프리릴리스 remeasure-price (2차)
 name: remeasure-kr-real
 on:
   push:
