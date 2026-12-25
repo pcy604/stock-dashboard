@@ -346,6 +346,14 @@ def signal_facts():
         turnaround={"KR": ta.get("kr"), "US": ta.get("us"), "date": ta.get("date")})
 
 
+def fresh_gap(f):
+    """S&P500 200일선 거리는 **이 리포트의 종가**로 다시 낸다(2026-12-25). macro.json 은 하루 이상 늦어
+    12-24 판이 200일선 위(+0.5%)인데 '아래(-0.3%)' 로 나갔다. 비중 판정(core_on)은 건드리지 않는다."""
+    x = next((x for x in f.get("indices") or [] if x.get("name") == "S&P500"), None)
+    if f.get("verdict") and x and x.get("close") and x.get("ma200"):
+        f["verdict"]["core_gap_200d"] = round((x["close"] / x["ma200"] - 1) * 100, 2)
+
+
 def verdict_facts():
     """이번 주 판정 — results/macro.json(verdict.py). 리포트가 지수를 따로 계산해 판정을 내리지 않는다(2026-10-21)."""
     v = _j("results/macro.json")
@@ -1040,6 +1048,7 @@ def facts(kind):
         return f
     f = dict(kind=kind, generated=_now_kst(), verdict=verdict_facts(),
              indices=intraday_range(_fresher_kr(index_facts())), stocks=stock_facts(kind), signals=signal_facts())
+    fresh_gap(f)
     if kind == "daily":
         try:
             f["us"] = us_extra_facts()
