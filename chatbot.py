@@ -101,7 +101,7 @@ GLOSSARY_STATIC = """[종목 분석 — 결론]
 - 장세초과(상승장·횡보장·하락장): 각 장세에서 지수 대비 초과수익(%p). 셋 다 플러스가 아니면 특정 장세에서만 통한 규칙이다.
 - 결선: 단계 집계가 아니라 개별 전략 단위로 종목 반분할(종목 코드 해시로 유니버스를 둘로 갈라 양쪽에 같은 규칙)과 장세 점검을 실제로 받은 전략. 단계별 PBO·DSR 은 '그 단계 전체'에 대한 하나의 값이지 개별 전략의 합격증이 아니다.
 - 지수 초과 = 검증 통과가 아니다: 2만 칸을 돌리면 그중 수백 칸은 운으로도 지수를 넘는다.
-- ⚠️ 이 탭 숫자는 전부 과거 성적이고 실전에 쓰는 규칙이 아니다. 실전 규칙은 v1.9 하나다. 여기 상위 전략을 매매 근거로 쓰라고 안내하지 않는다."""
+- ⚠️ 이 탭 숫자는 전부 과거 성적이고 실전에 쓰는 규칙이 아니다. v1.9 는 2026-12-25 에 사용을 종료했다. 여기 상위 전략을 매매 근거로 쓰라고 안내하지 않는다."""
 
 
 def glossary() -> str:
@@ -110,7 +110,7 @@ def glossary() -> str:
     try:
         import manual as _M
         c = _M.ctx()
-        parts.append("[실전 규칙 v1.9]\n" + "\n".join(f"- {a}: {_M._f(b, c)} — {_M._f(d, c)}" for a, b, d in _M.RULE_ROWS))
+        parts.append("[v1.9 — 2026-12-25 사용 종료, 과거 규칙]\n" + "\n".join(f"- {a}: {_M._f(b, c)} — {_M._f(d, c)}" for a, b, d in _M.RULE_ROWS))
         parts.append("[탭 기능]\n" + "\n".join(f"- {t} ({s}): " + " · ".join(x for x, _ in items) for t, s, _, items in _M.caps()))
     except Exception:
         pass
@@ -186,7 +186,7 @@ def context(q: str) -> str:
     gate = {k: {kk: v.get(kk) for kk in ("last", "ma200", "date")} | {"종가>5주선": (v.get("last") or 0) > (v.get("ma200") or 0)}
             for k, v in (pl.get("index") or {}).items() if isinstance(v, dict)}
     if gate:
-        parts.append(json.dumps({"실전 규칙 v1.9 지수 게이트(주봉 5주선 — 종가가 위면 그 시장 신규 매수 가능)": gate},
+        parts.append(json.dumps({"한국 지수 5주선 판정(주봉 5주선 — 종가가 위면 그 시장 신규 매수 가능)": gate},
                                 ensure_ascii=False))
     m = _j("results/macro.json")
     if m:
@@ -314,7 +314,7 @@ def _cmd_signal() -> str:
                     + ("" if k == "US" else f" · 신규 진입 {'가능' if ok else '중지'}"))
     if not rows:
         return "지수 게이트 자료 없음 — 🏠 종합 탭 확인."
-    return f"**실전 규칙 v1.9 지수 게이트** (계획표 {pl.get('made') or '-'})\n" + "\n".join(rows)
+    return f"**한국 지수 5주선 판정** (계획표 {pl.get('made') or '-'})\n" + "\n".join(rows)
 
 
 def _cmd_dashboard(arg: str) -> str:

@@ -85,7 +85,7 @@ def test_계획표는_매수만_비우고_매도와_손절선은_그대로(tmp_p
     assert b['buys'] == [] and b['adds'] == []
     assert b['exits'] == a['exits'] and b['stops'] == a['stops'] and b['trims'] == a['trims']
     assert b['cash_after_krw'] == a['cash_after_krw'] + sum(x['krw'] for x in a['buys'])
-    assert '일시 중지' in md and '월요일 시가 매수' not in md
+    assert '추가 매수 중지' in md and '월요일 시가 매수' not in md
     pub = PUB.build_plan(P1)
     assert '검토' in pub['paused'] and PUB._check(pub, 'plan') == []
 

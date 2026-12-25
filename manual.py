@@ -28,7 +28,7 @@ from pathlib import Path
 import brand as _BRAND
 
 ROOT = Path(__file__).resolve().parent
-VERSION = '2026-12-24b'
+VERSION = '2026-12-25a'
 SITE = 'https://stockstudian.streamlit.app/'
 BOT = _BRAND.URL
 
@@ -40,8 +40,10 @@ TAG_DESC = {'g': '실전 규칙 반영 항목', 'y': '검증 중 · 해석 보�
 # (따라 하기 요청·규제 노출 — 2026-11-15 차니 결정).
 # 2026-11-16 4차: 리드 = 프로젝트 목표(TSR 최대 · MDD 최소)를 한 문장으로, 근거는 백테스트 숫자(자동)로.
 LEAD = "수익은 시장보다 크게, 낙폭은 시장보다 작게."
-LEAD_SUB = ("실전 규칙 v1.9 한국 백테스트({start} ~ {end}) 연 {CAGR}% · 최대 낙폭 {MDD}% — 같은 기간 코스피 연 {BM_CAGR}% · {BM_MDD}%. "
-            "상장폐지 포함 · 거래비용 반영 · 과거 성적.")
+RETIRED = ("v1.9는 2026-12-25에 사용을 종료했습니다. 실제 손절 방식으로 다시 측정한 결과 코스피와 비슷한 수익에 낙폭은 더 깊었습니다. "
+           "신규 매수는 하지 않으며, 아래 규칙과 성적은 기록으로 남깁니다.")
+LEAD_SUB = ("종료한 규칙 v1.9 한국 백테스트({start} ~ {end}) 연 {CAGR}% · 최대 낙폭 {MDD}% — 같은 기간 코스피 연 {BM_CAGR}% · {BM_MDD}%. "
+            "상장폐지 포함 · 거래비용 반영 · 손절은 종가 판정 후 다음 거래일 시가 · 과거 성적.")
 
 # (탭 이름, 답하는 질문, 한 줄 요약, [(기능, 등급)]) — 탭 이름은 dashboard._MAIN_TABS 와 글자까지 같아야 버튼이 작동한다
 CAPS = [
@@ -194,7 +196,7 @@ FLOW = [
 METHOD = [
     ("사전 등록", "결과를 보기 전에 합격 기준을 저장소에 먼저 커밋. 기준을 사후에 바꾸지 않음."),
     ("학습 · 검증 분할", "앞 구간에서 고른 규칙을 뒤 구간에서 다시 측정. 한국에서 통과한 규칙은 미국(독립 표본)에서도 확인."),
-    ("현실 반영", "상장폐지 종목 포함 · 수정주가 · 왕복 비용 0.3% · 주봉 종가 신호 → 다음 주 시가 체결."),
+    ("현실 반영", "상장폐지 종목 포함 · 수정주가 · 비용 0.3%(살 때 · 팔 때 각각) · 주봉 종가 신호 → 다음 주 시가 체결 · 손절은 매일 종가 판정 → 다음 거래일 시가."),
     ("성적이 나쁜 신호도 표시", "기각된 규칙은 지우지 않고 '참고·불합격'으로 남김."),
 ]
 LIMITS = [
@@ -202,7 +204,7 @@ LIMITS = [
     "한국 분기 재무가 2016년부터라 백테스트는 2017-06 부터입니다 — 하락장 표본이 적습니다.",
     "실적이 아직 안 나온 '기대 선반영 랠리'는 흑자전환 조건으로 잡지 못합니다.",
     "손절은 하루 1회 판정 — 장중 급락 때는 −{stop}% 보다 깊게 체결될 수 있습니다.",
-    "백테스트는 주봉 체결 가정 — 소액 계좌의 정수 주문·호가 차이는 반영되지 않습니다.",
+    "백테스트 매수는 다음 주 첫 시가 체결 가정 — 소액 계좌의 정수 주문·호가 차이는 반영되지 않습니다.",
     "가격은 전일 종가 기준입니다. 실시간 시세가 아닙니다.",
 ]
 
@@ -496,10 +498,10 @@ def sec_rules() -> str:
           <div class="mn-card"><div class="k">최대 낙폭</div><div class="mn-big">{b.get('MDD', '-')}%<small>코스피 {b.get('BM_MDD', '-')}%</small></div></div>
           <div class="mn-card"><div class="k">매도 건수 · 이긴 비율</div><div class="mn-big">{b.get('sells', '-')}<small>건 · {b.get('win', '-')}%</small></div></div>
           <div class="mn-card"><div class="k">측정 기간</div><div class="mn-big" style="font-size:16px;line-height:1.9">{_e(b.get('start'))} ~ {_e(b.get('end'))}</div></div>
-        </div><div class="mn-src">백테스트 {_e(b.get('run'))} 측정 · 상장폐지 포함 · 수정주가 · 주봉 체결 · 비용 0.3% · 과거 성적이며 실현 수익이 아닙니다.
+        </div><div class="mn-src">백테스트 {_e(b.get('run'))} 측정 · 상장폐지 포함 · 수정주가 · 매수 주봉 · 손절 매일 종가 판정 · 비용 0.3% · 과거 성적이며 실현 수익이 아닙니다.
           이긴 비율이 낮아도 수익이 나는 구조 — 작게 여러 번 잃고 소수 주도주에서 크게 법니다.</div><div class="mn-gap"></div>"""
     rows = [(_e(k), _e(_f(v, c)), _e(_f(w, c))) for k, v, w in RULE_ROWS]
-    return kpi + _table(['항목', '규칙', '왜'], rows, {1: 'v'}) + \
+    return f'<div class="mn-src"><b>{_e(RETIRED)}</b></div><div class="mn-gap"></div>' + kpi + _table(['항목', '규칙', '왜'], rows, {1: 'v'}) + \
         '<div class="mn-src">규칙 값은 실전 설정 파일과 연동 — 규칙 변경 시 자동 반영.</div>'
 
 
@@ -652,7 +654,7 @@ SECTIONS = [
     ('overview', '개요', '서비스 구성 · 데이터 흐름', sec_overview),
     ('features', '탭별 기능', '탭별 기능 명세', sec_features),
     ('routines', '운용 루틴', '주기별 점검 항목', sec_routines),
-    ('rules', '실전 규칙', '실전 규칙 v1.9 파라미터와 근거', sec_rules),
+    ('rules', '실전 규칙', '종료한 규칙 v1.9 파라미터와 근거', sec_rules),
     ('data', '데이터', '출처 · 항목 · 갱신 주기 · 최신성', sec_data),
     ('bot', '텔레그램 봇', '알림 봇 명령어', sec_bot),
 ]

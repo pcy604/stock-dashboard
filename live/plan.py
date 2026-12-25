@@ -416,7 +416,7 @@ def render(P):
     flag = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
     L = [f"📋 다음 주 매매 계획 ({P['made']} 작성 · 가격 {P['price_basis']} 종가 · RS {P['rs_basis']} · 환율 {P['usdkrw']:,.0f})"]
     if P.get('paused'):
-        L.append(f"⏸ v1.9 신규·추가 매수 일시 중지 — {P['paused']}. 손절·매도는 그대로.")
+        L.append(f"⏸ v1.9 신규·추가 매수 중지 — {P['paused']}. 손절·매도는 그대로.")
     for m, S in P['sleeves'].items():
         cur = '$' if m == 'US' else ''
         ix = P['index'][m]

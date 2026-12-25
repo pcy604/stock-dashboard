@@ -331,7 +331,7 @@ SOURCES = [
          cycle='수동(연구)', max_age=400, producer='research/rs_accel_bt.py',
          job='research-rs (수동·코드 변경 시)', used_by='🧭 종목 발굴 → 🚀 주도주 → 교집합 후보',
          getter=_key('run')),
-    dict(path='results/v19_bt.json', label='실전 규칙 v1.9 백테스트 요약(종목 발굴 맨 위)',
+    dict(path='results/v19_bt.json', label='v1.9(종료) 백테스트 요약(종목 발굴 맨 위)',
          cycle='수동(규칙·패널 변경 시)', max_age=400, producer='quant_engine (ui_quant._run, v1.9 프리셋)',
          job='수동 — 규칙·퀀트 패널이 바뀌면 다시 잼', used_by='🧭 종목 발굴 → 실전 규칙 v1.9 후보',
          getter=_key('run')),
