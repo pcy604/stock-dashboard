@@ -1662,6 +1662,7 @@ def _headline(D: dict, mkts: list, min_sell: int, info: list, tsrc):
                + ('한국은 하한가에 잠긴 주식을 팔지 못하는 조건까지 반영했습니다. ' if 'KR' in real and 'KR' in mkts else '')
                + (f"{' · '.join(opt)}은 손절가에 바로 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. " if opt else '')
                + ('미국은 매출 자료를 고치기 전 결과라 매출을 쓰는 전략(매출 YoY·QoQ, PSR, 영업이익률)의 성적이 바뀔 수 있습니다. ' if 'US' in mkts and 'US' not in real else '')
+               + ('미국은 주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. ' if 'US' in mkts and 'US' in real else '')
                + '과거 성적이며 앞으로의 수익을 보장하지 않습니다.')
     tsrc(SRC_PUB, asof=_asof(D))
 
@@ -3374,7 +3375,7 @@ def _conditions_banner():
     #   ② 지문이 한 번 바뀐 시장은 **그 사실을 숨기지 않는다.** 관문이 멈췄고, 사람이 규모를
     #      실측한 뒤 그 한 쌍만 통과시켰다(exhaustive_search.DATA_FP_OK · IX_FP_OK). 근거를 접어서 같이 둔다.
     _mpl = dict(m.get('plans') or {'': m.get('plan')})
-    _mpl.update({k: '전체 재측정(하한가 잠김 반영)' for k in _mpl if k in MK and _real(k)[0] is not None})
+    _mpl.update({k: '전체 재측정(' + {'KR': '하한가 잠김 반영', 'US': '매출 자료 수정 반영'}[k] + ')' for k in _mpl if k in MK and _real(k)[0] is not None})
     _plw = m.get('plan_was') or {}
     _was = m.get('data_was') or {}
     _ixl = m.get('index_log') or []
