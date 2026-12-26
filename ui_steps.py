@@ -8,6 +8,7 @@
 """
 import copy
 import json
+import os
 import threading
 
 import numpy as np
@@ -15,6 +16,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 MAX = 5
+LIVE = os.environ.get('LAB_STEPS') == '1'      # 2026-12-26 배포 서버가 이 계산 직후 멈춰(503) 꺼 둔다 — 서버 메모리를 실측하고 켠다
 KR_APP_START = '2015-01-01'       # 배포 서버는 한국 주가를 2013년부터만 싣는다 — 지표 준비 기간을 두고 2015년부터
 _LOCK = threading.Lock()
 
@@ -98,6 +100,8 @@ def render(X: dict):
     """X = 화면(ui_exhaustive)이 넘기는 것: EX · mkts · facs[(키,이름,칸)] · sigs · rules · logic · period · min_sell · plan · MK · COL · short · axis · fit · tsrc · asof"""
     EX, F, MK = X['EX'], X['facs'], X['MK']
     st.markdown('#### 조건을 하나씩 더했을 때')
+    if not LIVE:
+        return st.info('팩터 3개 이상을 바로 계산하는 기능은 점검 중입니다. 1개 또는 2개를 고르면 구간별 성적이 표시됩니다.')
     if len(F) > MAX:
         return st.info(f'팩터는 {MAX}개까지 함께 계산합니다. 지금 {len(F)}개를 골랐습니다.')
     if X['logic'] != 'AND':
