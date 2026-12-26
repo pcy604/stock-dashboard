@@ -44,3 +44,30 @@ def test_도움이_안_된_조건과_표본_부족을_말한다():
 def test_배포_서버의_한국은_2015년부터():
     assert X.window('KR', (None, None), True)[0] == '2015-01-01' and X.window('KR', (None, None), False)[0] == '2004-08-16'
     assert X.window('KR', (2012, 2020), True) == ('2015-01-01', '2020-12-31') and X.window('US', (2022, 2026), True)[0] == '2022-01-01'
+
+
+def test_메모리_여유가_없으면_계산하지_않는다(monkeypatch):
+    monkeypatch.setitem(X._HELD, 'm', None)
+    monkeypatch.setattr(X, 'rss_mb', lambda: 900)
+    assert not X.room('US') and not X.room('KR')
+    r = X.run(E, 'US', [], {}, ('2014-03-01', None), '2026-12-07')
+    assert '메모리' in r['오류'] and X._HELD['m'] is None      # 주가표를 열지 않는다
+    monkeypatch.setattr(X, 'rss_mb', lambda: 500)
+    assert X.room('US') and X.room('KR')
+
+
+def test_주가표를_열_하나씩_읽어도_통째로_읽은_것과_같다(tmp_path):
+    import numpy as np
+    import pandas as pd
+    import quant_engine as Q
+    d = pd.to_datetime(['2012-12-28', '2013-01-04', '2013-01-11'])
+    df = pd.DataFrame([(s, x, n, g, k, 10. + i, 0. if i == 1 else 9., np.nan) for s, n, g, k in
+                       (('000020', '가', '제약', 'KOSPI'), ('000010', '나', None, 'KOSDAQ')) for i, x in enumerate(d)],
+                      columns=['sym', 'date', 'name', 'sector', 'market', 'close', 'low', 'per'])
+    df.to_parquet(tmp_path / 'p.parquet')
+    for lo in (None, '2013-01-01'):
+        a, b = Q.Panel(df[df.date >= lo] if lo else df), Q.Panel.from_parquet(tmp_path / 'p.parquet', lo)
+        assert a.names == b.names and a.syms.equals(b.syms) and a.dates.equals(b.dates) and list(a._base) == list(b._base)
+        assert 'per' not in b._base and a._sector.equals(b._sector) and len(b.sym_market) == len(b.dates) * 2
+        for c in a._base:
+            pd.testing.assert_frame_equal(a._base[c], b._base[c])

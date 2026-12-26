@@ -10,13 +10,18 @@ import copy
 import json
 import os
 import threading
+import time
 
 import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
 MAX = 5
-LIVE = os.environ.get('LAB_STEPS') == '1'      # 2026-12-26 배포 서버가 이 계산 직후 멈춰(503) 꺼 둔다 — 서버 메모리를 실측하고 켠다
+# 2026-12-26 — 배포 서버가 이 계산 도중 멈췄다(503). 주가표를 열 때 메모리가 튀던 것을 줄이고, 여유가 없으면 계산하지 않는다.
+#   서버 한도는 밖에서 볼 수 없다. 멈췄을 때와 같은 조작을 로컬에서 재니 1,149MB, 멈추지 않은 화면은 791MB 였다 → 그 사이에서 막는다.
+LIMIT_MB = 1000
+NEED_MB = {'US': 300, 'KR': 480}  # 주가표를 새로 열 때 더 드는 최고치(실측 270·471)
+_HELD = {'m': None}               # 이 화면이 마지막으로 연 시장 — 시장을 바꾸면 앞의 주가표를 내려놓는다
 KR_APP_START = '2015-01-01'       # 배포 서버는 한국 주가를 2013년부터만 싣는다 — 지표 준비 기간을 두고 2015년부터
 _LOCK = threading.Lock()
 
@@ -44,6 +49,33 @@ def spec(EX, market: str, cs: list, rules: dict, start: str, end: str) -> dict:
     return s
 
 
+def rss_mb() -> int:
+    try:
+        with open('/proc/self/statm') as f:
+            return int(f.read().split()[1]) * os.sysconf('SC_PAGE_SIZE') // 2 ** 20
+    except (OSError, ValueError):
+        return 0
+
+
+def room(market: str) -> bool:
+    """이 시장을 계산할 메모리 여유가 있나. 주가표가 이미 올라와 있으면 계산 몫만 본다."""
+    return rss_mb() + (100 if _HELD['m'] == market else NEED_MB[market]) <= LIMIT_MB
+
+
+def _hold(UQ, market: str):
+    """시장을 바꾸면 앞서 연 주가표를 내려놓고 빈 메모리를 돌려준다."""
+    if _HELD['m'] not in (None, market):
+        import mem_trim
+        UQ._panel.clear()
+        _HELD['m'] = None
+        mem_trim.trim(time.monotonic() + mem_trim.GAP)      # 방금 했더라도 한 번 더
+    if not room(market):
+        raise MemoryError('지금은 서버 메모리가 부족해 계산하지 않았습니다. 잠시 뒤 다시 눌러 주세요')
+    P = UQ._panel(market)
+    _HELD['m'] = market
+    return P
+
+
 def window(market: str, period: tuple, in_app: bool) -> tuple:
     lo = {'KR': KR_APP_START if in_app else '2004-08-16', 'US': '2014-03-01'}[market]
     y0, y1 = period
@@ -52,19 +84,19 @@ def window(market: str, period: tuple, in_app: bool) -> tuple:
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=400)
 def _calc(market: str, sj: str, ver: str) -> dict:
-    """명세 하나 → 숫자 다섯 개. 주가표·거래내역은 남기지 않는다."""
+    """명세 하나 → 숫자 다섯 개. 주가표·거래내역은 남기지 않는다. 실패는 예외로 — 캐시에 남지 않게."""
     import ui_quant as UQ
     with _LOCK:
-        try:
-            q = UQ.run_raw(market, json.loads(sj), UQ._panel(market))['stats']
-        except Exception as e:
-            return {'오류': f'{type(e).__name__}: {e}'[:160]}
+        q = UQ.run_raw(market, json.loads(sj), _hold(UQ, market))['stats']
     n = lambda k: None if q.get(k) is None or not np.isfinite(float(q[k])) else float(q[k])
     return dict(CAGR=n('CAGR'), MDD=n('MDD'), 매도=int(n('매도건수') or 0), BM_CAGR=n('BM_CAGR'), BM_MDD=n('BM_MDD'))
 
 
 def run(EX, market, cs, rules, win, end) -> dict:
-    return _calc(market, json.dumps(spec(EX, market, cs, rules, win[0], min(win[1] or end, end)), ensure_ascii=False, sort_keys=True), end)
+    try:
+        return _calc(market, json.dumps(spec(EX, market, cs, rules, win[0], min(win[1] or end, end)), ensure_ascii=False, sort_keys=True), end)
+    except Exception as e:
+        return {'오류': str(e) if isinstance(e, MemoryError) else f'{type(e).__name__}: {e}'[:160]}
 
 
 def steps_fig(rows: list, c: str, color: str, min_sell: int):
@@ -100,8 +132,6 @@ def render(X: dict):
     """X = 화면(ui_exhaustive)이 넘기는 것: EX · mkts · facs[(키,이름,칸)] · sigs · rules · logic · period · min_sell · plan · MK · COL · short · axis · fit · tsrc · asof"""
     EX, F, MK = X['EX'], X['facs'], X['MK']
     st.markdown('#### 조건을 하나씩 더했을 때')
-    if not LIVE:
-        return st.info('팩터 3개 이상을 바로 계산하는 기능은 점검 중입니다. 1개 또는 2개를 고르면 구간별 성적이 표시됩니다.')
     if len(F) > MAX:
         return st.info(f'팩터는 {MAX}개까지 함께 계산합니다. 지금 {len(F)}개를 골랐습니다.')
     if X['logic'] != 'AND':
@@ -139,8 +169,11 @@ def render(X: dict):
     with st.spinner('계산하는 중…'):
         for i, n in enumerate(names):
             rows.append((n, run(EX, mk, [c for p in parts[:i] for c in p], rules, win, end)))
+            if rows[-1][1].get('오류'):
+                break
     err = [r['오류'] for _, r in rows if r.get('오류')] or [n for n, r in rows if r.get('CAGR') is None or r.get('MDD') is None]
     if err:
+        st.session_state.pop('exh_step_on', None)              # 다시 누를 수 있게
         return st.error(f'계산하지 못했습니다 — {err[0]}')
     for box, c, t in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), ('연 수익률', '최대 낙폭')):
         with box:
@@ -169,6 +202,9 @@ def render(X: dict):
         got.append(run(EX, mk, [c for q in p for c in q], rules, win, end))
         bar.progress((i + 1) / len(B), f'계산하는 중… {i + 1}/{len(B)}')
     bar.empty()
+    bad = next((r['오류'] for r in got if r.get('오류')), None)
+    if bad:                                              # 조용히 빈 칸으로 두지 않는다
+        st.error(f'일부 구간을 계산하지 못했습니다 — {bad}')
     for box, c, t in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), ('연 수익률', '최대 낙폭')):
         with box:
             st.markdown(f'**{name}만 바꿨을 때 {t} (%)**')

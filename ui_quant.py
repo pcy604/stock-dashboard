@@ -5,7 +5,6 @@
 패널은 수십 MB 라 git 이 아니라 GitHub Release 'quant-panel' 에서 받는다(로컬에 results/quant_panel_*.parquet 가 있으면 그걸 쓴다).
 """
 import gc
-import io
 import json
 import os
 import urllib.request
@@ -175,22 +174,19 @@ def _panel(m):
     loc = f'results/quant_panel_{m}.parquet'
     # 2026-12-20 — 한국 패널이 2000~ 로 늘어(245만 행) 배포 앱에서는 읽을 때 2013~ 만 싣는다(상주 531→~350MB · 읽기 정점 1.5→~1GB).
     #   2015 이후에 시작하는 백테스트는 지표 예열이 몇 년이라 결과가 같다. 연구(CI·전수 탐색)는 런타임 밖이라 전 구간을 쓴다.
-    _flt = [('date', '>=', pd.Timestamp(APP_KR_MIN))] if (m == 'KR' and _in_app()) else None
+    lo = APP_KR_MIN if (m == 'KR' and _in_app()) else None
     if os.path.exists(loc):
-        df = pd.read_parquet(loc, filters=_flt)
-    else:
-        with urllib.request.urlopen(REL.format(m=m), timeout=60) as r:
-            df = pd.read_parquet(io.BytesIO(r.read()), filters=_flt)
-    df['date'] = pd.to_datetime(df['date'])
-    sm = None
-    if 'market' in df.columns and df['market'].isin(['KOSPI', 'KOSDAQ']).any():   # 주마다 소속 시장(이전 상장 반영) — 작은 표만 남긴다
-        sm = df.loc[df['market'].isin(['KOSPI', 'KOSDAQ']), ['sym', 'date', 'market']].copy()
-        sm['market'] = sm['market'].astype('category')
-    df = df.drop(columns=[c for c in ('market',) if c in df.columns])   # 문자열 열(메모리)
-    P = Q.Panel(df)
+        P = Q.Panel.from_parquet(loc, lo)
+    else:                                               # 내려받은 파일도 메모리에 쥐지 않고 디스크에 두고 열 하나씩 읽는다(2026-12-26)
+        import shutil
+        import tempfile
+        with tempfile.TemporaryFile() as t:
+            with urllib.request.urlopen(REL.format(m=m), timeout=60) as r:
+                shutil.copyfileobj(r, t, 1 << 20)
+            t.seek(0)
+            P = Q.Panel.from_parquet(t, lo)
     P.univ_floor = {'KR': 5e10, 'US': 2e8}.get(m)       # 패널 빌더 하한과 같아야 함(research/quant_panel.py)
-    P.sym_market = sm
-    del df
+    P.sym_market = getattr(P, 'sym_market', None)
     gc.collect()
     try:                                                # 읽기에 쓴 빈 메모리를 OS 에 돌려줌 — Arrow 풀(mimalloc)이 약 300MB 를 쥐고 있었다
         import pyarrow as pa
