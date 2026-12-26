@@ -1758,7 +1758,7 @@ def _headline(D: dict, mkts: list, min_sell: int, info: list, tsrc):
         st.markdown(f'### 지수보다 많이 벌고 덜 잃은 전략 — {w:,}개 ({w / k * 100:.1f}%)')
     else:
         st.markdown(f'### 전략 {n:,}개 측정 — 지수 비교값 확인 불가')
-    st.markdown('팩터 22개의 모든 구간, 팩터 2개 조합, 팩터와 신호 8개의 조합, 운용 규칙을 바꾼 조합을 과거 주가로 측정했습니다. '
+    st.markdown('팩터 22개의 모든 구간, 팩터 2개의 모든 조합, 그중 지수보다 수익이 높은 조합에 팩터를 더한 3~4개 조합, 신호와 운용 규칙을 바꾼 조합을 과거 주가로 측정했습니다. '
                 '**측정하지 않은 조합도 아래에서 고르면 바로 계산됩니다.** '
                 '**지수 초과는 검증 통과가 아닙니다** — 수만 개를 측정하면 우연히 넘는 전략도 나옵니다.')
     gap = sum(max(0, x['전체'] - x['있음'] - x['얇음']) for x in info)
@@ -2280,6 +2280,29 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     for e in evs:
         _picked(e, D, EX, tsrc, period)
     return pick
+
+
+_NF = {'1b': 1, '2a': 2, '2b': 3, '2d': 4, '2e': 5, '2f': 6}
+
+
+def _by_count(D: dict, mkts: list, min_sell: int, period: tuple, tsrc):
+    """팩터를 늘리면 나아지나 — 개수별로 잰 수와 지수를 넘은 비율(2026-12-26). 3개부터는 고른 조합에만 붙여 쟀으므로 비율을 그대로 견주지 못하게 적는다."""
+    T, rows = D['tried'], []
+    v = _valid(T[T['tag'].isin(list(_NF))], min_sell)
+    for m in mkts:
+        a = T[T['market'] == m]['tag'].map(_NF).value_counts()
+        for n, g in v[v['market'] == m].groupby(v['tag'].map(_NF)):
+            x, y = _bm(g, D, m)
+            up, both = g['CAGR'] > x, (g['CAGR'] > x) & (g['MDD'] > y)
+            rows.append({'시장': MK[m], '팩터 수': f'{int(n)}개', '측정한 조합': int(a.get(n, 0)), f'매도 {min_sell}건 이상': len(g), '수익률 중앙값(%)': float(g['CAGR'].median()),
+                         '지수보다 수익이 높은 조합': int(up.sum()), '비율(%)': float(up.mean() * 100), '낙폭까지 얕은 조합': int(both.sum())})
+    st.markdown(f'#### 팩터 개수별 성적{_ptxt(period)}')
+    if not rows:
+        return st.info('팩터만으로 고른 전략의 측정값이 없습니다.')
+    tsrc(SRC_PUB + ' · 운용 규칙은 모두 기본값', asof=_asof(D))
+    st.dataframe(pd.DataFrame(rows), hide_index=True, filters=False, column_config={'수익률 중앙값(%)': _num('수익률 중앙값(%)', '%.1f'), '비율(%)': _num('비율(%)', '%.1f')})
+    st.caption('1개와 2개는 모든 구간의 모든 조합을 측정했습니다. 3개부터는 **한 단계 앞에서 같은 기간의 지수보다 수익률이 높았던 조합 전부**에 나머지 팩터를 하나씩 붙여 측정했습니다. '
+               '이미 좋았던 조합에서 출발하므로 3개부터의 비율이 높은 것은 당연하며, 팩터를 늘리면 좋아진다는 뜻이 아닙니다. 팩터가 많을수록 과거에만 우연히 맞았을 가능성이 커집니다.')
 
 
 def _spread(v, D, mkts, min_sell, period, tsrc):
@@ -3795,9 +3818,11 @@ def render(tsrc, market: str | None = None):
     shown = _tops(DP, v, mkts, tsrc, period=_per)
     _exact_block(shown or [], _per)
     st.divider()
-    more = st.pills('자세히 보기', ['팩터별 성적', '수익률 분포', '해석과 한계', '측정 방법', '측정 기록'], key='exh_more')
+    more = st.pills('자세히 보기', ['팩터별 성적', '팩터 개수별 성적', '수익률 분포', '해석과 한계', '측정 방법', '측정 기록'], key='exh_more')
     if more == '팩터별 성적':
         _factor(D, F, mkts, int(mins), tsrc)
+    elif more == '팩터 개수별 성적':
+        _by_count(DP, mkts, int(mins), _per, tsrc)
     elif more == '수익률 분포' and v is not None and len(v):
         _spread(v, DP, mkts, int(mins), _per, tsrc)
     elif more == '해석과 한계':
