@@ -896,7 +896,7 @@ try:
     import importlib                            # 처음 본 프로세스인데 옛 모듈인 경우(위 시각 비교가 못 잡음)
     if getattr(_dc, 'API_VERSION', 0) < 4:
         _dc = importlib.reload(_dc)
-    if getattr(_ec, 'API_VERSION', 0) < 8:      # 8: 매출은 총매출 먼저 · 7: companyfacts 메모 만료 · 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
+    if getattr(_ec, 'API_VERSION', 0) < 9:      # 9: 부문 주석 총매출 제외 · 8: 매출은 총매출 먼저 · 7: companyfacts 메모 만료 · 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
         _ec = importlib.reload(_ec)
     _dc.set_interactive(True)
     _ec.set_interactive(True)
