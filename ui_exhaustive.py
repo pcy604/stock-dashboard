@@ -640,7 +640,8 @@ def _give_back():
         import pyarrow as pa
         import mem_trim
         pa.default_memory_pool().release_unused()
-        mem_trim.trim(force=True)
+        mem_trim._state['at'] = 0.0               # 배포 직후에는 서버가 옛 mem_trim 을 쥐고 있다 — 새 인자를 쓰지 않는다
+        mem_trim.trim()
     except Exception:
         pass
 

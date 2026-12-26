@@ -143,14 +143,21 @@ def limit_mb() -> int:
     return LIMIT_MB
 
 
+def _sweep():
+    """지금 바로 비운다. 배포해도 서버는 앞서 읽은 mem_trim 을 계속 쥐고 있다 → 새 인자를 부르면 전부 실패한다(2026-12-26 실제로 그랬다).
+    옛 것·새 것 모두에 있는 이름만 쓴다."""
+    import mem_trim
+    mem_trim._state['at'] = 0.0
+    mem_trim.trim()
+
+
 def _tidy(force: bool = False):
     """계산 묶음이 끝날 때 — 중간표가 많이 쌓였으면 비운다. 한국은 조합마다 새 열을 열어 26명 뒤 750MB 까지 올랐다(2026-12-26 실측)."""
     if force or (_HELD['m'] and rss_mb() > limit_mb() * .6):
-        import mem_trim
         import ui_quant as UQ
         if _HELD['m']:
             UQ._lab(_HELD['m']).slim()
-        mem_trim.trim(force=True)
+        _sweep()
 
 
 def room(market: str) -> bool:
@@ -161,22 +168,19 @@ def room(market: str) -> bool:
 def _open(UQ, market: str):
     """시장을 바꾸면 앞서 연 주가표를 내려놓고 빈 메모리를 돌려준다."""
     if _HELD['m'] != market:                               # 배포로 이 파일이 새로 읽히면 _HELD 는 비지만 앞 주가표는 남아 있다 — 모를 때도 내려놓는다(2026-12-26)
-        import mem_trim
         UQ._lab.clear()
         UQ._panel.clear()                                   # 다른 화면이 연 주가표까지 둘을 함께 들고 있지 않는다
         _HELD['m'] = None
-        mem_trim.trim(force=True)      # 방금 했더라도 한 번 더
+        _sweep()      # 방금 했더라도 한 번 더
     if _HELD['m'] == market and not room(market):          # 여러 번 계산해 쌓인 중간표를 비우고 다시 잰다
-        import mem_trim
         UQ._lab(market).slim()
-        mem_trim.trim(force=True)
+        _sweep()
     for _ in range(4):                                     # 다른 사람의 화면이 다 그려지면 비는 일이 많다 — 바로 거절하지 않고 10초쯤 기다려 본다
         if room(market):
             break
-        import mem_trim
         _log.clear()
         time.sleep(2.5)
-        mem_trim.trim(force=True)
+        _sweep()
     if not room(market):                                   # 마지막으로 비운 뒤에도 다시 잰다
         raise MemoryError(f'지금은 서버 메모리가 부족해 계산하지 않았습니다. 잠시 뒤 다시 눌러 주세요 (사용 {rss_mb():,} / 기준 {limit_mb():,}MB)')
     P = UQ._lab(market)
