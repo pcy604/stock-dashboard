@@ -168,6 +168,36 @@ def fin_start(P, m: str = 'KR') -> str:
         return KR_FIN_START
 
 
+@st.cache_resource(show_spinner=False, ttl=3600 * 24)
+def _lab(m):
+    """연구실 전용 — 전 조합을 잰 **바로 그 주가표**(2026-12-26). 매주 바뀌는 `_panel` 을 쓰면 저장된 성적과 즉석 계산이 어긋난다(한국 40칸 중 39칸이 달랐다).
+    한국은 2003년부터 전부 싣고, 하한가에 잠겨 못 파는 주는 일봉 체결표로 계산한다. 만드는 곳 = research 브랜치 op_turn/lab_panel.py."""
+    import shutil
+    import tempfile
+
+    def src(name):
+        if os.path.exists(f'results/{name}'):
+            return f'results/{name}'
+        t = tempfile.TemporaryFile(dir='.')
+        with urllib.request.urlopen(REL.format(m='x').replace('quant_panel_x.parquet', name), timeout=60) as r:
+            shutil.copyfileobj(r, t, 1 << 20)
+        t.seek(0)
+        return t
+    P = Q.Panel.from_parquet(src(f'lab_panel_{m}.parquet'))
+    P.univ_floor = {'KR': 5e10, 'US': 2e8}[m]
+    P.sym_market = getattr(P, 'sym_market', None)
+    P.whole = True                                      # 전 기간이 실려 있다 — 화면에서도 시작을 옮기지 않는다
+    if m == 'KR':
+        P.attach_fills(src('lab_fills_KR.parquet'))
+    gc.collect()
+    try:
+        import pyarrow as pa
+        pa.default_memory_pool().release_unused()
+    except Exception:
+        pass
+    return P
+
+
 @st.cache_resource(show_spinner=False, ttl=3600 * 12)
 def _panel(m):
     _ver = '2026-12-20 KR 2000~ 통합 원장'      # 패널을 새로 빌드하면 이 글자를 바꾼다 — 함수 코드가 바뀌어야 배포 앱의 12시간 캐시가 버려진다

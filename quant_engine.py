@@ -218,6 +218,35 @@ class Panel:
             self._open(c)
         return self
 
+    fills = None                                         # {(주, 종목): (시작, 끝)} — attach_fills 로 단다. 없으면 전과 같은 체결
+
+    def attach_fills(self, src):
+        """하한가가 낀 주의 일봉(sym·date·d·시고저종·dn)을 단다(2026-12-26) — 손절가에 팔렸다고 치면 잠겨서 못 판 날까지 판 것이 된다."""
+        d = (src if isinstance(src, pd.DataFrame) else pd.read_parquet(src)).sort_values(['sym', 'date', 'd'], kind='stable').reset_index(drop=True)
+        t, j = self.dates.get_indexer(pd.to_datetime(d['date'])), self.syms.get_indexer(d['sym'].astype(str))
+        k = t.astype('int64') * len(self.syms) + j
+        at = np.r_[0, np.flatnonzero(np.diff(k)) + 1, len(k)] if len(k) else [0]
+        self._fd = d[['Open', 'High', 'Low', 'Close', 'dn']].to_numpy('float64')
+        self.fills = {(int(t[a]), int(j[a])): (int(a), int(b)) for a, b in zip(at[:-1], at[1:]) if t[a] >= 0 and j[a] >= 0}
+        return self
+
+    def fill(self, t, j, stop):
+        """그 주 손절선에 닿았을 때 실제로 팔 수 있던 값(일봉이 없는 주는 None).
+        하루 종일 하한가 잠김 → 못 팔고 다음 날 시가 · 닿은 날이 하한가로 끝남 → 그날 종가 · 그 외 → 시가와 손절가 중 낮은 값 · 주말까지 못 팔면 그 주 종가."""
+        r = self.fills.get((t, j))
+        if r is None:
+            return None
+        late, days = False, self._fd[r[0]:r[1]].tolist()
+        for o, h, l, c, dn in days:
+            if not (o > 0 and h > 0 and l > 0):             # 거래정지 날
+                continue
+            if late or l <= stop:
+                if h <= l * 1.0001 and dn:
+                    late = True
+                    continue
+                return min(o, stop) if late or not dn else c
+        return days[-1][3]
+
     def slim(self):
         """파생 지표와 자주 안 쓰는 열을 내려놓는다 — 파일에서 만든 패널은 다시 쓸 때 다시 연다."""
         with self._lock:
@@ -755,7 +784,8 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 continue
             closed, dpx = _daily_walk(t, j, p)
             if not closed and dpx is None and p['stop'] and np.isfinite(L[t, j]) and L[t, j] <= p['stop'] and t - p['t0'] >= 0:
-                closed, dpx = True, (min(O[t, j], p['stop']) if np.isfinite(O[t, j]) else p['stop'])
+                dpx = P.fill(t, j, p['stop']) if P.fills else None     # 하한가가 낀 주는 일봉 순서대로 팔 수 있던 값
+                closed, dpx = True, (dpx if dpx is not None else min(O[t, j], p['stop']) if np.isfinite(O[t, j]) else p['stop'])
             if closed:
                 px = dpx
                 amt = p['u'] * px; cash += amt * (1 - cost)
