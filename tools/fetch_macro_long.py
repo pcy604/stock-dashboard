@@ -46,6 +46,33 @@ PX = {  # 이름: Yahoo 심볼
 }
 
 
+def _keep_old_head(px: dict, path: str) -> dict:
+    """지난 파일에만 있는 **앞쪽 날짜**를 지우지 않는다 (2026-12-24).
+
+    야후 `period="max"` 는 ^GSPC 를 늘 24,851줄까지만 준다. 매일 끝에 하루가 붙으면 맨 앞
+    하루(1928-01-17 → 01-18 …)가 밀려나고, 통째로 덮어쓰면 과거가 하루씩 사라진다.
+    전수 백테스트의 지수 지문(research/exhaustive_search.ix_fp)은 날짜 목록까지 재므로
+    값이 하나도 안 바뀌어도 거래일마다 '과거 데이터가 바뀌었다'로 멈췄다(12-23 · 12-24).
+    → 새로 받은 열의 **첫 날짜보다 앞선** 옛 값만 덧붙인다. 겹치는 구간은 새 값이 이긴다
+       (배당 ETF 수정종가 재조정은 그대로 반영)."""
+    try:
+        old = pd.read_parquet(path)
+        old.index = pd.to_datetime(old.index)
+    except Exception:
+        return px
+    out = dict(px)
+    for c in old.columns:
+        o = old[c].dropna()
+        n = out.get(c)
+        if n is None or not len(n):
+            continue
+        head = o[o.index < n.index.min()]
+        if len(head):
+            out[c] = pd.concat([head, n]).sort_index()
+            print(f"  PX   {c:<10} 앞쪽 {len(head)}일 유지({head.index[0].date()}~)", flush=True)
+    return out
+
+
 def pull_fred(sid, key):
     url = "https://api.stlouisfed.org/fred/series/observations"
     p = dict(series_id=sid, api_key=key, file_type="json", observation_start="1950-01-01")
@@ -114,7 +141,9 @@ def main():
         except Exception as e:
             print(f"  PX {name} 실패: {str(e)[:80]}", flush=True)
             fail.append(name)
-    pd.DataFrame(px).sort_index().to_parquet(os.path.join(OUTD, "macro_long_px.parquet"))
+    out = os.path.join(OUTD, "macro_long_px.parquet")
+    px = _keep_old_head(px, out)
+    pd.DataFrame(px).sort_index().to_parquet(out)
     print(f"\n완료 FRED {len(fred)}/{len(FRED)} · PX {len(px)}/{len(PX)} · 실패 {fail}")
     return 0 if len(fred) >= len(FRED) * 0.8 and len(px) >= len(PX) * 0.8 else 1
 

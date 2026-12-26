@@ -1,0 +1,140 @@
+"""연구실 첫 화면 = 결론 → 비교표 → 그래프 → 목록. 작업 기록(데이터 지문·회차)은 맨 아래 접는 상자(2026-12-25)."""
+import re
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+import ui_exhaustive as U
+
+SRC = (Path(__file__).resolve().parents[1] / 'ui_exhaustive.py').read_text(encoding='utf-8')
+RENDER = SRC[SRC.index('\ndef render('):]
+
+
+def test_작업_기록은_고를_때만_보인다():
+    head = RENDER[:RENDER.rindex('_conditions_banner()')]
+    assert "more == '측정 기록'" in head.rstrip().splitlines()[-1], head[-200:]
+    i = RENDER.index('_headline(')
+    assert i < RENDER.index('_charts(DP') < RENDER.index('_tops(DP') < RENDER.index('_kpi(D')
+    assert 'st.expander' not in RENDER.split('_tops(DP')[1], '목록 아래에 접는 상자가 다시 쌓였다(2026-12-25 차니 "보기 안 좋아")'
+
+
+def test_합본에_지수가_비어도_시장별_파일에서_채운다(monkeypatch, tmp_path):
+    p = tmp_path / 's.json'
+    p.write_text('{"검증": {"기준선": {"KR": {"BM_CAGR": 8.7}}}}', encoding='utf-8')
+    monkeypatch.setattr(U, '_shard_sum', lambda m: str(p))
+    monkeypatch.setattr(U, '_index_mdd', lambda *a: -50.0)
+    D = {'summary': {'검증': {'기준선': {'KR': {'CAGR': 10.0, 'MDD': -40.0, 'BM_CAGR': None}}}}}
+    b = U._baseline(D, 'KR')
+    assert b['BM_CAGR'] == 8.7 and b['BM_MDD'] == -50.0
+    D['summary']['기간'] = [2022, 2026]                 # 기간을 고르면 전체 기간 값을 섞지 않는다
+    assert U._baseline(D, 'KR')['BM_CAGR'] is None
+
+
+def test_우수_전략은_수익과_낙폭_둘_다_지수보다_나은_것(monkeypatch):
+    monkeypatch.setattr(U, '_baseline', lambda D, m: {'BM_CAGR': 8.0, 'BM_MDD': -40.0})
+    T = pd.DataFrame({'market': 'KR', 'stage': 1, '매도': 50, 'CAGR': [9.0, 9.0, 7.0, np.nan], 'MDD': [-30.0, -50.0, -10.0, -5.0]})
+    x = U._market_facts({'tried': T}, ['KR'], 30)[0]
+    assert (x['n'], x['over'], x['win']) == (3, 2, 1)
+    monkeypatch.setattr(U, '_baseline', lambda D, m: {})
+    assert U._market_facts({'tried': T}, ['KR'], 30)[0]['win'] is None      # 비교값이 없으면 0 이 아니라 확인 불가
+
+
+def test_운용_규칙에_코드_이름이_보이지_않는다():
+    t = U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35')
+    assert t == '3종목 · 종목당 50% · 2주마다 교체 · 고점 -35% 매도'
+    assert U._rule_txt('p3|2a|KR|rsi:14:7') == '기본'
+    assert '안 씀' in U._rule_txt('p3|4a|KR|x:1:1~trail=0')
+
+
+def _uids(*u):
+    return pd.DataFrame({'uid': list(u), 'market': 'KR', 'facs': [U._uid_facs(x) for x in u]})
+
+
+def test_팩터_신호_운용_규칙을_한꺼번에_묶는다(monkeypatch):
+    monkeypatch.setattr(U, '_ax_base', lambda m: {**U.AX0, 'max_pos': '10', 'trail': '20'})
+    v = _uids('p3|2a|KR|rsi:14:7+vol:26:0', 'p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=3,trail=30',
+              'p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10', 'p3|2a|KR|per:3+vol:26:0')
+    m = lambda *a, **k: list(U._match(v, *a, **k))
+    assert m({'rsi:14': None}, [], {}) == [True, True, True, False]
+    assert m({'rsi:14': (6, 7), 'vol:26': (0, 0)}, ['20주선 위'], {}) == [False, True, True, False]
+    assert m({'vol:26': None}, [], {'max_pos': ['10']}) == [True, False, True, True], '규칙을 안 바꾼 전략은 기본값(10종목)이다'
+    assert m({'rsi:14': None}, ['20주선 위'], {'max_pos': ['10'], 'trail': ['20']}) == [False, False, True, False]
+    assert m({'per': None}, [], {'max_pos': ['3']}, 'OR') == [False, True, False, True]
+    assert m({'per': None}, [], {'max_pos': []}) == [False, False, False, True], '값을 안 고른 규칙은 조건이 아니다'
+
+
+def test_고를_수_있는_값은_장부에_있는_값과_기본값뿐이다(monkeypatch):
+    monkeypatch.setattr(U, '_ax_base', lambda m: {'max_pos': '10', 'trail': '20'})
+    r = U._rule_values(_uids('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3', 'p3|2a|KR|rsi:14:7'))['KR']
+    assert r == {'sig': ['20주선 위'], 'ax': {'max_pos': ['3', '10']}}
+
+
+def test_기본값은_출발_규칙과_같다():
+    b = U._ex_mod().base_spec('KR', 'v19')
+    g = U._ax_base('KR')
+    assert (g['max_pos'], g['max_w'], g['rebalance'], g['trail']) == (str(b['max_pos']), str(b['max_w']), str(b['rebalance']), str(b['exit']['trail'][0][1]))
+    assert set(g) == set(U.AXES), '기본값을 모르는 규칙이 있다'
+
+
+def test_새_결과가_있는_시장에_옛_결과가_섞이지_않는다():
+    D = U._load.__wrapped__(())
+    for m, r in D['real'].items():
+        t = D['tried'][D['tried']['market'] == m]
+        assert len(t) == r['cells'] == t['uid'].nunique()
+        assert m not in D['old_plan'] and not (len(D['cand']) and (D['cand']['market'] == m).any())
+        v = D['summary']['검증']
+        assert not any(k.startswith(m) for k in v['단계']) and not any(f['market'] == m for f in v['결선'])
+
+
+def test_구간별_경향은_팩터_하나_둘만_쓴_칸으로_그린다():
+    """다른 팩터·신호·운용 규칙이 섞인 칸이 끼면 '이 팩터의 경향' 이 아니다."""
+    T = pd.DataFrame([dict(uid=u, market='KR', tag=u.split('|')[1], CAGR=c, MDD=-10., 매도=n) for u, c, n in [
+        ('p3|1b|KR|per:0', 1., 40), ('p3|1b|KR|per:3', 2., 5), ('p3|1b|KR|pbr:0', 9., 40), ('p3|1c|KR|per:pct<=0.1', 9., 40),
+        ('p3|2a|KR|per:0+rsi:14:7', 3., 40), ('p3|2a|KR|per:1+pbr:7', 9., 40), ('p3|2b|KR|per:0+rsi:14:7+pbr:1', 9., 40),
+        ('p3|1b|KR|per:4', float('nan'), 40)]])
+    a = U._grid(T, ['per'], 'KR')
+    assert list(a['i']) == [0, 3] and list(a['CAGR']) == [1., 2.] and list(a['매도']) == [40, 5]
+    b = U._grid(T, ['rsi:14', 'per'], 'KR')
+    assert b[['i', 'j', 'CAGR']].values.tolist() == [[7, 0, 3.]]          # i = 첫 팩터, j = 둘째 팩터
+    assert not len(U._grid(T, ['per'], 'US'))
+
+
+def test_기간을_고르면_열_이름에_그_기간이_적힌다(monkeypatch):
+    monkeypatch.setattr(U.st, 'session_state', {'exh_per': '최근 5년'})
+    assert U._period_name((2022, 2026)) == '최근 5년'
+    monkeypatch.setattr(U.st, 'session_state', {'exh_per': '직접'})
+    assert U._period_name((2018, 2022)) == '2018~2022년' and U._period_name((2020, 2020)) == '2020년'
+
+
+def test_구간_축은_경계값을_한_번씩만_적는다():
+    a = U._edge_axis('per', 'p4')
+    t = [x for x in a['ticktext'] if x]
+    assert t[0] == '적자' and t[1:] == [str(x) for x in range(10, 101, 10)]    # 5 단위 경계는 눈금만
+    assert len(a['tickvals']) == 22 and a['tickvals'][:2] == [0, .5]           # 적자 칸 가운데 · 0 은 다음 칸 왼쪽 끝
+    r = U._edge_axis('rsi:14', 'p4')
+    assert r['ticktext'] == [str(x) for x in range(0, 101, 10)] and r['tickvals'][0] == -.5
+    assert U._edge_axis('debt', 'p4')['ticktext'][1] == '10' and U._edge_axis('roe', 'p4')['tickvals'][0] == .5   # 0 미만 칸은 왼쪽이 열려 있다
+
+
+def test_산점도에서_색칠한_전략_수가_맨_위_결론과_같다():
+    """그림 위 숫자와 머리글 숫자는 같은 정의(지수보다 수익률이 높고 낙폭이 얕음)여야 한다."""
+    import inspect
+    c, h = inspect.getsource(U._charts), inspect.getsource(U._market_facts)
+    assert "(s['CAGR'] > bc) & (s['MDD'] > bd)" in c and "(v['CAGR'] > c) & (v['MDD'] > d)" in h
+    assert 'exh_scatter_{m}' in c and '그림 왼쪽 밖' in c          # 시장별 한 장 · 잘린 점은 몇 개인지 적는다
+
+
+def test_접속자들이_표_하나를_나눠_쓴다(monkeypatch):
+    """2026-12-26 메모리 초과 — 사람마다 사본을 뜨거나 옛 장부까지 읽으면 넷이 함께 열 때 1.8GB 까지 튄다."""
+    import inspect
+    src = inspect.getsource(U)
+    assert '@st.cache_resource' in src[:src.index('def _load(')][-90:]
+    if all(U._has_real(m) for m in U.MK):
+        monkeypatch.setattr(U, '_readl', lambda p: (_ for _ in ()).throw(AssertionError('옛 장부를 읽었다')))
+    D = U._load.__wrapped__(())
+    monkeypatch.setattr(U, '_load', lambda k: D)
+    a = U._shared()
+    a['tried']['새 열'] = 1
+    a['덧붙임'] = 1
+    assert '새 열' not in D['tried'] and '덧붙임' not in D

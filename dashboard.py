@@ -368,6 +368,7 @@ hr { margin: 0.6rem 0 !important; }
 @media (max-width: 640px) {
   [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
   [data-testid="stHorizontalBlock"] > div { flex: 1 1 100% !important; min-width: 100% !important; }
+  [data-testid="stHorizontalBlock"][class*="st-key-exh_flow"] > div { flex: 0 0 auto !important; min-width: 0 !important; }  /* 연구실 조건 조합 — 체크박스는 폰에서도 옆으로 흐른다 */
   .block-container { padding-left: 0.7rem !important; padding-right: 0.7rem !important;
     padding-top: 2.5rem !important; }
   .stTabs [data-baseweb="tab"] { padding: 6px 10px !important; font-size: 12.5px !important; }
@@ -895,7 +896,7 @@ try:
     import importlib                            # 처음 본 프로세스인데 옛 모듈인 경우(위 시각 비교가 못 잡음)
     if getattr(_dc, 'API_VERSION', 0) < 4:
         _dc = importlib.reload(_dc)
-    if getattr(_ec, 'API_VERSION', 0) < 7:      # 7: companyfacts 메모 만료 · 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
+    if getattr(_ec, 'API_VERSION', 0) < 9:      # 9: 부문 주석 총매출 제외 · 8: 매출은 총매출 먼저 · 7: companyfacts 메모 만료 · 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
         _ec = importlib.reload(_ec)
     _dc.set_interactive(True)
     _ec.set_interactive(True)
@@ -1250,7 +1251,7 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 3:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-22g'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2026-12-25a'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
@@ -1426,10 +1427,13 @@ def _verdict_now():
 
 @st.cache_data(ttl=600, show_spinner=False)
 def _ops_counts():
-    """(정답 점검 틀림 수, 갱신 정지 수) — 상단 배지·종합 탭용. 10분 캐시(파일 수십 개를 읽는다)."""
+    """(정답 점검 틀림 수, 갱신 정지 수) — 소유자 배지용.
+    2026-12-24 — 점검 81개를 화면 안에서 돌리지 않는다. 첫 화면이 그만큼(약 30초) 비어 있었다.
+    매일 CI(daily-refresh)가 남긴 결과를 읽고, 이틀 넘게 낡았으면 None(점검 못 함). 지금 파일 기준 재검사는 ?diag=admin."""
     try:
-        import tools.known_answers as _ka
-        ka = sum(1 for r in _ka.run() if not r['ok'] and r.get('area') != '실전 봇')   # 운영 경보는 데이터 점검과 분리(2026-11-12)
+        d = load_json(Path('results/known_answers.json')) or {}
+        fresh = pd.Timestamp.now(tz='UTC').tz_localize(None) - pd.Timestamp(d['generated']) <= pd.Timedelta(days=2)
+        ka = sum(1 for r in d['checks'] if not r['ok'] and r.get('area') != '실전 봇') if fresh else None   # 운영 경보는 데이터 점검과 분리(2026-11-12)
     except Exception:
         ka = None
     try:
@@ -1467,7 +1471,7 @@ def _gate_now():
 
 def _status_bar(v):
     """모든 탭 위 한 줄 — 같은 판정을 어느 탭에서 보든 같은 값으로.
-    2026-11-10 개편: 맨 앞 = 실전 규칙 v1.9(한국) 지수 게이트. 옛 '코어 ON/OFF · 50/30/20'(원칙 v1.3, 미국 SPY)은
+    2026-11-10 개편: 맨 앞 = 한국 지수 게이트. 옛 '코어 ON/OFF · 50/30/20'(원칙 v1.3, 미국 SPY)은
     실전이 한국 단독(11-04)으로 바뀐 뒤 돈을 움직이지 않는 규칙인데 맨 앞에 있어 판정을 오해하게 했다 → 참고로 내림."""
     c, ph, g = v.get('core') or {}, v.get('phase') or {}, v.get('greed') or {}
     if _on_home() and not _IS_LAB:      # 바로 아래 신호 카드와 같은 말이라 종합 탭에서는 뺀다(2026-12-22 차니 '공백')
@@ -1483,6 +1487,7 @@ def _status_bar(v):
     ka, stl = _ops_counts()
     bad = (ka or 0) + (stl or 0)
     dat = ("<span style='color:#15803d'>데이터 정상</span>" if bad == 0 and ka is not None
+           else "<span style='color:#b91c1c'>데이터 점검 기록 없음</span>" if bad == 0
            else f"<span style='color:#b91c1c'>데이터 점검 {bad}건</span>")
     # 2026-11-12 축소 — 돈을 움직이지 않는 참고 지표(미국 200일선·국면·경고)는 '참고' 툴팁으로 접는다
     ref = []
@@ -1540,11 +1545,10 @@ with tab_lab:
     st.caption("🔬 **연구실** — 규칙 조합을 기계적으로 돌려 본 **연구 기록**과, 직접 조건을 짜서 돌리는 백테스트. "
                "전부 과거 성적이고, 개별 종목에 대한 매수·매도 권유가 아닙니다.")
     # 안쪽 탭도 on_change='rerun' — 열린 탭만 계산한다(_lazy). 같은 위젯 키를 두 번 만들지 않기 위해서도 필요하다.
-    _SECS = ["🗺️ 결과 지도", "🧩 팩터별 보기", "🧪 직접 돌리기", "🔬 종목 심층 분석"] + (["📚 지난 연구"] if _IS_LAB else [])
+    _SECS = ["📊 백테스트 결과", "🧪 직접 돌리기", "🔬 종목 심층 분석"]
     _rt = st.tabs(key='lab_sec', on_change='rerun', tabs=_SECS)
-    tab_exh, tab_fac, t_lab, t_sym = _rt[:4]
+    tab_exh, t_lab, t_sym = _rt
     _TAB_PARENT.update({id(_x): tab_lab for _x in _rt})
-    t_old = _rt[4] if _IS_LAB else None
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
 
@@ -1585,33 +1589,26 @@ with tab_screen:                           # 데이터를 건드리지 않는 �
     #   핸들 이름(t_gain·t_52·t_lead·tab3·t_turn·t_value)은 아래 블록들이 그대로 쓰므로 바꾸지 않는다.
     # 2026-11-01 차니: 공개 화면은 '교집합 후보' 하나만. 나머지 발굴 도구(상승 상위·52주 신고가·CANSLIM·이익가속·흑자전환·가치 발굴)는
     #   🔬 연구실 → 🗂 발굴 도구로(소유자만). 핸들 이름은 그대로 두고, 공개 시점엔 None → 각 블록이 _lab_enter 로 건너뛴다.
-    # 2026-11-08 차니: 맨 위 = 실전 규칙 v1.9 후보, 그 아래 = 재료 목록(공개 — 가격·재무 사실 목록이라 숨길 이유 없음). 후보 바구니 제거.
-    # 2026-11-27 차니 — 실전 후보와 재료 목록 6개를 한 줄에 나란히(맨 위). 예전엔 재료 목록이 탭 맨 아래 구석이었다.
-    #   고른 목록 하나만 계산한다(메모리 — 10-24 다운). 기본 = 실전 후보.
+    # 2026-12-25 차니 — v1.9 폐기로 '실전 후보' 목록을 뺐다. 고른 목록 하나만 계산한다(메모리 — 10-24 다운). 기본 = 시총 상위.
     # 2026-12-06 차니 — '시장' 택1이 혼자 한 줄을 먹고 그 아래 발굴 목록 줄은 오른쪽이 비어 있었다.
-    #   한 줄로 합친다: 왼쪽 = 발굴 목록 7개 · 오른쪽 빈 자리 = 시장(전체/KR/US). 세로 한 줄(약 56px)을 아낀다.
-    _CORE = "🧭 실전 후보 (v1.9)"
+    #   한 줄로 합친다: 왼쪽 = 발굴 목록 6개 · 오른쪽 빈 자리 = 시장(전체/KR/US). 세로 한 줄(약 56px)을 아낀다.
     _TOOLS = ["🏦 시총 상위", "🔥 상승 상위", "📈 52주 신고가", "⚡ 이익가속", "🔄 흑자전환", "💎 가치 발굴 (KR)"]
     _sc_l, _sc_r = st.container(key='screen_head').columns([5, 1.15], vertical_alignment='center', gap='small')
-    _tool = _sc_l.segmented_control('발굴 목록', [_CORE] + _TOOLS, default=_CORE, key='tools_pick',
-                                    label_visibility='collapsed') or _CORE
+    _tool = _sc_l.segmented_control('발굴 목록', _TOOLS, default=_TOOLS[0], key='tools_pick',
+                                    label_visibility='collapsed') or _TOOLS[0]
     _GMKT = _sc_r.segmented_control('시장', ["전체", "KR", "US"], default="전체", key="screen_mkt",
                                     label_visibility='collapsed',
                                     format_func=lambda v: {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}.get(v, v),   # 다른 탭과 같은 이름(2026-12-23)
                                     help='표에 보일 시장 — 전체 / 한국(KR) / 미국(US)') or "전체"   # 2026-11-16 표준: 택1 = segmented
-    t_core = st.container() if _tool == _CORE else None
-    if t_core is not None:
-        _TOOL_IDS.add(id(t_core))
 t_cap = t_gain = t_52 = t_lead = t_turn = t_value = None
 if True:                                          # 2026-11-08 공개(옛: 소유자만)
     # 2026-11-08 차니 "발굴 도구는 종목 발굴이랑 뭐가 다르지?" — 다른 건 '재료'(교집합 이전 목록)라는 것뿐이고,
     #   보는 이유도 '교집합에 왜 들어왔나/빠졌나' 확인이라 종목 발굴 아래가 제자리. 연구실 서브탭에서 내린다.
     #   여섯 개를 다 그리면 메모리(10-24 다운)라 고른 하나만 계산 — 기본은 안 고름.
     with tab_screen:
-        if _tool != _CORE:
-            _tc = st.container()
-            _TOOL_IDS.add(id(_tc))
-            t_cap, t_gain, t_52, t_lead, t_turn, t_value = [(_tc if _tool == _t else None) for _t in _TOOLS]
+        _tc = st.container()
+        _TOOL_IDS.add(id(_tc))
+        t_cap, t_gain, t_52, t_lead, t_turn, t_value = [(_tc if _tool == _t else None) for _t in _TOOLS]
 
 # 서브탭 공통 조회맵 — 실패해도 빈 맵으로 진행(표의 부가 열만 '-'가 된다)
 try:
@@ -1775,491 +1772,6 @@ def _std_table(rows, specific, *, sort_by=None, ascending=False, src=None, path=
 # 종목 발굴 서브탭 콘텐츠: 주도주(t_lead) · 계절성(t_seas) · MDD 바닥(t_mdd)
 # ════════════════════════════════════════════════════════════════════
 
-# ── 🚀 주도주 · 교집합 후보 (2026-10-23 신설) ─────────────────────────
-# 정의: RS 강도 상위 20% × (이번 주 이익가속 또는 최근 흑자전환). 52주 신고가 '전에' 걸리게 하려는 것.
-# ⚠️ 검증 전이다 — research/rs_accel_bt.py(CI research-rs) 결과가 합격일 때만 '규칙'으로 승격한다.
-with (t_core or st.empty()), guard('주도주 교집합'):
-    _lab_enter(t_core)
-    # 2026-11-08 차니 "종목 발굴 전략을 실제로 쓸 그 전략으로" — 화면 = 실전 규칙 v1.9 의 후보 정의 그대로(live/plan.py 와 같은 조건).
-    #   옛 '교집합 후보(RS≥80 × 이익가속/흑자전환, 백테스트 불합격 11.35%)' 는 내렸다.
-    _lazy(tab_screen)
-    _taj = load_json(Path('results/turnaround_latest.json')) or {}
-    _v19 = load_json(Path('results/v19_bt.json')) or {}
-    _plan = _plan_public(_LD.plan() or {})   # 2026-11-14 오버라이드는 소유자만
-    _pkr = ((_plan.get('sleeves') or {}).get('KR') or {})
-    _ix = _plan.get('index') or {}
-    if _v19:
-        st.success(f"🟢 **실전 규칙 v1.9 후보** — 백테스트(한국 {_v19.get('start', '')[:7]}~, 상폐 포함·수정주가·비용 0.3%) "
-                   f"연 {_v19['CAGR']:.2f}% · 최대 낙폭 {_v19['MDD']:.2f}% vs 코스피 {_v19['BM_CAGR']:.2f}% · {_v19['BM_MDD']:.2f}%. "
-                   "과거 성적이며 미래를 보장하지 않습니다.")
-    st.caption("**조건(전부)** = 한국 · 시총 1,000억원 이상 · **RS 80 이상**(3개월 40% · 6·9·12개월 각 20% 가중 수익률의 시장 내 백분위) · "
-               "**영업이익 흑자전환**(이번 분기 영업흑자 + 전년 같은 분기 영업적자) · **주봉 종가 > 5주선**. "
-               "**순서** = RS 높은 순, 위 10개가 이번 주 매수 대상. **매수는 소속 지수(코스피/코스닥) 주봉이 5주선 위일 때만.** "
-               "보유 중엔 고점 −20% 손절 · RS 70 아래로 떨어지면 매도 · 첫 매수 50% → +10%·+20%에 25%씩 불타기.")
-    # 2026-11-27 차니 — 큰 metric 상자 5개(두 줄)를 한 줄 요약으로. 지수 2개 + 통과·5주선 위·매수 대상.
-    _gate_bits = []
-    for _k, _lab in (('KR', '코스피'), ('KQ', '코스닥')):
-        _x = _ix.get(_k) or {}
-        if _x:
-            # 2026-11-12 감사: 오버라이드 주에는 ok=True 라 '🟢 매수 가능'인데 종가 < 5주선이 같이 찍혀 모순으로 보였다.
-            _above = (_x.get('last') or 0) > (_x.get('ma200') or 0)
-            _lbl = ('🟢 매수 가능' if _above else '🟠 오버라이드') if _x.get('ok') else '🔴 신규 중지'
-            _gate_bits.append(f"<span title='{_html.escape(str(_x.get('override') or ''))}'><b>{_lab}</b> {_lbl} "
-                              f"<span style='color:#6b7280'>" + (f"{_x['last']:,.0f} / 5주선 {_x['ma200']:,.0f}" if _x.get('last') and _x.get('ma200') else '지수 자료 없음')
-                              + "</span></span>")
-    if _GMKT == 'US':
-        st.info("v1.9 는 한국 전용입니다(2026-11-04 결정 — 미국 슬리브 중단). 같은 규칙의 미국판은 퀀트 백테스트에서 S&P500(배당 포함)에 못 미쳤습니다.")
-    elif _CMB.empty:
-        st.warning("기간 수익률 데이터 없음 — returns.json 갱신(weekly-profile) 후 다시 열어 주십시오.")
-    else:
-        _tas = {r['sym'] for r in (_taj.get('stocks') or []) if r.get('status') == '흑자전환완료'}
-        _trend_ok = {c['sym'] for c in (_pkr.get('candidates_top') or [])} | {c['sym'] for c in (_pkr.get('skipped') or [])
-                                                                              if '5주선 아래 — 신규 중지' in str(c.get('why'))}
-        _rows = []
-        for sym, r in _CMB[(_CMB.RS >= 80) & (_CMB['시장'] == 'KR')].iterrows():
-            if sym not in _tas or not ((r.get('_mc_local') or 0) >= 1e11):
-                continue
-            _rows.append({'코드': sym, '종목': r['종목'], '5주선 위': ('예' if sym in _trend_ok else '확인 전'), '_rs': r['RS']})
-        _rows.sort(key=lambda x: -x['_rs'])
-        _ok = [x for x in _rows if x['5주선 위'] == '예']
-        for n_, x in enumerate(_ok, 1):
-            x['이번 주'] = '매수 대상' if n_ <= 10 else '대기'
-        for x in _rows:
-            x.setdefault('이번 주', '추세 미확인')
-        _cnt = (f"<b>조건 통과</b> {len(_rows):,}종 → <b>5주선 위</b> {len(_ok):,}종 "
-                f"<span style='color:#6b7280'>(계획표 {_plan.get('made', '-')})</span> → <b>이번 주 매수 대상</b> {min(10, len(_ok))}종")
-        st.html("<div style='display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px;padding:8px 12px;"
-                "border:1px solid #e5e7eb;border-radius:10px;background:#fff;margin:4px 0 8px'>"
-                + ' · '.join(_gate_bits + [_cnt]) + "</div>")
-        if _rows:
-            _std_table(pd.DataFrame(_rows), ['이번 주', '5주선 위'],
-                       src='common_metrics(RS) · turnaround_latest.json(흑자전환) · live/plan_latest.json(5주선·지수)',
-                       path='results/returns.json', grid=True,
-                       note="'5주선 위'는 토요일 주간 계획표(live/plan.py)가 확인한 값 — 그 뒤 새로 들어온 종목은 '확인 전'. "
-                            "흑자전환 종목은 전년 같은 분기가 적자라 영업익YoY 가 정의되지 않아 '-'.")
-        else:
-            st.info("지금 조건을 모두 통과한 종목이 없습니다.")
-
-# ── 📚 지난 연구 (2026-11-01 연구실로 이동 — 원래 교집합 후보 아래 접힌 칸들) ──
-with (t_old or st.empty()), guard('연구실 — 지난 연구'):
-    _lab_enter(t_old)
-    _rj = load_json(Path('results/returns.json')) or {}
-    _acj = load_json(Path('results/leaders_accel.json')) or {}
-    _taj = load_json(Path('results/turnaround_latest.json')) or {}
-    _bt = load_json(Path('results/rs_accel_bt.json')) or {}
-    _btv = ((_bt.get('variants') or {}).get('rs80_fund') or {})
-    # ── 🔬 백테스트 상세 (2026-10-24 차니 요청) — 판정 숫자가 어떻게 나왔는지 100에서부터 따라가게 ──
-    _dt = load_json(Path('results/rs_accel_detail.json')) or {}
-    with st.expander("🔬 백테스트 상세 — 100으로 시작하면 실제로 무슨 일이 있었나", expanded=False):
-        if not _dt.get('variants'):
-            st.info("상세 결과를 만드는 중입니다(GitHub 서버의 research-rs 작업). 끝나면 이 자리에 자동으로 나옵니다.")
-        else:
-            _ru = _dt.get('rules') or {}
-            st.markdown("**운용 규칙** (판정 숫자와 똑같은 규칙)\n"
-                        + "\n".join(f"- **{k}** — {v}" for k, v in [
-                            ('시작', _ru.get('start')), ('자산배분', _ru.get('slots')), ('매수', _ru.get('entry')),
-                            ('만석일 때', _ru.get('full')), ('손절·익절', _ru.get('exit')),
-                            ('리밸런싱', _ru.get('rebalance')), ('현금', _ru.get('cash')),
-                            ('비용', _ru.get('cost')), ('대표 회차', _ru.get('seeds'))] if v))
-            _vk = {v['label']: k for k, v in sorted(_dt['variants'].items(), key=lambda kv: kv[0] != 'rs80_fund')}
-            _vsel = _vk[st.segmented_control("전략", list(_vk), default=list(_vk)[0], key="core_bt_v") or list(_vk)[0]]
-            _V = _dt['variants'][_vsel]; _sm = _V['summary']; _sp = _dt['spy']
-            _m = st.columns(6)
-            _m[0].metric("100 →", f"{_sm['final']:,.0f}", f"SPY {_sm['spy_final']:,.0f}", delta_color="off")
-            _m[1].metric("연수익(CAGR)", f"{_V['stats']['CAGR']}%", f"SPY {_sp['stats']['CAGR']}%", delta_color="off")
-            _m[2].metric("최대낙폭(MDD)", f"{_V['stats']['MDD']}%", f"SPY {_sp['stats']['MDD']}%", delta_color="off")
-            _m[3].metric("거래 수 · 승률", f"{_sm['trades']:,}건", f"승률 {_sm['win_rate']}%", delta_color="off")
-            _m[4].metric("평균 이익 / 손실", f"{_sm['avg_win']:+.0f}% / {_sm['avg_loss']:+.0f}%")
-            _m[5].metric("평균 보유", f"{_sm['avg_wk']:.0f}주", f"평균 {_sm['avg_pos']:.0f}종목 · 현금 {_sm['avg_cash']:.0f}%",
-                         delta_color="off")
-            st.caption(f"기간 {_dt['period'][0]} ~ {_dt['period'][1]}"
-                       + (f" ({_dt['eval_start_reason']})" if _dt.get('eval_start_reason') else "")
-                       + f" · 시계열 {_dt['factor_ver']} · {_dt['universe']:,}종 · "
-                       f"대표 회차 = 10회 CAGR {_V['seed_cagrs'][0]}~{_V['seed_cagrs'][-1]}% 중 중앙값에 가장 가까운 회차 · "
-                       f"상위 10개 거래가 전체 수익의 {_sm['top10_share']:.0f}%")
-            _x = pd.DatetimeIndex(_dt['dates'])
-            _f = go.Figure()
-            _f.add_trace(go.Scatter(x=_x, y=_V['curve'], mode='lines', name='전략', line=dict(color='#0e5a6b', width=1.8),
-                                    hovertemplate='%{x|%Y-%m-%d}<br>전략 %{y:,.0f}<extra></extra>'))
-            _f.add_trace(go.Scatter(x=_x, y=_sp['curve'], mode='lines', name='SPY', line=dict(color='#9ca3af', width=1.4),
-                                    hovertemplate='%{x|%Y-%m-%d}<br>SPY %{y:,.0f}<extra></extra>'))
-            for _e in _V['dd5']:
-                _f.add_vrect(x0=_e['peak'], x1=_e['recover'] or _dt['dates'][-1], fillcolor='#a03028', opacity=0.07,
-                             line_width=0)
-            _f.update_yaxes(type='log', title='자산(시작 100, 로그)')
-            _f.update_layout(height=320, margin=dict(l=8, r=8, t=34, b=8), hovermode='x unified',
-                             title="자산 곡선 — 빨간 띠 = 낙폭 상위 5회",
-                             legend=dict(orientation='h', yanchor='bottom', y=1.0, xanchor='right', x=1))
-            st.plotly_chart(_f, use_container_width=True)
-
-            st.markdown("**낙폭 상위 5회** — 고점에서 바닥까지, 다시 고점을 넘기까지")
-            _ddr = []
-            for _n, (_e, _se) in enumerate(zip(_V['dd5'], _sp['dd5'] + [None] * 5), 1):
-                _ddr.append({'순위': _n, '고점': _e['peak'], '바닥': _e['trough'], '회복': _e['recover'] or '미회복',
-                             '낙폭(%)': _e['depth'], '하락(주)': _e['wk_down'], '회복까지(주)': _e['wk_total'],
-                             'SPY 같은 순위 낙폭(%)': (_se or {}).get('depth'),
-                             'SPY 고점→바닥': f"{_se['peak']} → {_se['trough']}" if _se else '-'})
-            _tsrc('research/rs_accel_detail.py (GitHub Actions research-rs)', path='results/rs_accel_detail.json')
-            st.dataframe(pd.DataFrame(_ddr), use_container_width=True, hide_index=True, filters=False,
-                         column_config={'낙폭(%)': st.column_config.NumberColumn(format='%.1f'),
-                                        'SPY 같은 순위 낙폭(%)': st.column_config.NumberColumn(format='%.1f')})
-
-            st.markdown("**연도별 수익률**")
-            _yr = sorted(set(_V['yearly']) | set(_sp['yearly']))
-            _yrow = [{'연도': str(y), '전략(%)': _V['yearly'].get(str(y), _V['yearly'].get(y)),
-                      'SPY(%)': _sp['yearly'].get(str(y), _sp['yearly'].get(y))} for y in _yr]
-            for _r in _yrow:
-                _r['차이(%p)'] = (round(_r['전략(%)'] - _r['SPY(%)'], 1)
-                                 if _r['전략(%)'] is not None and _r['SPY(%)'] is not None else None)
-            _tsrc('research/rs_accel_detail.py', path='results/rs_accel_detail.json')
-            st.dataframe(pd.DataFrame(_yrow), use_container_width=True, hide_index=True, filters=False,
-                         column_config={c: st.column_config.NumberColumn(format='%+.1f')
-                                        for c in ('전략(%)', 'SPY(%)', '차이(%p)')})
-
-            st.markdown("**거래 원장** — 이 회차에서 실제로 사고판 모든 종목")
-            _tr = pd.DataFrame([{'종목': t['name'] or t['sym'], '코드': t['sym'], '매수일': t['buy'], '매도일': t['sell'],
-                                 '매수가($)': t['buy_px'], '보유중 최고가($)': t['peak_px'], '매도가($)': t['sell_px'],
-                                 '보유(주)': t['wk'], '수익률(%)': t['ret'], '매수 비중(%)': t['weight'],
-                                 '계좌 기여(%p)': t['contrib'], '청산 사유': t['why']} for t in _V['trades']])
-            _tsrc('research/rs_accel_detail.py', path='results/rs_accel_detail.json')
-            st.dataframe(_tr, use_container_width=True, hide_index=True, row_height=25, height=_dfh(len(_tr)),
-                         column_config={'수익률(%)': st.column_config.NumberColumn(format='%+.1f'),
-                                        '계좌 기여(%p)': st.column_config.NumberColumn(format='%+.2f'),
-                                        '매수가($)': st.column_config.NumberColumn(format='%,.2f'),
-                                        '보유중 최고가($)': st.column_config.NumberColumn(format='%,.2f'),
-                                        '매도가($)': st.column_config.NumberColumn(format='%,.2f'),
-                                        '매수 비중(%)': st.column_config.NumberColumn(format='%.1f')})
-            st.caption("계좌 기여 = (매도 금액 − 매수 금액 − 비용) ÷ 매수 시점 총자산. '보유 중' = 기간 끝까지 들고 있던 종목(마지막 주 가격으로 평가). "
-                       "가격은 수정주가(분할 반영)라 당시 실제 호가와 다를 수 있습니다.")
-
-    # ── 🧪 RS순 강건성 (2026-10-24 차니 지정) — 144개 조합 전부 + 시작 월 골라 100 으로 다시 맞춰 보기 ──
-    _rb = load_json(Path('results/robust_rs.json')) or {}
-    with st.expander("🧪 RS순 우선 강건성 — 144개 조합 전부 · 시작 시점 직접 선택", expanded=False):
-        if not _rb.get('grid'):
-            st.info("격자 결과를 만드는 중입니다(GitHub 서버 research-rs 작업). 끝나면 이 자리에 자동으로 나옵니다.")
-        else:
-            _sm = _rb['summary']; _spc = _rb['spy']['stats']['CAGR']
-            st.caption("**질문:** 교집합을 '동시 신호 RS 높은 순'으로 채운 24.7%가 우연인가? RS 정의 3 × 슬롯 3 × 청산 16 = "
-                       f"{_sm['n']}개 조합을 한 번에 전부 돌렸다(골라 보여주지 않음). 상폐충격 = 보유 종목이 연 1% 확률로 0원이 되는 가정, 3회 중앙값.")
-            _m = st.columns(4)
-            _m[0].metric("SPY 초과 조합", f"{_sm['beat_spy']} / {_sm['n']}", f"SPY {_spc}%", delta_color="off")
-            _m[1].metric("상폐충격 후에도 초과", f"{_sm['beat_spy_shock']} / {_sm['n']}")
-            _m[2].metric("조합 중앙 CAGR", f"{_sm['median_cagr']:.1f}%", f"충격 후 {_sm['median_shock']:.1f}%", delta_color="off")
-            _m[3].metric("RS순 − 무작위 순서", f"{_sm['rs_minus_ref']:+.1f}%p", "같은 정의·슬롯, 고점 -20% 기준 중앙", delta_color="off")
-            _ex = _rb['exits']; _rsn = _rb['rs_defs']
-            _met = st.segmented_control("표에 보일 값", ["SPY 대비 CAGR 차이(%p)", "상폐충격 후 SPY 대비(%p)", "MDD(%)", "샤프"],
-                                        default="SPY 대비 CAGR 차이(%p)", key="rb_met") or "SPY 대비 CAGR 차이(%p)"
-            _G = pd.DataFrame(_rb['grid'])
-            _val = {"SPY 대비 CAGR 차이(%p)": _G.CAGR - _spc, "상폐충격 후 SPY 대비(%p)": _G.shock1 - _spc,
-                    "MDD(%)": _G.MDD, "샤프": _G.Sharpe}[_met]
-            _G['_v'] = _val.round(2)
-            _G['_c'] = _G.rs.map({'w': '가중', 'r13': '13주', 'm121': '12-1'}) + ' · ' + _G.slots.astype(str) + '칸'
-            _pv = _G.pivot_table(index='exit', columns='_c', values='_v')
-            _pv = _pv.reindex(index=list(_ex)).rename(index=_ex)
-            _pv = _pv[[c for r in ('가중', '13주', '12-1') for c in _pv.columns if c.startswith(r)]]
-            _pv.index.name = '청산 규칙'
-            _tsrc('research/robust_rs.py (GitHub Actions research-rs)', path='results/robust_rs.json')
-            st.dataframe(_pv.reset_index(), use_container_width=True, hide_index=True, filters=False,
-                         color=_met != "MDD(%)" and _met != "샤프",
-                         column_config={c: st.column_config.NumberColumn(format='%+.1f' if '%p' in _met else '%.2f')
-                                        for c in _pv.columns})
-            st.caption("RS 정의 — " + " · ".join(f"**{ {'w': '가중', 'r13': '13주', 'm121': '12-1'}[k] }** = {v}" for k, v in _rsn.items())
-                       + ". 진입 문턱(RS ≥ 80)과 우선순위가 같은 정의를 쓴다. 칸 = 최대 보유 종목 수(비중 = 1/칸).")
-
-            st.markdown("**조합 하나 골라 보기** — 시작 월을 고르면 그 달 첫 주 자산을 100 으로 다시 맞춘다")
-            _c = st.columns(4)
-            _rk = _c[0].selectbox("RS 정의", list(_rsn), format_func=lambda k: {'w': '가중(현행)', 'r13': '13주', 'm121': '12-1개월'}[k],
-                                  key="rb_rs")
-            _ns = _c[1].selectbox("최대 종목 수", _rb['slots'], index=1, key="rb_ns")
-            _ek = _c[2].selectbox("청산", list(_ex), index=list(_ex).index('t20'), format_func=lambda k: _ex[k], key="rb_ex")
-            _dx = pd.DatetimeIndex(_rb['dates'])
-            _months = sorted({(t.year, t.month) for t in _dx})
-            _mo = _c[3].selectbox("시작 월", _months, format_func=lambda m: f"{m[0]}-{m[1]:02d}", key="rb_mo")
-            _cv = pd.Series(_rb['curves'][f"{_rk}|{_ns}|{_ek}"], index=_dx)
-            _sp = pd.Series(_rb['spy']['curve'], index=_dx).ffill()
-            _i0 = int(np.argmax((_dx.year == _mo[0]) & (_dx.month == _mo[1])))
-            _a = _cv.iloc[_i0:] / _cv.iloc[_i0] * 100; _b = _sp.iloc[_i0:] / _sp.iloc[_i0] * 100
-            _yr = max(1e-9, (_a.index[-1] - _a.index[0]).days / 365.25)
-            _cg = lambda x: ((x.iloc[-1] / x.iloc[0]) ** (1 / _yr) - 1) * 100
-            _md = lambda x: (x / x.cummax() - 1).min() * 100
-            _gr = next(r for r in _rb['grid'] if r['key'] == f"{_rk}|{_ns}|{_ek}")
-            _m = st.columns(5)
-            _m[0].metric("100 →", f"{_a.iloc[-1]:,.0f}", f"SPY {_b.iloc[-1]:,.0f}", delta_color="off")
-            _m[1].metric("연수익(이 기간)", f"{_cg(_a):.1f}%", f"SPY {_cg(_b):.1f}%", delta_color="off")
-            _m[2].metric("최대낙폭(이 기간)", f"{_md(_a):.1f}%", f"SPY {_md(_b):.1f}%", delta_color="off")
-            _m[3].metric("거래 · 평균 보유", f"{_gr['trades']:,}건", f"{_gr['avg_wk']}주 · 승률 {_gr['win']}%", delta_color="off")
-            _m[4].metric("상폐충격 후 CAGR(전체)", f"{_gr['shock1']:.1f}%", f"충격 없음 {_gr['CAGR']:.1f}%", delta_color="off")
-            _f = go.Figure()
-            _f.add_trace(go.Scatter(x=_a.index, y=_a.values, mode='lines', name='전략', line=dict(color='#0e5a6b', width=1.8),
-                                    hovertemplate='%{x|%Y-%m-%d}<br>전략 %{y:,.0f}<extra></extra>'))
-            _f.add_trace(go.Scatter(x=_b.index, y=_b.values, mode='lines', name='SPY', line=dict(color='#9ca3af', width=1.4),
-                                    hovertemplate='%{x|%Y-%m-%d}<br>SPY %{y:,.0f}<extra></extra>'))
-            _f.update_yaxes(type='log', title='자산(시작 월 = 100, 로그)')
-            _f.update_layout(height=300, margin=dict(l=8, r=8, t=34, b=8), hovermode='x unified',
-                             title=f"{_mo[0]}-{_mo[1]:02d} 시작 · {_rsn[_rk]} · {_ns}칸 · {_ex[_ek]}",
-                             legend=dict(orientation='h', yanchor='bottom', y=1.0, xanchor='right', x=1))
-            st.plotly_chart(_f, use_container_width=True)
-            st.markdown("**연도별 수익률 — 처음부터**")
-            _yrow = []
-            for _y, _g in _cv.groupby(_cv.index.year):
-                _gs = _sp.loc[_g.index]
-                if len(_g) < 5:
-                    continue
-                _yrow.append({'연도': str(_y), '전략(%)': round((_g.iloc[-1] / _g.iloc[0] - 1) * 100, 1),
-                              'SPY(%)': round((_gs.iloc[-1] / _gs.iloc[0] - 1) * 100, 1)})
-            for _r in _yrow:
-                _r['차이(%p)'] = round(_r['전략(%)'] - _r['SPY(%)'], 1)
-            _tsrc('research/robust_rs.py', path='results/robust_rs.json')
-            st.dataframe(pd.DataFrame(_yrow), use_container_width=True, hide_index=True, filters=False,
-                         column_config={c: st.column_config.NumberColumn(format='%+.1f') for c in ('전략(%)', 'SPY(%)', '차이(%p)')})
-            st.caption(f"기간 {_rb['period'][0]} ~ {_rb['period'][1]} · 시계열 {_rb['factor_ver']} · {_rb['universe']:,}종 · "
-                       "연도별 첫 해는 평가 시작 주부터. 주봉 종가 체결·1주 지연·편도 0.3%·현금 기준금리 이자.")
-
-    # ── 🛡️ 손절선 올려 잡기·재매수·냉각·불타기 (2026-10-24 차니 설계) — 810조합 전부 ──
-    _lc = load_json(Path('results/loss_cut_grid.json')) or {}
-    with st.expander("🛡️ 손절선 올려 잡기 · 재매수 · 냉각 · 불타기 — 810개 조합 전부", expanded=False):
-        if not _lc.get('grid'):
-            st.info("격자 결과를 만드는 중입니다(GitHub 서버 research-rs 작업). 끝나면 이 자리에 자동으로 나옵니다.")
-        else:
-            _dm = _lc['dims']; _sm = _lc['summary']; _sps = _lc['spy']['stats']
-            st.caption("**규칙** — 손절선 = max(진입가 × (1−초기%), 보유 중 최고가 × (1−고점%)) · 판 뒤 26주 안에 '청산가 재돌파' 또는 "
-                       "'청산 후 저점 대비 +20/30% 반등'이면 다음 주 같은 비중 재매수(종목당 3회) · 냉각 = 판 돈을 k주 동안 다른 종목에 안 씀 · "
-                       "불타기 = 진입가 대비 +step% 마다(그 주 신고가) 첫 매수금액의 50% 를 다음 주 추가. 종목 선택은 교집합 RS 높은 순 그대로.")
-            _m = st.columns(4)
-            _m[0].metric("SPY 수익 초과", f"{_sm['beat_spy']} / {_sm['n']}", f"SPY {_sps['CAGR']}%", delta_color="off")
-            _m[1].metric("낙폭도 SPY 이하", f"{_sm['mdd_le_spy']} / {_sm['n']}", f"SPY MDD {_sps['MDD']}%", delta_color="off")
-            _m[2].metric("둘 다", f"{_sm['both']} / {_sm['n']}")
-            _m[3].metric("조합 중앙", f"{_sm['median_cagr']:.1f}%", f"MDD {_sm['median_mdd']:.1f}%", delta_color="off")
-            _G = pd.DataFrame(_lc['grid'])
-            _lab = {'init': ('초기 손절', lambda k: f"진입가 -{k}%"), 'trail': ('고점 대비', lambda k: f"고점 -{k}%"),
-                    're': ('재매수', lambda k: _dm['re'][k]), 'cd': ('냉각', lambda k: f"{k}주"),
-                    'py': ('불타기', lambda k: _dm['py'][k]), 'slots': ('최대 종목 수', lambda k: f"{k}칸")}
-            _er = []
-            for _d, (_nm, _f) in _lab.items():
-                for _k, _v in _sm['effects'][_d].items():
-                    _er.append({'항목': _nm, '값': _f(int(_k) if _k.isdigit() else _k), '중앙 CAGR(%)': _v['CAGR'],
-                                '중앙 MDD(%)': _v['MDD'], '중앙 수익÷낙폭': _v['Calmar']})
-            st.markdown("**항목별 효과** — 그 값을 쓴 조합들의 중앙값(다른 항목은 전부 섞여 있다)")
-            _tsrc('research/loss_cut_grid.py (GitHub Actions research-rs)', path='results/loss_cut_grid.json')
-            st.dataframe(pd.DataFrame(_er), use_container_width=True, hide_index=True, filters=False, color=False,
-                         column_config={'중앙 CAGR(%)': st.column_config.NumberColumn(format='%.1f'),
-                                        '중앙 MDD(%)': st.column_config.NumberColumn(format='%.1f'),
-                                        '중앙 수익÷낙폭': st.column_config.NumberColumn(format='%.2f')})
-            _f = go.Figure()
-            _f.add_trace(go.Scatter(x=_G.MDD, y=_G.CAGR, mode='markers', name='810개 조합',
-                                    marker=dict(size=5, color='#0e5a6b', opacity=0.45), text=_G.key,
-                                    hovertemplate='%{text}<br>MDD %{x:.1f}% · CAGR %{y:.1f}%<extra></extra>'))
-            _f.add_trace(go.Scatter(x=[_sps['MDD']], y=[_sps['CAGR']], mode='markers+text', name='SPY', text=['SPY'],
-                                    textposition='top center', marker=dict(size=11, color='#a03028', symbol='diamond')))
-            for _ns, _rv in _lc['ref'].items():
-                _f.add_trace(go.Scatter(x=[_rv['MDD']], y=[_rv['CAGR']], mode='markers+text', name=f'현행 {_ns}칸(고점 -20%만)',
-                                        text=[f'현행 {_ns}칸'], textposition='bottom center',
-                                        marker=dict(size=10, color='#ca8a04', symbol='square')))
-            _f.add_vline(x=_sps['MDD'], line=dict(color='#a03028', width=1, dash='dot'))
-            _f.add_hline(y=_sps['CAGR'], line=dict(color='#a03028', width=1, dash='dot'))
-            _f.update_xaxes(title='최대낙폭 MDD(%) — 오른쪽일수록 덜 빠짐', ticksuffix='%')
-            _f.update_yaxes(title='연수익 CAGR(%)', ticksuffix='%')
-            _f.update_layout(height=340, margin=dict(l=8, r=8, t=34, b=8), title="수익 vs 낙폭 — 점선 오른쪽 위 = SPY를 수익·낙폭 모두 이김",
-                             legend=dict(orientation='h', yanchor='bottom', y=1.0, xanchor='right', x=1))
-            st.plotly_chart(_f, use_container_width=True)
-
-            st.markdown("**조합 하나 골라 보기** — 시작 월을 고르면 그 달 첫 주 자산을 100 으로 다시 맞춘다")
-            _c = st.columns(7)
-            _ns = _c[0].selectbox("종목 수", _dm['slots'], index=1, key="lc_ns", format_func=lambda k: f"{k}칸")
-            _x = _c[1].selectbox("초기 손절", _dm['init'], index=1, key="lc_x", format_func=lambda k: f"-{k}%")
-            _y = _c[2].selectbox("고점 대비", _dm['trail'], index=1, key="lc_y", format_func=lambda k: f"-{k}%")
-            _rk = _c[3].selectbox("재매수", list(_dm['re']), key="lc_re", format_func=lambda k: _dm['re'][k])
-            _cd = _c[4].selectbox("냉각", _dm['cd'], key="lc_cd", format_func=lambda k: f"{k}주")
-            _pk = _c[5].selectbox("불타기", list(_dm['py']), key="lc_py", format_func=lambda k: _dm['py'][k])
-            _dx = pd.DatetimeIndex(_lc['dates'])
-            _months = sorted({(t.year, t.month) for t in _dx})
-            _mo = _c[6].selectbox("시작 월", _months, key="lc_mo", format_func=lambda m: f"{m[0]}-{m[1]:02d}")
-            _key = f"{_ns}|{_x}|{_y}|{_rk}|{_cd}|{_pk}"
-            _gr = next(r for r in _lc['grid'] if r['key'] == _key)
-            _cv = pd.Series(_lc['curves'][_key], index=_dx)
-            _rf = pd.Series(_lc['curves'][f"ref|{_ns}"], index=_dx)
-            _sp = pd.Series(_lc['spy']['curve'], index=_dx).ffill()
-            _i0 = int(np.argmax((_dx.year == _mo[0]) & (_dx.month == _mo[1])))
-            _a, _r, _b = (z.iloc[_i0:] / z.iloc[_i0] * 100 for z in (_cv, _rf, _sp))
-            _yr = max(1e-9, (_a.index[-1] - _a.index[0]).days / 365.25)
-            _cg = lambda z: ((z.iloc[-1] / z.iloc[0]) ** (1 / _yr) - 1) * 100
-            _md = lambda z: (z / z.cummax() - 1).min() * 100
-            _m = st.columns(5)
-            _m[0].metric("100 →", f"{_a.iloc[-1]:,.0f}", f"현행 {_r.iloc[-1]:,.0f} · SPY {_b.iloc[-1]:,.0f}", delta_color="off")
-            _m[1].metric("연수익(이 기간)", f"{_cg(_a):.1f}%", f"현행 {_cg(_r):.1f}% · SPY {_cg(_b):.1f}%", delta_color="off")
-            _m[2].metric("최대낙폭(이 기간)", f"{_md(_a):.1f}%", f"현행 {_md(_r):.1f}% · SPY {_md(_b):.1f}%", delta_color="off")
-            _m[3].metric("거래 · 평균 보유", f"{_gr['trades']:,}건", f"{_gr['avg_wk']}주 · 승률 {_gr['win']}%", delta_color="off")
-            _m[4].metric("평균 현금 비중", f"{_gr['avg_cash']:.0f}%",
-                         (f"상폐충격 후 CAGR {_gr['shock1']:.1f}%" if _gr.get('shock1') == _gr.get('shock1') and _gr.get('shock1') is not None
-                          else "상폐충격: 상위 10개만 계산"), delta_color="off")
-            _f = go.Figure()
-            for _z, _nm, _col, _w in ((_a, '이 조합', '#0e5a6b', 1.8), (_r, f'현행({_ns}칸·고점 -20%만)', '#ca8a04', 1.2),
-                                      (_b, 'SPY', '#9ca3af', 1.2)):
-                _f.add_trace(go.Scatter(x=_z.index, y=_z.values, mode='lines', name=_nm, line=dict(color=_col, width=_w),
-                                        hovertemplate='%{x|%Y-%m-%d}<br>' + _nm + ' %{y:,.0f}<extra></extra>'))
-            _f.update_yaxes(type='log', title='자산(시작 월 = 100, 로그)')
-            _f.update_layout(height=300, margin=dict(l=8, r=8, t=34, b=8), hovermode='x unified',
-                             title=f"{_mo[0]}-{_mo[1]:02d} 시작 · {_ns}칸 · 진입가 -{_x}% / 고점 -{_y}% · {_dm['re'][_rk]} · 냉각 {_cd}주 · {_dm['py'][_pk]}",
-                             legend=dict(orientation='h', yanchor='bottom', y=1.0, xanchor='right', x=1))
-            st.plotly_chart(_f, use_container_width=True)
-            st.markdown("**연도별 수익률 — 처음부터**")
-            _yrow = []
-            for _yy, _g in _cv.groupby(_cv.index.year):
-                if len(_g) < 5:
-                    continue
-                _gr_, _gs = _rf.loc[_g.index], _sp.loc[_g.index]
-                _yrow.append({'연도': str(_yy), '이 조합(%)': round((_g.iloc[-1] / _g.iloc[0] - 1) * 100, 1),
-                              '현행(%)': round((_gr_.iloc[-1] / _gr_.iloc[0] - 1) * 100, 1),
-                              'SPY(%)': round((_gs.iloc[-1] / _gs.iloc[0] - 1) * 100, 1)})
-            for _rr in _yrow:
-                _rr['SPY 대비(%p)'] = round(_rr['이 조합(%)'] - _rr['SPY(%)'], 1)
-            _tsrc('research/loss_cut_grid.py', path='results/loss_cut_grid.json')
-            st.dataframe(pd.DataFrame(_yrow), use_container_width=True, hide_index=True, filters=False,
-                         column_config={c: st.column_config.NumberColumn(format='%+.1f')
-                                        for c in ('이 조합(%)', '현행(%)', 'SPY(%)', 'SPY 대비(%p)')})
-            st.caption(f"기간 {_lc['period'][0]} ~ {_lc['period'][1]} · 시계열 {_lc['factor_ver']} · {_lc['universe']:,}종 · 1주 지연 체결 · 편도 0.3% · "
-                       "⚠️ 810개 중 가장 좋은 조합은 우연일 가능성이 크다 — 항목별 효과(중앙값)와 이웃 조합이 같은 방향인지로 판단할 것.")
-
-    # ── 🔥 불타기 재검증 (2026-10-24 차니 지적: 수익금 플레이어 관점) ──
-    _pg = load_json(Path('results/pyramid_grid.json')) or {}
-    with st.expander("🔥 불타기 재검증 — 재원(현금·예비·약한 종목 정리) × 시점·금액·종목당 상한", expanded=False):
-        if not _pg.get('grid'):
-            st.info("결과를 만드는 중입니다(GitHub 서버 research-rs 작업).")
-        else:
-            _sps = _pg['spy']['stats']
-            st.caption("지난 810조합의 불타기는 '남는 현금'으로만 사서 대부분 실행되지 못했다(측정 결함). 이번엔 재원을 바꿔 다시 쟀다. "
-                       "불타기 = 진입가 대비 +step% 마다(그 주 신고가) 첫 매수의 50/100% 를 다음 주 추가, 최대 3회, 추가 시점에 종목당 상한 적용. "
-                       "상위5 = 수익금 상위 5종목이 순수익금에서 차지한 비중(100% 초과 = 나머지가 합쳐서 손실).")
-            _bn = _pg['bases']; _fn = _pg['funds']
-            _er = []
-            for _k, _v in _pg['effects'].items():
-                _b, _f = _k.split('|')
-                _er.append({'기준 전략': _bn[_b], '재원': _fn[_f], '불타기 없음 CAGR(%)': _v['none_CAGR'], '불타기 없음 MDD(%)': _v['none_MDD'],
-                            '불타기 중앙 CAGR(%)': _v['on_CAGR'], '불타기 중앙 MDD(%)': _v['on_MDD'],
-                            '수익 늘어난 조합': f"{_v['better_cagr']}/{_v['n']}", '수익÷낙폭 나아진 조합': f"{_v['better_calmar']}/{_v['n']}",
-                            '상위5 비중(%)': _v['on_top5'], '최대 비중(%)': _v['on_maxw']})
-            _tsrc('research/pyramid_grid.py (GitHub Actions research-rs)', path='results/pyramid_grid.json')
-            st.dataframe(pd.DataFrame(_er), use_container_width=True, hide_index=True, filters=False, color=False,
-                         column_config={c: st.column_config.NumberColumn(format='%.1f') for c in
-                                        ('불타기 없음 CAGR(%)', '불타기 없음 MDD(%)', '불타기 중앙 CAGR(%)', '불타기 중앙 MDD(%)', '상위5 비중(%)', '최대 비중(%)')})
-            st.markdown("**조합 골라 보기** — 같은 기준 전략의 '불타기 없음'과 나란히, 시작 월 = 100")
-            _c = st.columns(6)
-            _b = _c[0].selectbox("기준 전략", list(_bn), index=1, key="pg_b", format_func=lambda k: _bn[k])
-            _f = _c[1].selectbox("재원", list(_fn), key="pg_f", format_func=lambda k: _fn[k])
-            _stp = _c[2].selectbox("불타기 시점", _pg['dims']['step'], index=1, key="pg_s", format_func=lambda k: f"+{k}%마다")
-            _ad = _c[3].selectbox("추가 금액", _pg['dims']['add'], key="pg_a", format_func=lambda k: f"첫 매수의 {int(k*100)}%")
-            _cp = _c[4].selectbox("종목당 상한", _pg['dims']['cap'], index=1, key="pg_c", format_func=lambda k: f"계좌의 {k}%")
-            _dx = pd.DatetimeIndex(_pg['dates'])
-            _months = sorted({(t.year, t.month) for t in _dx})
-            _mo = _c[5].selectbox("시작 월", _months, key="pg_mo", format_func=lambda m: f"{m[0]}-{m[1]:02d}")
-            _k1 = f"{_b}|{_f}|{_stp}_{_ad}_{_cp}"
-            _k0 = f"{_b}|{'cash' if _f == 'sell_weakest' else _f}|none"
-            _g1 = next(r for r in _pg['grid'] if r['key'] == _k1); _g0 = next(r for r in _pg['grid'] if r['key'] == _k0)
-            _i0 = int(np.argmax((_dx.year == _mo[0]) & (_dx.month == _mo[1])))
-            _a1, _a0, _sb = (pd.Series(z, index=_dx).ffill().iloc[_i0:] for z in (_pg['curves'][_k1], _pg['curves'][_k0], _pg['spy']['curve']))
-            _a1, _a0, _sb = (z / z.iloc[0] * 100 for z in (_a1, _a0, _sb))
-            _yr = max(1e-9, (_a1.index[-1] - _a1.index[0]).days / 365.25)
-            _cg = lambda z: ((z.iloc[-1] / z.iloc[0]) ** (1 / _yr) - 1) * 100
-            _md = lambda z: (z / z.cummax() - 1).min() * 100
-            _m = st.columns(5)
-            _m[0].metric("100 → (불타기)", f"{_a1.iloc[-1]:,.0f}", f"없음 {_a0.iloc[-1]:,.0f} · SPY {_sb.iloc[-1]:,.0f}", delta_color="off")
-            _m[1].metric("연수익(이 기간)", f"{_cg(_a1):.1f}%", f"없음 {_cg(_a0):.1f}% · SPY {_cg(_sb):.1f}%", delta_color="off")
-            _m[2].metric("최대낙폭(이 기간)", f"{_md(_a1):.1f}%", f"없음 {_md(_a0):.1f}% · SPY {_md(_sb):.1f}%", delta_color="off")
-            _m[3].metric("상위 5종목 수익금 비중", f"{_g1['top5']}%", f"없음 {_g0['top5']}%", delta_color="off")
-            _m[4].metric("한 종목 최대 비중", f"{_g1['max_w']}%", f"평균 최대 {_g1['avg_max_w']}% · 정리 매도 {_g1['funding_sells']}건", delta_color="off")
-            _fig = go.Figure()
-            for _z, _nm, _col, _w in ((_a1, '불타기', '#0e5a6b', 1.8), (_a0, '불타기 없음', '#ca8a04', 1.2), (_sb, 'SPY', '#9ca3af', 1.2)):
-                _fig.add_trace(go.Scatter(x=_z.index, y=_z.values, mode='lines', name=_nm, line=dict(color=_col, width=_w),
-                                          hovertemplate='%{x|%Y-%m-%d}<br>' + _nm + ' %{y:,.0f}<extra></extra>'))
-            _fig.update_yaxes(type='log', title='자산(시작 월 = 100, 로그)')
-            _fig.update_layout(height=300, margin=dict(l=8, r=8, t=34, b=8), hovermode='x unified',
-                               title=f"{_bn[_b]} · {_fn[_f]} · +{_stp}%마다 {int(_ad*100)}% · 상한 {_cp}%",
-                               legend=dict(orientation='h', yanchor='bottom', y=1.0, xanchor='right', x=1))
-            st.plotly_chart(_fig, use_container_width=True)
-            st.caption(f"기간 {_pg['period'][0]} ~ {_pg['period'][1]} · SPY {_sps['CAGR']}% / MDD {_sps['MDD']}% · 1주 지연 · 편도 0.3%")
-
-    # ── ✅ 후보 A·B 사전 등록 재확인 + 코어·위성 결합표 (2026-10-26) ──
-    _ca = load_json(Path('results/confirm_ab.json')) or {}
-    with st.expander("✅ 위성 후보 A·B 사전 등록 재확인 · 코어+위성 결합표", expanded=False):
-        if not _ca.get('cands'):
-            st.info("결과를 만드는 중입니다(GitHub 서버 research-rs 작업).")
-        else:
-            _sps = _ca['spy']
-            st.caption("A = 교집합 RS순 · 20칸 · 손절 max(진입가 -15%, 고점 -15%) · 청산가 재돌파 재매수 · 냉각 4주 · 불타기 없음 / "
-                       "B = A + 불타기(+30%마다 첫 매수의 50%, 최대 3회, 종목당 상한 25%). 합격 기준은 결과 보기 전에 커밋했다(research/confirm_ab.py).")
-            _rows = []
-            for _k, _v in _ca['cands'].items():
-                _r = {'후보': _k, 'CAGR(%)': _v['center']['CAGR'], 'MDD(%)': _v['center']['MDD'], '수익÷낙폭': _v['center']['Calmar'],
-                      '이웃 유지': f"{_v['nb_ok']}/{_v['nb_n']}", '상폐충격 후 CAGR(%)': round(_v['shock1'], 1),
-                      'RS 가중(%)': _v['rs']['w']['CAGR'], 'RS 13주(%)': _v['rs']['r13']['CAGR'], 'RS 12-1(%)': _v['rs']['m121']['CAGR'],
-                      '무작위 순서 중앙(%)': round(_v['random']['median'], 1), '판정': '✅ 합격' if _v['passed'] else '❌ 불합격'}
-                _rows.append(_r)
-            _tsrc('research/confirm_ab.py (GitHub Actions research-rs)', path='results/confirm_ab.json')
-            st.dataframe(pd.DataFrame(_rows), use_container_width=True, hide_index=True, filters=False, color=False,
-                         column_config={c: st.column_config.NumberColumn(format='%.1f') for c in
-                                        ('CAGR(%)', 'MDD(%)', '상폐충격 후 CAGR(%)', 'RS 가중(%)', 'RS 13주(%)', 'RS 12-1(%)', '무작위 순서 중앙(%)')}
-                         | {'수익÷낙폭': st.column_config.NumberColumn(format='%.2f')})
-            for _k, _v in _ca['cands'].items():
-                st.caption(f"**{_k}** 기준별: " + " · ".join(f"{'✅' if ok else '❌'} {nm}" for nm, ok in _v['criteria'].items()))
-            st.caption(f"SPY 같은 구간 {_sps['CAGR']}% / MDD {_sps['MDD']}% · 수익÷낙폭 {_sps['Calmar']}")
-            st.markdown(f"**코어+위성 결합표** — 코어 = SPY + 40주선 스위치(아래면 현금) 단독 {_ca['core']['CAGR']}% / MDD {_ca['core']['MDD']}% · 13주마다 비중 복원")
-            _bn = {'A': '위성 A', 'B': '위성 B', 'cur': '위성 현행(20칸·고점 -20%)'}
-            _br = []
-            for _sk, _rws in _ca['blend'].items():
-                for _r in _rws:
-                    if _r['w'] == 0:
-                        continue
-                    _br.append({'위성': _bn.get(_sk, _sk), '위성 비중(%)': int(_r['w'] * 100), 'CAGR(%)': _r['CAGR'], 'MDD(%)': _r['MDD'],
-                                '수익÷낙폭': _r['Calmar'], 'MDD -20% 이내': '✅' if _r['MDD'] >= -20 else '',
-                                'SPY 수익 초과': '✅' if _r['CAGR'] > _sps['CAGR'] else ''})
-            _tsrc('research/confirm_ab.py', path='results/confirm_ab.json')
-            st.dataframe(pd.DataFrame(_br), use_container_width=True, hide_index=True, color=False,
-                         column_config={'CAGR(%)': st.column_config.NumberColumn(format='%.1f'),
-                                        'MDD(%)': st.column_config.NumberColumn(format='%.1f'),
-                                        '수익÷낙폭': st.column_config.NumberColumn(format='%.2f')})
-
-    # ── 📐 RS 변화·가속 + 이익 단계별 흑자전환 (2026-10-28 사전 등록) ──
-    _rt = load_json(Path('results/rs_accel_turn.json')) or {}
-    with st.expander("📐 RS 변화·가속 vs 수준 · 이익 단계별(매출총이익→영업이익→순이익) 흑자전환", expanded=False):
-        if not _rt.get('rs'):
-            st.info("결과를 만드는 중입니다(GitHub 서버 research-rs 작업).")
-        else:
-            _sps = _rt['spy']
-            _vn = {'base': 'RS 수준 ≥80(현행)', 'dRS': 'RS 순위 개선 폭', 'acc': '가격 가속', 'line': 'RS선 신고가', 'mix': '수준+개선 혼합'}
-            _rows = []
-            for _k, _v in _rt['rs'].items():
-                _sy, _vv = _k.split('|')
-                for _kk, _r in _v['ks'].items():
-                    _rows.append({'체계': f"위성 {_sy}", '변형': _vn[_vv], 'k(주)': int(_kk) if _vv != 'base' else None,
-                                  'CAGR(%)': _r['CAGR'], 'MDD(%)': _r['MDD'], '수익÷낙폭': _r['Calmar'],
-                                  '매수 시 52주고점대비(%)': _r.get('entry_vs_hi52'), '거래': _r.get('trades'),
-                                  '판정': '기준' if _v['passed'] is None else ('✅' if _v['passed'] else '❌')})
-            st.caption(f"진입 = 교집합 펀더멘털 × 각 문턱 · 체계는 위성 A·B 그대로 · k = 변화를 재는 기간(13·26·52주 모두 SPY 초과해야 합격) · "
-                       f"SPY {_sps['CAGR']}%/{_sps['MDD']}% · 근거: Gettleman·Marks(2005), Chen·Yu(2013), 오닐 RS선")
-            _tsrc('research/rs_accel_turn.py (GitHub Actions research-rs, 기준 사전 커밋)', path='results/rs_accel_turn.json')
-            st.dataframe(pd.DataFrame(_rows), use_container_width=True, hide_index=True, color=False,
-                         column_config={'CAGR(%)': st.column_config.NumberColumn(format='%.1f'), 'MDD(%)': st.column_config.NumberColumn(format='%.1f'),
-                                        '수익÷낙폭': st.column_config.NumberColumn(format='%.2f'),
-                                        '매수 시 52주고점대비(%)': st.column_config.NumberColumn(format='%.1f')})
-            st.markdown("**이익 단계별 흑자전환** — 분기 흑자 & 전년 같은 분기 적자, 다음 주 종가 매수 · 조정 EBITDA 는 비GAAP·감가상각 데이터 없음으로 제외")
-            _tr = []
-            for _c, _v in _rt['turn'].items():
-                for _h in ('13', '26', '52'):
-                    _b = _v['by_h'][_h]
-                    _tr.append({'흑자전환 항목': _v['name'], '사건 수': _v['events'], '보유(주)': int(_h), '평균(%)': _b['mean'], '중앙(%)': _b['median'],
-                                'SPY 대비 초과(%p)': _b['excess_vs_spy'], '2배 이상(%)': _b['p2x'], '전 종목 중앙(%)': _b['base_median']})
-            _tsrc('research/rs_accel_turn.py', path='results/rs_accel_turn.json')
-            st.dataframe(pd.DataFrame(_tr), use_container_width=True, hide_index=True,
-                         column_config={c: st.column_config.NumberColumn(format='%.1f') for c in ('평균(%)', '중앙(%)', 'SPY 대비 초과(%p)', '전 종목 중앙(%)')})
-            _pr = [{'흑자전환 항목': _v['name'], '조건': _cn, 'CAGR(%)': _p['CAGR'], 'MDD(%)': _p['MDD'], '수익÷낙폭': _p['Calmar']}
-                   for _v in _rt['turn'].values() for _cn, _p in (('흑자전환만', _v['port_any']), ('흑자전환 × RS≥80', _v['port_rs80']))]
-            _tsrc('research/rs_accel_turn.py', path='results/rs_accel_turn.json')
-            st.dataframe(pd.DataFrame(_pr), use_container_width=True, hide_index=True, filters=False, color=False,
-                         column_config={'CAGR(%)': st.column_config.NumberColumn(format='%.1f'), 'MDD(%)': st.column_config.NumberColumn(format='%.1f'),
-                                        '수익÷낙폭': st.column_config.NumberColumn(format='%.2f')})
-            _lg = _rt.get('turn_lag_q') or {}
-            st.caption("순서(같은 종목, 분기 수 중앙): " + " · ".join(f"{k} {v['median']}분기(같은 분기 {v['same_q']}%, n={v['n']:,})" for k, v in _lg.items())
-                       + " · 포트폴리오는 위성 A 체계(20칸·래칫·재돌파 재매수·냉각 4주)")
 
 # ── 🔭 대박주 역분석 → ui_winners.py (2026-11-08 재작성, 퀀트 백테스트 → 개별 종목 심층 분석 안) ──
 
@@ -2488,7 +2000,7 @@ with (t_lead or st.empty()), guard('주도주'):
             # weeks 를 종목별로 역인덱스하면 추가 파일 없이 심층조회가 된다.
             # 2026-08-25: 나란히 있던 L/S 심층조회는 제거했다(규칙 자체가 폐기).
             @st.cache_data(show_spinner=False)
-            def _accel_bysym(_fkey: str):
+            def _accel_bysym(fkey: str):          # 이름이 _ 로 시작하면 캐시가 무시해 새 파일이 와도 옛 자료가 남는다
                 _d = load_json(Path('results/leaders_accel.json')) or {}
                 out = {}
                 for _w, _rows in (_d.get('weeks') or {}).items():
@@ -2887,307 +2399,6 @@ with (t_lead or st.empty()), guard('주도주'):
 
             st.divider()
 
-# ── 🗄️ 기각된 규칙 (2026-10-26 차니 결정) — 기각된 규칙은 지우지 않고(성적이 나쁜 신호도 남긴다는 원칙) 한곳으로 모으되,
-#   기본은 접어 둔다. 켜야 그린다(계산도 그때만).
-_show_rej = False
-with (t_old or st.empty()), guard('연구실 — 기각된 규칙'):
-    _lab_enter(t_old)
-    st.divider()
-    st.markdown("#### 🗄️ 기각된 규칙 (2026-11-01 🚀 주도주에서 이동)")
-    _show_rej = st.toggle("한국 KR-U6 / KR-P1 — 상폐 포함 백테스트에서 KOSPI 에 져서 기각(원칙 v1.2) · 관찰 기록 보기",
-                          value=False, key="show_rejected")
-if _LEAD_KR and _show_rej:
-    with (t_old or st.empty()), guard('연구실 — 주도주 KR'):
-        _lab_enter(t_old)
-        st.markdown("##### 🇰🇷 한국 — KR-U6 / KR-P1 · 기각 · 관찰 기록")
-        # 2026-10-20: 원칙 v1.2(10-14)에서 KR 위성은 기각됐는데 화면은 매수 후보처럼 보였다 → 맨 위에 못 박는다.
-        st.warning(
-            "**백테스트 기각 · 참고용 — 매수 대상 아님.** 상장폐지 649종을 넣은 2014~2026 검증에서 "
-            "KR-P1 은 CAGR **4.3%** · MDD **-66%** 로 KOSPI(**9.3%** · -39%)에 졌다. "
-            "원인은 시장 구조(거래 가능한 한국 종목 전체가 KOSPI 보다 연 9%p 뒤짐, 신호 우위는 +1%p 남짓). "
-            "**원칙 v1.2: 한국 노출은 지수(코스피200 등)로 갖는다.** 아래 신호·원장은 관찰 기록으로만 남긴다. "
-            "근거 `research/kr_bt/RESULTS_2026-10-14.md`", icon="🚫")
-        # 2026-08-16: 미국 규칙⑥ 원문을 KR에 이식한 KR-U6 추가. 실측에서 KR-P1보다 우수해
-        # 기본값으로 둔다(평균 11.5% vs 9.6% · 손익비 3.53 vs 3.05 · 꼬리의존 36% vs 47%).
-        _kr_rule = st.radio(
-            "규칙", ["🇺🇸 규칙⑥ 이식 (KR-U6)", "📈 52주 신고가 (KR-P1)"],
-            horizontal=True, key="kr_rule",
-            help="KR-U6 = 미국 규칙⑥ 조건 그대로(RS13>1.5 · 흑자전환/이익폭증 · OPM>0 · 대형주). "
-                 "KR-P1 = 52주 신고가 기반 자체 규칙.")
-
-    if st.session_state.get('kr_rule', '🇺🇸').startswith('🇺🇸'):
-      with (t_old or st.empty()), guard('연구실 — 주도주 KR-U6'):
-        st.caption(data_stamp('results/leaders_kr6.json'))
-        _u6 = load_json(Path('results/leaders_kr6.json'))
-        if not _u6:
-            st.warning("KR-U6 데이터 없음 → 로컬에서 `python leaders_kr6.py publish` 실행 후 커밋.")
-        else:
-            _b30 = _u6['backtest']['trail30']['US그대로']
-            st.markdown(
-                f"<div style='background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;"
-                f"border-radius:10px;padding:13px 17px'>"
-                f"<b style='color:#15803d'>미국 규칙⑥ 원문을 그대로 이식</b>"
-                f"<span style='color:#6b7280;font-size:12.5px'> · 손절만 KR에 맞춰 -30%</span>"
-                f"<div style='font-size:13px;color:#374151;margin-top:6px'>"
-                f"진입 조건은 미국판과 <b>완전히 동일</b>합니다 — RS13&gt;1.5 · (흑자전환 OR 이익폭증) · "
-                f"OPM&gt;0 · 시총 2.8조↑ · 거래대금 70억↑. 이익폭증 4종 정의도 원문 그대로입니다."
-                f"</div></div>", unsafe_allow_html=True)
-            st.markdown(f"**규칙** `{_u6['rule']}`  \n기간 {_u6['period']} · 생성 {_u6['generated']}")
-
-            _c1, _c2, _c3, _c4 = st.columns(4)
-            _c1.metric("거래당 평균수익", f"{_b30['avg']}%")
-            _c2.metric("승률", f"{_b30['winrate']}%", f"중앙값 {_b30['med']}%", delta_color="off")
-            _c3.metric("손익비", f"{_b30['payoff']}", "KR-P1은 3.05", delta_color="off")
-            _c4.metric("상위 1% 의존", f"{_b30['tail']}%", "KR-P1은 46.7%", delta_color="off")
-
-            st.markdown(f"**이번 후보 {_u6['n']}종** — 최근 10주 내 진입 신호, 아직 트레일링 미도달")
-            if _u6['candidates']:
-                _tsrc('FinanceDataReader(KRX 주가)·DART(재무) → leaders_kr6.json', path='results/leaders_kr6.json')
-                st.dataframe(pd.DataFrame([{
-                    '종목': c['name'][:18], '코드': c['sym'], '진입일': c['entry_date'],
-                    '진입가': f"{c['entry_px']:,.0f}", '현재가': f"{c['close']:,.0f}",
-                    '수익률': f"{c['ret']:+.1f}%",
-                    '시총': (f"{c['marcap_jo']}조" if c.get('marcap_jo') else '-'),
-                    '거래대금': (f"{c['adv_eok']:,}억" if c.get('adv_eok') else '-'),
-                    '트레일링 손절가': f"{c['stop']:,.0f}", '경과': f"{c['days']}일",
-                } for c in _u6['candidates']]), use_container_width=True, hide_index=True,
-                    row_height=25, height=_dfh(len(_u6['candidates'])))
-            else:
-                st.info("현재 조건 충족 종목 없음 — 연 29건 빈도라 비어 있는 주가 많습니다.")
-
-            with st.expander("🔬 손절폭이 전부였다 — 진입 조건은 미국판이 더 좋다"):
-                st.markdown("규칙⑥을 **-20%(미국 운용값)로 그대로 쓰면 KR에서 망가집니다.** "
-                            "손절만 -30%로 바꾸면 오히려 KR 자체 규칙(KR-P1)을 넘는다:")
-                _rows = []
-                for tr_key, tr_lab in (('trail20', '-20% (미국 운용값)'), ('trail30', '-30% (KR 조정)')):
-                    for lab, v in _u6['backtest'][tr_key].items():
-                        _rows.append({'손절폭': tr_lab, '임계값': lab, '거래': f"{v['n']:,}",
-                                      '승률': f"{v['winrate']}%", '평균수익': f"{v['avg']}%",
-                                      '손익비': v['payoff'], '상위1% 의존': f"{v['tail']}%"})
-                _tsrc('FinanceDataReader(KRX 주가)·DART(재무) → leaders_kr6.json', path='results/leaders_kr6.json')
-                st.dataframe(pd.DataFrame(_rows), use_container_width=True, hide_index=True,
-                             row_height=25, height=_dfh(6))
-                st.markdown("- **-20% → -30%로 바꾸는 것만으로 평균 3.46% → 11.50%.** "
-                            "미국 시장에서 검증된 손절폭이 한국에서는 노이즈에 털린다.")
-                st.markdown("- **시총 컷을 낮추면 급격히 나빠진다**: 2.8조 11.5% → 3천억 5.2% → 1천억 5.1%. "
-                            "동시에 상위 1% 의존도가 36% → 88% → 91%로 폭증합니다. "
-                            "**이 규칙은 대형주에서만 작동합니다.**")
-                st.caption("⚠️ n=235는 표본이 작다(연 29건). 상위 1% 거래 2~3건이 수익의 36%를 만듭니다. "
-                           "적은 표본 + 꼬리 의존은 '운이었을 가능성'을 배제하지 못합니다.")
-
-            with st.expander("📌 에코프로는 잡히나 — 사례 점검"):
-                st.markdown("""
-**잡힙니다.** 규칙⑥ 이식판이 2023년에 세 번 진입했습니다:
-
-| 진입일 | 결과 |
-|---|---|
-| 2023-02-13 | **+208%** |
-| 2023-04-14 | −10% |
-| 2023-05-12 | +81% |
-
-2023-02-06 종가 28,685원 기준 추정 시총 **3.62조** — 미국 기준 시총 컷($2B=2.8조)을 통과합니다.
-에코프로비엠도 2023-02-21 진입 **+44%**.
-
-> 시총 컷 때문에 코스닥 중소형을 놓칠 거라는 우려가 있었지만, **에코프로는 이미 대형주였습니다.**
-> 오히려 컷을 낮추면 성과가 무너집니다(위 표).
-""")
-            with st.expander("⚠️ 한계"):
-                for c in _u6.get('caveats', []):
-                    st.markdown(f"- {c}")
-    else:
-      with (t_old or st.empty()), guard('연구실 — 주도주 KR-P1'):
-        st.caption(data_stamp('results/leaders_kr.json'))
-        _kr = load_json(Path('results/leaders_kr.json'))
-        if not _kr:
-            st.warning("KR 주도주 데이터 없음 → 로컬에서 `python leaders_kr.py publish` 실행 후 커밋.")
-        else:
-            _kbt = _kr['backtest'].get(str(int(_kr['params']['trail'])), {})
-            st.markdown(
-                f"<div style='background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #d97706;"
-                f"border-radius:10px;padding:13px 17px'>"
-                f"<b style='color:#92400e'>검증 등급 C — 연구용</b>"
-                f"<span style='color:#6b7280;font-size:12.5px'> · 미국 규칙⑥(등급 A−)과 같은 무게로 쓰면 안 됩니다</span>"
-                f"<div style='font-size:13px;color:#374151;margin-top:6px'>"
-                f"KR은 <b>분기 재무가 없어</b> 규칙⑥의 핵심 조건인 '이익 변곡'을 넣지 못했습니다"
-                f"(보유 재무: 연간 2023~2025, 835종). 그래서 <b>가격만으로</b> 만든 규칙입니다. "
-                f"검증 자료가 아직 없습니다.</div></div>", unsafe_allow_html=True)
-            st.markdown(f"**진입** `{_kr['rule']}`  \n"
-                        f"**유동성 컷** 20일 평균 거래대금 "
-                        f"{_kr['params'].get('min_adv_eok', '-')}억 이상 (체결 가능한 신호만)  \n"
-                        f"유니버스 {_kr['universe']:,}종 · 기간 {_kr['period']} · 생성 {_kr['generated']}")
-
-            _k1, _k2, _k3, _k4 = st.columns(4)
-            _k1.metric("거래당 평균수익", f"{_kbt.get('avg','-')}%",
-                       help="왕복 비용 0.3% 차감 + 거래대금 컷 적용 후. 컷을 빼면 12.0%로 오르지만 "
-                            "그건 체결 불가능한 소형주 신호를 포함한 값이라 쓰지 않는다.")
-            _k2.metric("승률", f"{_kbt.get('winrate','-')}%", f"중앙값 {_kbt.get('med','-')}%",
-                       delta_color="off", help="중앙값이 음수 = 전형적 거래는 손실입니다. 소수의 대박이 전부를 만듭니다")
-            _k3.metric("손익비", f"{_kbt.get('payoff','-')}")
-            _k4.metric("상위 1% 의존도", f"{_kbt.get('top1pct_share','-')}%",
-                       help="전체 수익 중 상위 1% 거래가 차지하는 비중. 높을수록 몇 건을 놓치면 무너집니다")
-
-            st.markdown(f"**이번 후보 {_kr['n']}종** — 최근 8주 내 신고가 돌파 후 아직 트레일링에 안 걸린 종목")
-            if _kr['candidates']:
-                _tsrc('FinanceDataReader(KRX 주가)·DART(재무) → leaders_kr.json', path='results/leaders_kr.json')
-                st.dataframe(pd.DataFrame([{
-                    '종목': c['name'][:18], '코드': c['sym'], '돌파일': c['entry_date'],
-                    '돌파가': f"{c['entry_px']:,.0f}", '현재가': f"{c['close']:,.0f}",
-                    '수익률': f"{c['ret']:+.1f}%", '고점대비': f"{c['ret']-c['peak_gain']:+.1f}%",
-                    '거래대금': (f"{c['adv_eok']:,}억" if c.get('adv_eok') else '-'),
-                    '트레일링 손절가': f"{c['stop']:,.0f}", '경과': f"{c['days']}일",
-                } for c in _kr['candidates']]), use_container_width=True, hide_index=True,
-                    row_height=25, height=_dfh(len(_kr['candidates'])))
-            else:
-                st.info("이번 주 조건 충족 종목 없음")
-
-            with st.expander("📉 손절폭을 왜 -30%로 정했나 · 기각된 조건"):
-                st.caption("전 종목 1,476종·2018~2026 백테스트. 넓힐수록 단조 개선됐다.")
-                _tsrc('FinanceDataReader(KRX 주가)·DART(재무) → leaders_kr.json', path='results/leaders_kr.json')
-                st.dataframe(pd.DataFrame([{
-                    '트레일링': k + '%', '거래': f"{v['n']:,}", '승률': f"{v['winrate']}%",
-                    '평균수익': f"{v['avg']}%", '중앙값': f"{v['med']}%",
-                    '손익비': v['payoff'], '보유(중앙)': f"{v['hold_d']}일",
-                    '상위1% 의존': f"{v['top1pct_share']}%",
-                } for k, v in sorted(_kr['backtest'].items(), key=lambda x: int(x[0]))]),
-                    use_container_width=True, hide_index=True, row_height=25, height=_dfh(6))
-                st.markdown("**검증에서 기각된 조건** (넣으면 오히려 나빠짐)")
-                st.markdown("- ~~상대강도 RS13 ≥ 1.2~~ — 평균 11.9% → 10.5%")
-                st.markdown("- ~~상대강도 RS13 ≥ 1.5~~ — 평균 11.9% → 8.4%")
-                st.markdown("- ~~상대강도 RS13 ≥ 2.0~~ — 평균 11.9% → 3.7%, 손익비 3.09 → 2.54")
-                st.caption("US 규칙⑥의 **핵심 조건인 RS13>1.5가 KR에서는 단조로 성과를 깎았다.** "
-                           "52주 신고가 자체가 이미 강한 모멘텀 필터라, RS를 겹치면 '이미 너무 오른 것'만 "
-                           "남아 되돌림이 커지는 것으로 보인다. 같은 아이디어가 시장을 건너면 뒤집힐 수 있다는 증거.")
-
-            with st.expander("📊 이익 변곡 필터 — 수익은 그대로, 거래는 68% 감소"):
-                _ab = _kr.get('earn_ab', {})
-                if _ab:
-                    _tsrc('FinanceDataReader(KRX 주가)·DART(재무) → leaders_kr.json', path='results/leaders_kr.json')
-                    st.dataframe(pd.DataFrame([
-                        {'규칙': '가격만 (52주 신고가)', '거래': f"{_ab['price_only']['n']:,}",
-                         '승률': f"{_ab['price_only']['winrate']}%",
-                         '평균수익': f"{_ab['price_only']['avg']}%",
-                         '손익비': _ab['price_only']['payoff'],
-                         '상위1% 의존': f"{_ab['price_only']['tail']}%"},
-                        {'규칙': '+ 이익 변곡 (채택)', '거래': f"{_ab['with_earn']['n']:,}",
-                         '승률': f"{_ab['with_earn']['winrate']}%",
-                         '평균수익': f"{_ab['with_earn']['avg']}%",
-                         '손익비': _ab['with_earn']['payoff'],
-                         '상위1% 의존': f"{_ab['with_earn']['tail']}%"}]),
-                        use_container_width=True, hide_index=True, row_height=25, height=_dfh(2))
-                st.markdown("**평균수익은 개선되지 않았다** (9.79% → 9.60%). "
-                            "이 분산에서는 구분할 수 없는 차입니다.")
-                st.markdown("그런데도 켜는 이유는 '수익'이 아니라 **선별성**이다:")
-                st.markdown("- 거래가 **5,079 → 1,599건으로 68% 감소**. 연 590건은 개인이 다룰 수 없고, "
-                            "연 186건은 다룰 수 있습니다. **실행 가능성이 곧 전략의 일부다.**")
-                st.markdown("- 손익비 2.96 → 3.05, 상위 1% 의존도 49.3% → 46.7%로 **꼬리 의존이 완화**됩니다.")
-                st.markdown("- **에코프로 2023-02-06 진입(+256%)은 필터를 통과한다** — 잡고 싶은 걸 죽이지 않는다.")
-                st.caption("판정은 **공시 시차**를 반영한다: 2023Q1 실적은 3/31이 아니라 5월 중순에야 "
-                           "알 수 있으므로, 분기말+50일(사업보고서 90일) 이후부터만 참조합니다. "
-                           "이걸 안 하면 미래를 훔쳐보는 백테스트가 됩니다.")
-
-            with st.expander("💧 유동성 컷을 왜 넣었나 — 백테스트 수익을 깎는데도"):
-                _sp = _kr.get('adv_spectrum', {})
-                if _sp:
-                    _tsrc('FinanceDataReader(KRX 주가)·DART(재무) → leaders_kr.json', path='results/leaders_kr.json')
-                    st.dataframe(pd.DataFrame([{
-                        '거래대금 컷': f"{k}억", '거래': f"{v['n']:,}",
-                        '평균수익': f"{v['avg']}%", '손익비': v['payoff'],
-                        '상위1% 의존': f"{v['tail']}%",
-                    } for k, v in sorted(_sp.items(), key=lambda x: int(x[0]))]),
-                        use_container_width=True, hide_index=True, row_height=25, height=_dfh(6))
-                st.markdown("컷을 올릴수록 백테스트 수익은 **단조로 떨어진다** (12.0% → 6.4%). "
-                            "그런데도 넣는 이유:")
-                st.markdown("- 컷 없는 **12.0% 안에는 실제로는 체결할 수 없는 소형주 신호가 섞여 있습니다.** "
-                            "낮아진 9.8%가 '진짜 값'입니다.")
-                st.markdown("- 필터가 성과를 깎는다고 빼면 **백테스트만 예뻐지고 실전은 그대로**다.")
-                st.markdown("- 10억은 개인 자금 규모에서 체결 가능한 최소선으로 잡았다.")
-                st.caption("⚠️ 다만 컷을 올릴수록 **상위 1% 의존도가 44% → 70%로 오른다.** "
-                           "유동성을 요구할수록 소수의 대박에 더 기대게 됩니다 — 분산이 더 중요해집니다.")
-
-            with st.expander("⚠️ 이 숫자를 믿으면 안 되는 이유 (반드시 읽을 것)"):
-                for c in _kr.get('caveats', []):
-                    st.markdown(f"- {c}")
-                st.caption("특히 **중앙값이 -11%**다. 셋 중 둘은 손실로 끝나고, 수익의 44%가 상위 1% 거래에서 나옵니다. "
-                           "몇 건의 대박을 놓치면 전체가 마이너스가 되는 구조라 **분산과 규율 없이는 재현되지 않는다.**")
-
-            with st.expander("📚 사례 연구 — 2023 에코프로로 검증한 것"):
-                st.markdown("""
-**진입은 쉬웠다.** 52주 신고가 규칙이 **2023-02-06, 28,685원**에 잡았다. 고점(7/25)까지 **8.8배**.
-
-**문제는 전부 청산 쪽이었다.** 그 상승 구간에 최대 **-32.2%** 눌림이 있었다.
-
-| 손절폭 | 거래 | 누적수익 | 1%리스크 비중 | 포트 기여 |
-|---|---|---|---|---|
-| -7% (구 룰) | 6 | +188% | 14% | +27% |
-| **-10%** | 3 | +393% | 10% | **+39%** |
-| -20% | 2 | +430% | 5% | +21% |
-| -30% | 2 | +315% | 3% | +10% |
-
-매수후보유는 2024년 말 +97%, 오늘 +218% (고점 대비 **-64%**) — **안 팔면 대부분 토해낸다.**
-
-> ⚠️ **주의**: 이 표만 보면 -10%가 답 같지만, **전 종목 1,476종으로 보면 -30%가 최고다**
-> (평균 11.9% vs 2.3%). 단일 종목으로 파라미터를 정하면 안 된다는 반례로 남겨둔다.
-
-**기저율**: 2023년 KR 1,350종 중 고점 10배 이상은 **5종(0.4%)**, 연말까지 유지한 건 **1종**.
-"내년에 하나 나옵니다"는 맞지만 "그게 뭔지 미리 안다"는 틀리다. → 한 종목을 맞히는 게 아니라
-**후보 여러 개를 규칙으로 태우는 것**이 유일한 방법.
-""")
-
-    # ── 포워드 원장 (두 규칙 공통) ──────────────────────────────────
-    # 백테스트는 '지금 시점에서 과거를 다시 계산'이라 생존편향·데이터 개정·규칙
-    # 사후조정이 섞인다. 원장은 '신호를 낸 그날 이후'만 쌓아 그 오염이 안 들어온다.
-    with (t_old or st.empty()), guard('연구실 — 주도주 KR 포워드 원장'):
-        _lab_enter(t_old)
-        _kp = load_json(Path('results/leaders_kr_paper.json'))
-        st.divider()
-        st.markdown("#### 📒 포워드 원장 — 신호를 낸 뒤 실제로 어떻게 됐나")
-        if not _kp:
-            st.info("아직 원장이 없습니다 → `python leaders_kr_paper.py update` "
-                    "(weekly-profile이 매주 자동 실행)")
-        else:
-            st.caption(f"시작 {_kp.get('started','-')} · 갱신 {_kp.get('updated','-')} — "
-                       f"위 백테스트와 달리 **사후 계산이 아니라 발행 이후 누적**입니다.")
-            _rows, _closed_all = [], 0
-            for _rn, _pos in (_kp.get('positions') or {}).items():
-                _cl = [r for r in _pos.values() if r.get('state') == 'closed' and r.get('ret') is not None]
-                _op = [r for r in _pos.values() if r.get('state') != 'closed' and r.get('ret') is not None]
-                _w = [r['ret'] for r in _cl if r['ret'] > 0]
-                _l = [r['ret'] for r in _cl if r['ret'] <= 0]
-                _closed_all += len(_cl)
-                _rows.append({
-                    '규칙': _rn, '누적': len(_pos), '보유': len(_op), '청산': len(_cl),
-                    '청산 평균': (f"{sum(r['ret'] for r in _cl)/len(_cl):+.1f}%" if _cl else '—'),
-                    '승률': (f"{len(_w)/len(_cl)*100:.0f}%" if _cl else '—'),
-                    # 손익비는 이익·손실 표본이 둘 다 있어야 의미가 있다. 한쪽만으로
-                    # 계산하면 큰 수가 찍혀 오해를 만든다.
-                    '손익비': (f"{(sum(_w)/len(_w))/abs(sum(_l)/len(_l)):.2f}" if _w and _l else '—'),
-                    '보유 평균(미실현)': (f"{sum(r['ret'] for r in _op)/len(_op):+.1f}%" if _op else '—'),
-                })
-            _tsrc('leaders_kr.json 신호의 포워드 기록 → leaders_kr_paper.json', path='results/leaders_kr_paper.json')
-            st.dataframe(pd.DataFrame(_rows), use_container_width=True, hide_index=True,
-                         row_height=25, height=_dfh(len(_rows)))
-            if _closed_all < 30:
-                st.warning(f"청산 표본 **{_closed_all}건** — 30건 미만이면 승률·손익비는 노이즈입니다. "
-                           f"이 표는 백테스트를 대체하지 않고, 백테스트가 실전에서 재현되는지만 봅니다.")
-            _cur_rule = 'KR-U6' if st.session_state.get('kr_rule', '🇺🇸').startswith('🇺🇸') else 'KR-P1'
-            _p = (_kp.get('positions') or {}).get(_cur_rule) or {}
-            if _p:
-                with st.expander(f"{_cur_rule} 원장 상세 {len(_p)}종"):
-                    _tsrc('leaders_kr.json 신호의 포워드 기록 → leaders_kr_paper.json', path='results/leaders_kr_paper.json')
-                    st.dataframe(pd.DataFrame([{
-                        '종목': r.get('name', s)[:18], '코드': s,
-                        '상태': ('청산' if r.get('state') == 'closed' else '보유'),
-                        '최초포착': r.get('first_seen'), '진입일': r.get('entry_date'),
-                        '진입가': (f"{r['entry_px']:,.0f}" if r.get('entry_px') else '-'),
-                        '현재가': (f"{r['close']:,.0f}" if r.get('close') else '-'),
-                        '수익률': (f"{r['ret']:+.1f}%" if r.get('ret') is not None else '-'),
-                        '고점수익': (f"{r['peak_gain']:+.1f}%" if r.get('peak_gain') is not None else '-'),
-                        '경과': (f"{r['days']}일" if r.get('days') else '-'),
-                        '청산일': r.get('exit_date') or '-',
-                    } for s, r in sorted(_p.items(),
-                                         key=lambda x: -(x[1].get('ret') or -999))]),
-                        use_container_width=True, hide_index=True, row_height=25,
-                        height=_dfh(len(_p)))
 
 # ── 종목 프로파일 (계절성 + MDD 통합) ──
 # ── 💎 가치 발굴 — 기본적 분석 기준 (뭘 살까) ──
@@ -3196,15 +2407,14 @@ if _LEAD_KR and _show_rej:
 # 2026-12-21 — 모드 택1(segmented_control) 두 겹을 **탭 두 개**로 폈다. 한 번 더 누르게 하면 안 보이는 것과 같다.
 with t_lab, guard('연구실 — 직접 돌리기'):
     _lazy(t_lab)
-    st.caption('조건을 직접 짜서 **그 자리에서 돌립니다** — 🗺️ 결과 지도의 장부에 없는 조건도 여기서는 잴 수 있습니다.')
     import ui_quant as _uiq
     _uiq = _fresh_module(_uiq)
     _uiq.render(_GMKT, _tsrc)
 
 with t_sym, guard('연구실 — 종목 심층 분석'):
     _lazy(t_sym)
-    _deep = st.segmented_control('', ['🔭 대박주 역분석', '🎯 전략 시험 (대박주 vs 평범한 종목)'], default='🔭 대박주 역분석',
-                                 key='lab_deep', label_visibility='collapsed') or '🔭 대박주 역분석'
+    _deep = st.segmented_control('', ['🔭 2배 오른 종목 분석', '🎯 전략 시험 (대박주 vs 평범한 종목)'], default='🔭 2배 오른 종목 분석',
+                                 key='lab_deep', label_visibility='collapsed') or '🔭 2배 오른 종목 분석'
     if _deep.startswith('🔭'):
         import ui_winners as _uiw
         _uiw = _fresh_module(_uiw)
@@ -3218,18 +2428,11 @@ with t_sym, guard('연구실 — 종목 심층 분석'):
 # ── 🔭 전수 탐색 (2026-12-16) — results/exhaustive/ 장부 조회 전용. 엔진·결과를 건드리지 않는다 ──
 # 메인 탭(방문자 포함). 퀀트 백테스트(🔬 연구실 — 내가 직접 조합해 돌리는 것)와는 다른 화면이다:
 #   이쪽은 무인 탐색기가 쌓아 둔 장부를 **읽기만** 한다.
-with tab_exh, guard('연구실 — 결과 지도'):
+with tab_exh, guard('연구실 — 백테스트 결과'):
     _lazy(tab_exh)
     import ui_exhaustive as _uix
     _uix = _fresh_module(_uix)
-    _uix.render(_tsrc, _GMKT, section='map')
-
-with tab_fac, guard('연구실 — 팩터별 보기'):
-    _lazy(tab_fac)
-    import ui_exhaustive as _uix
-    _uix = _fresh_module(_uix)
-    _uix.render(_tsrc, _GMKT, section='factor')
-
+    _uix.render(_tsrc, _GMKT)
 
 # ── 📈 52주 신고가 (2026-10-14 · 2026-10-19 주간 그래프·연속 경신·AI 공통점) ─────────────
 @st.cache_data(ttl=3600 * 6, show_spinner=False)
@@ -4453,7 +3656,7 @@ def _season_why(sn, h):
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False)
-def _macro_score_cached(_h_last):
+def _macro_score_cached(h_last):
     import macro_season as _ms, macro_timing as _mt
     L = _ms.load_long()
     return _mt.table(_ms.history(**L), _season_kr_lens())
@@ -4472,7 +3675,7 @@ def _macro_scoreboard(h):
                  filters=False, src='macro_long_px(Yahoo: ^SP500TR·^KS11) · FRED TB3MS · macro_timing.py',
                  asof=(str(h.index[-1])[:7] + ' 월말 기준(진행 중 달 포함)') if h is not None and len(h) else None)   # 11-12 감사: '2026-11-30' 미래 날짜로 보였다
     st.caption("읽는 법: 대부분의 신호는 **수익을 조금 내주고 낙폭을 크게 줄입니다**(보험료). 한국은 주봉 5·10주선이 수익도 이겼습니다 — "
-               "실전 v1.9 가 '소속 지수 5주선 아래면 신규 중지'를 쓰는 근거. 4계절은 전환이 적어(수십 번) 표본이 작고, "
+               "'소속 지수 5주선 아래면 신규 중지'를 쓰는 근거. 4계절은 전환이 적어(수십 번) 표본이 작고, "
                "전환 시점 정보만 썼지만 정의 자체는 사후에 다듬은 것이라 실제 성적은 이보다 나쁠 수 있습니다.")
 
 
@@ -6027,31 +5230,6 @@ def _live_rule() -> dict:
                                                 'kr_min_mc': 1e11, 'us_min_mc': 3e8}
 
 
-def _bot_status(sym: str) -> tuple[str, str]:
-    """이 종목이 실전 봇에서 지금 어떤 상태인가 → (문구, 톤). 계획 파일과 원장(live/ledger.json)만 읽는다."""
-    pl = _live_plan() or {}
-    code = sym.replace('.KS', '').replace('.KQ', '')
-    led = _LD.ledger()
-    for mk in ('KR', 'US'):
-        pos = ((led.get(mk) or {}).get('positions') or {}).get(code)
-        if pos:
-            q = pos.get('qty') or pos.get('quantity')
-            return (f"보유 중{f' {q}주' if q else ''}", 'good')
-    if any(k.split('-')[3:4] == [code] and k.endswith('BUY') for k in (led.get('pending') or {})):
-        return ("매수 주문 접수(체결 대기)", 'good')
-    for mk, sl in (pl.get('sleeves') or {}).items():
-        for b in sl.get('buys') or []:
-            if b.get('sym') == code:
-                return (f"이번 주 매수 계획 · {b.get('qty')}주 · 손절 스탑 {b.get('stop'):,.0f}", 'good')
-        for b in sl.get('skipped') or []:
-            if b.get('sym') == code:
-                return (f"후보지만 건너뜀 — {b.get('why')}", 'mid')
-        for i, b in enumerate(sl.get('candidates_top') or [], 1):
-            if b.get('sym') == code:
-                return (f"후보 {i}위 · RS {b.get('rs')} · {b.get('why')}", 'mid')
-    return ("후보 아님", 'na')
-
-
 import sym_search as _symsrch       # 2026-11-07: 검색 로직은 공유(ui_cycle.py도 씀) — 여기 두 함수는 얇은 별칭
 if not hasattr(_symsrch, '_english'):                # 클라우드가 옛 모듈을 들고 있으면(영문명 검색 2026-12-23)
     _symsrch = _il_ld.reload(_symsrch)
@@ -6171,6 +5349,16 @@ def _an_v2_fill(L: dict):
             _ss.save(snap)
         except Exception as e:
             print(f'[snap save] {e}')
+    if L.get('_R8C') is not None:                   # 8칸 — 여기서 실패해도 기존 화면은 그대로 나온다
+        with L['_R8C']:
+            try:
+                import report_model as _R8M, report_eight as _R8E, ui_report as _R8R, ui_eight as _R8U
+                for _m8 in (_R8M, _R8E, _R8R, _R8U):
+                    _fresh_module(_m8)
+                if _R8E.cfg()['show']:
+                    _R8U.render(_R8M.collect(L, dict(ctx, statements=unified_statements), snap, extra=False), _CMB)
+            except Exception as e:
+                st.caption(f"`8칸 요약 실패: {type(e).__name__}: {str(e)[:120]}`")
     _b2a = getattr(L['_A2'], 'BLOCK_TO_AXIS', {})
     for ax, b in snap['blocks'].items():
         if ax == '깨지는 조건·촉매' and L.get('_V2REF') is not None:
@@ -6201,7 +5389,7 @@ def _an_v2_fill(L: dict):
                               expanded=False):
                 ico = {'ok': '✅', 'warn': '⚠️', 'na': '·'}
                 rank = {'warn': 0, 'na': 2, 'ok': 1}
-                grp_help = {'매도 점검': '실전 규칙(RS 70·고점 −20%·지수 5주선)과 컨센서스 방향',
+                grp_help = {'매도 점검': 'RS 70·고점 −20%·지수 5주선과 컨센서스 방향',
                             '보유 리스크': '종목 자체의 재무·밸류·변동성·사업 집중',
                             '데이터 점검': '종목 리스크가 아님 — 화면 숫자의 최신성·교차 검증'}
                 cols = st.columns(3)
@@ -6232,7 +5420,6 @@ def _an_v2_fill(L: dict):
                               f"line-height:1.35;color:#475569'><div style='font-size:12px;font-weight:700;color:#6B7280'>🛑 매도 점검</div>"
                               f"<div style='font-size:15px;font-weight:800;color:{_hc};margin:2px 0'>해당 {sum(1 for r in _hl.get('rows') or [] if r['hit'])}/{len(_hl.get('rows') or [])}</div>"
                               f"{_hr}</div>", unsafe_allow_html=True)
-            rl = vd.get('rules')
             if vd.get('criteria'):
                 with st.expander("판정 기준 — 항목별 선택지와 이 종목의 위치", expanded=False):
                     _rows = []
@@ -6241,7 +5428,7 @@ def _an_v2_fill(L: dict):
                         _rows.append(f"- **{c_['axis']} → {c_['now']}** — {c_.get('why') or ''}  \n  <span style='font-size:12.5px;color:#6B7280'>{_ops}</span>")
                     st.markdown('\n'.join(_rows), unsafe_allow_html=True)
             st.caption("카드를 누르면 해당 섹션 · 선에 마우스를 올리면 날짜·값 · 점선 = 컨센서스 추정"
-                       + (f" · 실전 규칙 {rl['pass']}/{rl['total']} 통과(봇: {rl['bot']})" if (L.get('_IS_LAB') and rl) else ''))
+                       )
     except Exception as e:
         L['_V2C'].caption(f"`결론 그리기 실패: {type(e).__name__}: {str(e)[:100]}`")
 
@@ -6602,6 +5789,7 @@ def _tab_analysis():
                     import analysis_v2 as _A2
                     _A2 = _fresh_module(_A2)
                     _V2C = st.container()                                   # 결론 (맨 끝에 채운다)
+                    _R8C = st.container()                                   # 2026-12-24 8칸 한 장 요약 (맨 끝에 채운다 · 설정 data/report_eight/_config.json)
                     _V2REF = st.container()                                 # 2026-11-15 깨지는 조건 — 결론 바로 아래
                     # 2026-11-16 차니 — 상단 축 선택 버튼 폐지: 4축 모두 펼치고 결론 카드를 누르면 그 섹션으로 이동
                     _AXSEL = list(_A2.AXES)
@@ -8594,7 +7782,7 @@ def _tab_analysis():
                         _LR = _live_rule()
                         _stop_r = float(_LR.get('stop', 0.2))
                         _st = {'s1': _p * (1 - _stop_r), 's1_pct': -_stop_r * 100,
-                               'why1': f"실전 규칙 — 보유 중 최고가 대비 −{_stop_r * 100:.0f}%(매수 직후엔 매수가 기준, 주 1회 판정)",
+                               'why1': f"고점 기준 — 보유 중 최고가 대비 −{_stop_r * 100:.0f}%(매수 직후엔 매수가 기준, 주 1회 판정)",
                                's2': _st['s1'], 's2_pct': _st['s1_pct'], 'why2': '참고 · ' + _st['why1']}
                         _vb2 = _LP.get('_vb') or {}
                         _bd = (_LP.get('_band') or {})
@@ -8637,7 +7825,7 @@ def _tab_analysis():
                                 _kpi('목표 중앙값', f"{_base['up']:+.0f}%" if _base else '-',
                                      (f"{_pf_(_base['price']).replace(chr(92), '')} · 범위 {_base['lo']:+.0f}~{_base['hi']:+.0f}% · {_base['name']}" if _base else '목표가 계산 불가'),
                                      'na' if not _base else ('good' if _base['up'] >= 20 else 'mid' if _base['up'] > 0 else 'bad')),
-                                _kpi('손절선(실전 규칙)', f"{_st['s1_pct']:.0f}%", f"{_pf_(_st['s1'])} · 고점 따라 올라감 · 참고 {_pf_(_st['s2'])}({_st['s2_pct']:.0f}%)", 'mid'),
+                                _kpi('손절 참고선', f"{_st['s1_pct']:.0f}%", f"{_pf_(_st['s1'])} · 고점 따라 올라감 · 참고 {_pf_(_st['s2'])}({_st['s2_pct']:.0f}%)", 'mid'),
                                 _kpi('역사적 다운사이드', f"{_dn_pct:.0f}%" if _dn_pct is not None else '-',
                                      (f"{_pf_(_dn_px)} · 스윙 {len(_sw['declines'])}회 중앙값" if _dn_px else '표본 없음'),
                                      'na' if _dn_pct is None else ('bad' if _dn_pct <= -30 else 'mid')),
@@ -8648,43 +7836,6 @@ def _tab_analysis():
                                      'good' if _ps['rec'] > 0 else 'na'),
                             ]
                             st.markdown('<div class="mo-kpis">' + ''.join(_plan_cards).replace('\\$', '$') + '</div>', unsafe_allow_html=True)
-
-                            # 2026-11-10 — 🤖 실전 규칙 체크. 위 '판정'은 추세 템플릿(오닐·미너비니) 계산이고 봇이 실제로 사는 규칙과 달랐다
-                            #   (연결성 결손: 종목분석에서 '탈출 검토'인데 봇은 같은 주에 매수하는 일이 생긴다). 봇 규칙을 그대로 한 줄로 대조한다.
-                            try:
-                                _rs_v = float(_CMB.loc[sym8_clean, 'RS']) if (not _CMB.empty and sym8_clean in _CMB.index
-                                                                            and pd.notna(_CMB.loc[sym8_clean, 'RS'])) else None
-                            except Exception:
-                                _rs_v = None
-                            _rsmin = float(_LR.get('rs_min', 80))
-                            _mcmin = float(_LR.get('kr_min_mc' if is_kr_sym else 'us_min_mc', 1e11 if is_kr_sym else 3e8))
-                            if is_kr_sym:
-                                _et_x = _LP.get('_et0') or {}
-                                _e_lbl = f"{_et_x.get('state', '판정 불가')} (분기 영업이익 기준)"
-                                _e_ok = _et_x.get('level') == '흑자전환' or '흑자전환' in str(_et_x.get('state'))
-                            else:
-                                _ahx = _LP.get('_ah0') or {}
-                                _e_ok = bool(_ahx.get('rows')) and (pd.Timestamp.today() - pd.Timestamp(_ahx['rows'][0]['주차'])).days <= 7 * 13
-                                _e_lbl = (f"이익 가속 {_ahx['rows'][0]['주차']}" if _ahx.get('rows') else '이익 가속 신호 없음')
-                            _ix = ((_live_plan() or {}).get('index') or {}).get('KR' if is_kr_sym else 'US') or {}
-                            _bst, _btone = _bot_status(sym8_clean)
-                            _rk = [
-                                ('이익', _e_ok, f"{'영업 흑자전환' if is_kr_sym else '이익 가속(최근 13주) 또는 흑자전환'} · 지금: {_e_lbl}"),
-                                (f"RS ≥ {_rsmin:.0f}", None if _rs_v is None else _rs_v >= _rsmin, f"지금 {_rs_v:.0f}" if _rs_v is not None else '공통 지표 명단 밖'),
-                                (f"{int(_LR.get('ma_days', 50))}일선 위", None if _ma50 is None else _p > _ma50,
-                                 f"{(_p / _ma50 - 1) * 100:+.1f}%" if _ma50 else '표본 부족'),
-                                ("시총 하한", (mc >= _mcmin) if mc else None,
-                                 f"{_mcs} (하한 {('%s억원' % format(_mcmin / 1e8, ',.0f')) if is_kr_sym else ('$%.1fB' % (_mcmin / 1e9))})"),
-                                (f"지수 {_ix.get('lbl', '')}", _ix.get('ok'), (f"{_ix.get('last', 0):,.0f} vs {_ix.get('ma200', 0):,.0f}"
-                                                                             + (' · ⚠️ 오버라이드' if _ix.get('override') else '')) if _ix else '계획 파일 없음'),
-                            ]
-                            _ic = {True: '✅', False: '❌', None: '·'}
-                            _pass = sum(1 for _, o, _ in _rk if o)
-                            st.markdown(f"**🤖 실전 규칙 대조 — {_pass}/{len(_rk)} 통과 · 봇 상태: {_bst}**")
-                            st.markdown("  ·  ".join(f"{_ic[o]} {n} <span style='color:#6B7280'>({t})</span>" for n, o, t in _rk),
-                                        unsafe_allow_html=True)
-                            st.caption(f"봇 규칙 원문 live/PREREG_2026-11.md · 계획 {(_live_plan() or {}).get('made', '-')} 작성 · RS 는 종목 발굴 표와 같은 공통 지표"
-                                       "(봇은 월요일 스냅샷이라 하루 이틀 다를 수 있다). 위 '판정'(추세 템플릿)은 참고 — 실제 주문은 이 줄의 규칙으로 나간다.")
 
                             _pl, _pr = st.columns(2, gap='large')
                             with _pl:
@@ -8697,11 +7848,8 @@ def _tab_analysis():
                                 else:
                                     st.caption("목표가를 계산할 재료(컨센서스·PER 밴드·12MF EPS)가 없다.")
                                 st.markdown("**🛑 손절 참고선**")
-                                st.markdown(f"- 🔴 **실전 손절** {_pf_(_st['s1'])} ({_st['s1_pct']:.0f}%) — {_st['why1']}\n"
-                                            f"- 트레이더식 참고 {_pf_(_st['s2'])} ({_st['s2_pct']:.0f}%) — {_st['why2'].replace('참고 · ', '')}\n"
-                                            f"- 실전 규칙: {int(_LR.get('slots', 10))}종목 · 첫 매수 {float(_LR.get('first', 0.5)) * 100:.0f}% → "
-                                            + ' · '.join(f"+{a * 100:.0f}%에 {w * 100:.0f}%" for a, w in (_LR.get('add_steps') or []))
-                                            + f" 불타기 · RS {int(_LR.get('rs_exit', 70))} 미만이면 매도(규칙 원문: live/PREREG)")
+                                st.markdown(f"- 🔴 **손절 참고** {_pf_(_st['s1'])} ({_st['s1_pct']:.0f}%) — {_st['why1']}\n"
+                                            f"- 트레이더식 참고 {_pf_(_st['s2'])} ({_st['s2_pct']:.0f}%) — {_st['why2'].replace('참고 · ', '')}")
                             with _pr:
                                 st.markdown(f"**✅ 판정 근거 — {_vd['state']}**")
                                 _ico = {'ok': '✅', 'warn': '⚠️', 'bad': '❌', 'na': '·'}
@@ -9653,12 +8801,9 @@ if _ADMIN:
                        "**계산의 재료**입니다. 입력이 멈추면 화면에는 에러가 안 뜨고 **숫자만 조용히 "
                        "낡습니다** — 실제로 미국 시총이 20일 멈춰 있는 동안 종목들이 낡은 시총으로 "
                        "필터링되고 있었습니다. 그래서 화면에 안 보여도 같이 감시합니다.")
-else:
-    with guard('운영 점검 요약'):
-        _ka_n, _st_n = _ops_counts()          # 상단 배지와 같은 캐시(10분) — 두 번 읽지 않는다
-        _ka_n, _st_n = _ka_n or 0, _st_n or 0
-        # 2026-11-27 차니 — 탭 머리의 '운영 점검 틀림 N · 정지 N' 줄 삭제. 상태는 📘 사용법 > 🗄️ 데이터(정답 점검·신선도) 한 곳에서만.
-        #   멈춘 산출물은 tools/auto_heal.py 가 매일 06:20 워크플로를 다시 돌린다.
+# 2026-11-27 차니 — 방문자용 '운영 점검 틀림 N · 정지 N' 줄 삭제. 상태는 📘 사용법 > 🗄️ 데이터 한 곳에서만.
+#   멈춘 산출물은 tools/auto_heal.py 가 매일 06:20 워크플로를 다시 돌린다.
+#   2026-12-24 — 줄은 지웠는데 계산이 남아, 종합 화면이 그 뒤에서 30초쯤 기다렸다 → 계산도 삭제.
 # 2026-11-16 — 사이트 공통 '출처' 줄 삭제(차니: 코멘트는 제자리로). 출처는 표마다 · 전체 목록은 📘 사용법 > 🗄️ 데이터.
 
 
@@ -9691,7 +8836,7 @@ def _chat_box():
     import ui_fab as _FAB
     if getattr(_FAB, 'VERSION', None) != '2026-11-16b':      # 클라우드가 옛 모듈을 들고 있을 때
         _FAB = importlib.reload(_FAB)
-    if not hasattr(_CB, 'command'):
+    if getattr(_CB, 'VERSION', None) != '2026-12-25a':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
         _CB = importlib.reload(_CB)
     # 2026-11-16 — 고정 버튼 → 화면 위를 끌어 옮기는 원형 버튼(스터디언 로고 + AI 배지, 위치는 브라우저에 기억).
     _FAB.mount()
@@ -9767,7 +8912,7 @@ _GO_TOOL = {'h52': '📈 52주 신고가', 'gain': '🔥 상승 상위', 'cap': 
 
 
 @st.cache_data(ttl=3600 * 3, show_spinner=False)
-def _hilo_hist(_mtime: float, kr: bool, period: str):
+def _hilo_hist(mtime: float, kr: bool, period: str):
     """주간·월간 신고가·신저가 종목 수 — perf_latest.json 의 nh·nl. (칸별 값, 자료 날짜)"""
     p = load_json(PERF_JSON) or {}
     asof = str(p.get('date') or '')[:10]
@@ -9988,6 +9133,8 @@ def _home_today(gt, ka, stl):
     td = str(today.date())
     a = _UH.account(led, {}, None)
     me = []
+    if ka is None:
+        me.append(('r', '데이터 정답 점검 기록이 이틀 넘게 없음 — daily-refresh 확인'))
     if (ka or 0) + (stl or 0):
         me.append(('r', f"데이터 점검 {(ka or 0) + (stl or 0)}건 — 오늘 숫자는 믿지 말 것(맨 아래 정답 점검)"))
     if a['mismatch']:
@@ -10343,18 +9490,30 @@ if tab_gov is not None:
         _lazy(tab_gov)
         # 2026-11-27 차니 — 입력형 7개 탭 폐지 → docs/현황.md·changelog 를 그대로 읽는 한 장(ui_office) + VOC
         import ui_office as _UO
-        if getattr(_UO, 'VERSION', '') != '2026-12-22a':          # 12-22 운영 일보 · 12-18 유입·퍼널 카드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
+        if getattr(_UO, 'VERSION', '') != '2026-12-24a':          # 12-24 리포트 탭 · 12-22 운영 일보 · 12-18 유입·퍼널 카드 — 클라우드가 옛 모듈을 들고 있는 사고 방지
             import importlib as _il
             _UO = _il.reload(_UO)
-        _gv = st.tabs(['🏛️ 현황', '💬 VOC'])
+        # 2026-12-24 차니 — 첫 화면은 쉬운 말 리포트(ui_ops_brief). 기존 PM 보드는 '상세 보드'로.
+        import ui_ops_brief as _UR
+        if getattr(_UR, 'VERSION', '') != '2026-12-24b':
+            import importlib as _il
+            _UR = _il.reload(_UR)
+        _gv = st.tabs(['📋 리포트', '🗓️ 날짜별 기록', '🏛️ 상세 보드', '💬 VOC'])
+        _gov_ov = _UO.overrides()
         with _gv[0]:
+            _UR.render(st, _UO.apply_overrides(_UO.load(), _gov_ov[0]))
+            if _gov_ov[1]:
+                st.caption(f'`{_gov_ov[1]}`')
+        with _gv[1]:
+            _UR.render_diary(st)
+        with _gv[2]:
             try:
                 import access as _acc_gov
                 _owner_uid = _acc_gov.uid()          # 유입 집계에서 소유자 본인 방문 제외
             except Exception:
                 _owner_uid = ''
-            _UO.render(st, _ops_counts(), ops_today=_ops_today, owner_uid=_owner_uid)
-        with _gv[1]:
+            _UO.render(st, _ops_counts(), ops_today=_ops_today, owner_uid=_owner_uid, ov_why=_gov_ov)
+        with _gv[3]:
             _voc_render()
 
 

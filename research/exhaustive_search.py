@@ -57,6 +57,7 @@ import importlib.util
 import json
 import math
 import os
+import shutil
 import random
 import time
 
@@ -136,10 +137,12 @@ PLAN_VER = 'p3'          # 기본 판. 계획표를 바꾸면 올린다 — uid 
 #   12-22 미국 시총 수리로 US 패널 과거값만 바뀌었는데, p4 로 통째 올리면 한국 19,969칸이
 #   같이 날아간다("기존 p3 결과는 절대 버리지 말라" — 차니 12-22). 그래서 시장마다 판을 둔다.
 #   uid 첫 칸이 이미 판이라 p3·p4 가 한 저장소에 섞여도 읽힌다(_uid_meta 가 plan=p[0] 을 읽는다).
-PLAN_MARKET = {'US': 'p4'}
+PLAN_MARKET = {'US': 'p4',
+               'KR': 'p5'}   # 2026-12-24 차니 승인 — 한국 재무 단위 가드(#16: 두산밥캣 달러 분기·에프알텍 천 배·
+                             #   증권사 주석 번호 813칸)로 KR 패널 과거값이 바뀌었다. 한국만 다시 잰다(미국 p4 그대로).
 #   눈금이 p3 와 **같은** 판들. p4 는 미국 패널만 다시 재는 판이라 눈금은 건드리지 않았다.
 #   ⚠️ 여기에 안 넣으면 bins_of 가 p2 의 5분위 눈금을 씌워 **없는 성적을 지어낸다.**
-PLAN_SAME_GRID = ('p3', 'p4')
+PLAN_SAME_GRID = ('p3', 'p4', 'p5')   # p5 = 한국 재무 수리판, 눈금은 p3 그대로
 
 
 def plan_ver(market: str | None = None) -> str:
@@ -527,7 +530,14 @@ def bin_short(field: str, i: int, plan: str | None = None) -> str:
 def bin_label(field: str, i: int, plan: str | None = None) -> str:
     """칸 번호 → '팩터 구간'. 보고서·uid 이름용(팩터 키를 그대로 쓴다)."""
     return f'{field} {bin_range(field, i, plan)}'
-S2_MAX_PAIRS_FOR_TRIPLE = 150     # 3팩터로 넘길 생존 쌍
+#   3팩터로 넘길 생존 쌍의 **안전 상한**. 고르는 기준이 아니라 폭주를 막는 천장이다.
+#   🚨 2026-12-24 차니 승인 — 150 이던 때 **미국은 지배 쌍 233개 중 83개가 잘렸다**(한국은
+#      111개라 전부 갔다). 함수 설명은 "단일 점수가 아니라 지배로 거른다"고 해 놓고,
+#      지배한 것들 사이의 컷은 **CAGR 순 하나**였다 — MDD 가 얕아 Calmar 가 좋은 쌍이
+#      CAGR 때문에 떨어졌다. 차니가 줄곧 말한 "CAGR 최고를 최적으로 단정하지 마라"와 어긋난다.
+#      → 400 으로 올려 **두 시장 모두 지배 쌍을 전부** 넘긴다(미국 +83쌍 ≈ +19,400칸 ≈ +2.7시간).
+#      이미 잰 2b 칸은 그대로 쓰인다 — 새 목표가 옛 목표의 **상위집합**이라 이어붙는다.
+S2_MAX_PAIRS_FOR_TRIPLE = 400
 S3_BASES = 5                      # 이산 필터·포트폴리오를 얹을 생존 전략 수
 
 
@@ -592,6 +602,25 @@ def mark_plan_done(market: str) -> str:
     return want
 
 
+def unmark_plan_done(market: str) -> bool:
+    """계획표가 **다시 늘었으면** 그 시장의 완주 기록을 지운다 → `plans_done` 에서 뺀다.
+
+    🚨 2026-12-24 — 미국 p4 를 완주로 적은 **뒤에** 3팩터 상한을 150→400 으로 올려
+       2b 목표가 35,151 → 54,083 으로 늘었다(19,250칸 추가). 그런데 `mark_plan_done` 은
+       이미 적혀 있으면 다시 쓰지 않으므로, 장부는 계속 '완주'라고 **거짓말**을 한다.
+       측정 루프는 plans_done 을 안 보니 측정은 멈추지 않지만, 화면·보고는 이 값을 믿는다.
+       판 번호를 올리지 않고 계획표를 넓히는 일은 앞으로도 있다(상한·구간·필드).
+       그러니 할 일이 남아 있는 한 '완주'는 사실이 아니다 — 지운다.
+    """
+    m = _manifest()
+    if (m.get('plans_done') or {}).get(market) != plan_ver(market):
+        return False                     # 적혀 있지 않다 — 건드릴 것 없다
+    m['plans_done'].pop(market, None)
+    json.dump(m, open(MANIFEST, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'↩ {market} 계획표가 다시 늘었다 — 완주 기록을 지운다(plans_done)', flush=True)
+    return True
+
+
 def _manifest_end() -> str | None:
     m = _manifest()
     return m.get('end') if m.get('plan') == PLAN_VER else None
@@ -649,11 +678,24 @@ def data_fp(P, end: str, extra: dict | None = None) -> str:
 #      그러지 않으면 그 열이 바뀌어도 장부가 안 멈춘다(tests/test_index_watch.py 가 검사한다).
 IX_WATCH = ('KOSPI', 'KOSDAQ', 'SPX', 'SPXTR', 'NDX', 'VIX', 'VIX3M', 'USDKRW')
 #   지문의 **정의**가 바뀔 때마다 올린다(열 목록이든 계산법이든) — 장부가 한 번만 다시 적는다.
-IX_VER = 2
+IX_VER = 3
 
 
-def ix_fp(end: str, ix: dict | None) -> str:
-    """지수 시계열만의 지문 — **패널(시장)과 무관하다.**
+def ix_fp(end: str, ix: dict | None, start: str | dict | None = None) -> str:
+    """지수 시계열만의 지문 — **패널(시장)과 무관하다.** 과녁은 **측정이 읽는 구간뿐**이다.
+
+    🚨 2026-12-24 — 측정 전체가 **1928년 S&P 한 점 때문에 멈췄다.** 두 번째다.
+       12-23 은 SPX 가 1928-01-16 을 잃었고, 12-24 는 1928-01-17 을 잃었다 —
+       `macro-long` 이 매일 커밋하며 **가장 오래된 하루를 계속 깎는다.** 허용표에 한 쌍씩
+       넣는 방식으로는 **매일 멈춘다**(차니 "결국은 다해야지"가 매일 끊긴다).
+       실측(12-23판 23e9d5b vs 12-24판 2970ec2): 감시 8열의 **종료일 이전 값은 0개가
+       달랐고**, 유일한 변화가 그 1928년 한 행이었다. 측정 구간은 KR 2004-08-16 ·
+       US 2014-03-01 부터라 1928년은 **어떤 칸도 읽을 수 없다.**
+    → 과녁을 `시작일 − 2년 ~ 종료일` 로 좁힌다. 2년은 가장 긴 되돌아보기(52주)와
+      레짐 계산에 넉넉한 여유다. 좁히면 **거짓 경보는 사라지고, 결과를 바꿀 수 있는
+      변화는 그대로 잡힌다** — 관문이 약해지는 게 아니라 정확해진다.
+      정의가 바뀌었으니 `IX_VER` 를 올린다 → ensure_manifest 가 한 번만 다시 고정하고
+      `index_was`·`ix_note` 에 남긴다(자료가 바뀐 게 아니라 **자**가 바뀐 것이다).
 
     🚨 2026-12-22 2차 사고 — 전에는 `data_fp(패널, end, ix)` 로 쟀다. 그런데 data_fp 는
        패널의 종목·날짜·열도 같이 해싱하므로 **같은 지수 자료라도 KR 패널로 재면 be6eac5c,
@@ -667,8 +709,18 @@ def ix_fp(end: str, ix: dict | None) -> str:
     """
     h = hashlib.sha256()
     e = pd.Timestamp(end)
+    #   시작일 — dict 면 가장 이른 시장을 쓴다(지수 지문은 시장 무관이어야 한다).
+    s0 = None
+    if isinstance(start, dict):
+        vals = [v for v in start.values() if v]
+        s0 = min(vals) if vals else None
+    elif start:
+        s0 = start
+    b = (pd.Timestamp(s0) - pd.DateOffset(years=2)) if s0 else None
     for k, ser in sorted((ix or {}).items()):
         v = ser[ser.index <= e]
+        if b is not None:
+            v = v[v.index >= b]
         h.update(k.encode())
         h.update(np.nan_to_num(v.to_numpy('float64'), nan=-9.87e30).tobytes())
         h.update(','.join(v.index.strftime('%Y-%m-%d')).encode())
@@ -760,28 +812,44 @@ def archive_market_plan(market: str, old: str) -> dict:
           **에러도 없이 한쪽이 사라진다**(exhaustive_merge 머리말의 바로 그 사고).
        그래서 읽기만 하고, 새로 만드는 `archive_{판}_{시장}/` 에만 쓴다.
 
-    이미 보관된 파일은 건너뛴다(먼저 쓴 것이 이긴다) — 회차마다 돌아도 줄이 겹쳐 쌓이지 않는다.
+    보관본에 **없는 줄만 덧붙인다**(uid 로 거른다) — 회차마다 돌아도 줄이 겹쳐 쌓이지 않는다.
+
+    🚨 2026-12-24 — 전에는 `보관본이 있으면 건너뛴다` 였다. 그러면 **보관을 뜬 뒤에 쌓인
+       옛 판 줄이 통째로 사라진다**: 보관 다음 회차의 `save_all()` 이 `done` 에서 장부를 다시
+       쓰면서 옛 판 줄을 빼는데, 보관본은 '이미 있다'고 건너뛰어 그 줄을 받지 못한다.
+       실측 — 한국 보관 10:37(53,673칸) 뒤 12:30 까지 **9,622칸**이 더 쌓여 있었다.
+       차니 상시 지시: "기존 p3 결과는 절대 버리지 말고 이어서 진행해 줘"(12-22).
     """
     dst = os.path.join(OUT, f'archive_{old}_{market}')
     moved: dict = {}
     for nm in ('tried.jsonl', 'tried.part.jsonl', 'cand.jsonl', 'alias.jsonl'):
         for src in shard_paths(os.path.join(OUT, nm)):
             out = os.path.join(dst, os.path.basename(src))
-            if os.path.exists(out):
-                continue                     # 이미 보관했다 — 덧쓰지 않는다
+            have = set()
+            if os.path.exists(out):          # 이미 보관한 줄은 다시 쓰지 않는다
+                for line in open(out, encoding='utf-8'):
+                    try:
+                        have.add(json.loads(line).get('uid', ''))
+                    except Exception:
+                        continue
             gone = []
             for line in open(src, encoding='utf-8'):
                 try:
-                    q = json.loads(line).get('uid', '').split('|')
+                    u = json.loads(line).get('uid', '')
                 except Exception:
                     continue
-                if len(q) >= 4 and q[0] == old and q[2] == market:
+                q = u.split('|')
+                if len(q) >= 4 and q[0] == old and q[2] == market and u not in have:
                     gone.append(line)
+                    have.add(u)
             if not gone:
                 continue
             os.makedirs(dst, exist_ok=True)
             tmp = out + '.tmp'
             with open(tmp, 'w', encoding='utf-8') as f:
+                if os.path.exists(out):      # 있던 보관본을 먼저 그대로 옮겨 적는다
+                    with open(out, encoding='utf-8') as g:
+                        shutil.copyfileobj(g, f)
                 f.writelines(gone)
             os.replace(tmp, out)             # 통째로 바꾼다 — 반쯤 쓴 보관본을 남기지 않는다
             moved[os.path.basename(src)] = len(gone)
@@ -803,7 +871,7 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         m = dict(plan=PLAN_VER, plans={mk: plan_ver(mk) for mk in panels},
                  end=end, start=start, created=run_id, git=_git_sha(), env=_env(),
                  data={mk: data_fp(P, end) for mk, P in panels.items()},
-                 index=ix_fp(end, ix) if ix else None, ix_ver=IX_VER, ix_cols=list(IX_WATCH),
+                 index=ix_fp(end, ix, start) if ix else None, ix_ver=IX_VER, ix_cols=list(IX_WATCH),
                  note='종료일·데이터 지문은 첫 실행이 한 번 정한다. 바꾸려면 PLAN_VER 를 올린다.', runs=[])
     FROZEN['end'] = m['end']
     for mk, P in panels.items():                 # 나중에 붙는 시장(첫 실행이 한 시장만 실은 경우)도 시작일을 한 번만 적는다
@@ -846,7 +914,7 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
         elif not want:
             m.setdefault('data', {})[mk] = got
     if ix and m.get('index'):
-        got_ix = ix_fp(m['end'], ix)
+        got_ix = ix_fp(m['end'], ix, m.get('start'))
         #   지문의 **정의**가 바뀌면(감시 열·계산법) 한 번만 다시 적고 그 사실을 장부에 남긴다
         #   — 조용히 덮지 않는다. 자료가 바뀐 게 아니다.
         #   ix_ver 1 → 2 (2026-12-22): 감시 열을 측정이 읽는 8열로 좁히고, 계산을 패널과
@@ -856,7 +924,11 @@ def ensure_manifest(panels: dict, run_id: str) -> dict:
             m['index'] = got_ix
             m['ix_ver'] = IX_VER
             m['ix_cols'] = list(IX_WATCH)
-            m['ix_note'] = ('2026-12-22 — ① 감시 열을 측정이 읽는 8열로 좁혔다(TLT·IEF·HYG 는 '
+            m['ix_note'] = ('2026-12-24 — 과녁을 **측정 구간(시작일 −2년 ~ 종료일)** 으로 좁혔다. '
+                            '그 전에는 시계열 처음부터 해싱해서, macro-long 이 매일 깎는 '
+                            '**1928년 S&P 한 점**에 측정 전체가 멈췄다(12-23 1928-01-16 · '
+                            '12-24 1928-01-17 — 이틀 연속). 실측상 종료일 이전 값은 0개가 달랐다. '
+                            ' / 2026-12-22 — ① 감시 열을 측정이 읽는 8열로 좁혔다(TLT·IEF·HYG 는 '
                             '배당 ETF 라 분배금마다 수정종가가 과거까지 재조정되는데 어떤 명세도 '
                             '읽지 않는다 · 좁힌 열로는 12-20 판과 12-22 판의 지문이 같다). '
                             '② 지문을 패널과 떼어냈다 — 전에는 시장마다 다른 값이 나와 US job 이 '
@@ -987,7 +1059,22 @@ def _s2_triple_uids(market: str, done: dict) -> list[str]:
            and dominates(r, b0.get('CAGR'), b0.get('MDD'))]
     if not win:
         return []
-    win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
+    #   천장에 걸릴 때의 컷 — **CAGR 하나로 자르지 않는다**(2026-12-24).
+    #   CAGR 순위와 Calmar(CAGR/|MDD|) 순위의 합으로 줄 세운다. 한쪽만 좋은 쌍은 이미
+    #   `dominates` 에서 걸러졌으니, 여기서는 '둘 다 어느 정도 좋은' 순서를 쓴다.
+    #   지금은 두 시장 다 천장 미만이라 **실제로 자르지 않는다** — 미래를 위한 규칙이다.
+    if len(win) > S2_MAX_PAIRS_FOR_TRIPLE:
+        def _calmar(r):
+            md = abs(float(r.get('MDD') or 0.0))
+            return (float(r.get('CAGR') or -999) / md) if md > 1e-9 else -999.0
+        rc = {r['uid']: i for i, r in
+              enumerate(sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid'])))}
+        rk = {r['uid']: i for i, r in
+              enumerate(sorted(win, key=lambda r: (-_calmar(r), r['uid'])))}
+        #   ⚠️ 자르는 것은 **여기서** 끝낸다. 아래에서 다시 자르면 순위합이 CAGR 로 덮인다.
+        win = sorted(win, key=lambda r: (rc[r['uid']] + rk[r['uid']], r['uid']))[:S2_MAX_PAIRS_FOR_TRIPLE]
+    #   출력 순서만 CAGR 내림차순으로 고정한다(측정 순서가 회차마다 같게) — 더 자르지 않는다.
+    win = sorted(win, key=lambda r: (-(r.get('CAGR') or -999), r['uid']))
     fs = [f for _g, f in FIELDS]
     # 12-20: 팩터 순서를 정규화한다(필드 이름순) — 전에는 'a+b+c' 와 'a+c+b' 가 따로 돌았다(319칸 중복).
     out = []
@@ -1914,6 +2001,9 @@ def run(budget: float = 1080, markets=MARKETS, preset: str = 'v19', report_only:
                 print(f'✓ {mk} 계획표를 다 끝냈다', flush=True)
                 mark_plan_done(mk)
                 break
+            #   할 일이 남아 있는데 '완주'라 적혀 있으면 그건 거짓말이다 — 지운다.
+            #   판 번호를 올리지 않고 계획표를 넓히면(상한·구간·필드) 이 일이 생긴다.
+            unmark_plan_done(mk)
             st_now = (_uid_meta(units[0]).get('stage') or 0)
             k = f'{mk}|{st_now}'
             prog.setdefault(k, dict(market=mk, stage=st_now, done=0, left=len(units)))

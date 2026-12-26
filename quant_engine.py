@@ -139,18 +139,52 @@ _MAX_DERIVED = 24        # 파생 행렬 캐시 상한(LRU) — 무한 증가가
 class Panel:
     """긴 표를 받자마자 넓은 float32 행렬로 바꾸고 긴 표는 버린다(2026-11-01 메모리 초과 수정: 상주 1.3GB → 0.47GB)."""
 
-    def __init__(self, df):
-        self.names = df.drop_duplicates('sym', keep='last').set_index('sym')['name'].to_dict() if 'name' in df.columns else {}
+    @classmethod
+    def from_parquet(cls, src, date_min=None):
+        """파일에서 열 하나씩 읽어 만든다 — 결과는 Panel(표 전체)과 같고 일시 메모리만 작다.
+        2026-12-26: 표를 통째로 펼치는 순간 미국 +650MB·한국 +1.4GB 가 튀어 배포 서버가 멈췄다(503)."""
+        import pyarrow.parquet as pq
+        f = pq.ParquetFile(src, read_dictionary=[c for c in ('sym', 'name', 'sector', 'market')])
+        have = list(f.schema_arrow.names)
+        read = lambda c: f.read(columns=[c]).column(0)
+        df = pd.DataFrame({'date': pd.to_datetime(read('date').to_pandas())})
+        keep = (df['date'] >= pd.Timestamp(date_min)).to_numpy() if date_min else None
+        df = df[keep].reset_index(drop=True) if keep is not None else df
+        for c in ('sym', 'name', 'sector', 'market'):
+            if c in have:
+                v = read(c).to_pandas()
+                df[c] = v[keep].reset_index(drop=True) if keep is not None else v
+
+        def load(c):
+            v = read(c).to_numpy()
+            return pd.Series(v[keep] if keep is not None else v)
+        P = cls(df, load, have)
+        if 'market' in df.columns:                      # 주마다 소속 시장(이전 상장 반영) — 작은 표만 남긴다
+            k = df['market'].isin(['KOSPI', 'KOSDAQ'])
+            if k.any():
+                P.sym_market = pd.DataFrame({'sym': df.loc[k, 'sym'].astype(object), 'date': df.loc[k, 'date'],
+                                             'market': df.loc[k, 'market'].cat.remove_unused_categories()})
+        return P
+
+    def __init__(self, df, load=None, columns=None):
+        load, columns = load or df.__getitem__, df.columns if columns is None else columns
+        last = df[[c for c in ('sym', 'name', 'sector') if c in df.columns]].drop_duplicates('sym', keep='last').astype(object).set_index('sym')
+        self.names = last['name'].to_dict() if 'name' in last else {}
         self.syms = pd.Index(sorted(df['sym'].unique()))
-        self._sector = (df.drop_duplicates('sym', keep='last').set_index('sym')['sector'].reindex(self.syms).fillna('').astype(str)
-                        if 'sector' in df.columns else pd.Series('', index=self.syms))
-        cols = [c for c in _BASE if c in df.columns and not df[c].isna().all()]
+        self._sector = last['sector'].reindex(self.syms).fillna('').astype(str) if 'sector' in last else pd.Series('', index=self.syms)
         self.dates = pd.DatetimeIndex(sorted(df['date'].unique()))
-        ri = self.dates.get_indexer(df['date']); ci = self.syms.get_indexer(df['sym'])   # 칸 위치를 한 번만 계산
+        ri = self.dates.get_indexer(df['date']).astype('int32')                            # 칸 위치를 한 번만 계산
+        if isinstance(df['sym'].dtype, pd.CategoricalDtype):
+            ci = self.syms.get_indexer(df['sym'].cat.categories.astype(object)).astype('int32')[df['sym'].cat.codes.to_numpy()]
+        else:
+            ci = self.syms.get_indexer(df['sym']).astype('int32')
         self._base = {}
-        for c in cols:                                  # 열 하나씩 채움 → 일시 메모리도 행렬 1개분(나중 행이 이김 = keep last)
+        for c in [c for c in _BASE if c in columns]:     # 열 하나씩 채움 → 일시 메모리도 행렬 1개분(나중 행이 이김 = keep last)
+            v = load(c)
+            if v.isna().all():
+                continue
             a = np.full((len(self.dates), len(self.syms)), np.nan, dtype='float32')
-            a[ri, ci] = df[c].to_numpy(dtype='float32', na_value=np.nan)
+            a[ri, ci] = v.to_numpy(dtype='float32', na_value=np.nan)
             if c in ('open', 'high', 'low'):            # 2026-11-20 거래정지 주(KRX 시가·고가·저가 0) → 빈값. 0 이면 저가 ≤ 스탑으로
                 a[a <= 0] = np.nan                      #   손절이 '가격 0'에 체결됐다(-100%, KR 39,830행) — 정지 중엔 못 팔고 재개 시가에 판다
             self._base[c] =pd.DataFrame(a, index=self.dates, columns=self.syms)

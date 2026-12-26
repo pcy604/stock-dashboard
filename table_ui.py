@@ -49,7 +49,10 @@ API_VERSION = 16          # install() 동작·인자를 바꾸면 올린다(옛 
 # 크기가 의미 없는 열 — 식별자·순번·날짜
 NO_COLOR = {'No.', '회차', '주차', '코드', '종목', '종목명', '연도', '달', '연월', '월', '시장', '섹터',
             '그 해 회차', '신호', '표본', '신호 수', '첫 신호', '마지막 신호', '기준일', '날짜',
-            '지수 CAGR(%)'}   # 벤치마크 기준값 — 성적이 아니라 '비교 대상'이라 칠하면 뜻이 뒤집힌다(2026-12-16)
+            '지수 CAGR(%)',   # 벤치마크 기준값 — 성적이 아니라 '비교 대상'이라 칠하면 뜻이 뒤집힌다(2026-12-16)
+            '진행(%)', '덮음률(%)', '커버리지(%)'}
+#   2026-12-24 — 진행률·덮음률은 **부호에 뜻이 없는 진척도**인데 `%` 때문에 성적처럼 초록이 됐다
+#   (연구실 측정 진행 표, 실측: 100% 가 짙은 초록). CLAUDE.md '부호에 뜻이 있는 열만' 위반.
 # '수준' 열 — 부호가 아니라 크기라서 칠하지 않는다(음수가 있어도: PER<0 은 적자일 뿐)
 _LEVEL = re.compile(r'PER|PBR|PSR|PEG|EV/|시총|가격|현재가|진입가|매수가|평단|종가|52주고|52주저|'
                     r'점수|등급|백분위|수량|주수|비중|통과율|통과수|개수|표본|건수|거래량|배수|RS ?\(L\)|퍼센타일|'
@@ -670,9 +673,26 @@ def src(text: str, asof: str | None = None):
 
 
 def _footer(st, text, asof):
+    """표 아래 `출처 · 마지막 갱신` (CLAUDE.md 2026-10-19 — 안 주면 '⚠️ 미지정'이 뜬다).
+
+    ⚠️ 2026-12-24 — `_caption_patch` 는 `출처` 로 시작하는 캡션을 **접기에서 빼 둔다**(법적 문구와
+       같이 묶여 있었다). 그래서 연구실 출처 줄이 176자까지 통으로 깔렸다(실측 11줄 중 2줄).
+       여기서 **원천과 마지막 갱신은 보이게 두고 열 정의만 접는다** — CLAUDE.md 가 요구하는
+       두 가지는 화면에 남고, 긴 설명만 '자세히'로 간다. **글자는 버리지 않는다(이동).**
+    """
     if not text:
         text, asof = st.session_state.get('_tbl_src') or (None, None)
-    st.caption(f"출처: {text or '⚠️ 미지정'} · 마지막 갱신: {asof or '미상'}")
+    txt, ao = text or '⚠️ 미지정', asof or '미상'
+    tail = f" · 마지막 갱신: {ao}"
+    room = NOTE_MAX - len('출처: ') - len(tail)
+    if len(txt) > room and ' · ' in txt:
+        head, rest = split_note(txt, max(room, 40))
+        if rest:
+            return st.markdown(
+                f"<div class='mo-note'>{_md_inline('출처: ' + head + tail)}"
+                f"<details><summary>자세히 ▾</summary>{_md_inline(rest)}</details></div>",
+                unsafe_allow_html=True)
+    st.caption(f"출처: {txt}{tail}")
 
 
 # ── 긴 설명 접기 (2026-10-24) ─────────────────────────────────────
@@ -700,6 +720,12 @@ def split_note(text: str, limit: int = NOTE_MAX):
         i = t.find(mark, 30)
         if i != -1 and i + 1 <= limit and (cut < 0 or i + 1 < cut):
             cut = i + (1 if mark == '. ' else 0)
+    if cut < 20:
+        #   ⚠️ 2026-12-24 — docstring 은 `·` 에서 자른다고 했지만 **목록에 없었다.**
+        #      그래서 `· 미국 2014-03-01 ~ 2026-12-07` / `(12.8년) ·` 처럼 **토막 중간**이
+        #      잘렸다(연구실 측정 조건 배너, 실측). 이런 캡션은 `·` 로 끊어 읽는 글이므로
+        #      마지막 `·` 경계에서 자른다 — 문장 부호가 있을 때의 '첫 문장만' 규칙은 그대로.
+        cut = t.rfind(' · ', 0, limit)
     if cut < 20:
         cut = t.rfind(' ', 0, limit)
     if cut < 20:
@@ -947,6 +973,9 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         _hw = int(7.9 * _dw(_hn(str(c)))) + 20
         _cw = int(min(360, 7.4 * _w + 30))
         opts = {'width': max(_cw, _hw), 'minWidth': max(_hw, min(_cw, 120))}
+        _need = (cfg.get(c) or {}).get('width') if isinstance(cfg.get(c), dict) else None
+        if isinstance(_need, int) and _need > 360:             # 호출부가 '이 글은 다 보여야 한다'고 정한 열(전략 조건)만
+            opts.update(width=_need, minWidth=_need)
         if _en:
             opts['headerName'] = _hn(str(c))
         _cv = cfg.get(c) if isinstance(cfg.get(c), dict) else {}

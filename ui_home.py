@@ -1,7 +1,7 @@
 """🏠 종합 탭 — 결론 배너 · 시장 카드 · 시장 폭·업종 · 사용법 패널 (2026-11-10 개편).
 
 설계 원칙(대시보드 설계의 정석 — 역피라미드 · 5초 규칙 · 점진적 공개):
-  1층 결론(5초)  : 이번 주 실전 규칙(v1.9)이 신규 매수를 허락하나 + 오늘 시장 한 줄
+  1층 결론(5초)  : 이번 주 지수 신호(주봉 5주선)가 신규 매수를 허락하나 + 오늘 시장 한 줄
   2층 상태(30초) : 지수·환율·금리·원자재 카드, 한국 시장 폭·업종 강약
   3층 근거(필요 시): 할 일 표 · 시황 리포트 원문 · 챗봇 (dashboard.py)
 사용법은 3탭(개요 · 운용 루틴 · 설명서) — 문구·숫자는 manual.py 단일 원천(2026-11-14).
@@ -20,7 +20,7 @@ import ui_index as _IX
 
 # dashboard.py 가 이 값과 다르면 importlib.reload — 클라우드가 옛 모듈을 메모리에 들고 있던 사고(2026-11-12 배포 화면
 # 'module ui_home has no attribute account') 재발 방지. 이 파일을 고치면 반드시 올린다.
-VERSION = '2026-12-22g'
+VERSION = '2026-12-25a'
 
 CSS = """
 <style>
@@ -269,7 +269,7 @@ def _num(v) -> str:
 
 # ── 데이터 조립 ──────────────────────────────────────────────────────────
 def gate(plan: dict, done: dict | None = None) -> dict:
-    """실전 v1.9 지수 게이트 — 규칙상 판정(rule_ok)과 봇이 실제로 쓰는 값(ok, 오버라이드 포함)을 따로.
+    """지수 게이트 — 규칙상 판정(rule_ok)과 봇이 실제로 쓰는 값(ok, 오버라이드 포함)을 따로.
 
     done = {'코스피': verdict.weekly_gate 결과, …} — **끝난 주**의 주봉. 있으면 숫자·판정은 이걸 쓴다(2026-12-22 차니:
     '금요일 장이 끝나야 정해지는 값' — 주중에 다시 만든 계획표를 그대로 그려 진행 중인 주가 판정 근거로 보였다).
@@ -1299,7 +1299,7 @@ def report_card(date: str, kind: str, summary: str, why: list[str], checks: list
 # 문구·규칙 값·갱신 시각은 전부 manual.py 한 곳에서 온다(화면과 PDF 가 같은 원천). 여기는 그리기만.
 import manual as MN
 
-_MN_VER = '2026-12-23b'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
+_MN_VER = '2026-12-25e'                     # manual.VERSION 과 같아야 함(tests/test_manual) — 클라우드 옛 모듈 재적재
 if getattr(MN, 'VERSION', None) != _MN_VER:
     import importlib as _il
     MN = _il.reload(MN)
@@ -1346,16 +1346,17 @@ def routines_panel():
 
 
 # 사용법 상위 탭(2026-11-16 4차) — '전체 설명서' 탭을 없애고 하위 절을 상위로 올렸다. 개요 = 카드 + 운용 루틴 + PDF.
-SECTION_TABS = [('rules', '📐 실전 규칙'), ('data', '🗄️ 데이터'), ('bot', '텔레그램 봇')]   # 봇 탭 아이콘 = 로고(tab_icon_css)
+# 2026-12-25 차니 — '실전 규칙' 탭은 새 규칙이 정해질 때까지 뺀다(manual.SECTIONS 에서도 같이 뺐다).
+SECTION_TABS = [('data', '🗄️ 데이터'), ('bot', '텔레그램 봇')]   # 봇 탭 아이콘 = 로고(tab_icon_css)
 
 
 def tab_icon_css() -> str:
-    """사용법 상위 탭 4번째(텔레그램 봇) 이름 앞에 공식 로고 — 탭 이름은 글자만 받으므로 CSS 로 붙인다."""
+    """사용법 상위 탭 3번째(텔레그램 봇) 이름 앞에 공식 로고 — 탭 이름은 글자만 받으므로 CSS 로 붙인다."""
     u = MN.tg_icon_uri()
     if not u:
         return ''
     # Streamlit 탭은 div[role=tab](react-aria) — 옛 button[data-baseweb] 선택자는 안 맞았다(2026-11-16 배포 확인)
-    return ('<style>.st-key-mn_tabs [role="tab"]:nth-child(4) [data-testid="stMarkdownContainer"] p::before'
+    return ('<style>.st-key-mn_tabs [role="tab"]:nth-child(3) [data-testid="stMarkdownContainer"] p::before'
             '{content:"";display:inline-block;width:15px;height:15px;margin-right:6px;vertical-align:-2px;'
             f'background:url("{u}") center / contain no-repeat;}}</style>')
 
@@ -1370,7 +1371,7 @@ def pdf_row():
     import os
     pdf = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'docs', 'manual.pdf')
     c1, c2 = st.columns([5, 1.2], vertical_alignment='center')
-    c1.caption("PDF — 개요 · 운용 루틴 · 실전 규칙 · 데이터 · 텔레그램 봇 합본, 규칙 값·백테스트 수치 자동 반영. " + MN.DISCLAIMER)
+    c1.caption("PDF — 개요 · 운용 루틴 · 데이터 · 텔레그램 봇 합본. " + MN.DISCLAIMER)
     if os.path.exists(pdf):
         with open(pdf, 'rb') as f:
             c2.download_button("PDF 내려받기", f.read(), file_name="stock-dashboard_사용설명서.pdf",

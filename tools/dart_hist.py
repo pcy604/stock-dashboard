@@ -6,6 +6,11 @@ DART API 재무 엔드포인트는 2015 사업연도부터라(2011~2014 '조회�
   python tools/dart_hist.py validate [N]   2015~16 보고서 N건을 원문 파싱 → DART API 값(multi_acnt)과 대조해 정확도를 잰다
   python tools/dart_hist.py index          1999~2016 정기보고서 목록(유가·코스닥, 3개월 창) → data/dart_hist/index.parquet
   python tools/dart_hist.py full           목록의 보고서 원문을 받아 매출·영업이익·순이익 파싱(증분, 일일 한도까지)
+  python tools/dart_hist.py delisted       상장폐지 회사의 목록 + 원문 파싱 → **별도 파일** delisted_index·delisted_parsed.parquet
+
+2026-12-24 — index 는 corp_cls Y·K(지금 유가·코스닥)로만 물어 **상폐 회사가 0사**였다(DART 는 상폐되면 구분을 E 로 바꾼다).
+delisted 가 고유번호로 하나씩 물어 메운다. 패널(quant-panel)이 읽는 parsed.parquet 과 섞지 않는다 —
+반쯤 모인 재무가 주간 패널에 들어가 백테스트가 매주 달라지는 것을 막는다. 합치는 것은 다시 잰 뒤에 정한다.
 
 정확도(validate)가 기준에 못 미치면 full 을 돌리지 않는다 — 틀린 매출로 백테스트하느니 빈칸이 낫다.
 """
@@ -271,22 +276,38 @@ def index():
 
 
 # ───────────────────────── 전체 파싱 ─────────────────────────
-def full(budget=5 * 3600):
+def _check_accuracy():
     v = json.load(open(os.path.join(ROOT, "results", "dart_hist_validate.json")))
     acc = v.get("매출 어느 기준이든 맞음%") or 0
     if acc < 90:
         print(f"::error::원문 파싱 정확도 {acc}% < 90% — 전체 파싱을 하지 않는다(파서부터 고친다)", flush=True)
         sys.exit(1)
-    idx = pd.read_parquet(os.path.join(OUT, "index.parquet"))
+
+
+def full(budget=5 * 3600):
+    _check_accuracy()
+    _parse(pd.read_parquet(os.path.join(OUT, "index.parquet")), os.path.join(OUT, "parsed.parquet"), "dart_hist_full.json", budget)
+
+
+def _parse(idx, fp, info, budget):
+    """idx 의 정기보고서 원문 → fp 에 이어 붙인다. 요약은 results/<info>."""
     idx = idx[idx.report_nm.str.contains("사업보고서|반기보고서|분기보고서", na=False) & ~idx.report_nm.str.contains("첨부|정정", na=False)]
     idx = idx[idx.rcept_dt.astype(str) < "20170101"]
-    fp = os.path.join(OUT, "parsed.parquet")
     old = pd.read_parquet(fp) if os.path.exists(fp) else pd.DataFrame(columns=["rcept_no"])
     todo = idx[~idx.rcept_no.isin(set(old.rcept_no))].sort_values("rcept_dt", ascending=False)
     print(f"[원문] 대상 {len(idx):,} · 남음 {len(todo):,}", flush=True)
-    s, rows, t0 = requests.Session(), [], time.time()
+    s, rows, t0, drop = requests.Session(), [], time.time(), 0
     for i, r in enumerate(todo.itertuples(index=False)):
-        zb = doc(r.rcept_no, s)
+        try:
+            zb = doc(r.rcept_no, s)
+            drop = 0
+        except requests.RequestException as e:              # 끊김 — 기록하지 않는다(다음 실행이 다시 받는다)
+            drop += 1
+            print(f"::warning::원문 받기 끊김 {type(e).__name__}", flush=True)     # 예외 문구에는 키가 든 주소가 있다 — 이름만
+            if drop >= 10:
+                break
+            time.sleep(5)
+            continue
         if zb == "020":
             print("::notice::DART 일일 한도", flush=True)
             break
@@ -321,9 +342,71 @@ def full(budget=5 * 3600):
     old.astype(str).to_parquet(fp, index=False)
     ok = old[[c for c in ("CFS_rev", "OFS_rev") if c in old]].replace("None", None).notna().any(axis=1)
     out = {"parsed": int(len(old)), "left": int(len(idx) - len(old)), "rev_found%": round(float(ok.mean() * 100), 1)}
-    with open(os.path.join(ROOT, "results", "dart_hist_full.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(ROOT, "results", info), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     print(out, flush=True)
+
+
+# ───────────────────────── 상장폐지 회사 ─────────────────────────
+def delisted_index(limit=5000):
+    """corp_codes.csv(종목코드가 있는 전 회사) 가운데 index 에 없는 회사를 고유번호로 하나씩 묻는다.
+    고유번호를 주면 3개월 제한이 없어 회사당 1~2번이면 된다. 다 받은 회사만 기록하고, 도중에 막힌 회사는 다음에 다시 묻는다."""
+    cc = pd.read_csv(os.path.join(ROOT, "data", "kr_bulk", "dart", "corp_codes.csv"), dtype=str)
+    cc = cc[cc.stock_code.str.fullmatch(r"\d{6}", na=False)]
+    have = set(pd.read_parquet(os.path.join(OUT, "index.parquet"), columns=["corp_code"]).corp_code)
+    fp = os.path.join(OUT, "delisted_index.parquet")
+    old = pd.read_parquet(fp) if os.path.exists(fp) else pd.DataFrame(columns=["corp_code", "rcept_no"])
+    todo = cc[~cc.corp_code.isin(have | set(old.corp_code))]
+    print(f"[상폐 목록] 물어볼 회사 {len(todo):,}", flush=True)
+    s, parts, calls, asked = requests.Session(), [], 0, 0
+    for r in todo.itertuples(index=False):
+        got, page, total, ok = [], 1, 1, True
+        while page <= total:
+            try:
+                j = s.get(f"{API}/list.json", timeout=60, params={"crtfc_key": KEY, "corp_code": r.corp_code, "bgn_de": "19990101",
+                                                                 "end_de": "20161231", "pblntf_ty": "A", "page_no": page, "page_count": 100}).json()
+            except (requests.RequestException, ValueError):
+                j = {"status": "끊김"}
+            calls += 1
+            time.sleep(0.25)
+            if j.get("status") == "013":                      # 조회된 데이터 없음 = 정상(그 기간 공시가 없다)
+                break
+            if j.get("status") != "000":
+                ok = False
+                break
+            total = int(j.get("total_page") or 1)
+            got += j.get("list") or []
+            page += 1
+        if not ok:
+            print(f"::warning::상폐 목록 멈춤 — 상태 {j.get('status')}", flush=True)
+            if j.get("status") != "끊김":                      # 한도(020)·키 오류는 계속 물어도 같다
+                break
+            continue
+        asked += 1
+        x = pd.DataFrame(got) if got else pd.DataFrame([{"rcept_no": "", "corp_cls": "", "report_nm": "", "rcept_dt": ""}])
+        parts.append(x.assign(corp_code=r.corp_code, corp_name=r.corp_name, stock_code=r.stock_code))   # 상폐사는 응답에 종목코드가 빈다
+        if calls >= limit:
+            break
+    d = pd.concat([old] + parts, ignore_index=True) if parts else old
+    d = d.fillna("").astype(str)
+    d.to_parquet(fp, index=False)
+    e = d[d.corp_cls == "E"]
+    per = e[e.report_nm.str.contains("사업보고서|반기보고서|분기보고서")]
+    out = {"left_corps": int(len(todo) - asked), "corps_asked": int(d.corp_code.nunique()),
+           "corps_by_cls": d.groupby("corp_cls").corp_code.nunique().to_dict(), "delisted_periodic": int(len(per)),
+           "delisted_corps": int(per.corp_code.nunique()), "by_year": per.rcept_dt.str[:4].value_counts().sort_index().to_dict()}
+    with open(os.path.join(ROOT, "results", "dart_hist_delisted_index.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    print(out, flush=True)
+    return d
+
+
+def delisted(budget=4.5 * 3600):
+    """목록 → 파싱. 지금 상장된 회사(Y·K·N — 2017년 이후 상장 등)의 상장 전 보고서는 받지 않는다."""
+    _check_accuracy()
+    t0 = time.time()
+    d = delisted_index()
+    _parse(d[d.corp_cls == "E"], os.path.join(OUT, "delisted_parsed.parquet"), "dart_hist_delisted.json", budget - (time.time() - t0))
 
 
 def dump():
@@ -344,4 +427,4 @@ if __name__ == "__main__":
     if cmd == "validate":
         validate(int(sys.argv[2]) if len(sys.argv) > 2 else 300)
     else:
-        {"index": index, "full": full, "dump": dump}[cmd]()
+        {"index": index, "full": full, "delisted": delisted, "dump": dump}[cmd]()
