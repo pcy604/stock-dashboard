@@ -40,6 +40,13 @@ def test_우수_전략은_수익과_낙폭_둘_다_지수보다_나은_것(monke
     assert U._market_facts({'tried': T}, ['KR'], 30)[0]['win'] is None      # 비교값이 없으면 0 이 아니라 확인 불가
 
 
+def test_늦게_시작한_전략은_자기_기간의_지수와_견준다(monkeypatch):
+    """한국 ROE 전략(2016년부터)을 2004년부터의 지수와 견주면 자료가 없던 12년을 진 것으로 센다(2026-12-26)."""
+    monkeypatch.setattr(U, '_baseline', lambda D, m: {'BM_CAGR': 8.0, 'BM_MDD': -40.0})
+    T = pd.DataFrame({'market': 'KR', 'stage': 1, '매도': 50, 'CAGR': [8.5, 8.5], 'MDD': [-30.0, -30.0], 'BM_CAGR': [np.nan, 9.0], 'BM_MDD': [np.nan, -45.0]})
+    assert U._market_facts({'tried': T}, ['KR'], 30)[0]['win'] == 1
+
+
 def test_운용_규칙에_코드_이름이_보이지_않는다():
     t = U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35')
     assert t == '3종목 · 종목당 50% · 2주마다 교체 · 고점 -35% 매도'
@@ -121,7 +128,7 @@ def test_산점도에서_색칠한_전략_수가_맨_위_결론과_같다():
     """그림 위 숫자와 머리글 숫자는 같은 정의(지수보다 수익률이 높고 낙폭이 얕음)여야 한다."""
     import inspect
     c, h = inspect.getsource(U._charts), inspect.getsource(U._market_facts)
-    assert "(s['CAGR'] > bc) & (s['MDD'] > bd)" in c and "(v['CAGR'] > c) & (v['MDD'] > d)" in h
+    assert "x, y = _bm(s, D, m)" in c and "(s['CAGR'] > x) & (s['MDD'] > y)" in c and "x, y = _bm(v, D, m)" in h and "(v['CAGR'] > x) & (v['MDD'] > y)" in h
     assert 'exh_scatter_{m}' in c and '그림 왼쪽 밖' in c          # 시장별 한 장 · 잘린 점은 몇 개인지 적는다
 
 

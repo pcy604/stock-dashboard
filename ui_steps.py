@@ -15,16 +15,19 @@ import threading
 import time
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+
+import lab_start as LS
 
 MAX = 5
 # 2026-12-26 — 배포 서버가 이 계산 도중 멈췄다(503). 주가표를 열 때 메모리가 튀던 것을 줄이고, 여유가 없으면 계산하지 않는다.
 #   서버 한도는 밖에서 볼 수 없다. 멈췄을 때와 같은 조작을 로컬에서 재니 1,149MB, 멈추지 않은 화면은 791MB 였다 → 그 사이에서 막는다.
 LIMIT_MB = 1000
-NEED_MB = {'US': 210, 'KR': 320}  # 주가표를 새로 열어 계산할 때 더 드는 최고치(12-26 쓰는 열만 열게 바꾼 뒤 실측 192·300)
+NEED_MB = {'US': 210, 'KR': 480}  # 주가표를 새로 열어 계산할 때 더 드는 최고치(12-26 실측 · 한국은 2003년부터 전부 싣는다)
 _HELD = {'m': None}               # 이 화면이 마지막으로 연 시장 — 시장을 바꾸면 앞의 주가표를 내려놓는다
-KR_APP_START = '2015-01-01'       # 배포 서버는 한국 주가를 2013년부터만 싣는다 — 지표 준비 기간을 두고 2015년부터
+START = {'KR': '2004-08-16', 'US': '2014-03-01'}      # 전 조합을 잴 때와 같은 날. 여기서부터 계속 돌린 뒤 보여 줄 기간만 떼어 낸다 — 저장된 성적과 똑같이 나오게(2026-12-26)
 _LOCK = threading.RLock()
 
 
@@ -146,7 +149,7 @@ def _tidy(force: bool = False):
         import mem_trim
         import ui_quant as UQ
         if _HELD['m']:
-            UQ._panel(_HELD['m']).slim()
+            UQ._lab(_HELD['m']).slim()
         mem_trim.trim(time.monotonic() + mem_trim.GAP)
 
 
@@ -159,12 +162,13 @@ def _open(UQ, market: str):
     """시장을 바꾸면 앞서 연 주가표를 내려놓고 빈 메모리를 돌려준다."""
     if _HELD['m'] != market:                               # 배포로 이 파일이 새로 읽히면 _HELD 는 비지만 앞 주가표는 남아 있다 — 모를 때도 내려놓는다(2026-12-26)
         import mem_trim
-        UQ._panel.clear()
+        UQ._lab.clear()
+        UQ._panel.clear()                                   # 다른 화면이 연 주가표까지 둘을 함께 들고 있지 않는다
         _HELD['m'] = None
         mem_trim.trim(time.monotonic() + mem_trim.GAP)      # 방금 했더라도 한 번 더
     if _HELD['m'] == market and not room(market):          # 여러 번 계산해 쌓인 중간표를 비우고 다시 잰다
         import mem_trim
-        UQ._panel(market).slim()
+        UQ._lab(market).slim()
         mem_trim.trim(time.monotonic() + mem_trim.GAP)
     for _ in range(4):                                     # 다른 사람의 화면이 다 그려지면 비는 일이 많다 — 바로 거절하지 않고 10초쯤 기다려 본다
         if room(market):
@@ -175,28 +179,51 @@ def _open(UQ, market: str):
         mem_trim.trim(time.monotonic() + mem_trim.GAP)
     else:
         raise MemoryError(f'지금은 서버 메모리가 부족해 계산하지 않았습니다. 잠시 뒤 다시 눌러 주세요 (사용 {rss_mb():,} / 기준 {limit_mb():,}MB)')
-    P = UQ._panel(market)
+    P = UQ._lab(market)
     _HELD['m'] = market
     return P
 
 
-def window(market: str, period: tuple, in_app: bool) -> tuple:
-    lo = {'KR': KR_APP_START if in_app else '2004-08-16', 'US': '2014-03-01'}[market]
+def window(market: str, period: tuple, parts: list) -> tuple:
+    """(첫 해, 끝 해) — 고른 팩터의 자료가 있는 해부터. 기간을 골랐으면 둘 중 늦은 해."""
     y0, y1 = period
-    return max(lo, f'{y0}-01-01') if y0 else lo, f'{y1}-12-31' if y1 else None
+    return max(LS.year(market, parts), y0 or 0), y1
+
+
+def _years():
+    import importlib.util
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'research', 'exhaustive_years.py')
+    sp = importlib.util.spec_from_file_location('_yr_steps', p)
+    m = importlib.util.module_from_spec(sp)
+    sp.loader.exec_module(m)
+    return m
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=400)
 def _calc(market: str, sj: str, ver: str) -> dict:
-    """명세 하나 → 숫자 다섯 개. 주가표·거래내역은 남기지 않는다. 실패는 예외로 — 캐시에 남지 않게."""
+    """명세 하나 → 연도별 조각(전략·지수). 주가표·거래내역은 남기지 않는다. 실패는 예외로 — 캐시에 남지 않게."""
     import ui_quant as UQ
     with _LOCK:
         P = _open(UQ, market)
-        q = UQ.run_raw(market, json.loads(sj), P)['stats']
-    n = lambda k: None if q.get(k) is None or not np.isfinite(float(q[k])) else float(q[k])
-    if not n('매도건수') and not n('CAGR') and not n('MDD'):      # 한 번도 안 산 것은 0% 성적이 아니다 — 전에는 '수익률 0.0% · 낙폭 0.0%' 로 보였다(2026-12-26)
-        return dict(CAGR=None, MDD=None, 매도=0, BM_CAGR=n('BM_CAGR'), BM_MDD=n('BM_MDD'))
-    return dict(CAGR=n('CAGR'), MDD=n('MDD'), 매도=int(n('매도건수') or 0), BM_CAGR=n('BM_CAGR'), BM_MDD=n('BM_MDD'))
+        r = UQ.run_raw(market, json.loads(sj), P)
+    Y, t, eq = _years(), r['trades'], r['equity']
+    if eq is None or len(eq) < 8:
+        raise ValueError('주가 자료가 모자라 계산할 수 없습니다')
+    s = Y.slices(eq, t.loc[t['구분'] == '매도', '날짜'] if len(t) else [])
+    ys, D = sorted(s), eq.index
+    bm = r['bench'].dropna().reindex(D).ffill().bfill()
+    return dict(y={c: np.array([[s[y][j] for y in ys]]) for j, c in enumerate(LS.COLS)},
+                meta=dict(years=ys, bench={str(y): v[:4] for y, v in Y.slices(bm).items()}, base={str(y): str((D[D.year < y][-1:].append(D[:1]))[0])[:10] for y in ys},
+                          last={str(y): str(D[D.year == y][-1])[:10] for y in ys}))
+
+
+def score(q: dict, a: int, b=None) -> dict:
+    """연도별 조각 → a~b 의 성적과 같은 기간의 지수. 저장된 성적(lab_real.fair)과 같은 식이다."""
+    c, d, n, bc, bd = (float(x[0]) for x in LS.cut(_years(), q['y'], q['meta'], [a], None, b))
+    bm = dict(BM_CAGR=bc if np.isfinite(bc) else None, BM_MDD=bd if np.isfinite(bd) else None)
+    if not np.isfinite(c) or (not n and not c and not d):      # 한 번도 안 산 것은 0% 성적이 아니다 — 전에는 '수익률 0.0% · 낙폭 0.0%' 로 보였다(2026-12-26)
+        return dict(CAGR=None, MDD=None, 매도=0, **bm)
+    return dict(CAGR=c, MDD=d, 매도=int(n), **bm)
 
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=6)
@@ -207,18 +234,20 @@ def _log(market: str, sj: str, ver: str) -> tuple:
     return r['trades'], r['equity'], r['stats']
 
 
-def trades(EX, uid: str, market: str, in_app: bool) -> tuple:
-    """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 요약). 화면이 여는 구간만 — 배포 서버의 한국은 2015년부터다."""
+def trades(EX, uid: str, market: str) -> tuple:
+    """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 요약). 자료가 있는 해부터만 보인다 — 목록의 성적과 같은 기간."""
     end = str(EX._manifest_end())
-    s = EX.spec_of(uid, EX.base_spec(market, 'v19', start=window(market, (None, None), in_app)[0], end=end))
+    s = EX.spec_of(uid, EX.base_spec(market, 'v19', start=START[market], end=end))
     if not s:
         raise ValueError('이 전략의 조건을 되살리지 못했습니다')
-    return _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end)
+    T, eq, q = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end)
+    y = LS.of_uid(uid)
+    return (T[pd.to_datetime(T['날짜']).dt.year >= y] if len(T) else T), eq[eq.index.year >= y], q
 
 
 def run(EX, market, groups, rules, win, end, logic='AND') -> dict:
     try:
-        return _calc(market, json.dumps(spec(EX, market, groups, rules, win[0], min(win[1] or end, end), logic), ensure_ascii=False, sort_keys=True), end)
+        return score(_calc(market, json.dumps(spec(EX, market, groups, rules, START[market], end, logic), ensure_ascii=False, sort_keys=True), end), *win)
     except Exception as e:
         return {'오류': str(e) if isinstance(e, MemoryError) else f'{type(e).__name__}: {e}'[:160]}
 
@@ -368,9 +397,9 @@ def render(X: dict):
             st.caption(f"{', '.join(n for k, n in wide.items() if k != whole)} — 구간이 전체라 조건으로 작용하지 않습니다. 위에서 구간을 좁히면 조건이 됩니다.")
     comp = many[0] if many else None                      # 값을 여러 개 고른 규칙 하나를 나란히 비교한다
     fixed = dict(rules, **{k: X['rules'][k][0] for k in many[1:]})
-    import ui_quant as UQ
     end = str(EX._manifest_end())
-    win = window(mk, X['period'], UQ._in_app())
+    #   모든 단계를 같은 기간으로 — 가장 늦게 시작하는 팩터에 맞춘다
+    win = window(mk, X['period'], [k for k, *_ in facs] + [f'{k}:{b[0]}' for k, _, b, _ in facs if b[0] == b[1]] + [whole] * bool(whole))
     seg = lambda k, b: X['short'](k, b[0], plan) if b[0] == b[1] else f"{X['short'](k, b[0], plan).split('~')[0]}~{X['short'](k, b[1], plan).split('~')[-1]}"
     names = [f'{n} {seg(k, b)}' for k, n, b, _ in facs] + [n for n, _ in sigs]
     groups = [g for *_, g in facs] + [g for _, g in sigs]
@@ -385,7 +414,7 @@ def render(X: dict):
     slot = st.empty()
     if st.session_state.get('exh_step_on') != sig:
         with slot.container():
-            sec = (8 + runs, 15 + 3 * runs) if mk == 'KR' else (4 + runs // 3, 8 + runs)
+            sec = (10 + int(1.3 * runs), 20 + 3 * runs) if mk == 'KR' else (4 + runs // 3, 8 + runs)
             go_ = st.button(f'계산하기 — {runs}번 계산, 약 {sec[0]}~{sec[1]}초', key='exh_step_go')
             st.caption('누르면 고른 조건과 운용 규칙 그대로 바로 계산합니다. 조건을 바꾸면 다시 눌러야 합니다.')
         if not go_:
@@ -452,9 +481,12 @@ def render(X: dict):
         _pair(X, mk, rows, [f'**{MK[mk]} {t} (%)** — 괄호는 앞 단계 대비 변화' for t in ('연 수익률', '최대 낙폭')], 'exh_step')
         st.markdown('- ' + verdict(rows, X['min_sell']))
         st.markdown('- 매도 건수: ' + ' → '.join(f"{r['매도']:,}" for _, r in rows))
-    note = f'고르지 않은 규칙은 {base}입니다. {win[0][:7]}부터 {min(win[1] or end, end)[:7]}까지 새로 시작한 성적입니다. '
+    note = f'고르지 않은 규칙은 {base}입니다. {win[0]}년부터 {min(str(win[1] or end)[:4], end[:4])}년까지의 성적이며, 지수도 같은 기간입니다. '
+    if win[0] > max(LS.BASE[mk], X['period'][0] or 0):
+        note += f'고른 팩터 가운데 {win[0]}년 전에는 자료가 없는 것이 있어 모든 단계를 {win[0]}년부터 비교합니다. '
+    note += '미리 측정한 결과와 같은 주가와 방식으로 계산합니다. '
     note += {'KOSPI': '', 'KOSDAQ': '비교 지수는 코스닥입니다. ', None: '비교 지수는 코스피입니다. ' if comp == 'board' else ''}[fixed.get('board')]
-    note += '서버 용량 때문에 한국은 2015년 이후만 계산합니다. 하한가에 잠겨 팔지 못하는 경우는 반영하지 않아 실제보다 높게 나올 수 있습니다. ' if mk == 'KR' else '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. '
+    note += '하한가에 잠겨 팔지 못하는 경우도 반영했습니다. ' if mk == 'KR' else '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. '
     note += f"색 막대는 지수보다 나은 단계, 흐린 막대는 매도 {X['min_sell']}건 미만입니다."
     st.caption(note + (f" 값을 여러 개 고른 규칙이 둘 이상이면 {X['rname'](comp)}만 비교하고 나머지는 첫 값을 씁니다." if len(many) > 1 else ''))
     X['tsrc'](X['src'] + ' · 단위 % · 이 화면에서 계산', asof=X['asof'])

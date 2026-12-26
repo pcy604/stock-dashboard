@@ -887,14 +887,15 @@ def _fresh_module(mod):
 def _fresh_lab():
     """연구실 계산 파일도 배포 뒤 옛것이 남는다(2026-12-26 — 메모리 고침이 main 에 있는데 라이브는 옛 문구 그대로였다). 안쪽 파일부터 다시 읽는다."""
     import importlib
+    import lab_start
     import quant_engine
     import ui_quant
     import ui_steps
     import ui_exhaustive
     if not hasattr(ui_steps, 'limit_mb'):             # 시각을 적어 두기 전에 읽힌 옛 모듈 — 위 비교가 못 잡는다
-        for m in (quant_engine, ui_quant, ui_steps, ui_exhaustive):
+        for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_exhaustive):
             importlib.reload(m)
-    for m in (quant_engine, ui_quant, ui_steps, ui_exhaustive):
+    for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_exhaustive):
         _fresh_module(m)
 
 

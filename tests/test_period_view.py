@@ -69,8 +69,8 @@ def test_저장된_자료는_전체_구간에서_장부와_같다(mk):
     ys, meta = y['meta']['years'], y['meta']
     real = UE._real(mk)[0]
     if real is not None:                              # 새로 다 잰 시장 — 그 결과 표와 맞춰 본다
-        c, d, n = YR.period(y['A'], ys, ys[0], ys[-1], YR.span_days(meta, ys[0], ys[-1]))
         w = real.set_index('uid').loc[y['uid']]
+        c, d, n, _, _ = UE.LS.cut(YR, y['A'], meta, w['y0'])                 # 자료가 있는 해부터(lab_start)
         assert np.abs(c - w['CAGR']).max() <= .03 and np.abs(d - w['MDD']).max() <= .03 and (n == w['매도'].fillna(0)).all()      # 한 번도 안 판 칸은 빈칸 = 0건
         return
     man = json.load(open(os.path.join(ROOT, 'results', 'exhaustive', 'manifest.json'), encoding='utf-8'))
@@ -97,9 +97,9 @@ def _toy():
     sl = [YR.slices(up, ix[::4]), YR.slices(late, ix[::4])]
     meta = dict(years=ys, base={str(y): str(ix[max(int(np.flatnonzero(ix.year == y)[0]) - 1, 0)])[:10] for y in ys},
                 last={str(y): str(ix[ix.year == y][-1])[:10] for y in ys}, bench={str(y): v[:4] for y, v in YR.slices(up).items()})
-    Y = {'KR': dict(uid=pd.Index(['b', 'x']), meta=meta,
+    Y = {'KR': dict(uid=pd.Index(['p3|0|KR|base', 'p3|1b|KR|rs:1']), meta=meta,
                     A={c: np.array([[s[y][j] for y in ys] for s in sl]) for j, c in enumerate(YR.COLS)})}
-    T = pd.DataFrame(dict(uid=['b', 'x', '없음'], market='KR', stage=[0, 2, 2], CAGR=[30., -4., 9.], MDD=[-1., -60., -9.],
+    T = pd.DataFrame(dict(uid=['p3|0|KR|base', 'p3|1b|KR|rs:1', 'p3|1b|KR|rs:2'], market='KR', stage=[0, 2, 2], CAGR=[30., -4., 9.], MDD=[-1., -60., -9.],
                           Sharpe=1.0, 승률=50.0, 매도=[50., 50., 50.], 장세_상승=1.0))
     return dict(tried=T, summary={'검증': {'기준선': {'KR': {'CAGR': 30}}}}), Y
 
@@ -108,15 +108,15 @@ def test_기간을_고르면_자료가_없는_칸은_빈칸이고_원본은_그�
     D, Y = _toy()
     P, info = UE._apply_period(D, Y, 2021, 2022)
     t = P['tried'].set_index('uid')
-    assert t.loc['x', 'CAGR'] > 40 and t.loc['x', 'MDD'] > -5, '최근만 좋은 칸이 최근 성적으로 바뀌지 않았다'
-    assert t.loc['x', '전체CAGR'] == -4 and t.loc['x', '전체MDD'] == -60
-    assert np.isnan(t.loc['없음', 'CAGR']), '연도별 자료가 없는 칸에 전체 기간 값이 섞였다'
+    assert t.loc['p3|1b|KR|rs:1', 'CAGR'] > 40 and t.loc['p3|1b|KR|rs:1', 'MDD'] > -5, '최근만 좋은 칸이 최근 성적으로 바뀌지 않았다'
+    assert t.loc['p3|1b|KR|rs:1', '전체CAGR'] == -4 and t.loc['p3|1b|KR|rs:1', '전체MDD'] == -60
+    assert np.isnan(t.loc['p3|1b|KR|rs:2', 'CAGR']), '연도별 자료가 없는 칸에 전체 기간 값이 섞였다'
     assert t['Sharpe'].isna().all() and t['장세_상승'].isna().all(), '전체 기간 샤프·장세가 기간 성적처럼 남았다'
     assert info[0]['있음'] == 2 and info[0]['전체'] == 3
     b = P['summary']['검증']['기준선']['KR']
-    assert b['CAGR'] == t.loc['b', 'CAGR'] and abs(b['BM_CAGR'] - b['CAGR']) < .01, '기준선이 같은 기간으로 바뀌지 않았다'
-    D['tried'] = pd.concat([D['tried'], pd.DataFrame(dict(uid=['us'], market='US', stage=0, CAGR=9.5, MDD=-34., BM_CAGR=12.9, 매도=50.))], ignore_index=True)
-    D['cand'] = D['tried'][D['tried']['uid'] == 'us']
+    assert b['CAGR'] == t.loc['p3|0|KR|base', 'CAGR'] and abs(b['BM_CAGR'] - b['CAGR']) < .01, '기준선이 같은 기간으로 바뀌지 않았다'
+    D['tried'] = pd.concat([D['tried'], pd.DataFrame(dict(uid=['p4|0|US|base'], market='US', stage=0, CAGR=9.5, MDD=-34., BM_CAGR=12.9, 매도=50.))], ignore_index=True)
+    D['cand'] = D['tried'][D['tried']['uid'] == 'p4|0|US|base']
     us = UE._baseline(UE._apply_period(D, Y, 2021, 2022)[0], 'US')
     assert np.isnan(us['CAGR']) and np.isnan(us['BM_CAGR']), '자료가 없는 시장에 전체 기간 기준선이 남았다'
     assert D['tried'].loc[1, 'CAGR'] == -4 and D['summary']['검증']['기준선']['KR'] == {'CAGR': 30}, '원본 장부가 바뀌었다'
@@ -154,7 +154,7 @@ def test_사람이_같다고_판정한_옛_자료만_이어_쓴다():
 
 def test_매매가_한_번도_없던_칸을_아직_계산_안_됐다고_하지_않는다():
     D, Y = _toy()
-    row = {**D['tried'].iloc[0].to_dict(), 'market': 'KR', 'uid': 'never', 'stage': 2, 'CAGR': 0.0, 'MDD': 0.0, '매도': np.nan}
+    row = {**D['tried'].iloc[0].to_dict(), 'market': 'KR', 'uid': 'p3|1b|KR|rs:3', 'stage': 2, 'CAGR': 0.0, 'MDD': 0.0, '매도': np.nan}
     before = UE._apply_period(D, Y, 2021, 2022)[1]
     after = UE._apply_period(dict(D, tried=pd.concat([D['tried'], pd.DataFrame([row])], ignore_index=True)), Y, 2021, 2022)[1]
     f = lambda info: [x['전체'] - x['있음'] - x['얇음'] for x in info if x['market'] == 'KR']

@@ -7,6 +7,7 @@
 import gc
 import json
 import os
+import sys
 import urllib.request
 
 import numpy as np
@@ -169,6 +170,7 @@ def fin_start(P, m: str = 'KR') -> str:
 
 
 @st.cache_resource(show_spinner=False, ttl=3600 * 24)
+@st.cache_resource(show_spinner=False, ttl=3600 * 12)
 def _lab(m):
     """연구실 전용 — 전 조합을 잰 **바로 그 주가표**(2026-12-26). 매주 바뀌는 `_panel` 을 쓰면 저장된 성적과 즉석 계산이 어긋난다(한국 40칸 중 39칸이 달랐다).
     한국은 2003년부터 전부 싣고, 하한가에 잠겨 못 파는 주는 일봉 체결표로 계산한다. 만드는 곳 = research 브랜치 op_turn/lab_panel.py."""
@@ -183,6 +185,7 @@ def _lab(m):
             shutil.copyfileobj(r, t, 1 << 20)
         t.seek(0)
         return t
+    _ver = '2026-12-26'                                 # 표를 새로 만들면 바꾼다
     P = Q.Panel.from_parquet(src(f'lab_panel_{m}.parquet'))
     P.univ_floor = {'KR': 5e10, 'US': 2e8}[m]
     P.sym_market = getattr(P, 'sym_market', None)
@@ -201,6 +204,9 @@ def _lab(m):
 @st.cache_resource(show_spinner=False, ttl=3600 * 12)
 def _panel(m):
     _ver = '2026-12-20 KR 2000~ 통합 원장'      # 패널을 새로 빌드하면 이 글자를 바꾼다 — 함수 코드가 바뀌어야 배포 앱의 12시간 캐시가 버려진다
+    _lab.clear()                                        # 연구실 주가표와 함께 들고 있지 않는다(메모리)
+    if 'ui_steps' in sys.modules:
+        sys.modules['ui_steps']._HELD['m'] = None
     loc = f'results/quant_panel_{m}.parquet'
     # 2026-12-20 — 한국 패널이 2000~ 로 늘어(245만 행) 배포 앱에서는 읽을 때 2013~ 만 싣는다(상주 531→~350MB · 읽기 정점 1.5→~1GB).
     #   2015 이후에 시작하는 백테스트는 지표 예열이 몇 년이라 결과가 같다. 연구(CI·전수 탐색)는 런타임 밖이라 전 구간을 쓴다.

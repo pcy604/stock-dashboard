@@ -9,6 +9,7 @@
   python research/lab_real.py full_US.jsonl.gz full_US.jsonl.gz US
 팩터 1개 × 신호 1개(2026-12-26): 한 개도 재지 않았던 조합 2,088칸씩을 같은 방식으로 재서 **덧붙인다**(있던 줄은 그대로).
   python research/lab_real.py add pairs_KR.jsonl.gz KR
+성적 = 자료가 있는 첫 해부터, 같은 기간의 지수와(2026-12-26, lab_start.py). 있던 파일에 적용: python research/lab_real.py fair US
 """
 import gzip
 import json
@@ -21,6 +22,26 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, 'research')]
 OUT = os.path.join(ROOT, 'results', 'lab_real')
+
+
+def fair(df, meta, mk):
+    """성적을 '자료가 있는 첫 해부터' 로 바꾸고 같은 기간의 지수를 줄마다 적는다(lab_start). 연도별 조각에서만 계산하므로 몇 번 불러도 같다."""
+    import exhaustive_years as Y
+    import lab_start as L
+    ys, df = meta['years'], df.reset_index(drop=True)
+    y0 = np.array([L.of_uid(u) for u in df['uid']], 'int16')
+    c, d, n, bc, bd = L.cut(Y, {k: df[[f'{k}{y}' for y in ys]].to_numpy() for k in L.COLS}, meta, y0)
+    has = df['has_y'].to_numpy()
+    late = y0 > ys[0]
+    if 'y0' not in df:                                   # 샤프 = 현금으로 논 해를 뺀 값(수익·변동이 0 인 구간을 빼면 1/√(남은 비율) 배) · 장세 초과는 기간이 달라 비운다
+        df['Sharpe'] = (df['Sharpe'] / np.sqrt(np.clip((ys[-1] + 1 - y0) / (ys[-1] + 1 - ys[0]), .01, 1))).round(4)
+        df.loc[late, ['장세_상승', '장세_횡보', '장세_하락']] = np.nan
+    for k, v in (('CAGR', c), ('MDD', d), ('매도', n)):
+        df[k] = np.where(has, np.round(v, 4), df[k])
+    df['y0'], df['BM_CAGR'], df['BM_MDD'] = y0, np.round(bc, 2).astype('float32'), np.round(bd, 2).astype('float32')
+    meta['start'] = meta['base'][str(L.BASE[mk])]
+    meta['BM_CAGR'], meta['BM_MDD'] = (round(x, 2) for x in L.index(Y, meta, L.BASE[mk]))
+    return df
 
 
 def main(full, years, mk='KR', add=False):
@@ -59,9 +80,11 @@ def main(full, years, mk='KR', add=False):
             sys.exit('기준 규칙이나 지수의 값이 있던 파일과 다르다 — 자료가 다른 것이니 붙이지 않는다')
         df = df[~df['uid'].isin(set(old['uid']))]
         print(f'덧붙임 {len(df):,}개 (있던 {len(old):,}개)')
+        df = fair(df, dict(meta), mk)
         df = pd.concat([old, df[old.columns].astype(old.dtypes)], ignore_index=True).sort_values('uid', ignore_index=True)
         uids, has = list(df['uid']), df['has_y'].to_numpy()
         meta['cells'] = len(uids)
+    df = fair(df, meta, mk)
     os.makedirs(OUT, exist_ok=True)
     df.to_parquet(os.path.join(OUT, mk + '.parquet'), index=False, compression='zstd')
     json.dump(meta, open(os.path.join(OUT, mk + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -69,5 +92,16 @@ def main(full, years, mk='KR', add=False):
           f"{os.path.getsize(os.path.join(OUT, mk + '.parquet')) / 1e6:.1f}MB")
 
 
+def refit(mk):
+    p, j = (os.path.join(OUT, mk + x) for x in ('.parquet', '.json'))
+    meta = json.load(open(j, encoding='utf-8'))
+    df = fair(pd.read_parquet(p), meta, mk)
+    df.to_parquet(p, index=False, compression='zstd')
+    json.dump(meta, open(j, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(mk, len(df), meta['start'], meta['BM_CAGR'], meta['BM_MDD'])
+
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'fair':
+        sys.exit(refit(sys.argv[2]))
     main(sys.argv[2], sys.argv[2], sys.argv[3], add=True) if sys.argv[1] == 'add' else main(*sys.argv[1:])

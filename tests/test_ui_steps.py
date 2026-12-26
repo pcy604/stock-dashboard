@@ -71,9 +71,9 @@ def test_도움이_안_된_조건과_표본_부족을_말한다():
     assert '(+4.0)' in f.data[0].text[1]
 
 
-def test_배포_서버의_한국은_2015년부터():
-    assert X.window('KR', (None, None), True)[0] == '2015-01-01' and X.window('KR', (None, None), False)[0] == '2004-08-16'
-    assert X.window('KR', (2012, 2020), True) == ('2015-01-01', '2020-12-31') and X.window('US', (2022, 2026), True)[0] == '2022-01-01'
+def test_고른_팩터의_자료가_있는_해부터_센다():
+    assert X.window('KR', (None, None), []) == (2004, None) and X.window('KR', (None, None), ['per', 'roe']) == (2016, None)
+    assert X.window('KR', (2012, 2020), ['per']) == (2012, 2020) and X.window('US', (2012, 2020), ['per', 'per:0']) == (2018, 2020)
 
 
 def test_메모리_여유가_없으면_계산하지_않는다(monkeypatch):
@@ -81,7 +81,7 @@ def test_메모리_여유가_없으면_계산하지_않는다(monkeypatch):
     monkeypatch.setattr(X, 'rss_mb', lambda: 900)
     monkeypatch.setattr(X.time, 'sleep', lambda s: None)
     assert not X.room('US') and not X.room('KR')
-    r = X.run(E, 'US', [], {}, ('2014-03-01', None), '2026-12-07')
+    r = X.run(E, 'US', [], {}, (2015, None), '2026-12-07')
     assert '메모리' in r['오류'] and X._HELD['m'] is None      # 주가표를 열지 않는다
     monkeypatch.setattr(X, 'rss_mb', lambda: 500)
     assert X.room('US') and X.room('KR')
@@ -219,16 +219,17 @@ def test_어느_시장을_열었는지_몰라도_앞_주가표를_내려놓는�
             log.append('clear')
     monkeypatch.setattr(X, '_HELD', {'m': None})
     monkeypatch.setattr(X, 'rss_mb', lambda: 100)
-    assert X._open(types.SimpleNamespace(_panel=F()), 'KR') == 'KR' and log == ['clear'] and X._HELD['m'] == 'KR'
-    X._open(types.SimpleNamespace(_panel=F()), 'KR')
-    assert log == ['clear']
+    U = types.SimpleNamespace(_panel=F(), _lab=F())
+    assert X._open(U, 'KR') == 'KR' and log == ['clear'] * 2 and X._HELD['m'] == 'KR'
+    X._open(U, 'KR')
+    assert log == ['clear'] * 2
 
 
 def test_배포_뒤_연구실_파일을_다시_읽는다():
     import re
     s = open('dashboard.py', encoding='utf-8').read()
     f = s[s.index('def _fresh_lab'):s.index('_DC_ERR = None')]
-    assert all(m in f for m in ('quant_engine', 'ui_quant', 'ui_steps', 'ui_exhaustive'))
+    assert all(m in f for m in ('quant_engine', 'lab_start', 'ui_quant', 'ui_steps', 'ui_exhaustive'))
     assert len(re.findall(r'_fresh_lab\(\)\n\s+import ui_(?:quant|exhaustive)', s)) == 2
 
 
@@ -256,14 +257,40 @@ def test_조건마다_하는_일을_숫자로만_정한다():
     assert X.role(-.1, 7.2) == '꼭 필요'
 
 
+def _curve(v, n0='2004-08-16'):
+    import pandas as pd
+    return pd.Series(v, pd.date_range(n0, periods=len(v), freq='W-MON'), dtype=float)
+
+
 def test_한_번도_안_산_조합은_0퍼센트가_아니라_거래_없음이다(monkeypatch):
+    import numpy as np
+    import pandas as pd
     import types
     import ui_quant as UQ
-    for q, want in ((dict(CAGR=0.0, MDD=0.0, 매도건수=None), None), (dict(CAGR=1.5, MDD=-3.0, 매도건수=0), 1.5), (dict(CAGR=0.0, MDD=-3.0, 매도건수=9), 0.0)):
-        monkeypatch.setattr(X, '_open', lambda *a: None)
-        monkeypatch.setattr(UQ, 'run_raw', lambda *a, _q=q: dict(stats=dict(_q, BM_CAGR=8.0, BM_MDD=-50.0)))
-        r = X._calc.__wrapped__('KR', '{}', 'x')
-        assert r['CAGR'] == want and r['BM_CAGR'] == 8.0
+    flat, up = _curve(np.ones(700)), _curve(np.linspace(1, 3, 700))
+    buy = pd.DataFrame(dict(구분=['매수', '매도'], 날짜=[flat.index[20], flat.index[60]]))
+    monkeypatch.setattr(X, '_open', lambda *a: None)
+    for eq, t, none in ((flat, buy[:0], True), (up, buy[:1], False), (flat, buy, False)):
+        monkeypatch.setattr(UQ, 'run_raw', lambda *a, _q=(eq, t): dict(equity=_q[0], trades=_q[1], bench=up))
+        r = X.score(X._calc.__wrapped__('KR', '{}', 'x'), 2004)
+        assert (r['CAGR'] is None) == none and r['BM_CAGR'] > 5
+
+
+def test_자료가_없던_해의_지수_상승을_진_것으로_세지_않는다(monkeypatch):
+    """한국 ROE 전략은 2016년까지 한 주도 못 샀다. 그 앞 12년의 지수 상승까지 진 것으로 세고 있었다(2026-12-26)."""
+    import numpy as np
+    import pandas as pd
+    import ui_quant as UQ
+    n = 1100
+    bm = _curve(np.exp(np.linspace(0, 2, n)))
+    eq = _curve(np.where(bm.index.year < 2016, 1.0, np.nan)).set_axis(bm.index)
+    k = int((bm.index.year < 2016).sum())
+    eq[k:] = np.exp((np.arange(k, n) - k + 1) * 2 / (n - 1))          # 산 뒤로는 지수와 똑같이 올랐다
+    monkeypatch.setattr(X, '_open', lambda *a: None)
+    monkeypatch.setattr(UQ, 'run_raw', lambda *a: dict(equity=eq, trades=pd.DataFrame(dict(구분=['매도'], 날짜=[bm.index[-1]])), bench=bm))
+    q = X._calc.__wrapped__('KR', '{}', 'x')
+    a, b = X.score(q, 2004), X.score(q, 2016)
+    assert a['CAGR'] < a['BM_CAGR'] - 3 and abs(b['CAGR'] - b['BM_CAGR']) < .02
 
 
 def test_2개_팩터_조합은_빈칸이_없다():
