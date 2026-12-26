@@ -123,3 +123,18 @@ def test_산점도에서_색칠한_전략_수가_맨_위_결론과_같다():
     c, h = inspect.getsource(U._charts), inspect.getsource(U._market_facts)
     assert "(s['CAGR'] > bc) & (s['MDD'] > bd)" in c and "(v['CAGR'] > c) & (v['MDD'] > d)" in h
     assert 'exh_scatter_{m}' in c and '그림 왼쪽 밖' in c          # 시장별 한 장 · 잘린 점은 몇 개인지 적는다
+
+
+def test_접속자들이_표_하나를_나눠_쓴다(monkeypatch):
+    """2026-12-26 메모리 초과 — 사람마다 사본을 뜨거나 옛 장부까지 읽으면 넷이 함께 열 때 1.8GB 까지 튄다."""
+    import inspect
+    src = inspect.getsource(U)
+    assert '@st.cache_resource' in src[:src.index('def _load(')][-90:]
+    if all(U._has_real(m) for m in U.MK):
+        monkeypatch.setattr(U, '_readl', lambda p: (_ for _ in ()).throw(AssertionError('옛 장부를 읽었다')))
+    D = U._load.__wrapped__(())
+    monkeypatch.setattr(U, '_load', lambda k: D)
+    a = U._shared()
+    a['tried']['새 열'] = 1
+    a['덧붙임'] = 1
+    assert '새 열' not in D['tried'] and '덧붙임' not in D

@@ -438,31 +438,32 @@ def _real_key() -> tuple:
                  for q in (os.path.join(REAL, m + x) for m in ('KR', 'US') for x in ('.parquet', '.json')))
 
 
-def _real(market: str) -> tuple:
+def _real(market: str, columns: list | None = None) -> tuple:
     """(표, 메타) — 실제로 팔 수 있던 값으로 다시 잰 결과(research/lab_real.py). 없거나 깨졌으면 (None, {}) = 옛 장부를 쓴다."""
     try:
         meta = json.load(open(os.path.join(REAL, market + '.json'), encoding='utf-8'))
-        return pd.read_parquet(os.path.join(REAL, market + '.parquet')), meta
+        return pd.read_parquet(os.path.join(REAL, market + '.parquet'), columns=columns), meta
     except Exception:
         return None, {}
 
 
+def _has_real(market: str) -> bool:
+    """새 결과가 있나 — 표를 읽지 않고 파일만 본다(표는 시장당 10MB 라 물어볼 때마다 읽으면 메모리가 튄다)."""
+    return all(os.path.exists(os.path.join(REAL, market + x)) for x in ('.parquet', '.json'))
+
+
 def _use_real(tried: list, cand: list, S: dict, old_plan: dict) -> tuple:
     """새 결과가 있는 시장은 옛 장부 줄을 **전부 빼고** 새 줄만 쓴다 — 체결 가정이 다른 두 결과를 섞지 않는다."""
-    real = {}
+    real, new = {}, []
     for m in MK:
-        d, meta = _real(m)
+        d, meta = _real(m, ['uid', 'CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수', '장세_상승', '장세_횡보', '장세_하락'])
         if d is None or ACTIVE != DIR:
             continue
         mk_of = lambda r: (str(r.get('uid') or '').split('|') + ['', '', ''])[2]
         tried, cand = [r for r in tried if mk_of(r) != m], [r for r in cand if mk_of(r) != m]
-        g = d[['장세_상승', '장세_횡보', '장세_하락']].to_numpy().tolist()
-        rows = d[['uid', 'CAGR', 'MDD', 'Sharpe', '승률', '매도', '점수']].to_dict('records')
-        for r, x in zip(rows, g):
-            r['장세3'] = x
-        tried += rows
+        new.append(d.assign(market=m))               # 줄마다 dict 로 풀지 않는다 — 15만 줄이면 그것만 350MB 다(2026-12-26 메모리 초과)
         old_plan = {k: v for k, v in old_plan.items() if k != m}
-        b = next((r for r in rows if r['uid'].split('|')[1] == '0'), {})
+        b = next(iter(d[d['uid'].str.split('|').str[1] == '0'].to_dict('records')), {})
         val = dict(S.get('검증') or {})
         #   단계별 PBO·DSR·결선은 옛 체결로 잰 값이라 새 결과 옆에 두지 않는다
         val['단계'] = {k: v for k, v in (val.get('단계') or {}).items() if not k.startswith(m)}
@@ -471,12 +472,16 @@ def _use_real(tried: list, cand: list, S: dict, old_plan: dict) -> tuple:
             'BM_CAGR': meta.get('BM_CAGR'), 'BM_MDD': meta.get('BM_MDD')}})
         S = dict(S, 검증=val, 진행={k: v for k, v in (S.get('진행') or {}).items() if not str(k).startswith(m)})
         real[m] = {k: meta.get(k) for k in ('made', 'cells', 'start', 'end')}
-    return tried, cand, S, old_plan, real
+    return tried, cand, S, old_plan, real, new
 
 
-@st.cache_data(ttl=600, show_spinner=False, max_entries=2)
+@st.cache_resource(ttl=6 * 3600, show_spinner=False, max_entries=1)
 def _load(key: tuple) -> dict:
-    """장부 → 표. `key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다."""
+    """장부 → 표. `key` 는 파일 수정시각(캐시 무효화용)이라 함수 안에서 쓰지 않는다.
+
+    ⚠️ 2026-12-26 — 접속자 **모두가 같은 표 하나**를 본다(cache_resource). 전에는 사람마다 사본을 떠서 넷이 함께 열면 1.8GB 까지 튀었다.
+       그래서 돌려받은 표에 값을 써넣으면 안 된다 — 화면은 `_shared()` 로 받는다.
+    """
     S = {}
     if os.path.exists(SUMMARY):
         try:
@@ -490,14 +495,15 @@ def _load(key: tuple) -> dict:
     #      ⚠️ **합치는 것은 `진행` 뿐이다.** `검증`(PBO·DSR·기준선)·`끝낸칸` 은 통짜 값을 그대로 둔다 —
     #      판이 다르면 자료가 달라 PBO 를 같이 계산할 수 없다(섞으면 없는 검증을 지어낸다).
     S['진행'] = _merge_prog(S)
-    tried, bad_t = _readl(TRIED)
-    cand, bad_c = _readl(CAND)
+    allreal = ACTIVE == DIR and all(_has_real(m) for m in MK)      # 두 시장 다 새 결과면 옛 장부(수십 MB)는 읽지 않는다
+    tried, bad_t = ([], 0) if allreal else _readl(TRIED)
+    cand, bad_c = ([], 0) if allreal else _readl(CAND)
     #   ── 옛 판을 이어 붙인다 (2026-12-23 차니: "지금 꺼 끝에 다음꺼 시작 붙이면 깔끔하게 되는거 아냐?") ──
     #   판을 올린 시장은 장부가 0칸부터 다시 쌓인다. 그 사이 화면에서 그 시장이 **통째로 사라진다**
     #   (12-23 US p3→p4 가 바로 그 경우 — 다시 재는 데 7시간이 걸린다).
     #   그래서 **새 판이 옛 판을 넘어설 때까지 옛 판 보관본을 같이 읽는다.** 넘어서면 저절로 빠진다.
     #   ⚠️ 섞은 사실을 숨기지 않는다 — 행마다 `판` 을 적고, 화면이 어느 시장이 옛 판인지 띄운다.
-    old_plan = _oldplan(_mtimes_plan())
+    old_plan = {} if allreal else _oldplan(_mtimes_plan())
     if old_plan:
         #   한 시장에 **한 판만** 보인다 — 섞으면 같은 전략이 두 줄로 보이고(옛 판·새 판),
         #   새 판 몇 칸은 통계로 뜻이 없다. 넘어서는 순간 통째로 바뀐다(차니: "깔끔하게").
@@ -516,7 +522,7 @@ def _load(key: tuple) -> dict:
                         seen.add(u)
                         tried.append(r)
 
-    tried, cand, S, old_plan, real = _use_real(tried, cand, S, old_plan)
+    tried, cand, S, old_plan, real, new = _use_real(tried, cand, S, old_plan)
 
     # 비어 있어도 **열은 있는** 표를 돌려준다 — 뒤 구역들이 `T['market']` 을 바로 읽기 때문에
     #   빈 DataFrame() 을 주면 KeyError 가 난다(2026-12-16 실측: summary.json 만 있고 장부가
@@ -579,9 +585,18 @@ def _load(key: tuple) -> dict:
                 body2uid.setdefault((v[2], str(nm2)), u)
 
     T, C = frame(tried), frame(cand)
+    if new:
+        N = pd.concat(new, ignore_index=True)
+        q = N['uid'].str.extract(r'^([^|]*)\|([^|]*)\|')
+        N['tag'], N['판'] = q[1].map({t: t for t in q[1].unique()}), q[0].map({t: t for t in q[0].unique()})
+        N['stage'] = N['tag'].map({'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3, '4a': 4, '4b': 4, '4c': 4})
+        N['Calmar'] = N['BM_CAGR'] = np.nan
+        T = pd.concat([T, N[COLS]], ignore_index=True) if len(T) else N[COLS]
+        del N, q, new
     if len(T):
         T['canon'] = [_canon(u) for u in T['uid']]
-        T['facs'] = [_uid_facs(u) for u in T['uid']]          # 2026-12-18 산점도 팩터 강조용
+        same = {}
+        T['facs'] = [same.setdefault(f, f) for f in map(_uid_facs, T['uid'])]          # 2026-12-18 산점도 팩터 강조용 · 같은 묶음은 하나를 나눠 쓴다
     else:
         T['canon'] = pd.Series(dtype='object')
         T['facs'] = pd.Series(dtype='object')
@@ -591,6 +606,12 @@ def _load(key: tuple) -> dict:
                 name2uid=name2uid, body2uid=body2uid,
                 uid_n=int(T['uid'].nunique()) if len(T) else 0,
                 canon_n=int(T['canon'].nunique()) if len(T) else 0, row_n=len(T))
+
+
+def _shared() -> dict:
+    """`_load` 의 표를 화면이 쓸 모양으로 — 겉만 새로 만들어, 열을 덧붙여도 다른 사람이 보는 표는 그대로다."""
+    D = dict(_load(_mtimes()))
+    return dict(D, tried=D['tried'].copy(deep=False), cand=D['cand'].copy(deep=False))
 
 
 def _live_old_uids(D: dict) -> tuple[int, int]:
@@ -912,13 +933,21 @@ def _ykey() -> tuple:
     return tuple(round(os.path.getmtime(p), 3) if os.path.exists(p) else 0.0 for p in fs) + _real_key()
 
 
+def _real_years(market: str) -> list:
+    try:
+        return json.load(open(os.path.join(REAL, market + '.json'), encoding='utf-8'))['years']
+    except Exception:
+        return []
+
+
 @st.cache_resource(ttl=3600 * 6, max_entries=1, show_spinner=False)
 def _years(key: tuple) -> dict:                      # ⚠️ 이름이 _ 로 시작하면 streamlit 캐시가 무시해 새 파일이 6시간 안 보인다
     """{시장: dict(uid=Index, A={'r': 칸×연도, …}, meta=…)}. 파일이 없거나 깨진 시장은 빠진다."""
     out = {}
     for m in ('KR', 'US'):
         try:
-            d, meta = _real(m)
+            ys = (_real_years(m) or []) if _has_real(m) else []
+            d, meta = _real(m, ['uid', 'has_y'] + [f'{c}{y}' for c in ('r', 'hi', 'lo', 'dd', 'n') for y in ys]) if ys else (None, {})
             if d is not None:
                 d = d[d['has_y']]
             else:
@@ -1958,6 +1987,8 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     xr = [min(float(show['CAGR'].quantile(.002)), -2.0) - 1, max([float(show['CAGR'].max())] + [num(b.get('BM_CAGR')) or 0 for b in bms.values()]) + 2]
     st.markdown(f'#### 수익과 낙폭{_ptxt(period)}')
     st.markdown((f'{cond} · ' if cond else '') + f'전략 {len(pick):,}개 · 점 하나가 전략 하나이며, **색칠한 영역 안의 점**이 지수보다 많이 벌고 덜 잃은 전략입니다.')
+    #   회색 점은 화면에서 서로 겹친다 — 같은 자리(점 하나 크기)에는 하나만 보낸다. 접속마다 20MB 넘게 보내던 것을 줄인다(2026-12-26).
+    one = lambda d: d[~pd.DataFrame({'x': (d['CAGR'] / ((xr[1] - xr[0]) / 260)).round(), 'y': (d['MDD'] / .55).round()}).duplicated().to_numpy()]
     evs = []
     for box, m in zip(st.columns(len(mkts), gap='small'), mkts):
         b, s = bms[m], pick[pick['market'] == m]
@@ -1967,13 +1998,15 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         if bc is not None and bd is not None:
             fig.add_shape(type='rect', x0=bc, x1=xr[1], y0=bd, y1=2, fillcolor=COL[m], opacity=.07, line_width=0, layer='below')
         rest = v[~hit & (v['market'] == m)] if hit is not None else v[:0]
+        rest = one(rest)
         if len(rest):                                   # 고르지 않은 전략은 더 옅게 깔아 둔다
             fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers', name='고르지 않은 전략', hoverinfo='skip',
                                        marker=dict(size=3, color='#D5DAE2', opacity=.35)))
-        for d, nm, mk in ((s[~win], '그 외', dict(size=4, color='#A3ABB8', opacity=.6 if hit is not None else .22)),
+        for d, nm, mk in ((s[~win], '그 외', dict(size=4, color='#A3ABB8', opacity=.6 if hit is not None else .45)),
                           (s[win], '지수보다 우수', dict(size=6, color=COL[m], opacity=.75))):
             if len(d):
-                fig.add_trace(go.Scattergl(x=d['CAGR'], y=d['MDD'], mode='markers', name=f'{nm} {len(d):,}개', marker=mk,
+                nm, d = f'{nm} {len(d):,}개', one(d) if nm == '그 외' else d
+                fig.add_trace(go.Scattergl(x=d['CAGR'], y=d['MDD'], mode='markers', name=nm, marker=mk,
                                            customdata=d['uid'], text=_txt(d), hovertemplate='%{text}<extra></extra>'))
         f = front[front['market'] == m] if len(front) else front
         if len(f):
@@ -1997,7 +2030,7 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
             st.markdown(f'**{MK[m]}** — 지수보다 우수한 전략 **{int(win.sum()):,}개** ({win.mean() * 100:.1f}%)' if len(s) and bc is not None and bd is not None
                         else f'**{MK[m]}** — ' + ('지수 비교값 확인 불가' if len(s) else '해당하는 전략이 없습니다'))
             evs.append(st.plotly_chart(_axfit(fig), use_container_width=True, on_select='rerun', selection_mode='points', key=f'exh_scatter_{m}'))
-    st.caption('오른쪽 위일수록 많이 벌고 덜 잃은 전략입니다. **주황색(최상위)** 은 수익과 낙폭 모두에서 앞서는 다른 전략이 없는 전략입니다. 점을 누르면 조건이 아래에 표시됩니다.'
+    st.caption('오른쪽 위일수록 많이 벌고 덜 잃은 전략입니다. **주황색(최상위)** 은 수익과 낙폭 모두에서 앞서는 다른 전략이 없는 전략입니다. 점을 누르면 조건이 아래에 표시됩니다. 겹치는 회색 점은 하나로 그립니다.'
                + (f' 연 수익률이 {xr[0]:.0f}%보다 낮은 전략 {int(low):,}개는 그림 왼쪽 밖에 있습니다.' if (low := (pick['CAGR'] < xr[0]).sum()) else ''))
     for e in evs:
         _picked(e, D, EX, tsrc)
@@ -3375,7 +3408,7 @@ def _conditions_banner():
     #   ② 지문이 한 번 바뀐 시장은 **그 사실을 숨기지 않는다.** 관문이 멈췄고, 사람이 규모를
     #      실측한 뒤 그 한 쌍만 통과시켰다(exhaustive_search.DATA_FP_OK · IX_FP_OK). 근거를 접어서 같이 둔다.
     _mpl = dict(m.get('plans') or {'': m.get('plan')})
-    _mpl.update({k: '전체 재측정(' + {'KR': '하한가 잠김 반영', 'US': '매출 자료 수정 반영'}[k] + ')' for k in _mpl if k in MK and _real(k)[0] is not None})
+    _mpl.update({k: '전체 재측정(' + {'KR': '하한가 잠김 반영', 'US': '매출 자료 수정 반영'}[k] + ')' for k in _mpl if k in MK and _has_real(k)})
     _plw = m.get('plan_was') or {}
     _was = m.get('data_was') or {}
     _ixl = m.get('index_log') or []
@@ -3393,7 +3426,7 @@ def _conditions_banner():
     #   2026-12-23 차니 — 판을 올린 시장은 새 판이 옛 판을 넘어설 때까지 **옛 판을 같이 보여 준다**
     #   (그래야 다시 재는 동안 그 시장이 화면에서 사라지지 않는다). 섞은 사실을 적는다.
     _op = _oldplan(_mtimes_plan())
-    _op = {k: v for k, v in _op.items() if _real(k)[0] is None}      # 새로 다 잰 시장은 옛 판을 쓰지 않는다
+    _op = {k: v for k, v in _op.items() if not _has_real(k)}      # 새로 다 잰 시장은 옛 판을 쓰지 않는다
     if _op:
         st.caption('🧱 ' + ' · '.join(
             f"**{MK.get(k, k)}은 아직 새 판({(m.get('plans') or {}).get(k, '?')})을 다시 재는 중**이라 "
@@ -3455,7 +3488,7 @@ def render(tsrc, market: str | None = None):
                    if _cron_every('research-exhaustive') else ''))
         return
     try:
-        D = _load(_mtimes())
+        D = _shared()
     except Exception as e:                       # 장부가 통째로 깨져도 화면 전체가 죽지 않게
         st.error(f'장부를 읽지 못했습니다 — {type(e).__name__}: {e}')
         return
