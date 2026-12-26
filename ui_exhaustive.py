@@ -1147,7 +1147,7 @@ def _combo_ui(D: dict, v: pd.DataFrame, mkts: list) -> tuple:
             st.divider()
             c = st.columns(3, gap='medium')
             for i, f in enumerate(fsel):
-                o = [_short(f, j, plan).replace(' 이상', '+') for j in range(len(lab[f]))]      # 눈금 글자가 두 줄로 접히지 않게
+                o = _opts(f, plan)
                 k = f'exh_band|{f}'
                 w = st.session_state.get(k)
                 if w is not None and not all(x in o for x in (w if isinstance(w, (list, tuple)) else [w])):
@@ -1185,6 +1185,27 @@ def _combo_ui(D: dict, v: pd.DataFrame, mkts: list) -> tuple:
     out += [f'**{AXES[k][1]}** ' + '/'.join(_ax_label(k, x) for x in xs) for k, xs in rules_on.items()]
     txt = (' + ' if logic == 'AND' else ' 또는 ').join(out).replace('~', '\\~')
     return _match(v, {f: bands.get(f) for f in fsel}, gsel, rules_on, logic), txt
+
+
+def _opts(f: str, plan) -> list:
+    """구간 고르기 눈금 — 글자가 두 줄로 접히지 않게 짧게."""
+    return [_short(f, j, plan).replace(' 이상', '+').replace('0 미만', '음수') for j in range(len(_band_labels(f, plan=plan)))]
+
+
+def _steps(D: dict, fs: list, v: pd.DataFrame, mkts: list, min_sell: int, tsrc, period: tuple):
+    """팩터 3개 이상 — 미리 잰 결과가 모자라 그 자리에서 계산한다(ui_steps)."""
+    import ui_steps
+    plan = str(v['uid'].iloc[0]).split('|')[0]
+    S, out = st.session_state, []
+    for f in fs:
+        o = _opts(f, plan)
+        w = S.get(f'exh_band|{f}')
+        a = sorted(o.index(x) for x in w) if isinstance(w, (list, tuple)) and len(w) == 2 and all(x in o for x in w) else [0, len(o) - 1]
+        out.append((f, _fname(f), None if a == [0, len(o) - 1] else tuple(a)))
+    on = lambda kind: [str(k).split('|', 2)[2] for k in S if str(k).startswith(f'exh_v|{kind}|') and S[k]]
+    ui_steps.render(dict(EX=_ex_mod(), mkts=mkts, facs=out, sigs=[g for g in SIG if g in on('s')], rules={k: list(S.get(f'exh_rule|{k}') or []) for k in on('r') if S.get(f'exh_rule|{k}')},
+                         logic='OR' if S.get('exh_logic') == '하나라도 만족' else 'AND', period=period, min_sell=min_sell, plan=plan, MK=MK, COL=COL, SIG=SIG,
+                         short=_short, axis=_edge_axis, fit=_axfit, tsrc=tsrc, src=SRC_PUB, asof=_asof(D)))
 
 
 def _short(f: str, i: int, plan) -> str:
@@ -1963,9 +1984,12 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     if len(fs) in (1, 2):
         _trend(D, sorted(fs, key=lambda f: (f.split(':')[0] not in _F_FIRST, _fname(f))), mkts, min_sell, tsrc, period)
     elif fs:
-        st.caption('구간별 수익률·낙폭 그래프는 팩터를 1개 또는 2개 골랐을 때 표시됩니다.')
+        _steps(D, sorted(fs, key=lambda f: (f.split(':')[0] not in _F_FIRST, _fname(f))), v, mkts, min_sell, tsrc, period)
     if hit is not None and not hit.any():
         #   0개는 성적이 나쁘다는 뜻이 아니라 그렇게 측정한 적이 없다는 뜻이다. 지어내지 않는다.
+        if len(fs) > 2:
+            st.caption('미리 측정해 둔 결과에는 이 조합이 없어 아래 산점도와 전략 목록은 표시되지 않습니다.')
+            return v[hit]
         st.info(f'{cond} — 이 조합으로 **측정한 이력이 없습니다**(성과 부진을 의미하지 않습니다). 한 전략은 팩터를 최대 3개까지 쓰고, '
                 '신호와 운용 규칙은 일부 팩터 조합에만 측정했습니다. 구간을 넓히거나 변수를 줄여야 합니다.')
         return v[hit]
