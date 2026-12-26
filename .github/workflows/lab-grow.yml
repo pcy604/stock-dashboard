@@ -1,0 +1,47 @@
+# 팩터를 하나씩 늘린 조합을 잰다(2026-12-26). 목록 = research/op_turn/lists/<시장>_<이름>.txt.gz (grow.py 가 만든 것)
+name: lab-grow
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['research/op_turn/lists/run.env']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}', REF: 42db5747dd476fb713c34b7266e795fb6057cf8d}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ env.REF }}', path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          . ../br/research/op_turn/lists/run.env
+          gh release download quant-panel -p "lab_panel_$M.parquet" -p "lab_fills_$M.parquet" -D results --clobber
+          gzip -dc "../br/research/op_turn/lists/${M}_$NAME.txt.gz" > list.txt; wc -l list.txt
+          for j in 0 1 2 3; do python ../br/research/op_turn/full_run.py $M $((${{ matrix.i }}*4+j))/76 ../G-${{ matrix.i }}-$j.jsonl 0 @list.txt > ../log$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../log$j; done
+          gzip ../G-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'g${{ matrix.i }}', path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: . br/research/op_turn/lists/run.env; cat G-*.jsonl.gz > "grow_${M}_$NAME.jsonl.gz"; ls -la grow_*; gh release upload remeasure-price "grow_${M}_$NAME.jsonl.gz" --clobber
