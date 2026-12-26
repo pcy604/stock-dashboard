@@ -138,3 +138,8 @@ def test_접속자들이_표_하나를_나눠_쓴다(monkeypatch):
     a['tried']['새 열'] = 1
     a['덧붙임'] = 1
     assert '새 열' not in D['tried'] and '덧붙임' not in D
+
+
+def test_점과_표를_누르면_매매_내역이_열린다():
+    import inspect
+    assert '_deals(uid, m' in inspect.getsource(U._picked) and '_deals(_u, _m' in inspect.getsource(U._tops)

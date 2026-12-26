@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""팩터 3~5개 — 고른 조합을 그 자리에서 계산한다(2026-12-26 차니 승인).
+"""팩터 3~5개 — 고른 조합을 그 자리에서 계산한다(2026-12-26 차니 승인). 같은 날 신호·운용 규칙까지 넓혔다.
 
 왜: 미리 잰 결과는 팩터 3개까지이고 4·5개는 하나도 없다(5개 × 10구간 = 묶음마다 10만 칸이라 다 잴 수 없다).
   ① 단계별: 조건을 하나씩 더할 때마다 성적이 어떻게 바뀌나 — 빼도 되는 조건이 드러난다.
@@ -20,32 +20,84 @@ MAX = 5
 # 2026-12-26 — 배포 서버가 이 계산 도중 멈췄다(503). 주가표를 열 때 메모리가 튀던 것을 줄이고, 여유가 없으면 계산하지 않는다.
 #   서버 한도는 밖에서 볼 수 없다. 멈췄을 때와 같은 조작을 로컬에서 재니 1,149MB, 멈추지 않은 화면은 791MB 였다 → 그 사이에서 막는다.
 LIMIT_MB = 1000
-NEED_MB = {'US': 300, 'KR': 480}  # 주가표를 새로 열 때 더 드는 최고치(실측 270·471)
+NEED_MB = {'US': 210, 'KR': 320}  # 주가표를 새로 열어 계산할 때 더 드는 최고치(12-26 쓰는 열만 열게 바꾼 뒤 실측 192·300)
 _HELD = {'m': None}               # 이 화면이 마지막으로 연 시장 — 시장을 바꾸면 앞의 주가표를 내려놓는다
 KR_APP_START = '2015-01-01'       # 배포 서버는 한국 주가를 2013년부터만 싣는다 — 지표 준비 기간을 두고 2015년부터
 _LOCK = threading.Lock()
 
 
-def conds(EX, f: str, band, plan) -> list | None:
-    """(첫 칸, 끝 칸) → 엔진 조건 목록. 이어 붙일 수 없으면(적자 칸을 숫자 칸과 함께 고름) None."""
+def alts(EX, f: str, band, plan) -> list:
+    """(첫 칸, 끝 칸) → 갈래 목록. 갈래 하나 = 모두 만족해야 하는 조건들, 갈래끼리는 '또는'. 적자 칸을 숫자 칸과 함께 고르면 두 갈래가 된다."""
     a, b = band
-    x, y = EX._cond_of(f, a, plan), EX._cond_of(f, b, plan)
+    x = EX._cond_of(f, a, plan)
     if a == b:
-        return x
+        return [x]
     if EX.bins_of(f, plan)[a][0] == 'flag':
-        return None
+        return [x] + alts(EX, f, (a + 1, b), plan)
+    y = EX._cond_of(f, b, plan)
     if x[0]['op'] == 'pct_between':
-        return [dict(x[0], value=[x[0]['value'][0], y[0]['value'][1]])]
-    return [c for c in x if c['op'] == '>='] + [c for c in y if c['op'] == '<']
+        return [[dict(x[0], value=[x[0]['value'][0], y[0]['value'][1]])]]
+    return [[c for c in x if c['op'] == '>='] + [c for c in y if c['op'] == '<']]
 
 
-def spec(EX, market: str, cs: list, rules: dict, start: str, end: str) -> dict:
-    """조건 목록 + 운용 규칙 → 명세. 미리 잰 결과(`spec_of`)와 같은 뼈대를 쓴다."""
+#   엔진에는 있지만 미리 재지 않은 규칙 — 화면에서 고르면 그 자리에서 계산한다(2026-12-26 차니 "보유 기간·불타기·손절도 고를 수 있어야").
+def _hold(s, v):
+    s['exit']['max_hold'] = int(v)
+
+
+def _stop(s, v):
+    s['exit']['stop'] = float(v)
+
+
+def _pyr(s, v):
+    lots = {'없음': [], '+10·20%': [10, 20], '+5·10%': [5, 10], '+20·40%': [20, 40]}[v]
+    s['entry'].update(init=.5 if lots else 1.0, pyramid=[[g, .25] for g in lots])
+
+
+def _mon(s, v):
+    s['exposure'] = dict(s.get('exposure') or {}, months=sorted(int(x) for x in str(v).split(',')), rest=True)
+
+
+def _brd(s, v):
+    s['filters'] = s['filters'] + [dict(field=f'board:{v}', op='>=', value=1)]
+    s['bench'] = v
+
+
+def months(sel) -> str:
+    """고른 달들 → 값 하나('1,2,…'). 다른 규칙과 달리 여러 개를 골라도 비교가 아니라 한 묶음이다. 전부 고르거나 비우면 규칙이 아니다."""
+    m = sorted({int(x) for x in sel or []})
+    return ','.join(map(str, m)) if 0 < len(m) < 12 else ''
+
+
+EXTRA = {'max_hold': _hold, 'stop': _stop, 'pyramid': _pyr, 'months': _mon, 'board': _brd}
+VALUES = {'max_hold': ['0', '4', '8', '13', '26', '52'], 'stop': ['0', '5', '7', '10', '15', '20', '30'], 'pyramid': ['없음', '+5·10%', '+10·20%', '+20·40%'],
+          'rs_exit': ['0', '50', '60', '70', '80'], 'months': [str(i) for i in range(1, 13)], 'board': ['KOSPI', 'KOSDAQ']}
+
+
+def spec(EX, market: str, groups: list, rules: dict, start: str, end: str, logic: str = 'AND') -> dict:
+    """조건 묶음(각 묶음 = 갈래 목록) + 운용 규칙 → 명세. 미리 잰 결과(`spec_of`)와 같은 뼈대를 쓴다."""
     b = EX.base_spec(market, 'v19', start=start, end=end)
-    s = dict(copy.deepcopy(b), filters=EX._mod('factor_search')._liq_filter(b) + list(cs), logic='')
+    s = dict(copy.deepcopy(b), filters=EX._mod('factor_search')._liq_filter(b), logic='')
     if rules:
         S = EX._mod('sweep')
-        s = EX._uq()[1].apply(s, {k: next((x for x in S.SENS.get(k, []) if str(x) == str(v)), v) for k, v in rules.items()})
+        s = EX._uq()[1].apply(s, {k: next((x for x in S.SENS.get(k, []) if str(x) == str(v)), v) for k, v in rules.items() if k not in EXTRA})
+        for k in EXTRA:                                   # 처음 투입 비중과 불타기를 같이 고르면 불타기가 이긴다
+            if k in rules:
+                EXTRA[k](s, rules[k])
+    F, n0, words, solid = list(s['filters']), len(s['filters']), [], logic == 'AND'
+    root = list(range(n0))                               # 순위의 모수 = 늘 걸려 있는 조건만
+    for g in groups:
+        ways = []
+        for way in g:
+            at = range(len(F), len(F) + len(way))
+            F += way
+            ways.append(' AND '.join(str(i + 1) for i in at))
+            root += list(at) if solid and len(g) == 1 else []
+        words.append(f"({' OR '.join(f'({w})' for w in ways)})")
+    s['filters'] = F
+    if words and (logic == 'OR' or any(len(g) > 1 for g in groups)):
+        s['logic'] = ' AND '.join([str(i + 1) for i in range(n0)] + ['(' + (' AND ' if logic == 'AND' else ' OR ').join(words) + ')'])
+        s['pct_base'] = root
     return s
 
 
@@ -62,13 +114,17 @@ def room(market: str) -> bool:
     return rss_mb() + (100 if _HELD['m'] == market else NEED_MB[market]) <= LIMIT_MB
 
 
-def _hold(UQ, market: str):
+def _open(UQ, market: str):
     """시장을 바꾸면 앞서 연 주가표를 내려놓고 빈 메모리를 돌려준다."""
     if _HELD['m'] not in (None, market):
         import mem_trim
         UQ._panel.clear()
         _HELD['m'] = None
         mem_trim.trim(time.monotonic() + mem_trim.GAP)      # 방금 했더라도 한 번 더
+    if _HELD['m'] == market and not room(market):          # 여러 번 계산해 쌓인 중간표를 비우고 다시 잰다
+        import mem_trim
+        UQ._panel(market).slim()
+        mem_trim.trim(time.monotonic() + mem_trim.GAP)
     if not room(market):
         raise MemoryError('지금은 서버 메모리가 부족해 계산하지 않았습니다. 잠시 뒤 다시 눌러 주세요')
     P = UQ._panel(market)
@@ -87,22 +143,40 @@ def _calc(market: str, sj: str, ver: str) -> dict:
     """명세 하나 → 숫자 다섯 개. 주가표·거래내역은 남기지 않는다. 실패는 예외로 — 캐시에 남지 않게."""
     import ui_quant as UQ
     with _LOCK:
-        q = UQ.run_raw(market, json.loads(sj), _hold(UQ, market))['stats']
+        P = _open(UQ, market)
+        q = UQ.run_raw(market, json.loads(sj), P)['stats']
     n = lambda k: None if q.get(k) is None or not np.isfinite(float(q[k])) else float(q[k])
     return dict(CAGR=n('CAGR'), MDD=n('MDD'), 매도=int(n('매도건수') or 0), BM_CAGR=n('BM_CAGR'), BM_MDD=n('BM_MDD'))
 
 
-def run(EX, market, cs, rules, win, end) -> dict:
+@st.cache_data(ttl=3600, show_spinner=False, max_entries=6)
+def _log(market: str, sj: str, ver: str) -> tuple:
+    import ui_quant as UQ
+    with _LOCK:
+        r = UQ.run_raw(market, json.loads(sj), _open(UQ, market))
+    return r['trades'], r['equity'], r['stats']
+
+
+def trades(EX, uid: str, market: str, in_app: bool) -> tuple:
+    """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 요약). 화면이 여는 구간만 — 배포 서버의 한국은 2015년부터다."""
+    end = str(EX._manifest_end())
+    s = EX.spec_of(uid, EX.base_spec(market, 'v19', start=window(market, (None, None), in_app)[0], end=end))
+    if not s:
+        raise ValueError('이 전략의 조건을 되살리지 못했습니다')
+    return _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end)
+
+
+def run(EX, market, groups, rules, win, end, logic='AND') -> dict:
     try:
-        return _calc(market, json.dumps(spec(EX, market, cs, rules, win[0], min(win[1] or end, end)), ensure_ascii=False, sort_keys=True), end)
+        return _calc(market, json.dumps(spec(EX, market, groups, rules, win[0], min(win[1] or end, end), logic), ensure_ascii=False, sort_keys=True), end)
     except Exception as e:
         return {'오류': str(e) if isinstance(e, MemoryError) else f'{type(e).__name__}: {e}'[:160]}
 
 
-def steps_fig(rows: list, c: str, color: str, min_sell: int):
+def steps_fig(rows: list, c: str, color: str, min_sell: int, diff: bool = True):
     """rows = [(이름, 결과)] 위에서 아래로. 막대 끝에 값과 앞 단계 대비 변화를 적는다."""
     b, v = rows[-1][1].get('BM_' + c), [r[c] for _, r in rows]
-    txt = [f'<b>{x:.1f}</b>' + (f' ({x - v[i - 1]:+.1f})' if i else '') for i, x in enumerate(v)]
+    txt = [f'<b>{x:.1f}</b>' + (f' ({x - v[i - 1]:+.1f})' if i and diff else '') for i, x in enumerate(v)]
     fig = go.Figure(go.Bar(
         y=list(range(len(rows))), x=v, orientation='h', width=.62, text=txt, textposition='outside', cliponaxis=False, textfont=dict(size=12, color='#111827'),
         marker=dict(color=[color if b is not None and x > b else '#B8C0CC' for x in v], opacity=[1 if r['매도'] >= min_sell else .35 for _, r in rows], cornerradius=3),
@@ -128,89 +202,140 @@ def verdict(rows: list, min_sell: int) -> str:
     return ' · '.join(out).replace('~', '\\~').replace('+ ', '')
 
 
+def _pair(X, mk, rows, titles, key, diff=True):
+    for box, c, t in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), titles):
+        with box:
+            st.markdown(t)
+            st.plotly_chart(X['fit'](steps_fig(rows, c, X['COL'][mk], X['min_sell'], diff)), use_container_width=True, key=f'{key}_{c}')
+
+
 def render(X: dict):
-    """X = 화면(ui_exhaustive)이 넘기는 것: EX · mkts · facs[(키,이름,칸)] · sigs · rules · logic · period · min_sell · plan · MK · COL · short · axis · fit · tsrc · asof"""
-    EX, F, MK = X['EX'], X['facs'], X['MK']
-    st.markdown('#### 조건을 하나씩 더했을 때')
+    """X = 화면(ui_exhaustive)이 넘기는 것: EX · mkts · facs[(키,이름,칸)] · sigs · rules · logic · period · min_sell · plan · MK · COL · short · axis · fit · tsrc · asof
+
+    고를 수 있는 것은 전부 계산한다(2026-12-26 차니 "무조건 돼야 해"). 구간이 '전체'인 팩터는 조건이 아니므로 빼고, 그중 하나를 구간별로 펼친다.
+    """
+    EX, F, MK, plan, logic = X['EX'], X['facs'], X['MK'], X['plan'], X['logic']
+    st.markdown('#### 고른 조합 계산')
     if len(F) > MAX:
         return st.info(f'팩터는 {MAX}개까지 함께 계산합니다. 지금 {len(F)}개를 골랐습니다.')
-    if X['logic'] != 'AND':
-        return st.info("'모두 만족'으로 묶었을 때 계산합니다.")
-    wide = [n for _, n, b in F if b is None]
-    if wide:
-        return st.info(f"**{', '.join(wide)}** 의 구간이 전체로 되어 있어 조건이 되지 않습니다. 위 '조건 조합'에서 구간을 좁혀야 계산할 수 있습니다. "
-                       '조건이 많을수록 남는 종목이 줄어드니 구간을 넓게 잡는 편이 안정적입니다.')
-    cs = [(k, n, b, conds(EX, k, b, X['plan'])) for k, n, b in F]
-    bad = [n for _, n, _, c in cs if c is None]
-    if bad:
-        return st.info(f"**{', '.join(bad)}** 은(는) 적자·자본잠식 구간을 숫자 구간과 함께 고를 수 없습니다. 둘 중 한쪽만 골라야 합니다.")
+    D = {d[0]: d for d in EX.DIGITAL}
+    wide = {k: n for k, n, b in F if b is None}
+    facs = [(k, n, b, alts(EX, k, b, plan)) for k, n, b in F if b is not None]
+    sigs = [(X['SIG'].get(g, g), [[dict(field=D[g][1], op=D[g][2], value=D[g][3])]]) for g in X['sigs'] if g in D]
     many = [k for k, v in X['rules'].items() if len(v) > 1]
     rules = {k: v[0] for k, v in X['rules'].items() if len(v) == 1}
-    mk = X['mkts'][0] if len(X['mkts']) == 1 else st.segmented_control(
-        '계산할 시장', X['mkts'], default=X['mkts'][0], format_func=MK.get, key='exh_step_mkt', label_visibility='collapsed') or X['mkts'][0]
+    c = st.columns(2, gap='small')
+    with c[0]:
+        mk = X['mkts'][0] if len(X['mkts']) == 1 else st.segmented_control(
+            '계산할 시장', X['mkts'], default=X['mkts'][0], format_func=MK.get, key='exh_step_mkt', label_visibility='collapsed') or X['mkts'][0]
+    whole = None
+    if wide:
+        with c[1]:
+            whole = next(iter(wide)) if len(wide) == 1 else st.segmented_control('구간별로 펼칠 팩터', list(wide), default=next(iter(wide)), format_func=wide.get, key='exh_step_wide') or next(iter(wide))
+        if len(wide) > 1:
+            st.caption(f"{', '.join(n for k, n in wide.items() if k != whole)} — 구간이 전체라 조건으로 작용하지 않습니다. 위에서 구간을 좁히면 조건이 됩니다.")
+    comp = many[0] if many else None                      # 값을 여러 개 고른 규칙 하나를 나란히 비교한다
+    fixed = dict(rules, **{k: X['rules'][k][0] for k in many[1:]})
     import ui_quant as UQ
     end = str(EX._manifest_end())
     win = window(mk, X['period'], UQ._in_app())
-    D = {d[0]: d for d in EX.DIGITAL}
-    seg = lambda k, b: X['short'](k, b[0], X['plan']) if b[0] == b[1] else f"{X['short'](k, b[0], X['plan']).split('~')[0]}~{X['short'](k, b[1], X['plan']).split('~')[-1]}"
-    names = ['조건 없음'] + [f'+ {n} {seg(k, b)}' for k, n, b, _ in cs] + [f"+ {X['SIG'].get(g, g)}" for g in X['sigs'] if g in D]
-    parts = [c for *_, c in cs] + [[dict(field=D[g][1], op=D[g][2], value=D[g][3])] for g in X['sigs'] if g in D]
-    sig = json.dumps([mk, names, rules, win, end], ensure_ascii=False)
+    seg = lambda k, b: X['short'](k, b[0], plan) if b[0] == b[1] else f"{X['short'](k, b[0], plan).split('~')[0]}~{X['short'](k, b[1], plan).split('~')[-1]}"
+    names = [f'{n} {seg(k, b)}' for k, n, b, _ in facs] + [n for n, _ in sigs]
+    groups = [g for *_, g in facs] + [g for _, g in sigs]
+    rule_name = ' · '.join(f"{X['rname'](k)} {X['rlab'](k, v)}" for k, v in fixed.items())
+    #   단계 = 조건 없음 → 조건 하나씩 → 마지막에 운용 규칙. '하나라도 만족' 은 더할수록 넓어진다
+    plus = '+ ' if logic == 'AND' else '또는 '
+    steps = [('조건 없음', [], {})] + [((plus if i or logic == 'AND' else '') + n, groups[:i + 1], {}) for i, n in enumerate(names)] + ([(f'+ {rule_name}', groups, fixed)] if fixed else [])
+    runs = len(steps) + (len(X['rules'][comp]) if comp else 0) + (len(EX.bins_of(whole, plan)) if whole else 0)
+    sig = json.dumps([mk, whole, names, X['rules'], logic, win, end], ensure_ascii=False)
     slot = st.empty()
     if st.session_state.get('exh_step_on') != sig:
         with slot.container():
-            go_ = st.button(f'계산하기 — {len(names)}번 계산, ' + ('약 10~30초' if mk == 'KR' else '약 5~15초'), key='exh_step_go')
-            st.caption('이 조합은 미리 측정해 둔 결과가 없어 누르면 바로 계산합니다. 조건을 바꾸면 다시 눌러야 합니다.')
+            sec = (8 + runs, 15 + 3 * runs) if mk == 'KR' else (4 + runs // 3, 8 + runs)
+            go_ = st.button(f'계산하기 — {runs}번 계산, 약 {sec[0]}~{sec[1]}초', key='exh_step_go')
+            st.caption('누르면 고른 조건과 운용 규칙 그대로 바로 계산합니다. 조건을 바꾸면 다시 눌러야 합니다.')
         if not go_:
             return
         st.session_state['exh_step_on'] = sig
         slot.empty()
-    rows = []
-    with st.spinner('계산하는 중…'):
-        for i, n in enumerate(names):
-            rows.append((n, run(EX, mk, [c for p in parts[:i] for c in p], rules, win, end)))
-            if rows[-1][1].get('오류'):
-                break
-    err = [r['오류'] for _, r in rows if r.get('오류')] or [n for n, r in rows if r.get('CAGR') is None or r.get('MDD') is None]
-    if err:
+    rows, cmp_, got, B = [], [], [], EX.bins_of(whole, plan) if whole else []
+    bar = st.progress(0.0, '계산하는 중…')
+
+    def one(g, r):
+        q = run(EX, mk, g, r, win, end, logic)
+        one.n += 1
+        bar.progress(min(one.n / runs, 1.0), f'계산하는 중… {one.n}/{runs}')
+        return q
+    one.n = 0
+    for n, g, r in steps:
+        rows.append((n, one(g, r)))
+        if rows[-1][1].get('오류'):
+            break
+    fail = next((r['오류'] for _, r in rows if r.get('오류')), None)
+    if not fail:
+        cmp_ = [(X['rlab'](comp, v), one(groups, dict(fixed, **{comp: v}))) for v in X['rules'][comp]] if comp else []
+        got = [one(groups + [[EX._cond_of(whole, i, plan)]], fixed if not comp else dict(fixed, **{comp: X['rules'][comp][0]})) for i in range(len(B))]
+        fail = next((r['오류'] for r in [r for _, r in cmp_] + got if r.get('오류')), None)
+    bar.empty()
+    if comp == 'board' and not fail:                           # 둘을 나란히 볼 때는 같은 지수(코스피) 하나와 견준다
+        k = next(r for v, (_, r) in zip(X['rules'][comp], cmp_) if v == 'KOSPI')
+        cmp_ = [(n, dict(r, BM_CAGR=k['BM_CAGR'], BM_MDD=k['BM_MDD'])) for n, r in cmp_]
+    if fail:
         st.session_state.pop('exh_step_on', None)              # 다시 누를 수 있게
-        return st.error(f'계산하지 못했습니다 — {err[0]}')
-    for box, c, t in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), ('연 수익률', '최대 낙폭')):
-        with box:
-            st.markdown(f'**{MK[mk]} {t} (%)** — 괄호는 앞 단계 대비 변화')
-            st.plotly_chart(X['fit'](steps_fig(rows, c, X['COL'][mk], X['min_sell'])), use_container_width=True, key=f'exh_step_{c}')
-    st.markdown('- ' + verdict(rows, X['min_sell']))
-    st.markdown('- 매도 건수: ' + ' → '.join(f"{r['매도']:,}" for _, r in rows))
-    note = f"{win[0][:7]}부터 {min(win[1] or end, end)[:7]}까지 새로 시작한 성적입니다. "
+        return st.error(f'계산하지 못했습니다 — {fail}')
+    none = [n for n, r in rows if r.get('CAGR') is None or r.get('MDD') is None]
+    if none:                                                   # 조건이 너무 좁아 한 종목도 안 걸린 단계 — 나머지는 그대로 보인다
+        st.info(f"**{', '.join(none)}** 단계에서는 조건에 맞는 종목이 없어 거래가 없습니다.")
+        rows = [x for x in rows if x[0] not in none]
+    base = '기본 운용 규칙(최대 10종목 · RS 높은 순 · 고점 -20% 매도 · RS 70 미만 매도)'
+    if whole:
+        cond = ' + '.join(names + ([rule_name] if rule_name else []) + ([f"{X['rname'](comp)} {X['rlab'](comp, X['rules'][comp][0])}"] if comp else []))
+        _vary(X, mk, whole, wide[whole], got, None, 'exh_whole', f'#### {wide[whole]} 구간별' + (f' — {cond}' if cond else ''))
+    if comp and all(r.get('CAGR') is not None for _, r in cmp_):
+        st.markdown(f"#### {X['rname'](comp)} 비교")
+        _pair(X, mk, cmp_, [f'**{MK[mk]} {t} (%)**' for t in ('연 수익률', '최대 낙폭')], 'exh_cmp', diff=False)
+        st.markdown('- 매도 건수: ' + ' · '.join(f"{n} {r['매도']:,}" for n, r in cmp_))
+    if len(rows) > 1:
+        st.markdown('#### 조건을 하나씩 더했을 때')
+        _pair(X, mk, rows, [f'**{MK[mk]} {t} (%)** — 괄호는 앞 단계 대비 변화' for t in ('연 수익률', '최대 낙폭')], 'exh_step')
+        st.markdown('- ' + verdict(rows, X['min_sell']))
+        st.markdown('- 매도 건수: ' + ' → '.join(f"{r['매도']:,}" for _, r in rows))
+    note = f'고르지 않은 규칙은 {base}입니다. {win[0][:7]}부터 {min(win[1] or end, end)[:7]}까지 새로 시작한 성적입니다. '
+    note += {'KOSPI': '', 'KOSDAQ': '비교 지수는 코스닥입니다. ', None: '비교 지수는 코스피입니다. ' if comp == 'board' else ''}[fixed.get('board')]
     note += '서버 용량 때문에 한국은 2015년 이후만 계산합니다. 하한가에 잠겨 팔지 못하는 경우는 반영하지 않아 실제보다 높게 나올 수 있습니다. ' if mk == 'KR' else '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. '
-    note += '더하는 순서를 바꾸면 각 조건의 변화 폭도 달라집니다. 색 막대는 지수보다 나은 단계, 흐린 막대는 매도 ' + f"{X['min_sell']}건 미만입니다."
-    st.caption(note + (' 값을 여러 개 고른 운용 규칙은 기본값으로 계산했습니다.' if many else ''))
+    note += f"색 막대는 지수보다 나은 단계, 흐린 막대는 매도 {X['min_sell']}건 미만입니다."
+    st.caption(note + (f" 값을 여러 개 고른 규칙이 둘 이상이면 {X['rname'](comp)}만 비교하고 나머지는 첫 값을 씁니다." if len(many) > 1 else ''))
     X['tsrc'](X['src'] + ' · 단위 % · 이 화면에서 계산', asof=X['asof'])
 
     # ② 한 팩터만 바꿔 보기
+    if not facs or whole or logic != 'AND':
+        return
     st.markdown('#### 한 팩터만 바꿔 보기')
-    pick = st.pills('바꿔 볼 팩터', [k for k, *_ in cs], format_func={k: n for k, n, *_ in cs}.get, key='exh_step_vary', label_visibility='collapsed')
+    name = {k: n for k, n, *_ in facs}
+    pick = st.pills('바꿔 볼 팩터', list(name), format_func=name.get, key='exh_step_vary', label_visibility='collapsed')
     if not pick:
         return st.caption('팩터를 하나 누르면 나머지 조건은 그대로 두고 그 팩터의 구간만 옮겨 가며 계산합니다(미국 약 10초, 한국 약 30초~1분).')
-    band = next(b for k, _, b, _ in cs if k == pick)
-    name = next(n for k, n, *_ in cs if k == pick)
-    at = [k for k, *_ in cs].index(pick)
-    B, bar, got = EX.bins_of(pick, X['plan']), st.progress(0.0, '계산하는 중…'), []
+    B, bar, got = EX.bins_of(pick, plan), st.progress(0.0, '계산하는 중…'), []
+    rest = [g for k, *_, g in facs if k != pick] + [g for _, g in sigs]
     for i in range(len(B)):
-        p = list(parts)
-        p[at] = EX._cond_of(pick, i, X['plan'])
-        got.append(run(EX, mk, [c for q in p for c in q], rules, win, end))
+        got.append(run(EX, mk, [[EX._cond_of(pick, i, plan)]] + rest, fixed, win, end))
         bar.progress((i + 1) / len(B), f'계산하는 중… {i + 1}/{len(B)}')
     bar.empty()
     bad = next((r['오류'] for r in got if r.get('오류')), None)
     if bad:                                              # 조용히 빈 칸으로 두지 않는다
         st.error(f'일부 구간을 계산하지 못했습니다 — {bad}')
+    _vary(X, mk, pick, name[pick], got, next(b for k, _, b, _ in facs if k == pick), 'exh_vary')
+
+
+def _vary(X, mk, f, name, got, band, key, head=''):
+    if head:
+        st.markdown(head.replace('~', '\\~'))
     for box, c, t in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), ('연 수익률', '최대 낙폭')):
         with box:
-            st.markdown(f'**{name}만 바꿨을 때 {t} (%)**')
-            st.plotly_chart(X['fit'](vary_fig(got, c, X['COL'][mk], X['min_sell'], band, X['axis'](pick, X['plan']),
-                                              [X['short'](pick, i, X['plan']) for i in range(len(B))], name)), use_container_width=True, key=f'exh_vary_{c}')
-    st.caption(f"배경이 칠해진 자리가 지금 고른 구간입니다. 양옆 구간까지 함께 높아야 경향이고, 고른 구간만 홀로 높으면 우연일 수 있습니다. 매도 {X['min_sell']}건 미만인 구간은 흐리게 표시하고, 거래가 없는 구간은 비워 둡니다.")
+            st.markdown(f"**{X['MK'][mk]} {t} (%)**")
+            st.plotly_chart(X['fit'](vary_fig(got, c, X['COL'][mk], X['min_sell'], band, X['axis'](f, X['plan']),
+                                              [X['short'](f, i, X['plan']) for i in range(len(got))], name)), use_container_width=True, key=f'{key}_{c}')
+    st.caption(('배경이 칠해진 자리가 지금 고른 구간입니다. ' if band else '') + f"양옆 구간까지 함께 높아야 경향이고, 한 구간만 홀로 높으면 우연일 수 있습니다. 매도 {X['min_sell']}건 미만인 구간은 흐리게 표시하고, 거래가 없는 구간은 비워 둡니다.")
 
 
 def vary_fig(got: list, c: str, color: str, min_sell: int, band: tuple, axis: dict, labels: list, name: str):
@@ -219,7 +344,8 @@ def vary_fig(got: list, c: str, color: str, min_sell: int, band: tuple, axis: di
     fig = go.Figure(go.Bar(x=[i for i, _ in ok], y=[r[c] for _, r in ok], width=.78,
                            marker=dict(color=[color if b is not None and r[c] > b else '#B8C0CC' for _, r in ok], opacity=[1 if r['매도'] >= min_sell else .35 for _, r in ok], cornerradius=3),
                            customdata=[[labels[i], r['매도']] for i, r in ok], hovertemplate=f'{name} %{{customdata[0]}}<br>%{{y:.1f}}% · 매도 %{{customdata[1]:,}}건<extra></extra>'))
-    fig.add_vrect(x0=band[0] - .5, x1=band[1] + .5, fillcolor='#F59E0B', opacity=.16, line_width=0, layer='below')
+    if band:
+        fig.add_vrect(x0=band[0] - .5, x1=band[1] + .5, fillcolor='#F59E0B', opacity=.16, line_width=0, layer='below')
     if b is not None:
         fig.add_hline(y=b, line=dict(color='#111827', width=1.5, dash='dot'), annotation_text=f'지수 {b:.1f}%', annotation_position='top right' if c == 'CAGR' else 'bottom right',
                       annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color='#111827')))

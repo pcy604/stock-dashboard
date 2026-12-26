@@ -312,6 +312,7 @@ def subset_panel(P, keep: list):
     Q = copy.copy(P)
     k = pd.Index(keep)
     Q.syms = k
+    getattr(P, 'full', lambda: P)()          # 파일에서 만든 패널은 열을 쓸 때 연다(2026-12-26)
     Q._base = {c: df.reindex(columns=k) for c, df in P._base.items()}
     Q._m = {}
     try:
@@ -648,6 +649,7 @@ def data_fp(P, end: str, extra: dict | None = None) -> str:
     keep = np.asarray(P.dates <= e)
     h.update(','.join(map(str, P.syms)).encode())
     h.update(str(P.dates[keep][-1] if keep.any() else '').encode())
+    getattr(P, 'full', lambda: P)()
     for c in sorted(P._base):
         a = np.ascontiguousarray(P._base[c].to_numpy()[keep], dtype='float32')
         h.update(c.encode()); h.update(np.nan_to_num(a, nan=-9.87e30).tobytes())

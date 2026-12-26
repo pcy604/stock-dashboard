@@ -180,11 +180,11 @@ def _panel(m):
     else:                                               # 내려받은 파일도 메모리에 쥐지 않고 디스크에 두고 열 하나씩 읽는다(2026-12-26)
         import shutil
         import tempfile
-        with tempfile.TemporaryFile() as t:
-            with urllib.request.urlopen(REL.format(m=m), timeout=60) as r:
-                shutil.copyfileobj(r, t, 1 << 20)
-            t.seek(0)
-            P = Q.Panel.from_parquet(t, lo)
+        t = tempfile.TemporaryFile(dir='.')             # 닫지 않는다 — 열은 쓸 때 이 파일에서 연다. 주가표를 버리면 파일도 같이 사라진다. dir='.' = 메모리 디스크(/tmp)를 피한다
+        with urllib.request.urlopen(REL.format(m=m), timeout=60) as r:
+            shutil.copyfileobj(r, t, 1 << 20)
+        t.seek(0)
+        P = Q.Panel.from_parquet(t, lo)
     P.univ_floor = {'KR': 5e10, 'US': 2e8}.get(m)       # 패널 빌더 하한과 같아야 함(research/quant_panel.py)
     P.sym_market = getattr(P, 'sym_market', None)
     gc.collect()
@@ -242,7 +242,7 @@ def run_raw(m, spec, P=None, shock=0.0, seed=0):
                else f'ℹ️ 한국 재무 조건은 {spec["start"][:7]}부터 계산할 수 있어 시작을 그때로 옮겼습니다(그 전엔 신호 0건). ')
     ex = spec.get('exposure') or {}
     ixn = ex.get('index') or ''
-    bm = _BM[m]
+    bm = spec.pop('bench', None) or _BM[m]              # 코스닥만 고른 전략은 코스닥과 견준다
     _cs = spec.get('cash') or {}
     _cpx = None
     if _cs.get('index'):
@@ -1315,7 +1315,7 @@ def _yearly(eq, bm, bmn, m, tsrc):
                "그 주 마지막 거래일 기준(월말이 주 중간이면 며칠이 옆 달로 갈 수 있음). 승률 = 그 달이 오른 해의 비율.")
 
 
-def _trades(T, eq, m, tsrc):
+def _trades(T, eq, m, tsrc, key=None):
     if len(T):
         # 2026-11-08 — date 객체는 AgGrid 가 못 그려 칸이 비었다 → 글자로. 체결 = 그 주 첫 거래일 시가(주 라벨 = 월요일)
         TT = T.copy()
@@ -1326,7 +1326,7 @@ def _trades(T, eq, m, tsrc):
         TT = TT.rename(columns={'가격': '수정주가(현지)', '금액비중': '금액(자산 대비 %)', '수익률': '수익률(%)'})
         tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(TT.iloc[::-1].reset_index(drop=True), hide_index=True, use_container_width=True, height=380)
-        st.download_button('⬇ 매매 내역 CSV', TT.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv')
+        st.download_button('⬇ 매매 내역 CSV', TT.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv', key=key and f'{key}_csv')
         why = T[T.구분 == '매도'].groupby('사유').수익률.agg(['count', 'median']).sort_values('count', ascending=False)
         st.caption('수정주가 = 분할·병합·무상증자·감자를 반영해 과거 가격을 이어 붙인 값(한국은 KRX 등락률 기준) — 그 당시 화면 호가와 다를 수 있고, 수익률은 정확합니다.')
         st.caption('매도 사유별: ' + ' · '.join(f"{i} {int(c)}건(중앙 {md:+.0f}%)" for i, (c, md) in why.iterrows()))

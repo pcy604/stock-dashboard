@@ -14,7 +14,7 @@
            (2026-12-07 차니 — "최대비중 종목이 2~3개 있고 나머지는 더 낮은 비중") (종목 상한 X — 넘으면 리밸런싱 때 덜어냄 = 익절)
   trim     'cap'(기본, 상한까지만 덜기) | 'target'(그 종목 목표 비중까지 덜기) | 'none'(덜지 않음)   (2026-11-07 v1.8 후보 검증)
   max_new  리밸런싱 한 번에 새로 사는 종목 수 상한(기본 없음 = 빈자리 전부)                        (2026-11-07 v1.8 후보 검증)
-  exposure {'base':1.0, 'index':'SPX', 'ma':40, 'below':0.3, 'months':[1..12], 'mode':'scale'|'entry', 'daily':False}
+  exposure {'base':1.0, 'index':'SPX', 'ma':40, 'below':0.3, 'months':[1..12], 'rest':False(True=뺀 달은 전부 팔고 쉼), 'mode':'scale'|'entry', 'daily':False}
            (요구 1 — 주식 비중; 이평 아래·달력 밖이면 줄임. mode='entry' 면 줄이지 않고 신규·불타기만 막는다 = 실전 규칙.
            daily=True + index_px_daily 주면 ma 를 '일봉 n일선'으로(2026-11-06, '지수 5일선 이탈여부'). 평소엔 '주')
   cash     {'index':'KOSPI', 'rule':'ma'|'stall', 'n':10, 'unit':'w'|'d', 'level':0.0, 'reentry':..., 'k':2, 'x':2.0, 'hi':52, 'm':10}
@@ -32,7 +32,7 @@
             max_w 와 다른 것: max_w 는 주가가 올라 저절로 커진 비중을 **덜어내는** 상한(익절)이고,
             cap 은 **능동적으로 사서** 올릴 수 있는 상한이다. cap ≤ max_w 로 쓴다.
             cap × max_pos > 100% 면 현금이 모자라 뒤 순위가 못 채워진다 — 사실상 종목 수를 줄이는 효과)
-  exit     {'stop':15, 'trail':[[0,25],[50,20],[100,15]], 'min_hold':0, 'cooldown':4, 'max_idle':0, 'idle_scope':'probe',
+  exit     {'stop':15, 'trail':[[0,25],[50,20],[100,15]], 'min_hold':0, 'max_hold':0(n주 뒤 매도), 'cooldown':4, 'max_idle':0, 'idle_scope':'probe',
             max_idle n주 — 마지막 매수 후 n주가 지나도록 불타기가 없으면 매도(0 = 끄기).
             idle_scope 'probe'(기본) = 한 번도 불타기 못 한 종목만 / 'all' = 누구든.
             (2026-12-21 차니 — 맛보기로 판을 벌리되 신호가 안 오는 자리는 비운다),
@@ -46,6 +46,7 @@
 """
 import json
 import math
+import threading
 import numpy as np
 import pandas as pd
 
@@ -158,15 +159,15 @@ class Panel:
         def load(c):
             v = read(c).to_numpy()
             return pd.Series(v[keep] if keep is not None else v)
-        P = cls(df, load, have)
+        P = cls(df, load, have, lazy=True)
         if 'market' in df.columns:                      # 주마다 소속 시장(이전 상장 반영) — 작은 표만 남긴다
             k = df['market'].isin(['KOSPI', 'KOSDAQ'])
             if k.any():
-                P.sym_market = pd.DataFrame({'sym': df.loc[k, 'sym'].astype(object), 'date': df.loc[k, 'date'],
+                P.sym_market = pd.DataFrame({'sym': df.loc[k, 'sym'], 'date': df.loc[k, 'date'],
                                              'market': df.loc[k, 'market'].cat.remove_unused_categories()})
         return P
 
-    def __init__(self, df, load=None, columns=None):
+    def __init__(self, df, load=None, columns=None, lazy=False):
         load, columns = load or df.__getitem__, df.columns if columns is None else columns
         last = df[[c for c in ('sym', 'name', 'sector') if c in df.columns]].drop_duplicates('sym', keep='last').astype(object).set_index('sym')
         self.names = last['name'].to_dict() if 'name' in last else {}
@@ -178,16 +179,23 @@ class Panel:
             ci = self.syms.get_indexer(df['sym'].cat.categories.astype(object)).astype('int32')[df['sym'].cat.codes.to_numpy()]
         else:
             ci = self.syms.get_indexer(df['sym']).astype('int32')
-        self._base = {}
-        for c in [c for c in _BASE if c in columns]:     # 열 하나씩 채움 → 일시 메모리도 행렬 1개분(나중 행이 이김 = keep last)
+        self._base, self._todo, self._lock = {}, {c for c in _BASE if c in columns}, threading.RLock()
+        self._cols = set(self._todo)
+
+        def fill(c):                                     # 열 하나 → 행렬 하나(나중 행이 이김 = keep last). 전부 빈 열은 None
             v = load(c)
             if v.isna().all():
-                continue
+                return None
             a = np.full((len(self.dates), len(self.syms)), np.nan, dtype='float32')
             a[ri, ci] = v.to_numpy(dtype='float32', na_value=np.nan)
             if c in ('open', 'high', 'low'):            # 2026-11-20 거래정지 주(KRX 시가·고가·저가 0) → 빈값. 0 이면 저가 ≤ 스탑으로
                 a[a <= 0] = np.nan                      #   손절이 '가격 0'에 체결됐다(-100%, KR 39,830행) — 정지 중엔 못 팔고 재개 시가에 판다
-            self._base[c] =pd.DataFrame(a, index=self.dates, columns=self.syms)
+            return pd.DataFrame(a, index=self.dates, columns=self.syms)
+        self._fill = fill
+        if not lazy:                                    # 표를 통째로 받았으면 바로 다 채우고 긴 표를 버린다
+            for c in [c for c in _BASE if c in self._todo]:
+                self._open(c)
+            self._fill = None
         self._m = {}
         # 2026-11-12: 패널이 '한 번 하한을 넘은 종목'의 이후 행을 남기게 바뀌었다(research/quant_panel._keep_once_in).
         #   RS 백분위는 그 주 유니버스(시총 ≥ 하한) 안에서만 매긴다 — 화면·실전 RS(returns.json, 현재 시총 기준 목록)와 같은 분모.
@@ -195,7 +203,32 @@ class Panel:
         _kr = len(self.syms) and pd.Series(self.syms[:50]).astype(str).str.fullmatch(r'\d{6}').mean() > 0.5
         self.univ_floor = 5e10 if _kr else 2e8
 
+    def _open(self, col):
+        """아직 안 연 열을 연다 — 파일에서 만든 패널은 쓰는 열만 메모리에 올린다(2026-12-26). 두 접속자가 동시에 불러도 한 번만."""
+        with self._lock:
+            if col in self._todo:
+                v = self._fill(col)
+                if v is not None:
+                    self._base[col] = v
+                self._todo.discard(col)
+
+    def full(self):
+        """안 연 열을 전부 연다 — `_base` 를 직접 훑는 코드(전수 탐색의 자료 지문)용."""
+        for c in [c for c in _BASE if c in self._todo]:
+            self._open(c)
+        return self
+
+    def slim(self):
+        """파생 지표와 자주 안 쓰는 열을 내려놓는다 — 파일에서 만든 패널은 다시 쓸 때 다시 연다."""
+        with self._lock:
+            self._m.clear()
+            for c in [c for c in self._base if self._fill and c not in ('open', 'high', 'low', 'close', 'marcap')]:
+                del self._base[c]
+                self._todo |= {c} & self._cols
+
     def base(self, col):
+        if col in self._todo:
+            self._open(col)
         if col not in self._base:                       # 이 시장에 없는 데이터 → 조건은 전부 거짓
             self._base[col] = pd.DataFrame(np.float32(np.nan), index=self.dates, columns=self.syms)
         return self._base[col]
@@ -205,6 +238,13 @@ class Panel:
             self._m[key] = self._m.pop(key)                 # 최근 사용을 뒤로(LRU)
             return self._m[key]
         name, _, p = key.partition(':')
+        if name == 'board':                                 # board:KOSPI — 그 주에 그 시장 소속이면 1 (2026-12-26 차니 '코스피만·코스닥만')
+            sm = getattr(self, 'sym_market', None)
+            if sm is None:
+                raise ValueError('이 주가표에는 소속 시장 자료가 없습니다')
+            v = pd.DataFrame((market_codes(self, sm, [p]) == 0).astype('float32'), index=self.dates, columns=self.syms)
+            self._m[key] = v
+            return v
         n = int(float(p)) if p and '-' not in p else None
         c = self.base('close')
         if name in _BASE:
@@ -466,8 +506,9 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
             conds[i] = np.asarray(_cond(P.get(f['field']), f['op'], f['value']).fillna(False).values, bool)
     if any(f['op'] in PCT_OPS for f in S['filters']):
         base = np.ones(C.shape, bool)
+        pb = S.get('pct_base')          # 순위의 모수로 쓸 조건 번호(0부터). 없으면 값 조건 전부 — '또는' 으로 묶을 때 다른 갈래가 모수를 줄이지 않게
         for i, f in enumerate(S['filters']):
-            if conds[i] is not None:
+            if conds[i] is not None and (pb is None or i in pb):
                 base &= conds[i]
         for i, f in enumerate(S['filters']):
             if conds[i] is None:
@@ -574,7 +615,9 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
         expo = np.where(cash_on, expo * float(cs.get('level', 0.0)), expo)
     months = set(ex.get('months') or range(1, 13))
     fri = dates + pd.Timedelta(days=4)
-    expo = np.where([m in months for m in fri.month], expo, 0.0)
+    #   rest=True(2026-12-26) — 뺀 달은 **첫 주부터** 전부 팔고 쉰다. mode='entry' 여도 판다. 달력은 미리 아니 다음 주의 달을 보고 지금 정한다.
+    off = np.array([bool(ex.get('rest')) and m not in months for m in (fri + pd.Timedelta(days=7)).month])
+    expo = np.where(off, 0.0, expo) if ex.get('rest') else np.where([m in months for m in fri.month], expo, 0.0)
 
     cost = float(S['cost'])
     tr_l = sorted([tuple(map(float, x)) for x in (S['exit'].get('trail') or [])])
@@ -765,6 +808,11 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                     continue
                 if t - int(p.get('t_buy', p['t0'])) >= mi:
                     pend.append(('sell', j, None, f"{mi}주 무신호(불타기 없음)")); sold.add(j)
+        mh = int(S['exit'].get('max_hold', 0) or 0)                  # 2026-12-26 — 산 지 n주가 되면 다음 주 시가에 무조건 판다(0 = 안 씀)
+        if mh:
+            for j, p in pos.items():
+                if j not in sold and t - p['t0'] >= mh - 1:
+                    pend.append(('sell', j, None, f'보유 기간 {mh}주 만료')); sold.add(j)
         for j, p in pos.items():                                     # 청산 신호(요구 5)
             if j in sold:
                 continue
@@ -795,7 +843,11 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                     pend.append(('sell', j, None, nm)); sold.add(j); break
         tgt_e = expo[t]
         entry_only = ex.get('mode') == 'entry'                       # 2026-11-04: 실전 규칙 — 지수 약세면 신규·불타기만 중지, 보유분은 손절대로
-        if entry_only and not cash_on[t]:                             # cash 신호(현금 확대)는 entry 모드에서도 실제로 덜어낸다
+        if off[t]:
+            for j in pos:
+                if j not in sold:
+                    pend.append(('sell', j, None, '쉬는 달')); sold.add(j)
+        elif entry_only and not cash_on[t]:                           # cash 신호(현금 확대)는 entry 모드에서도 실제로 덜어낸다
             pass
         elif tgt_e <= 0 and pos:                                       # 노출 0 → 전부 정리
             for j in pos:
@@ -938,17 +990,39 @@ def _holdings(P, pos, C, t, E):
     return pd.DataFrame(rows).sort_values('비중', ascending=False) if rows else pd.DataFrame()
 
 
+def market_codes(panel, sym_market: pd.DataFrame, names: list) -> np.ndarray:
+    """주 × 종목 → 소속 시장 번호(names 의 자리, 그 밖의 시장은 len(names), 모르면 -1)."""
+    D, S = panel.dates, panel.syms
+    cat = sym_market['market'].astype('category')
+    code = np.array([names.index(c) if c in names else len(names) for c in cat.cat.categories] + [-1], 'int8')[cat.cat.codes.to_numpy()]
+    y = sym_market['sym']
+    ci = (S.get_indexer(y.cat.categories.astype(object))[y.cat.codes.to_numpy()] if isinstance(y.dtype, pd.CategoricalDtype) else S.get_indexer(y))
+    ri = D.get_indexer(pd.DatetimeIndex(sym_market['date']))
+    ok = (ri >= 0) & (ci >= 0) & (code >= 0)
+    m = np.full((len(D), len(S)), -1, 'int8')
+    m[ri[ok], ci[ok]] = code[ok]                       # 나중 행이 이김(= last)
+    last = np.full(len(S), -1, 'int8')
+    for t in range(len(D)):                            # 빈 주는 앞 주 값
+        last = np.where(m[t] >= 0, m[t], last)
+        m[t] = last
+    nxt = np.full(len(S), -1, 'int8')
+    for t in range(len(D) - 1, -1, -1):                # 맨 앞 빈 주는 뒤 주 값
+        nxt = np.where(m[t] >= 0, m[t], nxt)
+        m[t] = nxt
+    return m
+
+
 def market_block(panel: Panel, sym_market: pd.DataFrame, index_by_market: dict, ma: int = 5):
     """소속 시장 지수 게이트 행렬. sym_market: 열 sym·date·market(주마다 — 이전 상장도 반영), index_by_market: {시장: 주봉 종가}.
     시장 이름이 index_by_market 에 없으면(코넥스 등) 막지 않는다. 지수가 이평 아래면 True(막음)."""
     D, S = panel.dates, panel.syms
-    m = sym_market.pivot_table(index='date', columns='sym', values='market', aggfunc='last')
-    m = m.reindex(index=D, columns=S).ffill().bfill()
+    # 2026-12-26 — 글자 표를 피벗하던 것을 숫자 행렬로(결과 같음 · 잠깐 쓰는 메모리 165MB → 수십 MB)
+    names, m = list(index_by_market), market_codes(panel, sym_market, list(index_by_market))
     out = np.zeros((len(D), len(S)), bool)
     for mk, px in index_by_market.items():
         ix = px.reindex(D, method='ffill')
         below = (ix < ix.rolling(int(ma), min_periods=int(ma)).mean()).fillna(False).values
-        out |= below[:, None] & (m.values == mk)
+        out |= below[:, None] & (m == names.index(mk))
     return out
 
 

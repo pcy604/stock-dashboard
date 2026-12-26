@@ -13,21 +13,51 @@ E = U._ex_mod()
 
 
 def test_이웃한_구간은_한_조건으로_이어_붙인다():
-    assert X.conds(E, 'per', (1, 3), 'p4') == [dict(field='per', op='>=', value=0.0), dict(field='per', op='<', value=15.0)]
-    assert X.conds(E, 'debt', (2, 5), 'p4') == [dict(field='debt', op='pct_between', value=[.2, .6])]
-    assert X.conds(E, 'per', (21, 21), 'p4') == [dict(field='per', op='>=', value=100.0)]      # 위가 열린 칸
-    assert X.conds(E, 'opm', (0, 1), 'p4') == [dict(field='opm', op='<', value=5.0)]           # 아래가 열린 칸
+    assert X.alts(E, 'per', (1, 3), 'p4') == [[dict(field='per', op='>=', value=0.0), dict(field='per', op='<', value=15.0)]]
+    assert X.alts(E, 'debt', (2, 5), 'p4') == [[dict(field='debt', op='pct_between', value=[.2, .6])]]
+    assert X.alts(E, 'per', (21, 21), 'p4') == [[dict(field='per', op='>=', value=100.0)]]      # 위가 열린 칸
+    assert X.alts(E, 'opm', (0, 1), 'p4') == [[dict(field='opm', op='<', value=5.0)]]           # 아래가 열린 칸
 
 
-def test_적자_칸은_숫자_칸과_합치지_않는다():
-    assert X.conds(E, 'per', (0, 3), 'p4') is None
-    assert X.conds(E, 'per', (0, 0), 'p4') == [dict(field='ni_neg', op='==', value=1)]
+def test_적자_칸과_숫자_칸은_또는으로_묶는다():
+    flag = [dict(field='ni_neg', op='==', value=1)]
+    assert X.alts(E, 'per', (0, 0), 'p4') == [flag]
+    assert X.alts(E, 'per', (0, 3), 'p4') == [flag] + X.alts(E, 'per', (1, 3), 'p4')
+    s = X.spec(E, 'US', [X.alts(E, 'per', (0, 3), 'p4'), X.alts(E, 'psr', (1, 1), 'p4')], {}, '2014-03-01', '2026-12-07')
+    assert s['logic'] == '1 AND (((2) OR (3 AND 4)) AND ((5 AND 6)))' and s['pct_base'] == [0, 4, 5]
+
+
+def test_하나라도_만족은_갈래끼리_모수를_줄이지_않는다():
+    g = [X.alts(E, 'per', (1, 1), 'p4'), X.alts(E, 'debt', (0, 0), 'p4')]
+    s = X.spec(E, 'US', g, {}, '2014-03-01', '2026-12-07', 'OR')
+    assert s['logic'] == '1 AND (((2 AND 3)) OR ((4)))' and s['pct_base'] == [0]
+
+
+def test_보유_기간_불타기_손절을_명세에_옮긴다():
+    s = X.spec(E, 'KR', [], {'max_hold': '13', 'stop': '10', 'pyramid': '없음', 'trail': '0', 'rs_exit': '0'}, '2015-01-01', '2026-12-07')
+    assert s['exit']['max_hold'] == 13 and s['exit']['stop'] == 10 and s['exit']['trail'] == [] and s['exit']['signals'] == []
+    assert s['entry']['init'] == 1.0 and s['entry']['pyramid'] == []
+    d = X.spec(E, 'KR', [], {'pyramid': U.AX0['pyramid'], 'max_hold': '0', 'stop': '0', 'rs_exit': U.AX0['rs_exit']}, '2015-01-01', '2026-12-07')
+    b = E.base_spec('KR', 'v19', start='2015-01-01', end='2026-12-07')
+    assert d['entry'] == b['entry'] and d['exit']['signals'] == b['exit']['signals'] and d['exit']['trail'] == b['exit']['trail']      # 화면이 '기본' 이라 부르는 값 = 진짜 기본값
+
+
+def test_보유_기간이_지나면_판다():
+    import numpy as np
+    import pandas as pd
+    import quant_engine as Q
+    d = pd.date_range('2020-01-06', periods=20, freq='7D')
+    P = Q.Panel(pd.DataFrame([('A', x, 10. + i, 10. + i, 1e12) for i, x in enumerate(d)], columns=['sym', 'date', 'open', 'close', 'marcap']))
+    s = dict(start='2020-01-01', filters=[dict(field='marcap', op='>=', value=1)], rank=dict(field='marcap'), rebalance=1, max_pos=1, max_w=1.0, exit=dict(signals=[], max_hold=4, cooldown=50))
+    q = Q.run(P, s)['trades']
+    b, x = q[q['구분'] == '매수'].iloc[0], q[q['구분'] == '매도'].iloc[0]
+    assert (x['날짜'] - b['날짜']).days == 28 and '보유 기간 4주' in x['사유']
 
 
 def test_한_칸짜리_조건은_미리_잰_전략과_같은_명세다():
     u = 'p4|2b|US|debt:0+dist_hi:52:2+psr:5'
     b = E.base_spec('US', 'v19', start='2014-03-01', end='2026-12-07')
-    cs = [c for f, i in (('debt', 0), ('dist_hi:52', 2), ('psr', 5)) for c in X.conds(E, f, (i, i), 'p4')]
+    cs = [X.alts(E, f, (i, i), 'p4') for f, i in (('debt', 0), ('dist_hi:52', 2), ('psr', 5))]
     assert X.spec(E, 'US', cs, {}, '2014-03-01', '2026-12-07') == E.spec_of(u, b)
 
 
@@ -67,7 +97,109 @@ def test_주가표를_열_하나씩_읽어도_통째로_읽은_것과_같다(tmp
     df.to_parquet(tmp_path / 'p.parquet')
     for lo in (None, '2013-01-01'):
         a, b = Q.Panel(df[df.date >= lo] if lo else df), Q.Panel.from_parquet(tmp_path / 'p.parquet', lo)
-        assert a.names == b.names and a.syms.equals(b.syms) and a.dates.equals(b.dates) and list(a._base) == list(b._base)
-        assert 'per' not in b._base and a._sector.equals(b._sector) and len(b.sym_market) == len(b.dates) * 2
-        for c in a._base:
-            pd.testing.assert_frame_equal(a._base[c], b._base[c])
+        assert a.names == b.names and a.syms.equals(b.syms) and a.dates.equals(b.dates) and not b._base      # 열은 쓸 때 연다(2026-12-26)
+        assert b.base('per').isna().all().all() and a.base('per').equals(b.base('per')) and a._sector.equals(b._sector) and len(b.sym_market) == len(b.dates) * 2
+        for c in list(a._base):
+            pd.testing.assert_frame_equal(a.base(c), b.base(c))
+        assert not b._todo - {'open', 'high', 'volume'}
+
+
+def test_소속_시장_표는_글자표와_범주표에서_같은_답을_낸다():
+    import numpy as np
+    import pandas as pd
+    import quant_engine as Q
+    d = pd.date_range('2020-01-03', periods=8, freq='W-FRI')
+    df = pd.DataFrame([(s, x, 10. + i) for s in ('A', 'B', 'C') for i, x in enumerate(d)], columns=['sym', 'date', 'close'])
+    P = Q.Panel(df)
+    #   A 는 중간에 이전 상장 · B 는 앞 주가 비어 있음 · C 는 지수에 없는 시장
+    m = pd.DataFrame([('A', d[0], 'KOSDAQ'), ('A', d[5], 'KOSPI'), ('B', d[3], 'KOSPI'), ('C', d[0], 'KONEX')], columns=['sym', 'date', 'market'])
+    up, dn = pd.Series(range(1, 9), index=d, dtype=float), pd.Series(range(9, 1, -1), index=d, dtype=float)
+    a = Q.market_block(P, m, {'KOSPI': up, 'KOSDAQ': dn}, 3)
+    b = Q.market_block(P, m.astype({'sym': 'category', 'market': 'category'}), {'KOSPI': up, 'KOSDAQ': dn}, 3)
+    assert (a == b).all() and a[2:5, 0].all() and not a[5:, 0].any() and not a[:, 1:].any()
+    assert Q.market_block(P, m, {'KOSPI': dn}, 3)[2:, 1].all()                    # 앞 빈 주는 뒤 주 값으로
+
+
+def test_전체_구간인_팩터가_하나면_구간별로_편다():
+    from streamlit.testing.v1 import AppTest
+
+    def app():
+        import os
+        import sys
+        sys.path[:0] = [os.getcwd()]
+        import streamlit as st
+        import ui_exhaustive as U
+        import ui_steps as X
+        got = st.session_state.setdefault('본조건', [])
+
+        def fake(EX, m, cs, rules, win, end, logic='AND'):
+            got.append(cs)
+            return dict(CAGR=float(len(got) % 5), MDD=-20.0, 매도=50, BM_CAGR=2.0, BM_MDD=-30.0)
+        X.run = fake
+        X.render(dict(EX=U._ex_mod(), mkts=['US'], facs=[('psr', 'PSR', None)], sigs=['5주선 위'], rules={}, rname=lambda k: k, rlab=lambda k, v: v, logic='AND', period=(None, None), min_sell=30, plan='p4', MK=U.MK,
+                      COL=U.COL, SIG=U.SIG, short=U._short, axis=U._edge_axis, fit=U._axfit, tsrc=lambda *a, **k: None, src='', asof=''))
+    import importlib
+    try:
+        at = AppTest.from_function(app, default_timeout=30).run()
+        assert not at.exception and '계산하기' in at.button(key='exh_step_go').label
+        at.button(key='exh_step_go').click().run()
+        assert not at.exception, at.exception
+        n, got = len(E.bins_of('psr', 'p4')), at.session_state['본조건']
+        assert len(got) == 2 + n and got[0] == [] and len(got[1]) == 1            # 조건 없음 → + 5주선 → 구간마다
+        assert all(g[0] == got[1][0] and len(g) == 2 for g in got[2:])            # 구간마다 5주선이 함께 붙는다
+    finally:
+        importlib.reload(X)
+
+
+def test_내려받은_주가표도_나중에_열을_연다(tmp_path, monkeypatch):
+    """배포 서버에는 파일이 없어 임시 파일로 받는다 — 닫아 버리면 나중에 여는 열이 서버에서만 깨진다."""
+    import io
+    import pandas as pd
+    import ui_quant as UQ
+    d = pd.to_datetime(['2013-01-04', '2013-01-11'])
+    pd.DataFrame([('A', x, 'a', 's', 'NYSE', 10. + i, 1e12, 5. + i) for i, x in enumerate(d)], columns=['sym', 'date', 'name', 'sector', 'market', 'close', 'marcap', 'per']).to_parquet(tmp_path / 'p.parquet')
+    raw = (tmp_path / 'p.parquet').read_bytes()
+    monkeypatch.setattr(UQ.os.path, 'exists', lambda q: False)
+    monkeypatch.setattr(UQ.urllib.request, 'urlopen', lambda *a, **k: io.BytesIO(raw))
+    P = UQ._panel.__wrapped__('US')
+    assert list(P.get('per')['A']) == [5., 6.] and P.get('ret:1')['A'].notna().any()
+    P.slim()
+    assert 'per' not in P._base and not P._m and list(P.get('per')['A']) == [5., 6.] and P.get('pbr').isna().all().all()
+    P.slim()
+    assert P.get('pbr').isna().all().all()                 # 자료에 없는 열은 비운 뒤에도 빈 표
+
+
+def test_뺀_달에는_전부_팔고_쉰다():
+    """실전 규칙(mode='entry')은 지수가 약해도 보유분을 안 판다 — 운용월은 그와 상관없이 첫 주부터 비운다."""
+    import pandas as pd
+    import quant_engine as Q
+    d = pd.date_range('2019-01-07', periods=150, freq='7D')
+    P = Q.Panel(pd.DataFrame([('A', x, 10. + i, 10. + i, 1e12) for i, x in enumerate(d)], columns=['sym', 'date', 'open', 'close', 'marcap']))
+    s = X.spec(E, 'KR', [], {'months': '1,2,3,4,11,12'}, '2019-01-01', '2021-12-31')
+    assert s['exposure']['rest'] and s['exposure']['mode'] == 'entry'
+    for mode in ('entry', 'scale'):
+        r = Q.run(P, dict(start='2019-01-01', filters=[dict(field='marcap', op='>=', value=1)], rank=dict(field='marcap'), rebalance=1, max_pos=1, max_w=1.0, exit=dict(signals=[]),
+                          exposure=dict(s['exposure'], mode=mode, index='')))
+        m = (r['exposure'].index + pd.Timedelta(days=4)).month
+        w = r['exposure'].to_numpy()
+        assert (w[~m.isin([1, 2, 3, 4, 11, 12])] == 0).all() and (w[m.isin([1, 2, 3, 4, 11, 12])][1:] > .9).all()
+        assert set(r['trades'].query("구분 == '매도'")['사유']) == {'쉬는 달'}
+
+
+def test_운용월은_여러_개를_골라도_규칙_하나다():
+    assert X.months(['11', '9', '1']) == '1,9,11' and X.months([]) == '' and X.months(X.VALUES['months']) == ''
+    assert U._ax_label('months', '1,2,3,4,11,12') == '11·12·1·2·3·4월' and U._ax_label('months', '1,2,3,4,5,6,7,8,10,11,12') == '9월 제외'
+
+
+def test_코스피만_코스닥만_고르면_그_주에_그_시장_종목만_담는다():
+    import pandas as pd
+    import quant_engine as Q
+    d = pd.date_range('2019-01-07', periods=60, freq='7D')
+    P = Q.Panel(pd.DataFrame([(c, x, 10. + i, 10. + i, 1e12) for c in 'AB' for i, x in enumerate(d)], columns=['sym', 'date', 'open', 'close', 'marcap']))
+    P.sym_market = pd.DataFrame([('A', x, 'KOSPI') for x in d] + [('B', x, 'KOSDAQ' if i < 30 else 'KOSPI') for i, x in enumerate(d)], columns=['sym', 'date', 'market'])
+    k, q = P.get('board:KOSPI'), P.get('board:KOSDAQ')
+    assert (k['A'] == 1).all() and list(k['B']) == [0.] * 30 + [1.] * 30 and ((k + q) == 1).all().all()      # 이전 상장도 주마다 따른다
+    s = X.spec(E, 'KR', [], {'board': 'KOSDAQ'}, '2019-01-01', '2021-12-31')
+    assert s['bench'] == 'KOSDAQ' and dict(field='board:KOSDAQ', op='>=', value=1) in s['filters']
+    r = Q.run(P, dict(start='2019-01-01', filters=[s['filters'][-1]], rank=dict(field='marcap'), rebalance=1, max_pos=2, max_w=.5, exit=dict(signals=[])))
+    assert set(r['trades'].query("구분 == '매수'")['코드']) == {'B'}
