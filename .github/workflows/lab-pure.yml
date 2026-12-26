@@ -1,0 +1,43 @@
+# 팩터만의 성적(규칙 없이 구간 종목 전부)을 새 주가표로 다시 잰다(2026-12-26)
+name: lab-pure
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/lab-pure.yml']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}', REF: 100b20b57ed7fac26e1c38c8feba46caf24ad7ed}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix: {m: [KR, US], i: [0, 1, 2, 3, 4, 5]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ env.REF }}'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements.txt
+      - run: |
+          gh release download quant-panel -p "lab_panel_${{ matrix.m }}.parquet" -p "lab_fills_${{ matrix.m }}.parquet" -D results --clobber
+          mkdir out; export PART_DIR=out
+          for j in 0 1; do python research/lab_pure.py ${{ matrix.m }} $((${{ matrix.i }}*2+j))/12 > log$j 2>&1 & p[$j]=$!; done
+          for j in 0 1; do wait ${p[$j]} || rc=1; tail -3 log$j; done; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'p${{ matrix.m }}${{ matrix.i }}', path: 'out/*.parquet'}
+  merge:
+    needs: run
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ env.REF }}'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true, path: parts}
+      - run: |
+          export PART_DIR=parts; python research/lab_pure.py join KR 12; python research/lab_pure.py join US 12
+          gh release upload remeasure-price results/lab_real/pure_KR.parquet results/lab_real/pure_US.parquet --clobber
