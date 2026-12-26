@@ -1,0 +1,47 @@
+# 팩터 1개(모든 구간) × 신호 1개 — 한국·미국 각 2,088칸. 연구 브랜치에서만. 결과 = 프리릴리스 remeasure-price 의 pairs_{KR,US}.jsonl.gz
+name: pairs
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/pairs.yml']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix:
+        m: [KR, US]
+        i: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: c072903c6f3914b394c86032adf14361af1742e5, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          gh release download remeasure-price -p quant_panel_${{ matrix.m }}_frozen.parquet -O results/quant_panel_${{ matrix.m }}.parquet --clobber
+          [ ${{ matrix.m }} = KR ] && gh release download remeasure-price -p fills_KR.parquet --clobber
+          python ../br/research/op_turn/full_run.py ${{ matrix.m }} ${{ matrix.i }}/9 ../P${{ matrix.m }}-${{ matrix.i }}.jsonl 0 pairs || rc=1
+          gzip ../P${{ matrix.m }}-${{ matrix.i }}.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'p${{ matrix.m }}${{ matrix.i }}', path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: |
+          for m in KR US; do cat P$m-*.jsonl.gz > pairs_$m.jsonl.gz; done; ls -la
+          gh release upload remeasure-price pairs_KR.jsonl.gz pairs_US.jsonl.gz --clobber
