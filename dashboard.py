@@ -896,7 +896,7 @@ try:
     import importlib                            # 처음 본 프로세스인데 옛 모듈인 경우(위 시각 비교가 못 잡음)
     if getattr(_dc, 'API_VERSION', 0) < 4:
         _dc = importlib.reload(_dc)
-    if getattr(_ec, 'API_VERSION', 0) < 8:      # 8: 매출은 총매출 먼저 · 7: companyfacts 메모 만료 · 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
+    if getattr(_ec, 'API_VERSION', 0) < 9:      # 9: 부문 주석 총매출 제외 · 8: 매출은 총매출 먼저 · 7: companyfacts 메모 만료 · 6: SEC_CONTACT 설정화 — edgar_client 를 올리면 같이 올린다(11-05 table_ui 사고)
         _ec = importlib.reload(_ec)
     _dc.set_interactive(True)
     _ec.set_interactive(True)
@@ -9495,7 +9495,7 @@ if tab_gov is not None:
             _UO = _il.reload(_UO)
         # 2026-12-24 차니 — 첫 화면은 쉬운 말 리포트(ui_ops_brief). 기존 PM 보드는 '상세 보드'로.
         import ui_ops_brief as _UR
-        if getattr(_UR, 'VERSION', '') != '2026-12-24b':
+        if getattr(_UR, 'VERSION', '') != '2026-12-24c':
             import importlib as _il
             _UR = _il.reload(_UR)
         _gv = st.tabs(['📋 리포트', '🗓️ 날짜별 기록', '🏛️ 상세 보드', '💬 VOC'])

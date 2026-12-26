@@ -1,14 +1,15 @@
 {
  "part": "short",
  "weeks_have": 544,
- "weeks_all": 547,
+ "weeks_all": 548,
  "first": "2016-07-01",
  "rows": 1332153,
  "fail_this_run": [
+  "2026-12-25",
   "2020-10-02",
   "2017-10-06",
   "2016-09-16"
  ],
- "fail_n": 3,
+ "fail_n": 4,
  "per_week_syms_median": 2453
 }

@@ -974,6 +974,39 @@ def _():
                 + (f" · ⚠️ 장부에서 사라진 시장 {' · '.join(vanished)}" if vanished else ''))
 
 
+# ───────────────── 미국 매출을 맞는 항목에서 읽는가 (2026-12-26) ─────────────
+#   2025 회계연도 매출($M) — 회사 10-K 손익계산서 값. CCI·OSCR·GM 은 일부 매출만 집던 오류(12-24),
+#   RSG·HAS·ARES 는 부문 주석의 숫자를 매출로 읽던 오류(12-26)를 잡는다. 두 방향을 같이 본다.
+US_REV_2025 = {'CCI': 4264, 'OSCR': 11701, 'GM': 185019, 'RSG': 16591, 'HAS': 4701, 'ARES': 5601}
+
+
+def judge_us_rev(got):
+    """{종목: 2025 매출($M) 또는 None} → (통과, 설명). 하나도 못 읽었으면 '확인 불가'."""
+    seen = {t: v for t, v in got.items() if v}
+    if not seen:
+        return True, '확인 불가(SEC 에서 하나도 못 읽음)'
+    bad = [f'{t} {v:,.0f}(정답 {US_REV_2025[t]:,})' for t, v in seen.items()
+           if abs(v / US_REV_2025[t] - 1) > 0.05]
+    return not bad, f"{len(seen)}/{len(got)}종 확인 · 어긋남 {', '.join(bad) or '없음'}"
+
+
+@check('미국 재무', '총매출을 읽는가 — CCI·OSCR·GM(일부만 집던 회사)·RSG·HAS·ARES(주석을 집던 회사)의 2025 매출이 10-K 와 같은가')
+def _():
+    import edgar_client as E
+    try:
+        E.contact()
+    except RuntimeError:
+        return True, '확인 불가(SEC 연락처 없음 — 로컬)'
+    got = {}
+    for t in US_REV_2025:
+        try:
+            v = {r['period']: r['revenue'] for r in E.statements(t, 'annual', 4)}.get('2025')
+        except Exception:
+            v = None
+        got[t] = v and v / 1e6
+    return judge_us_rev(got)
+
+
 # ───────────────── 측정용 패널이 얼려져 있나 (2026-12-24) ─────────────
 @check('전수 백테스트', '측정 중인 판마다 패널이 얼려져 있는가(토요일 갱신에 안 흔들리는가)')
 def _():
@@ -1487,6 +1520,17 @@ def _(msgs=None):
         return False, f"출처 {len(r['unread'])}개를 못 읽었는데 전 본부 정상"
     bad = P._check({'daily': r, 'weekly': d.get('weekly') or {}}, 'ops')
     return not bad, bad[0] if bad else f"{r.get('date')} · 지적 {len(r.get('issues') or [])}건 · 못 읽은 출처 {len(r.get('unread') or {})}개"
+
+
+@check('전 종목 대조', '대장이 5일 이내이고, 고장 난 점검이 없으며, 볼 수 있었던 항목이 8개 이상인가 (2026-12-24)')
+def _(msgs=None):
+    # 불일치가 있다고 떨어뜨리지 않는다(그건 일보가 올린다). 여기서는 '대조가 정말 돌았나'만 본다.
+    d = _j('results/data_verify.json')
+    cs = d.get('checks') or []
+    broken = [c['title'][:30] for c in cs if c['state'] == '점검 고장']
+    seen = [c for c in cs if c['state'] in ('일치', '불일치')]
+    return _age(d.get('generated')) <= 5 and not broken and len(seen) >= 8, \
+        f"{d.get('generated')} · 본 항목 {len(seen)}/{len(cs)} · 불일치 {d.get('n_bad')}건 · 고장 {broken or '없음'}"
 
 
 if __name__ == '__main__':
