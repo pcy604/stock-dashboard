@@ -1234,7 +1234,7 @@ def _steps(D: dict, fs: list, v: pd.DataFrame, mkts: list, min_sell: int, tsrc, 
         rs.pop('board', None)
     ui_steps.render(dict(EX=_ex_mod(), mkts=['KR'] if 'board' in rs else mkts, facs=out, sigs=[g for g in SIG if g in on('s')], rules=rs, rname=lambda k: AXES[k][1], rlab=_ax_label,
                          logic='OR' if S.get('exh_logic') == '하나라도 만족' else 'AND', period=period, min_sell=min_sell, plan=plan, MK=MK, COL=COL, SIG=SIG,
-                         short=_short, axis=_edge_axis, fit=_axfit, tsrc=tsrc, src=SRC_PUB, asof=_asof(D)))
+                         short=_short, axis=_edge_axis, fit=_axfit, tsrc=tsrc, src=SRC_PUB, asof=_asof(D), high=_HIGH, grid=lambda ab, m: _grid(D['tried'], ab, m)))
 
 
 def _short(f: str, i: int, plan) -> str:
@@ -1913,6 +1913,26 @@ def _pure(market: str, f: str, sig: str, hold: int, period: tuple) -> pd.DataFra
     return pd.DataFrame({'i': [-1 if k == '전체' else int(k.rpartition(':')[2]) for k in d['cell']], 'CAGR': c, 'MDD': x, 'cnt': d['cnt'].to_numpy(float)}).sort_values('i')
 
 
+def _holds(D: dict, m: str, f: str, sig: str, period: tuple, key: str):
+    """보유 기간(세로) × 구간(가로) 한 장 — 어떤 보유 기간에서만 좋은 구간인지 한눈에(2026-12-26 차니 "같은 PER 이라도 보유기간에 따라 수익률 차이가 엄청날 것 같다")."""
+    T = {h: _pure(m, f, sig, h, period) for h in HOLDS}
+    T = {h: g[(g['i'] >= 0) & (g['cnt'] >= 5)].set_index('i')['CAGR'] for h, g in T.items() if len(g)}
+    if not T:
+        return
+    plan, b = {'KR': 'p3', 'US': 'p4'}[m], _baseline(D, m).get('BM_CAGR')
+    lab = [_short(f, i, plan) for i in range(len(_band_labels(f, plan=plan)))]
+    Z = pd.DataFrame(T).reindex(range(len(lab))).T
+    lim = max(float(np.nanquantile(np.abs(Z.to_numpy(float)), .9)), 1.0) if Z.notna().any().any() else 1.0
+    b = float(b) if b is not None and np.isfinite(float(b)) else None
+    tx = [[('' if pd.isna(v) else f'<b>{v:.0f}</b>▲' if b is not None and v > b else f'{v:.0f}') for v in r] for r in Z.to_numpy(float)]
+    fig = go.Figure(go.Heatmap(z=Z.to_numpy(float), x=list(range(len(lab))), y=[HOLDS[h] for h in Z.index], text=tx, texttemplate='%{text}', textfont=dict(size=11), xgap=2, ygap=2, showscale=False, hoverongaps=False,
+                               colorscale=[[0, '#E9A15B'], [.5, '#F4F5F7'], [1, '#6D97F2']], zmin=-lim, zmid=0, zmax=lim, customdata=[lab] * len(Z),
+                               hovertemplate=f'{_fname(f)} %{{customdata}}<br>보유 %{{y}}<br>연 수익률 %{{z:.1f}}%<extra></extra>'))
+    fig.update_layout(height=190, margin=dict(l=8, r=8, t=6, b=8), xaxis=_edge_axis(f, plan), yaxis=dict(autorange='reversed'))
+    st.markdown(f'{MK[m]}' + (f' — ▲ = 지수({b:.1f}%)보다 높음' if b is not None else ''))
+    st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_holds_{key}_{m}')
+
+
 def _one_factor(D: dict, f: str, sig: str, mkts: list, min_sell: int, tsrc, period: tuple = (None, None), key: str = 'map'):
     """팩터 하나(+신호 하나)의 구간별 성적. 기본 = 규칙 없이 구간 종목 전부를 같은 금액으로.
 
@@ -1953,7 +1973,12 @@ def _one_factor(D: dict, f: str, sig: str, mkts: list, min_sell: int, tsrc, peri
             p, q = h.loc[h['CAGR'].idxmax()], h.loc[h['CAGR'].idxmin()]
             t = lambda r: lab[int(r['i'])].replace('~', '\\~')
             st.markdown(f"- **{MK[m]}** 수익률 최고 **{t(p)}** ({p['CAGR']:.1f}% · 낙폭 {p['MDD']:.1f}% · 평균 {p['cnt']:.0f}종목) · 최저 **{t(q)}** ({q['CAGR']:.1f}%)")
-    st.caption('구간에 드는 종목을 전부 같은 금액으로 담고 보유 기간이 지나면 새로 고른 성적입니다. 손절 없이 거래 비용 0.3%만 뺐습니다. '
+    st.markdown('**보유 기간을 바꾸면 — 연 수익률 (%)**')
+    for m in G:
+        _holds(D, m, f, sig, period, key)
+    st.caption('시작하는 주에 따라 성적이 크게 달라지므로, 돈을 여러 몫으로 나눠 교체하는 주를 엇갈리게 한 평균입니다. '
+               '구간에 든 종목이 5개 미만인 때는 한두 종목의 운이 성적을 정하지 않도록 시장 전체 종목을 담은 것으로 계산합니다(한국은 2004~2006년에 재무 자료가 있는 회사가 적습니다). '
+               '구간에 드는 종목을 전부 같은 금액으로 담고 보유 기간이 지나면 새로 고른 성적입니다. 손절 없이 거래 비용 0.3%만 뺐습니다. '
                '지수는 몇몇 대형주의 비중이 커서 같은 금액으로 담은 성적과 크게 다를 수 있으므로 **전체 종목 평균**도 함께 봐야 합니다. '
                + ('미국은 상장폐지된 종목이 자료에 없어 실제보다 높게 나옵니다. ' if 'US' in G else '') + '평균 5종목 미만인 구간은 흐리게 표시합니다.')
     tsrc(SRC_PUB + ' · 단위 %', asof=_asof(D))

@@ -4,8 +4,12 @@
 왜: 연구실의 'PER 구간별' 그림은 RS 상위 10종목만 담고, RS 70 미만이면 팔고, 고점 -20% 에 손절하는 규칙이 붙은 성적이었다.
     한국은 22개 구간이 전부 지수에 졌다(차니: "어떻게 모든 전략이 지수에게 질 수가 있어"). 규칙을 빼면 PER 5~10 은 연 0.8% → 약 8% 다.
 체결 = 고른 다음 주 시가(교체도 시가) · 비용 한쪽 0.3% · 모수 = 전수 측정과 같은 시총 하한 · 손절 없음.
+시작 주 = 하나로 정하지 않는다. 돈을 여러 몫으로 나눠 교체하는 주를 서로 엇갈리게 하고 합친다(2026-12-26 — 한국 PER 0~5 · 3개월이 시작 주에 따라 연 5.6~13.9% 로 갈렸다).
+          4주 = 4몫(매주) · 13주 = 13몫(매주) · 26주 = 13몫(2주마다) · 52주 = 13몫(4주마다). c0·c1 = 몫별 연 수익률의 최저·최고(전체 기간).
+구간에 든 종목이 MIN(5)개 미만인 때는 시장 전체 종목을 담은 것으로 둔다 — 한국은 2004~2006년에 재무 자료가 있는 회사가 거의 없어
+          PER 0~5 에 한 종목만 든 때가 있었고, 그 종목이 반년에 93% 오른 것이 22년 성적을 끌어올렸다. cnt 는 실제로 든 종목 수다.
 거래가 끊긴(상장폐지) 종목은 마지막 거래 가격에 판 것으로 두고 다음 교체까지 현금으로 둔다.
-  python research/lab_pure.py KR|US      → results/lab_real/pure_{KR,US}.parquet  (칸 = 팩터 구간 × 신호 없음·8개 × 보유 4·13·26·52주)
+  python research/lab_pure.py KR|US [조각/전체]      → results/lab_real/pure_{KR,US}.parquet  (칸 = 팩터 구간 × 신호 없음·8개 × 보유 4·13·26·52주)
 """
 import json
 import os
@@ -18,7 +22,9 @@ import numpy as np
 import pandas as pd
 
 HOLD = (4, 13, 26, 52)
+STEP = {4: 1, 13: 1, 26: 2, 52: 4}                          # 몫 사이의 간격(주)
 COST = 0.003
+MIN = 5
 START, END, PLAN = {'KR': '2004-08-16', 'US': '2014-03-01'}, '2026-12-07', {'KR': 'p3', 'US': 'p4'}
 FACS = ['debt', 'dist_hi:52', 'ma_gap:20', 'ma_gap:5', 'ma_x:10-40', 'macd_hist', 'ni_yoy', 'oi_g', 'op_yoy', 'opm', 'pbr', 'per', 'psr', 'ret:13',
         'rev_qoq', 'rev_yoy', 'roe', 'rs', 'rs_chg:13', 'rsi:14', 'vol:26', 'vol_x:4']
@@ -37,17 +43,26 @@ def select(Q, P, filters) -> np.ndarray:
     return ok
 
 
-def walk(O, C, t0, t1, H, sels, cost=COST):
-    """sels = [(고른 주 목록 × 종목) bool] → (칸 × 주) 자산 곡선, 평균 종목 수. 여러 칸을 한 번에 계산한다."""
+def weeks(t0, t1, H, off=0):
+    """고르는 주 목록. off > 0 이면 첫 묶음만 off 주 뒤에 갈고 그다음부터 H 주마다 — 어느 몫이든 첫날부터 투자한다."""
+    w = np.arange(t0 + off, t1 - 1, H)
+    return w if off == 0 else np.r_[t0, w]
+
+
+def walk(O, C, t0, t1, H, sels, cost=COST, off=0, fill=None):
+    """sels = [(고른 주 목록(weeks) × 종목) bool] → (칸 × 주) 자산 곡선, 평균 종목 수. 여러 칸을 한 번에 계산한다."""
     n, T = len(sels), t1 - t0
-    ts = np.arange(t0, t1 - 1, H)
+    ts = weeks(t0, t1, H, off)
     eq = np.ones((n, T))
     v, W0, cnt = np.ones(n), np.zeros((n, C.shape[1]), 'float32'), np.zeros(n)
     for k, t in enumerate(ts):
-        e = min(t + 1 + H, t1)                                  # 이 묶음은 t+1 주 시가 ~ e 주 시가
+        e = min((ts[k + 1] if k + 1 < len(ts) else t + H) + 1, t1)                                  # 이 묶음은 t+1 주 시가 ~ e 주 시가
         X = np.stack([s[k] for s in sels]) & np.isfinite(O[t + 1]) & (O[t + 1] > 0)
         m = X.sum(1)
         cnt += m
+        if fill is not None:
+            X[m < MIN] = fill[k] & np.isfinite(O[t + 1]) & (O[t + 1] > 0)
+            m = X.sum(1)
         W = (X / np.maximum(m, 1)[:, None]).astype('float32')
         v = v * (1 - np.abs(W - W0).sum(1) * cost)              # 사고판 금액의 0.3%
         g = C[t + 1:e] / O[t + 1]
@@ -76,28 +91,44 @@ def main(m):
     t0, t1 = int(np.searchsorted(D, pd.Timestamp(START[m]))), int(np.searchsorted(D, pd.Timestamp(END), side='right'))
     SG = [('', [])] + [(d[0], [dict(field=d[1], op=d[2], value=d[3])]) for d in E.DIGITAL]
     cells = [('전체', sn, sc) for sn, sc in SG] + [(f'{f}:{i}', sn, E._cond_of(f, i, p) + sc) for f in FACS for i in range(len(E.bins_of(f, p))) for sn, sc in SG]
-    rows = {}
-    wk = {H: np.arange(t0, t1 - 1, H) for H in HOLD}
-    pick = {H: [] for H in HOLD}
-    for _, _, cs in cells:
-        ok = select(Q, P, liq + cs)
+    rows, idx = {}, D[t0:t1]
+    yr = (idx[-1] - idx[0]).days / 365.25
+    part, of = (int(x) for x in (sys.argv[2] if len(sys.argv) > 2 else '0/1').split('/'))
+    mine = cells[part::of]
+    every = select(Q, P, liq)
+    for a in range(0, len(mine), 60):
+        ch = mine[a:a + 60]
+        ok = [select(Q, P, liq + cs) for _, _, cs in ch]
         for H in HOLD:
-            pick[H].append(ok[wk[H]])
-    idx = D[t0:t1]
-    for H in HOLD:
-        for a in range(0, len(cells), 400):
-            eq, cnt = walk(O, C, t0, t1, H, pick[H][a:a + 400])
-            for (c, sn, _), e, n in zip(cells[a:a + 400], eq, cnt):
-                rows[(c, sn, H)] = (Y.slices(pd.Series(e, idx)), n)
+            offs, eq, cnt, cg = range(0, H, STEP[H]), 0, 0, []
+            for o in offs:
+                w = weeks(t0, t1, H, o)
+                e, n = walk(O, C, t0, t1, H, [k[w] for k in ok], off=o, fill=every[w])
+                eq, cnt = eq + e / len(offs), cnt + n / len(offs)
+                cg.append((np.maximum(e[:, -1], 1e-9) ** (1 / yr) - 1) * 100)
+            for (c, sn, _), e, n, lo, hi in zip(ch, eq, cnt, np.min(cg, 0), np.max(cg, 0)):
+                rows[(c, sn, H)] = (Y.slices(pd.Series(e, idx)), n, lo, hi)
+        print(m, part, a + len(ch), '/', len(mine), flush=True)
     ys = sorted(next(iter(rows.values()))[0])
     keys = list(rows)
     V = np.array([[rows[k][0][y][:4] for y in ys] for k in keys], 'int16')
     df = pd.DataFrame({'cell': [k[0] for k in keys], 'sig': [k[1] for k in keys], 'hold': np.array([k[2] for k in keys], 'int8'), 'cnt': np.round([rows[k][1] for k in keys], 1).astype('float32'),
+                       'c0': np.round([rows[k][2] for k in keys], 1).astype('float32'), 'c1': np.round([rows[k][3] for k in keys], 1).astype('float32'),
                        **{f'{c}{y}': V[:, i, j] for j, c in enumerate(('r', 'hi', 'lo', 'dd')) for i, y in enumerate(ys)}})
     out = os.path.join(ROOT, 'results', 'lab_real', f'pure_{m}.parquet')
+    if of > 1:
+        out = os.path.join(os.environ['PART_DIR'], f'pure_{m}_{part}.parquet')              # 나눠 잰 조각 — 합치기는 join()
     df.to_parquet(out, index=False, compression='zstd')
     print(json.dumps(dict(시장=m, 칸=len(df), 크기MB=round(os.path.getsize(out) / 1e6, 2)), ensure_ascii=False), flush=True)
 
 
+def join(m, d, of):
+    x = pd.concat([pd.read_parquet(os.path.join(d, f'pure_{m}_{i}.parquet')) for i in range(of)], ignore_index=True)
+    assert not x.duplicated(['cell', 'sig', 'hold']).any()
+    x.assign(a=x['cell'] != '전체', b=x['cell'].str.rpartition(':')[0], c=pd.to_numeric(x['cell'].str.rpartition(':')[2], errors='coerce')).sort_values(['hold', 'a', 'b', 'c', 'sig']).drop(columns=['a', 'b', 'c']).to_parquet(
+        os.path.join(ROOT, 'results', 'lab_real', f'pure_{m}.parquet'), index=False, compression='zstd')
+    print(m, len(x))
+
+
 if __name__ == '__main__':
-    main(sys.argv[1])
+    join(sys.argv[2], os.environ['PART_DIR'], int(sys.argv[3])) if sys.argv[1] == 'join' else main(sys.argv[1])

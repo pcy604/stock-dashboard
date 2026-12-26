@@ -8,6 +8,7 @@
 """
 import contextlib
 import copy
+import html
 import json
 import os
 import threading
@@ -229,6 +230,85 @@ def verdict(rows: list, min_sell: int) -> str:
     return ' · '.join(out).replace('~', '\\~').replace('+ ', '')
 
 
+ROLE = {'꼭 필요': ('#166534', '#DCFCE7'), '맞바꿈': ('#92400E', '#FEF3C7'), '영향 작음': ('#4B5563', '#E5E7EB'), '도움 안 됨': ('#991B1B', '#FEE2E2')}
+
+
+def role(dc: float, dd: float) -> str:
+    """조건을 넣어서 달라진 수익률·낙폭(%p, 클수록 좋음) → 하는 일. 기준은 화면 아래에 그대로 적는다."""
+    up, down = dc >= 1 or dd >= 3, dc <= -1 or dd <= -3          # 1%p · 3%p 에 못 미치는 변화는 없는 것으로 친다
+    return '맞바꿈' if up and down else '꼭 필요' if up else '도움 안 됨' if down else '영향 작음'
+
+
+def roles(full: dict, drops: list) -> list:
+    """[(이름, 그 조건만 뺀 성적)] → [(이름, 수익률 차이, 낙폭 차이, 하는 일)]. 뺀 쪽에 거래가 없으면 None."""
+    out = []
+    for n, r in drops:
+        if None in (full.get('CAGR'), full.get('MDD'), r.get('CAGR'), r.get('MDD')):
+            out.append((n, None, None, '비교 불가'))
+        else:
+            c, d = full['CAGR'] - r['CAGR'], full['MDD'] - r['MDD']
+            out.append((n, c, d, role(c, d)))
+    return out
+
+
+def _summary(X, mk, full, drops):
+    """① 한 줄 결론 + 조건마다 하는 일 (2026-12-26 차니: 세 화면을 다 넣고 쓰면서 고른다)"""
+    if full.get('CAGR') is None or full.get('MDD') is None:
+        return
+    st.markdown('#### ① 한 줄 결론과 조건마다 하는 일')
+    R = roles(full, drops)
+    for box, t, c in zip(st.columns(2, gap='small'), ('연 수익률', '최대 낙폭'), ('CAGR', 'MDD')):
+        b = full.get('BM_' + c)
+        box.metric(f"{X['MK'][mk]} {t}", f'{full[c]:.1f}%', f'지수({b:.1f}%)보다 {full[c] - b:+.1f}%p' if b is not None else None)
+    R1 = [r for r in R if r[1] is not None]
+    for box, t, i in zip(st.columns(2, gap='small'), ('수익률', '낙폭'), (1, 2)):
+        v = [r[i] for r in R1]
+        m = max([abs(x) for x in v] + [1]) * 1.55
+        fig = go.Figure(go.Bar(y=[r[0] for r in R1], x=v, orientation='h', width=.5, marker=dict(color=['#2F6FDE' if x > 0 else '#E08A3C' for x in v], cornerradius=4),
+                               text=[f'<b>{x:+.1f}%p</b>' for x in v], textposition='outside', cliponaxis=False, hovertemplate='%{y}<br>%{x:+.1f}%p<extra></extra>'))
+        fig.update_layout(height=70 + 44 * len(R1), margin=dict(l=8, r=8, t=8, b=8), showlegend=False,
+                          xaxis=dict(range=[-m, m], title='← 나빠짐 · 좋아짐 →', zeroline=True, zerolinecolor='#9AA2AE'), yaxis=dict(autorange='reversed', automargin=True))
+        with box:
+            st.markdown(f'**이 조건을 넣어서 달라진 {t}**')
+            st.plotly_chart(X['fit'](fig), use_container_width=True, key=f'exh_role_{i}')
+    pill = lambda w: f"<span style='background:{ROLE.get(w, ROLE['영향 작음'])[1]};color:{ROLE.get(w, ROLE['영향 작음'])[0]};border-radius:999px;padding:3px 10px;font-weight:700;font-size:.85rem'>{w}</span>"
+    st.markdown("<div style='display:flex;flex-wrap:wrap;gap:8px 18px;margin:.1rem 0 .4rem'>" + ''.join(f'<span>{html.escape(n)} {pill(w)}</span>' for n, _, _, w in R) + '</div>', unsafe_allow_html=True)
+    st.caption('조건을 하나만 뺀 성적과 비교한 차이입니다. **꼭 필요** = 좋아지기만 함 · **맞바꿈** = 하나는 좋아지고 하나는 나빠짐 · **도움 안 됨** = 나빠지기만 함 · **영향 작음** = 거의 그대로. 수익률 1%p, 낙폭 3%p 미만의 변화는 없는 것으로 봅니다.'
+               + (f" ⚠️ 매도가 {full['매도']:,}건으로 적어({X['min_sell']}건 미만) 판정을 믿기 어렵습니다." if (full.get('매도') or 0) < X['min_sell'] else ''))
+
+
+def _maps(X, mk):
+    """② 둘씩 짝지은 색 지도 — 미리 재 둔 2개 조합을 읽기만 한다(계산 없음)."""
+    F, plan = X['facs'], X['plan']
+    P = [(a, b) for i, a in enumerate(F) for b in F[i + 1:]]
+    st.markdown('#### ② 둘씩 짝지은 색 지도')
+    for k in range(0, len(P), 3):
+        for box, (a, b) in zip(st.columns(3, gap='small'), P[k:k + 3]):
+            na, nb = (len(X['EX'].bins_of(f[0], plan)) for f in (a, b))
+            if na > nb:                                        # 칸이 많은 팩터를 세로로
+                a, b, na, nb = b, a, nb, na
+            g = X['grid']([a[0], b[0]], mk)
+            g = g[g['매도'] >= X['min_sell']]
+            with box:
+                st.markdown(f'**{a[1]} × {b[1]}** 연 수익률 (%)')
+                if not len(g):
+                    st.caption(f"매도 {X['min_sell']}건 이상인 칸이 없습니다.")
+                    continue
+                Z = g.pivot(index='j', columns='i', values='CAGR').reindex(index=range(nb), columns=range(na))
+                lab = [[X['short'](f[0], i, plan) for i in range(n)] for f, n in ((a, na), (b, nb))]
+                fig = go.Figure(go.Heatmap(z=Z.to_numpy(), x=list(range(na)), y=list(range(nb)), xgap=1, ygap=1, hoverongaps=False, colorscale=X['high'], showscale=False,
+                                           zmin=float(g['CAGR'].quantile(.02)), zmax=float(g['CAGR'].quantile(.98)),
+                                           customdata=[[[p, q] for p in lab[0]] for q in lab[1]], hovertemplate=f'{a[1]} %{{customdata[0]}}<br>{b[1]} %{{customdata[1]}}<br>%{{z:.1f}}%<extra></extra>'))
+                (x0, x1), (y0, y1) = a[2] or (0, na - 1), b[2] or (0, nb - 1)
+                if a[2] or b[2]:
+                    fig.add_shape(type='rect', x0=x0 - .5, x1=x1 + .5, y0=y0 - .5, y1=y1 + .5, line=dict(color='#F59E0B', width=3))
+                fig.update_layout(height=320, margin=dict(l=8, r=8, t=8, b=8), plot_bgcolor='#F6F7F9', xaxis=X['axis'](a[0], plan), yaxis={**X['axis'](b[0], plan), 'title': b[1]})
+                st.plotly_chart(X['fit'](fig), use_container_width=True, key=f'exh_pairmap_{a[0]}_{b[0]}')
+                in_ = g[g['i'].between(x0, x1) & g['j'].between(y0, y1)]['CAGR']
+                st.caption(('고른 칸 평균 ' + (f'{in_.mean():.1f}%' if len(in_) else '측정값 없음') + ' · ' if a[2] or b[2] else '') + f"전체 평균 {g['CAGR'].mean():.1f}%")
+    st.caption(('주황 테두리가 지금 고른 구간입니다. ' if any(f[2] for f in F) else '') + f"두 팩터만 조건으로 쓰고 기본 운용 규칙을 붙여 미리 측정한 성적이며, 고른 신호와 운용 규칙은 반영하지 않습니다. 짙을수록 수익률이 높고, 빈칸은 매도 {X['min_sell']}건 미만입니다.")
+
+
 def _pair(X, mk, rows, titles, key, diff=True):
     for box, c, t in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), titles):
         with box:
@@ -273,7 +353,9 @@ def render(X: dict):
     #   단계 = 조건 없음 → 조건 하나씩 → 마지막에 운용 규칙. '하나라도 만족' 은 더할수록 넓어진다
     plus = '+ ' if logic == 'AND' else '또는 '
     steps = [('조건 없음', [], {})] + [((plus if i or logic == 'AND' else '') + n, groups[:i + 1], {}) for i, n in enumerate(names)] + ([(f'+ {rule_name}', groups, fixed)] if fixed else [])
-    runs = len(steps) + (len(X['rules'][comp]) if comp else 0) + (len(EX.bins_of(whole, plan)) if whole else 0)
+    three = len(F) > 2 and logic == 'AND'                      # 팩터 3개부터 ①②③ 을 붙인다(조건이 둘 이상이어야 '하나를 뺀 성적' 이 있다)
+    alone = names if three and len(names) > 1 else []
+    runs = len(alone) + len(steps) + (len(X['rules'][comp]) if comp else 0) + (len(EX.bins_of(whole, plan)) if whole else 0)
     sig = json.dumps([mk, whole, names, X['rules'], logic, win, end], ensure_ascii=False)
     slot = st.empty()
     if st.session_state.get('exh_step_on') != sig:
@@ -282,10 +364,12 @@ def render(X: dict):
             go_ = st.button(f'계산하기 — {runs}번 계산, 약 {sec[0]}~{sec[1]}초', key='exh_step_go')
             st.caption('누르면 고른 조건과 운용 규칙 그대로 바로 계산합니다. 조건을 바꾸면 다시 눌러야 합니다.')
         if not go_:
+            if three:                                          # ② 는 미리 재 둔 값이라 누르기 전에도 보여 준다
+                _maps(X, mk)
             return
         st.session_state['exh_step_on'] = sig
         slot.empty()
-    rows, cmp_, got, B = [], [], [], EX.bins_of(whole, plan) if whole else []
+    rows, cmp_, got, drops, B = [], [], [], [], EX.bins_of(whole, plan) if whole else []
     bar = st.progress(0.0, '계산하는 중…')
 
     def one(g, r):
@@ -300,6 +384,9 @@ def render(X: dict):
             if rows[-1][1].get('오류'):
                 break
         fail = next((r['오류'] for _, r in rows if r.get('오류')), None)
+        if not fail and alone:
+            drops = [(n, one(groups[:i] + groups[i + 1:], fixed)) for i, n in enumerate(alone)]
+            fail = next((r['오류'] for _, r in drops if r.get('오류')), None)
         if not fail:
             cmp_ = [(X['rlab'](comp, v), one(groups, dict(fixed, **{comp: v}))) for v in X['rules'][comp]] if comp else []
             got = [one(groups + [[EX._cond_of(whole, i, plan)]], fixed if not comp else dict(fixed, **{comp: X['rules'][comp][0]})) for i in range(len(B))]
@@ -311,10 +398,15 @@ def render(X: dict):
     if fail:
         st.session_state.pop('exh_step_on', None)              # 다시 누를 수 있게
         return st.error(f'계산하지 못했습니다 — {fail}')
+    full = rows[-1][1]
     none = [n for n, r in rows if r.get('CAGR') is None or r.get('MDD') is None]
     if none:                                                   # 조건이 너무 좁아 한 종목도 안 걸린 단계 — 나머지는 그대로 보인다
         st.info(f"**{', '.join(none)}** 단계에서는 조건에 맞는 종목이 없어 거래가 없습니다.")
         rows = [x for x in rows if x[0] not in none]
+    if drops:
+        _summary(X, mk, full, drops)
+    if three:
+        _maps(X, mk)
     base = '기본 운용 규칙(최대 10종목 · RS 높은 순 · 고점 -20% 매도 · RS 70 미만 매도)'
     if whole:
         cond = ' + '.join(names + ([rule_name] if rule_name else []) + ([f"{X['rname'](comp)} {X['rlab'](comp, X['rules'][comp][0])}"] if comp else []))
@@ -338,22 +430,30 @@ def render(X: dict):
     # ② 한 팩터만 바꿔 보기
     if not facs or whole or logic != 'AND':
         return
-    st.markdown('#### 한 팩터만 바꿔 보기')
+    st.markdown('#### ' + ('③ 하나씩 움직여 보기' if three else '한 팩터만 바꿔 보기'))
     name = {k: n for k, n, *_ in facs}
-    pick = st.pills('바꿔 볼 팩터', list(name), format_func=name.get, key='exh_step_vary', label_visibility='collapsed')
+    size = {k: len(EX.bins_of(k, plan)) for k in name}
+    ALL = '모두'
+    pick = st.pills('바꿔 볼 팩터', list(name) + ([ALL] if len(name) > 1 else []), format_func=lambda k: name.get(k, f'모두 ({sum(size.values())}번 계산)'), key='exh_step_vary', label_visibility='collapsed')
     if not pick:
         return st.caption('팩터를 하나 누르면 나머지 조건은 그대로 두고 그 팩터의 구간만 옮겨 가며 계산합니다(미국 약 10초, 한국 약 30초~1분).')
-    B, bar, got = EX.bins_of(pick, plan), st.progress(0.0, '계산하는 중…'), []
-    rest = [g for k, *_, g in facs if k != pick] + [g for _, g in sigs]
+    todo = list(name) if pick == ALL else [pick]
+    bar, done, res = st.progress(0.0, '계산하는 중…'), 0, {}
+    tot = sum(size[k] for k in todo)
     with turn(lambda t: bar.progress(0.0, t)):
-        for i in range(len(B)):
-            got.append(run(EX, mk, [[EX._cond_of(pick, i, plan)]] + rest, fixed, win, end))
-            bar.progress((i + 1) / len(B), f'계산하는 중… {i + 1}/{len(B)}')
+        for f in todo:
+            rest = [g for k, *_, g in facs if k != f] + [g for _, g in sigs]
+            res[f] = []
+            for i in range(size[f]):
+                res[f].append(run(EX, mk, [[EX._cond_of(f, i, plan)]] + rest, fixed, win, end))
+                done += 1
+                bar.progress(done / tot, f'계산하는 중… {done}/{tot}')
     bar.empty()
-    bad = next((r['오류'] for r in got if r.get('오류')), None)
+    bad = next((r['오류'] for g in res.values() for r in g if r.get('오류')), None)
     if bad:                                              # 조용히 빈 칸으로 두지 않는다
         st.error(f'일부 구간을 계산하지 못했습니다 — {bad}')
-    _vary(X, mk, pick, name[pick], got, next(b for k, _, b, _ in facs if k == pick), 'exh_vary')
+    for f, got in res.items():
+        _vary(X, mk, f, name[f], got, next(b for k, _, b, _ in facs if k == f), f'exh_vary_{f}', f'**{name[f]}만 옮겼을 때**' if len(res) > 1 else '')
 
 
 def _vary(X, mk, f, name, got, band, key, head=''):

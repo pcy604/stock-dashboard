@@ -246,3 +246,10 @@ def test_두_사람의_계산이_섞이지_않는다():
     [t.start() for t in ts]
     [t.join(5) for t in ts]
     assert ''.join(log) in ('aaaabbbb', 'bbbbaaaa') and len(said) == 1
+
+
+def test_조건마다_하는_일을_숫자로만_정한다():
+    f = dict(CAGR=5.4, MDD=-33.2)
+    R = X.roles(f, [('PER', dict(CAGR=8.2, MDD=-42.4)), ('ROE', dict(CAGR=3.5, MDD=-41.9)), ('RSI', dict(CAGR=4.9, MDD=-34.3)), ('나쁨', dict(CAGR=9, MDD=-20)), ('없음', dict(CAGR=None, MDD=None))])
+    assert [r[3] for r in R] == ['맞바꿈', '꼭 필요', '영향 작음', '도움 안 됨', '비교 불가']
+    assert X.role(-.1, 7.2) == '꼭 필요'
