@@ -1052,7 +1052,7 @@ def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
     """
     YR, T, base, info = _yr_mod(), D['tried'].copy(deep=False), {}, []      # 바꾸는 열만 새로 만든다 — 나머지는 모두가 보는 표를 나눠 쓴다
     T['전체CAGR'], T['전체MDD'] = T['CAGR'], T['MDD']
-    new = {c: np.full(len(T), np.nan) for c in ('CAGR', 'MDD', '매도', 'BM_CAGR', 'BM_MDD')}
+    new = {c: np.full(len(T), np.nan, 'float64' if c in ('CAGR', 'MDD') else 'float32') for c in ('CAGR', 'MDD', '매도', 'BM_CAGR', 'BM_MDD')}
     mk, uid = T['market'].to_numpy(), T['uid'].to_numpy()
     for m, y in Y.items():
         meta, ys = y['meta'], y['meta']['years']
@@ -1060,7 +1060,7 @@ def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
         if a > b:
             continue
         at = np.flatnonzero(mk == m)
-        ix = y['uid'].get_indexer(_key(uid[at]) if y['uid'].dtype != object else uid[at])
+        ix = pd.Index(y['uid'].to_numpy(), copy=False).get_indexer(_key(uid[at]) if y['uid'].dtype != object else uid[at])
         ok = ix >= 0
         got = LS.cut(YR, {c: q[ix[ok]] for c, q in y['A'].items()}, meta, [LS.of_uid(u) for u in uid[at[ok]]], a, b)      # 자료가 늦게 시작하는 팩터는 그해부터, 지수도 같은 해부터
         for c, val in zip(('CAGR', 'MDD', '매도', 'BM_CAGR', 'BM_MDD'), got):
@@ -1078,7 +1078,7 @@ def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
         T[c] = val
     for c in ('Sharpe', '승률', '장세_상승', '장세_횡보', '장세_하락', '점수', 'Calmar'):
         if c in T:
-            T[c] = np.nan
+            T[c] = np.float32(np.nan)
     S = dict(D['summary'] or {})
     S['검증'] = dict(S.get('검증') or {}, 기준선=base)
     S['기간'] = [y0, y1]
@@ -2207,8 +2207,8 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     if not len(T):
         st.info('아직 읽을 장부가 없습니다. `research/exhaustive_search.py` 가 한 번도 돌지 않았거나 결과가 비어 있습니다.')
         return
-    v = _valid(T, min_sell)
-    v = v[v['market'].isin(mkts)]
+    pool = lambda: _valid(T if set(T['market'].unique()) <= set(mkts) else T[T['market'].isin(mkts)], min_sell)
+    v = pool()
     if not len(v):
         st.info('해당하는 전략이 없습니다. 시장·기간·최소 매도 건수 조건의 완화가 필요합니다.')
         return
@@ -2255,7 +2255,9 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     none = hit is not None and not hit.any()
     #   구간을 좁히면 칸마다 잰 값만으로는 '그 구간을 합친 성적' 을 알 수 없다 — 역시 그 자리에서 계산하게 한다(2026-12-26)
     if gs or ruled or len(fs) > 2 or none or _narrow(fs, v):               # 2026-12-26 차니 "무조건 돼야 해" — 재 둔 것이 있든 없든 고른 그대로 계산할 수 있다
-        _steps(D, fs, v, mkts, min_sell, tsrc, period)
+        v0, v = v.iloc[:1].copy(), None                       # 계산하는 동안 산점도용 표(80MB)를 들고 있지 않는다 — 끝나면 다시 만든다(2026-12-26)
+        _steps(D, fs, v0, mkts, min_sell, tsrc, period)
+        v = pool()
     if none:
         #   0개는 성적이 나쁘다는 뜻이 아니라 미리 재 두지 않았다는 뜻이다. 지어내지 않는다.
         st.caption('미리 측정해 둔 결과에는 이 조합이 없어 아래 산점도와 전략 목록은 표시되지 않습니다. 위의 계산 결과를 보면 됩니다.')
