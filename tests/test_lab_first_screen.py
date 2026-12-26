@@ -85,3 +85,23 @@ def test_새_결과가_있는_시장에_옛_결과가_섞이지_않는다():
         assert m not in D['old_plan'] and not (len(D['cand']) and (D['cand']['market'] == m).any())
         v = D['summary']['검증']
         assert not any(k.startswith(m) for k in v['단계']) and not any(f['market'] == m for f in v['결선'])
+
+
+def test_구간별_경향은_팩터_하나_둘만_쓴_칸으로_그린다():
+    """다른 팩터·신호·운용 규칙이 섞인 칸이 끼면 '이 팩터의 경향' 이 아니다."""
+    T = pd.DataFrame([dict(uid=u, market='KR', tag=u.split('|')[1], CAGR=c, MDD=-10., 매도=n) for u, c, n in [
+        ('p3|1b|KR|per:0', 1., 40), ('p3|1b|KR|per:3', 2., 5), ('p3|1b|KR|pbr:0', 9., 40), ('p3|1c|KR|per:pct<=0.1', 9., 40),
+        ('p3|2a|KR|per:0+rsi:14:7', 3., 40), ('p3|2a|KR|per:1+pbr:7', 9., 40), ('p3|2b|KR|per:0+rsi:14:7+pbr:1', 9., 40),
+        ('p3|1b|KR|per:4', float('nan'), 40)]])
+    a = U._grid(T, ['per'], 'KR')
+    assert list(a['i']) == [0, 3] and list(a['CAGR']) == [1., 2.] and list(a['매도']) == [40, 5]
+    b = U._grid(T, ['rsi:14', 'per'], 'KR')
+    assert b[['i', 'j', 'CAGR']].values.tolist() == [[7, 0, 3.]]          # i = 첫 팩터, j = 둘째 팩터
+    assert not len(U._grid(T, ['per'], 'US'))
+
+
+def test_기간을_고르면_열_이름에_그_기간이_적힌다(monkeypatch):
+    monkeypatch.setattr(U.st, 'session_state', {'exh_per': '최근 5년'})
+    assert U._period_name((2022, 2026)) == '최근 5년'
+    monkeypatch.setattr(U.st, 'session_state', {'exh_per': '직접'})
+    assert U._period_name((2018, 2022)) == '2018~2022년' and U._period_name((2020, 2020)) == '2020년'

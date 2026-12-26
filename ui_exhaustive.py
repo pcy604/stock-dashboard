@@ -38,6 +38,7 @@ import re
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 import streamlit as st
 
 import quant_engine as Q
@@ -1747,8 +1748,116 @@ def _picked(ev, D: dict, EX, tsrc):
 
 
 # ── 구역 3. 성과 분포 (차트) ────────────────────────────────────────
+def _period_name(period: tuple) -> str:
+    """고른 기간의 이름 — '최근 5년' 단추면 그 말 그대로, 직접 고르면 '2018~2022년'."""
+    q = st.session_state.get('exh_per')
+    if P_QUICK.get(q, -1) > 0:
+        return q
+    return f'{period[0]}~{period[1]}년' if period[0] != period[1] else f'{period[0]}년'
+
+
 def _ptxt(period: tuple) -> str:
     return f' · {period[0]}\\~{period[1]}년' if period and period[0] else ''
+
+
+_HIGH = [[0, '#EEF5FD'], [0.35, '#9DC8F7'], [0.7, '#338CED'], [1, '#0E3D7E']]                           # 수익률 — 짙을수록 높다
+_DEEP = [[0, '#FFF3E8'], [0.35, '#F9BE8B'], [0.7, '#D9722B'], [1, '#7A3305']]                            # 낙폭 — 짙을수록 깊다
+
+
+def _grid(T: pd.DataFrame, fs: list, market: str) -> pd.DataFrame:
+    """팩터 1개(1b) 또는 2개(2a)만 조건으로 쓴 칸 — 운용 규칙은 전부 기본값. 돌려주는 열 = i(, j), CAGR, MDD, 매도."""
+    t = T[(T['market'] == market) & (T['tag'] == ('1b' if len(fs) == 1 else '2a'))]
+    out = []
+    for u, c, d, n in zip(t['uid'], t['CAGR'], t['MDD'], t['매도']):
+        k = dict((x.rpartition(':')[0], x.rpartition(':')[2]) for x in str(u).split('|')[-1].split('+'))
+        if set(k) == set(fs) and all(x.isdigit() for x in k.values()) and np.isfinite(c) and np.isfinite(d):
+            out.append((*(int(k[f]) for f in fs), float(c), float(d), int(n) if np.isfinite(n) else 0))
+    return pd.DataFrame(out, columns=['i', 'j'][:len(fs)] + ['CAGR', 'MDD', '매도'])
+
+
+def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (None, None), key: str = 'map'):
+    """고른 팩터의 구간별 경향(2026-12-26 차니). 1개 = 위아래 두 그래프(수익률·낙폭, 가로축 공유) · 2개 = 색 지도 두 장.
+
+    축 두 개를 한 그래프에 겹치지 않는다 — 눈금을 어떻게 잡느냐에 따라 두 선이 만나거나 벌어져 보인다.
+    """
+    T, plan = D['tried'], None
+    G = {m: _grid(T, fs, m) for m in mkts}
+    G = {m: g for m, g in G.items() if len(g)}
+    if not G:
+        return
+    for m in G:
+        plan = plan or str(T.loc[T['market'] == m, 'uid'].iloc[0]).split('|')[0]
+    lab = [[_short(f, i, plan) for i in range(len(_band_labels(f, plan=plan)))] for f in fs]
+    nm = [_fname(f) for f in fs]
+    ok = lambda x: x is not None and np.isfinite(float(x))
+    bm = {m: _baseline(D, m) for m in G}
+    st.markdown(f"#### {' × '.join(nm)} 구간별 수익률과 낙폭{_ptxt(period)}")
+    if len(fs) == 1:
+        fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.09,
+                            subplot_titles=('연 수익률 CAGR (%)', '최대 낙폭 MDD (%) — 위로 갈수록 얕음'))
+        for m, g in G.items():
+            g = g.sort_values('i')
+            thin = g['매도'] < min_sell
+            for r, c in ((1, 'CAGR'), (2, 'MDD')):
+                fig.add_trace(go.Scatter(
+                    x=[lab[0][i] for i in g['i']], y=g[c], mode='lines+markers', name=MK[m] + (f" (점선 = 지수 {bm[m]['BM_CAGR']:.1f}% / {bm[m]['BM_MDD']:.1f}%)" if ok(bm[m].get('BM_CAGR')) and ok(bm[m].get('BM_MDD')) else ''),
+                    legendgroup=m, showlegend=r == 1,
+                    line=dict(color=COL[m], width=2),
+                    marker=dict(size=8, color=['#FFFFFF' if t else COL[m] for t in thin], line=dict(width=2, color=COL[m])),
+                    customdata=g['매도'], hovertemplate=f'{MK[m]} %{{y:.1f}}% · 매도 %{{customdata:,}}건<extra></extra>'), row=r, col=1)
+                b = bm[m].get('BM_' + c)
+                if ok(b):
+                    fig.add_hline(y=float(b), row=r, col=1, line=dict(color=COL[m], width=1, dash='dot'))
+        fig.update_xaxes(categoryorder='array', categoryarray=lab[0])
+        fig.update_annotations(font_size=13, x=0, xanchor='left')
+        fig.update_layout(height=500, margin=dict(l=8, r=8, t=30, b=8), hovermode='x unified',
+                          legend=dict(orientation='h', yanchor='top', y=-0.16, x=0))
+        st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_trend_{key}')
+        for m, g in G.items():
+            h = g[g['매도'] >= min_sell]
+            if len(h):
+                a, b, c = h.loc[h['CAGR'].idxmax()], h.loc[h['MDD'].idxmax()], h.loc[h['CAGR'].idxmin()]
+                t = lambda r: lab[0][int(r['i'])].replace('~', '\\~')
+                st.markdown(f"- **{MK[m]}** 수익률 최고 **{t(a)}** ({a['CAGR']:.1f}% · 낙폭 {a['MDD']:.1f}%) · 최저 **{t(c)}** ({c['CAGR']:.1f}%) · "
+                            f"낙폭이 가장 얕은 구간 **{t(b)}** ({b['MDD']:.1f}% · 수익률 {b['CAGR']:.1f}%)")
+        st.caption(f'{nm[0]} **하나만** 조건으로 쓰고 운용 규칙은 기본값으로 둔 성적입니다. 이웃한 구간까지 함께 높거나 낮아야 경향이며, '
+                   f'한 구간만 솟은 것은 우연일 수 있습니다. 속이 빈 점은 매도 {min_sell}건 미만입니다.')
+    else:
+        x, y = (0, 1) if len(lab[0]) <= len(lab[1]) else (1, 0)          # 칸이 많은 팩터를 세로로 — 가로 글자가 겹치지 않게
+        cx, cy = 'ij'[x], 'ij'[y]
+        show = len(lab[x]) <= 10
+        for m, g in G.items():
+            h = g[g['매도'] >= min_sell]
+            if not len(h):
+                st.caption(f'{MK[m]} — 매도 {min_sell}건 이상인 칸이 없습니다.')
+                continue
+            q = {c: h.pivot(index=cy, columns=cx, values=c).reindex(index=range(len(lab[y])), columns=range(len(lab[x]))) for c in ('CAGR', 'MDD', '매도')}
+            b = bm[m].get('BM_CAGR')
+            mid = float(b) if ok(b) else 0.0
+            up = np.where(q['CAGR'].to_numpy() > mid, '▲', '')
+            for box, c, ttl, o in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'),
+                                      (f'연 수익률 (%) — 짙을수록 높음 · ▲ = 지수({mid:.1f}%) 초과', '최대 낙폭 (%) — 짙을수록 깊음'),
+                                      (dict(colorscale=_HIGH, zmin=float(h['CAGR'].quantile(.02)), zmax=float(h['CAGR'].quantile(.98)), text=up),
+                                       dict(colorscale=[[1 - a, z] for a, z in reversed(_DEEP)], zmin=float(h['MDD'].quantile(.02)), zmax=float(h['MDD'].quantile(.98))))):
+                fig = go.Figure(go.Heatmap(z=q[c].to_numpy(), x=lab[x], y=lab[y], xgap=2, ygap=2, hoverongaps=False,
+                                           customdata=np.dstack([q['CAGR'], q['MDD'], q['매도']]),
+                                           texttemplate=('%{z:.0f}' if show else '') + ('%{text}' if c == 'CAGR' else ''), textfont=dict(size=11),
+                                           colorbar=dict(thickness=10, len=0.9, outlinewidth=0),
+                                           hovertemplate=f'{nm[x]} %{{x}}<br>{nm[y]} %{{y}}<br>수익률 %{{customdata[0]:.1f}}% · 낙폭 %{{customdata[1]:.1f}}%'
+                                                         '<br>매도 %{customdata[2]:,.0f}건<extra></extra>', **o))
+                fig.update_layout(height=max(340, 24 * len(lab[y]) + 130), margin=dict(l=8, r=8, t=8, b=8), plot_bgcolor='#F6F7F9',
+                                  xaxis=dict(title=nm[x], type='category', showgrid=False), yaxis=dict(title=nm[y], type='category', showgrid=False))
+                with box:
+                    st.markdown(f'**{MK[m]}** {ttl}')
+                    st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_heat_{key}_{m}_{c}')
+            a = h.loc[h['CAGR'].idxmax()]
+            near = h[((h['i'] - a['i']).abs() <= 1) & ((h['j'] - a['j']).abs() <= 1) & (h.index != a.name)]['CAGR']
+            st.markdown(f"- **{MK[m]}** 수익률 최고 **{nm[0]} {lab[0][int(a['i'])]} · {nm[1]} {lab[1][int(a['j'])]}** ({a['CAGR']:.1f}% · 낙폭 {a['MDD']:.1f}%)".replace('~', '\\~')
+                        + (f" · 바로 옆 칸들의 평균 수익률 {near.mean():.1f}%" if len(near) else '')
+                        + f" · 지수 초과 {int((h['CAGR'] > mid).sum()):,}칸 / {len(h):,}칸")
+        st.caption(f'두 팩터만 조건으로 쓰고 운용 규칙은 기본값으로 둔 성적입니다. 짙은 칸이 **여러 개 붙어 있는 자리**가 경향이고, 홀로 짙은 칸은 우연일 수 있습니다. '
+                   f'빈칸은 매도 {min_sell}건 미만이거나 측정하지 않은 조합입니다.')
+    tsrc(SRC_PUB + ' · 단위 %', asof=_asof(D))
 
 
 def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, None)):
@@ -1794,6 +1903,11 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         else:
             st.warning('⚠️ **칸마다 측정 기간이 다릅니다.** ' + _msg)
     hit, cond = _combo_ui(D, v, mkts)
+    fs = [k.split('|', 2)[2] for k in st.session_state if str(k).startswith('exh_v|f|') and st.session_state[k]]
+    if len(fs) in (1, 2):
+        _trend(D, sorted(fs, key=lambda f: (f.split(':')[0] not in _F_FIRST, _fname(f))), mkts, min_sell, tsrc, period)
+    elif fs:
+        st.caption('구간별 수익률·낙폭 그래프는 팩터를 1개 또는 2개 골랐을 때 표시됩니다.')
     if hit is not None and not hit.any():
         #   0개는 성적이 나쁘다는 뜻이 아니라 그렇게 측정한 적이 없다는 뜻이다. 지어내지 않는다.
         st.info(f'{cond} — 이 조합으로 **측정한 이력이 없습니다**(성과 부진을 의미하지 않습니다). 한 전략은 팩터를 최대 3개까지 쓰고, '
@@ -2004,6 +2118,9 @@ def _tops(D: dict, v: pd.DataFrame, mkts: list, tsrc, period: tuple = (None, Non
             _at = list(df.columns).index('MDD(%)') + 1
             df.insert(_at, f"최신MDD(%)", _d)
             df.insert(_at, f"최신CAGR(%)", _c)
+    if _y0:                                      # 어느 기간의 성적인지 열 이름에 적는다(2026-12-26 차니 — 'CAGR' 만으로는 전체기간과 헷갈렸다)
+        _pn = _period_name(period)
+        df = df.rename(columns={c: f'{_pn} {c}' for c in ('CAGR(%)', 'MDD(%)')})
     tsrc(SRC_PUB + ' · 상위 30개' + (f' · {_y0}~{_y1}년' if _y0 else '') + ' · 단위 %/%p/건',
          asof=_asof(D))
     st.dataframe(df, hide_index=True, height=min(640, 60 + 30 * len(df)),
@@ -2970,6 +3087,7 @@ def _factor(D: dict, F: dict, mkts: list, min_sell: int, tsrc):
     base = {m: _baseline(D, m) for m in mkts}
     tabs = st.tabs(['요약', '순위 구간', '상·하위 몇 %', '실제 값 구간', '한쪽 제한'])
     with tabs[0]:
+        _trend(D, [key], mkts, min_sell, tsrc, key='fac')
         _f_summary(D, F, key, nm, mkts, base, min_sell, thin, tsrc)
     with tabs[1]:
         _f_quantile(D, F, key, nm, mkts, base, tsrc)
