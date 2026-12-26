@@ -1801,7 +1801,7 @@ def _edge_axis(f: str, plan) -> dict:
 
 
 def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (None, None), key: str = 'map'):
-    """고른 팩터의 구간별 경향(2026-12-26 차니). 1개 = 나란한 두 그래프(수익률·낙폭) · 2개 = 색 지도 두 장.
+    """고른 팩터의 구간별 경향(2026-12-26 차니). 1개 = 시장별 막대 두 장(수익률·낙폭) · 2개 = 색 지도 두 장.
 
     축 두 개를 한 그래프에 겹치지 않는다 — 눈금을 어떻게 잡느냐에 따라 두 선이 만나거나 벌어져 보인다.
     """
@@ -1818,24 +1818,27 @@ def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (
     bm = {m: _baseline(D, m) for m in G}
     st.markdown(f"#### {' × '.join(nm)} 구간별 수익률과 낙폭{_ptxt(period)}")
     if len(fs) == 1:
-        for box, c, ttl in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), ('연 수익률 CAGR (%)', '최대 낙폭 MDD (%) — 위로 갈수록 얕음')):
-            fig = go.Figure()
-            for m, g in G.items():
-                g = g.sort_values('i')
-                b = bm[m].get('BM_' + c)
-                fig.add_trace(go.Scatter(
-                    x=g['i'], y=g[c], mode='lines+markers', name=MK[m] + (f' (점선 = 지수 {float(b):.1f}%)' if ok(b) else ''),
-                    line=dict(color=COL[m], width=2),
-                    marker=dict(size=8, color=['#FFFFFF' if n < min_sell else COL[m] for n in g['매도']], line=dict(width=2, color=COL[m])),
+        for m, g in G.items():
+            g = g.sort_values('i')
+            for box, c, ttl in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), ('연 수익률', '최대 낙폭')):
+                b = float(bm[m]['BM_' + c]) if ok(bm[m].get('BM_' + c)) else None
+                up = (g[c] > b).to_numpy() if b is not None else np.zeros(len(g), bool)
+                thin = (g['매도'] < min_sell).to_numpy()
+                fig = go.Figure(go.Bar(
+                    x=g['i'], y=g[c], width=.78, marker=dict(color=[COL[m] if u else '#B8C0CC' for u in up], opacity=[.35 if t else 1 for t in thin], cornerradius=3),
                     customdata=[[lab[0][k], n] for k, n in zip(g['i'], g['매도'])],
-                    hovertemplate=f'{MK[m]} {nm[0]} %{{customdata[0]}}<br>%{{y:.1f}}% · 매도 %{{customdata[1]:,}}건<extra></extra>'))
-                if ok(b):
-                    fig.add_hline(y=float(b), line=dict(color=COL[m], width=1, dash='dot'))
-            fig.update_layout(height=320, margin=dict(l=8, r=8, t=8, b=8), hovermode='closest', xaxis=_edge_axis(fs[0], plan),
-                              legend=dict(orientation='h', yanchor='bottom', y=1.02, x=0), showlegend=True)
-            with box:
-                st.markdown(f'**{ttl}**')
-                st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_trend_{key}_{c}')
+                    hovertemplate=f'{nm[0]} %{{customdata[0]}}<br>{ttl} %{{y:.1f}}% · 매도 %{{customdata[1]:,}}건<extra></extra>'))
+                if b is not None:
+                    fig.add_hline(y=b, line=dict(color='#111827', width=1.5, dash='dot'), annotation_text=f'지수 {b:.1f}%', annotation_position='top right' if c == 'CAGR' else 'bottom right',
+                                  annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color='#111827')))
+                q = g[~thin]
+                for r in ([q.loc[q[c].idxmax()]] if len(q) else []):          # 가장 좋은 구간 하나에만 숫자를 적는다
+                    fig.add_annotation(x=r['i'], y=r[c], text=f'<b>{r[c]:.1f}</b>', showarrow=False, yshift=10 if r[c] > 0 else -11, bgcolor='rgba(255,255,255,0.88)', borderpad=1, font=dict(size=12, color='#111827'))
+                fig.update_layout(height=250, margin=dict(l=8, r=8, t=14, b=8), showlegend=False, xaxis=_edge_axis(fs[0], plan),
+                                  yaxis=dict(zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1))
+                with box:
+                    st.markdown(f"**{MK[m]} {ttl} (%)** — " + (f"지수보다 {'높은' if c == 'CAGR' else '얕은'} 구간 {int((up & ~thin).sum())}개 / {int((~thin).sum())}개" if b is not None else '지수 비교값 확인 불가'))
+                    st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_trend_{key}_{m}_{c}')
         for m, g in G.items():
             h = g[g['매도'] >= min_sell]
             if len(h):
@@ -1844,7 +1847,7 @@ def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (
                 st.markdown(f"- **{MK[m]}** 수익률 최고 **{t(a)}** ({a['CAGR']:.1f}% · 낙폭 {a['MDD']:.1f}%) · 최저 **{t(c)}** ({c['CAGR']:.1f}%) · "
                             f"낙폭이 가장 얕은 구간 **{t(b)}** ({b['MDD']:.1f}% · 수익률 {b['CAGR']:.1f}%)")
         st.caption(f'{nm[0]} **하나만** 조건으로 쓰고 운용 규칙은 기본값으로 둔 성적입니다. 이웃한 구간까지 함께 높거나 낮아야 경향이며, '
-                   f'한 구간만 솟은 것은 우연일 수 있습니다. 속이 빈 점은 매도 {min_sell}건 미만입니다.')
+                   f'한 구간만 솟은 것은 우연일 수 있습니다. 색 막대는 지수보다 나은 구간, 회색 막대는 그 외, 흐린 막대는 매도 {min_sell}건 미만입니다.')
     else:
         x, y = (0, 1) if len(lab[0]) <= len(lab[1]) else (1, 0)          # 칸이 많은 팩터를 세로로 — 가로 글자가 겹치지 않게
         cx, cy = 'ij'[x], 'ij'[y]
@@ -1946,67 +1949,57 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         return [f'{n}<br>CAGR {c:.1f}% · MDD {d:.1f}% · 매도 {int(sl) if np.isfinite(sl) else 0}건'
                 for n, c, d, sl in zip(_nm(q), q['CAGR'], q['MDD'], q['매도'].fillna(0))]
 
-    fig = go.Figure()
-    if hit is not None:                                 # 고르지 않은 칸은 회색으로 깔아 둔다
-        rest = v[~hit]
-        if len(rest):
-            fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers',
-                                       name=f'나머지 {len(rest):,}', hoverinfo='skip',
-                                       marker=dict(size=3, color='#C7CDD6', opacity=0.22)))
-    for m in mkts:
-        s = v[(v['market'] == m) & hit] if hit is not None else v[v['market'] == m]
-        if not len(s):
-            continue
-        fig.add_trace(go.Scattergl(x=s['CAGR'], y=s['MDD'], mode='markers',
-                                   name=f'{MK[m]} {len(s):,}' if hit is not None else MK[m],
-                                   marker=dict(size=6 if hit is not None else 4, color=COL[m],
-                                               opacity=0.75 if hit is not None else 0.35),
-                                   customdata=s['uid'], text=_txt(s),
-                                   hovertemplate='%{text}<extra></extra>'))
-    if len(front):
-        # 점 크기 = 매도 건수. 맨 위(MDD 0 근처)의 '거의 거래 안 해서 안 깨진 칸' 이 작게 보이게 한다.
-        #   ⚠️ 파레토의 **정의는 건드리지 않는다** — research/exhaustive_search.pareto 와 같아야 한다.
-        _sl = front['매도'].fillna(0).to_numpy(float)
-        _mx = max(float(np.nanmax(_sl)) if len(_sl) else 0.0, 1.0)
-        _sz = 5.0 + 11.0 * np.sqrt(np.clip(_sl, 0.0, None) / _mx)
-        fig.add_trace(go.Scattergl(x=front['CAGR'], y=front['MDD'], mode='markers', name='최상위 전략',
-                                   marker=dict(size=_sz, color='#F59E0B', line=dict(width=1, color='#92400E')),
-                                   customdata=front['uid'],
-                                   text=[f'{n}<br>매도 {int(x) if np.isfinite(x) else 0}건'
-                                         for n, x in zip(_nm(front), front['매도'].fillna(0))],
-                                   hovertemplate='%{text}<br>CAGR %{x:.1f}% · MDD %{y:.1f}%<extra></extra>'))
-    for m in mkts:                                      # 자리표(출발 규칙) · 지수
-        b = _baseline(D, m)
-        if b.get('CAGR') is not None and b.get('MDD') is not None:
-            # showlegend=False — 점 옆에 '출발 규칙' 글자가 이미 붙어 있다. 모바일(320px)에서 범례가
-            #   다섯 줄로 접히며 그림 위를 덮었다(12-20 실측). 범례를 셋으로 줄이면 한 줄에 들어간다.
-            fig.add_trace(go.Scattergl(x=[b.get('CAGR')], y=[b.get('MDD')], mode='markers',
-                                       name=f'{MK[m]} 기준 규칙', showlegend=False,
-                                       hovertemplate=f'{MK[m]} 기준 규칙<br>CAGR %{{x:.1f}}% · MDD %{{y:.1f}}%<extra></extra>',
-                                       marker=dict(size=13, color=COL[m], symbol='star', line=dict(width=1, color='#111'))))
-            fig.add_annotation(x=b.get('CAGR'), y=b.get('MDD'), text='기준 규칙', showarrow=False, yshift=-17,
-                               bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color=COL[m]))
-        bm = b.get('BM_CAGR')
-        if bm is not None and np.isfinite(float(bm or np.nan)):
-            fig.add_vline(x=float(bm), line=dict(color=COL[m], width=1, dash='dot'),
-                          annotation_text=f'{MK[m]} 지수 {float(bm):.1f}%',
-                          annotation_position='top left' if m == 'KR' else 'top right',
-                          annotation=dict(bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color=COL[m])))
-    # 범례는 **그림 아래**로 (2026-12-20). 위에 두면 320px 폭에서 항목 4~5개가 세로로 접히며
-    #   지수 점선 주석과 데이터 위를 덮었다(실측). 아래로 내리면 어느 폭에서도 그림을 가리지 않는다.
-    #   바로 아래 두 차트(분포·샤프)는 항목이 2개뿐이라 한 줄에 들어가므로 그대로 둔다.
-    fig.update_layout(height=420, margin=dict(l=8, r=8, t=28, b=8),
-                      legend=dict(orientation='h', yanchor='top', y=-0.18, x=0),
-                      xaxis=dict(title='연 수익률 (%)',
-                                 zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
-                      yaxis=dict(title='최대 낙폭 (%)'))
+    # 2026-12-26 차니 "눈에 확 들어오지 않는다" — 전에는 지수에 못 미친 97.5% 가 가장 진한 색이었고 미국 점이 한국 점을 덮었다.
+    #   시장별로 한 장씩 나누고, 색은 **지수보다 많이 벌고 덜 잃은 전략**에만 쓴다. 나머지는 회색으로 남긴다(빼지 않는다).
+    bms = {m: _baseline(D, m) for m in mkts}
+    num = lambda x: float(x) if x is not None and np.isfinite(float(x)) else None
+    show = pd.concat([pick, front]) if len(front) else pick
+    xr = [min(float(show['CAGR'].quantile(.002)), -2.0) - 1, max([float(show['CAGR'].max())] + [num(b.get('BM_CAGR')) or 0 for b in bms.values()]) + 2]
     st.markdown(f'#### 수익과 낙폭{_ptxt(period)}')
-    st.markdown((f'{cond} · ' if cond else '') + f'전략 {len(pick):,}개 · 최상위 {len(front):,}개')
-    st.caption('점 하나가 전략 하나입니다. **오른쪽 위**일수록 많이 벌고 덜 잃은 전략, 점선은 지수 수익률, **주황색**은 수익과 낙폭 모두에서 '
-               '앞서는 다른 전략이 없는 최상위 전략입니다. 점을 누르면 조건이 아래에 표시됩니다.')
-    _ev = st.plotly_chart(_axfit(fig), use_container_width=True, on_select='rerun',
-                          selection_mode='points', key='exh_scatter')
-    _picked(_ev, D, EX, tsrc)
+    st.markdown((f'{cond} · ' if cond else '') + f'전략 {len(pick):,}개 · 점 하나가 전략 하나이며, **색칠한 영역 안의 점**이 지수보다 많이 벌고 덜 잃은 전략입니다.')
+    evs = []
+    for box, m in zip(st.columns(len(mkts), gap='small'), mkts):
+        b, s = bms[m], pick[pick['market'] == m]
+        bc, bd = num(b.get('BM_CAGR')), num(b.get('BM_MDD'))
+        win = (s['CAGR'] > bc) & (s['MDD'] > bd) if bc is not None and bd is not None else pd.Series(False, index=s.index)
+        fig = go.Figure()
+        if bc is not None and bd is not None:
+            fig.add_shape(type='rect', x0=bc, x1=xr[1], y0=bd, y1=2, fillcolor=COL[m], opacity=.07, line_width=0, layer='below')
+        rest = v[~hit & (v['market'] == m)] if hit is not None else v[:0]
+        if len(rest):                                   # 고르지 않은 전략은 더 옅게 깔아 둔다
+            fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers', name='고르지 않은 전략', hoverinfo='skip',
+                                       marker=dict(size=3, color='#D5DAE2', opacity=.35)))
+        for d, nm, mk in ((s[~win], '그 외', dict(size=4, color='#A3ABB8', opacity=.6 if hit is not None else .22)),
+                          (s[win], '지수보다 우수', dict(size=6, color=COL[m], opacity=.75))):
+            if len(d):
+                fig.add_trace(go.Scattergl(x=d['CAGR'], y=d['MDD'], mode='markers', name=f'{nm} {len(d):,}개', marker=mk,
+                                           customdata=d['uid'], text=_txt(d), hovertemplate='%{text}<extra></extra>'))
+        f = front[front['market'] == m] if len(front) else front
+        if len(f):
+            # 최상위의 **정의는 건드리지 않는다** — research/exhaustive_search.pareto 와 같아야 한다.
+            f = f.sort_values('CAGR')
+            fig.add_trace(go.Scattergl(x=f['CAGR'], y=f['MDD'], mode='markers', name=f'최상위 {len(f):,}개',
+                                       marker=dict(size=8, color='#F59E0B', line=dict(width=1, color='#FFFFFF')),
+                                       customdata=f['uid'], text=_txt(f), hovertemplate='%{text}<extra></extra>'))
+        for x, y, t, sym, up in ((bc, bd, '지수', 'diamond', 1), (num(b.get('CAGR')), num(b.get('MDD')), '기준 규칙', 'star', -1)):
+            if x is None or y is None:
+                continue
+            fig.add_trace(go.Scattergl(x=[x], y=[y], mode='markers', showlegend=False, name=t,         # gl — 일반 점은 gl 점 밑에 깔려 안 보인다
+                                     hovertemplate=f'{MK[m]} {t}<br>CAGR %{{x:.1f}}% · MDD %{{y:.1f}}%<extra></extra>',
+                                     marker=dict(size=13, color='#111827', symbol=sym, line=dict(width=2, color='#FFFFFF'))))
+            fig.add_annotation(x=x, y=y, text=f'{t} {x:.1f} / {y:.0f}%' if up > 0 else t, showarrow=False, xanchor=('left' if x < xr[0] + .55 * (xr[1] - xr[0]) else 'right') if up > 0 else 'center',
+                               xshift=(10 if x < xr[0] + .55 * (xr[1] - xr[0]) else -10) if up > 0 else 0, yshift=-14 if up > 0 else 16, bgcolor='rgba(255,255,255,0.88)', font=dict(size=11, color='#111827'))
+        fig.update_layout(height=430, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', yanchor='top', y=-0.16, x=0, itemsizing='constant'),
+                          xaxis=dict(title='연 수익률 (%)', range=xr, zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1),
+                          yaxis=dict(title='최대 낙폭 (%)', range=[-103, 3]))
+        with box:
+            st.markdown(f'**{MK[m]}** — 지수보다 우수한 전략 **{int(win.sum()):,}개** ({win.mean() * 100:.1f}%)' if len(s) and bc is not None and bd is not None
+                        else f'**{MK[m]}** — ' + ('지수 비교값 확인 불가' if len(s) else '해당하는 전략이 없습니다'))
+            evs.append(st.plotly_chart(_axfit(fig), use_container_width=True, on_select='rerun', selection_mode='points', key=f'exh_scatter_{m}'))
+    st.caption('오른쪽 위일수록 많이 벌고 덜 잃은 전략입니다. **주황색(최상위)** 은 수익과 낙폭 모두에서 앞서는 다른 전략이 없는 전략입니다. 점을 누르면 조건이 아래에 표시됩니다.'
+               + (f' 연 수익률이 {xr[0]:.0f}%보다 낮은 전략 {int(low):,}개는 그림 왼쪽 밖에 있습니다.' if (low := (pick['CAGR'] < xr[0]).sum()) else ''))
+    for e in evs:
+        _picked(e, D, EX, tsrc)
     return pick
 
 

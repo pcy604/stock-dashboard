@@ -115,3 +115,11 @@ def test_구간_축은_경계값을_한_번씩만_적는다():
     r = U._edge_axis('rsi:14', 'p4')
     assert r['ticktext'] == [str(x) for x in range(0, 101, 10)] and r['tickvals'][0] == -.5
     assert U._edge_axis('debt', 'p4')['ticktext'][1] == '10' and U._edge_axis('roe', 'p4')['tickvals'][0] == .5   # 0 미만 칸은 왼쪽이 열려 있다
+
+
+def test_산점도에서_색칠한_전략_수가_맨_위_결론과_같다():
+    """그림 위 숫자와 머리글 숫자는 같은 정의(지수보다 수익률이 높고 낙폭이 얕음)여야 한다."""
+    import inspect
+    c, h = inspect.getsource(U._charts), inspect.getsource(U._market_facts)
+    assert "(s['CAGR'] > bc) & (s['MDD'] > bd)" in c and "(v['CAGR'] > c) & (v['MDD'] > d)" in h
+    assert 'exh_scatter_{m}' in c and '그림 왼쪽 밖' in c          # 시장별 한 장 · 잘린 점은 몇 개인지 적는다
