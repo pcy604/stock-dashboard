@@ -595,19 +595,32 @@ def _load(key: tuple) -> dict:
         N['Calmar'] = np.nan
         T = pd.concat([T, N[COLS]], ignore_index=True) if len(T) else N[COLS]
         del N, q, new
+    canon_n = 0
     if len(T):
-        T['canon'] = [_canon(u) for u in T['uid']]
+        canon_n = len({hash(_canon(u)) for u in T['uid']})      # 개수만 쓴다 — 글자 열로 들고 있으면 33만 줄에 30MB(2026-12-26)
         same = {}
         T['facs'] = [same.setdefault(f, f) for f in map(_uid_facs, T['uid'])]          # 2026-12-18 산점도 팩터 강조용 · 같은 묶음은 하나를 나눠 쓴다
     else:
-        T['canon'] = pd.Series(dtype='object')
         T['facs'] = pd.Series(dtype='object')
+    _give_back()
     return dict(summary=S, tried=T, cand=C, bad_tried=bad_t, bad_cand=bad_c,
                 real=real, vals=_rule_values(T),
                 old_plan=old_plan,               # 옛 판을 이어 붙인 시장 — 화면이 그 사실을 띄운다
                 name2uid=name2uid, body2uid=body2uid,
                 uid_n=int(T['uid'].nunique()) if len(T) else 0,
-                canon_n=int(T['canon'].nunique()) if len(T) else 0, row_n=len(T))
+                canon_n=canon_n, row_n=len(T))
+
+
+def _give_back():
+    """표를 읽느라 잠깐 쓴 메모리를 서버에 돌려준다(2026-12-26 — 33만 줄을 읽으면 80MB 가 남아 있었다)."""
+    try:
+        import pyarrow as pa
+        import mem_trim
+        pa.default_memory_pool().release_unused()
+        mem_trim._state['at'] = 0.0
+        mem_trim.trim()
+    except Exception:
+        pass
 
 
 def _shared() -> dict:
@@ -942,29 +955,48 @@ def _real_years(market: str) -> list:
         return []
 
 
-@st.cache_resource(ttl=3600 * 6, max_entries=1, show_spinner=False)
-def _years(key: tuple) -> dict:                      # ⚠️ 이름이 _ 로 시작하면 streamlit 캐시가 무시해 새 파일이 6시간 안 보인다
-    """{시장: dict(uid=Index, A={'r': 칸×연도, …}, meta=…)}. 파일이 없거나 깨진 시장은 빠진다."""
+def _year_span() -> dict:
+    """{시장: 연도별 자료가 있는 해} — 표는 읽지 않는다."""
     out = {}
     for m in ('KR', 'US'):
+        ys = _real_years(m) if _has_real(m) else []
+        if not ys:
+            try:
+                ys = json.load(open(os.path.join(YDIR, m + '.json'), encoding='utf-8'))['years']
+            except Exception:
+                continue
+        out[m] = ys
+    return out
+
+
+@st.cache_resource(ttl=3600 * 6, max_entries=1, show_spinner=False)
+def _years(key: tuple, y0=None, y1=None) -> dict:                      # ⚠️ 이름이 _ 로 시작하면 streamlit 캐시가 무시해 새 파일이 6시간 안 보인다
+    """{시장: dict(uid=Index, A={'r': 칸×연도, …}, meta=…)}. 파일이 없거나 깨진 시장은 빠진다. 고른 해만 읽는다 — 33만 줄 × 23년을 늘 들고 있으면 150MB 다(2026-12-26)."""
+    out = {}
+    pick = lambda ys: [y for y in ys if (y0 or y) <= y <= (y1 or y)]
+    cols = lambda ys: [f'{c}{y}' for c in LS.COLS for y in ys]
+    for m in ('KR', 'US'):
         try:
-            ys = (_real_years(m) or []) if _has_real(m) else []
-            d, meta = _real(m, ['uid', 'has_y'] + [f'{c}{y}' for c in ('r', 'hi', 'lo', 'dd', 'n') for y in ys]) if ys else (None, {})
+            ys = pick(_real_years(m) or []) if _has_real(m) else []
+            d, meta = _real(m, ['uid', 'has_y'] + cols(ys)) if ys else (None, {})
             if d is not None:
                 d = d[d['has_y']]
             else:
                 meta = json.load(open(os.path.join(YDIR, m + '.json'), encoding='utf-8'))
-                d = pd.read_parquet(os.path.join(YDIR, m + '.parquet'))
-            A = {c: d[[f'{c}{y}' for y in meta['years']]].to_numpy() for c in ('r', 'hi', 'lo', 'dd', 'n')}
-            out[m] = dict(uid=pd.Index(d['uid']), A=A, meta=meta)
+                ys = pick(meta['years'])
+                d = pd.read_parquet(os.path.join(YDIR, m + '.parquet'), columns=['uid'] + cols(ys))
+            if not ys:
+                continue
+            A = {c: d[[f'{c}{y}' for y in ys]].to_numpy() for c in LS.COLS}
+            out[m] = dict(uid=pd.Index(d['uid']), A=A, meta=dict(meta, years=ys))
         except Exception:
             continue
     return out
 
 
-def _period_pick(Y: dict, mkts: list) -> tuple:
+def _period_pick(ysp: dict, mkts: list) -> tuple:
     """기간 고르기. 돌려주는 것 = (y0, y1) 또는 (None, None) = 전체 기간. 고른 연도는 맨 위 비교표에 나온다."""
-    ys = sorted({y for m in mkts if m in Y for y in Y[m]['meta']['years']})
+    ys = sorted({y for m in mkts for y in ysp.get(m, [])})
     if len(ys) < 3:
         st.caption(f"기간 필터 — {' · '.join(MK[m] for m in mkts)}은(는) 연도별 자료가 아직 없어 전체 기간만 봅니다.")
         return None, None
@@ -3798,15 +3830,14 @@ def render(tsrc, market: str | None = None):
     mkts = have_m if msel == '전체' else [m for m in have_m if MK[m] == msel]
     _per, DP, _info = (None, None), D, []
     if ACTIVE == DIR:    # 기간 — 비교표·산점도·목록이 모두 따른다
-        Y = _years(_ykey())
         with bar:
-            _per = _period_pick(Y, mkts)
+            _per = _period_pick(_year_span(), mkts)
     # 택1 = segmented_control (사이트 공통 컨트롤 표준 — selectbox 는 항목 10개+ 일 때만)
     mins = bar.segmented_control('최소 매도 건수', [MIN_SELL, 50, 100, 200, 500], default=MIN_SELL, width='content',
                                  key='exh_minsell', format_func=lambda v: f'{v:,}',
                                  help=f'매도 {MIN_SELL}건 미만은 성적으로 세지 않습니다(우연입니다). 더 올리면 표본이 두꺼운 전략만 남습니다.') or MIN_SELL
     if _per[0]:
-        DP, _info = _apply_period(D, Y, *_per)
+        DP, _info = _apply_period(D, _years(_ykey(), *_per), *_per)
         _period_note([x for x in _info if x['market'] in mkts], mkts)
 
     with top:
