@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-24",
-  "total": 383,
+  "date": "2026-12-26",
+  "total": 380,
   "stocks": [
     {
       "market": "KR",
@@ -29,7 +29,7 @@
       "sym": "012330",
       "name": "현대모비스",
       "marcap": 41362379392500,
-      "pct_change": 18.72,
+      "pct_change": 18.08,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -42,7 +42,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -43.7,
+      "dist_52w": -44.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -51,7 +51,7 @@
       "sym": "066570",
       "name": "LG전자",
       "marcap": 28856237512200,
-      "pct_change": 10.22,
+      "pct_change": 10.09,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -73,7 +73,7 @@
       "sym": "018260",
       "name": "삼성에스디에스",
       "marcap": 23669156916000,
-      "pct_change": 3.26,
+      "pct_change": 4.97,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -86,7 +86,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -22.5,
+      "dist_52w": -21.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -95,139 +95,6 @@
       "sym": "138040",
       "name": "메리츠금융지주",
       "marcap": 22340860945500,
-      "pct_change": 8.46,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -10.1,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "003550",
-      "name": "LG",
-      "marcap": 16343855632400,
-      "pct_change": 5.97,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -41.8,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "307950",
-      "name": "현대오토에버",
-      "marcap": 13711991000000,
-      "pct_change": 20.51,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -53.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "323410",
-      "name": "카카오뱅크",
-      "marcap": 10395339526600,
-      "pct_change": 3.54,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -25.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "443060",
-      "name": "HD현대마린솔루션",
-      "marcap": 9168442570000,
-      "pct_change": 0.24,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -28.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "161390",
-      "name": "한국타이어앤테크놀로지",
-      "marcap": 8101429512600,
-      "pct_change": 4.13,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -16.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "018880",
-      "name": "한온시스템",
-      "marcap": 3951067666700,
       "pct_change": 7.57,
       "signals": [
         "이평선수렴",
@@ -241,7 +108,140 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -35.4,
+      "dist_52w": -10.9,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "003550",
+      "name": "LG",
+      "marcap": 16343855632400,
+      "pct_change": 5.88,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -41.9,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "307950",
+      "name": "현대오토에버",
+      "marcap": 13711991000000,
+      "pct_change": 21.36,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -53.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "323410",
+      "name": "카카오뱅크",
+      "marcap": 10395339526600,
+      "pct_change": 2.83,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -26.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "443060",
+      "name": "HD현대마린솔루션",
+      "marcap": 9168442570000,
+      "pct_change": 0.0,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -28.7,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "161390",
+      "name": "한국타이어앤테크놀로지",
+      "marcap": 8101429512600,
+      "pct_change": 3.81,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -16.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "018880",
+      "name": "한온시스템",
+      "marcap": 3951067666700,
+      "pct_change": 7.99,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -35.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -250,7 +250,7 @@
       "sym": "002380",
       "name": "KCC",
       "marcap": 3892381549000,
-      "pct_change": 4.33,
+      "pct_change": 4.11,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -263,7 +263,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -32.1,
+      "dist_52w": -32.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -272,7 +272,7 @@
       "sym": "001450",
       "name": "현대해상",
       "marcap": 3848958487500,
-      "pct_change": 2.25,
+      "pct_change": 1.46,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -285,7 +285,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -16.8,
+      "dist_52w": -17.5,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -294,7 +294,7 @@
       "sym": "007340",
       "name": "DN오토모티브",
       "marcap": 2919692163500,
-      "pct_change": 10.78,
+      "pct_change": 10.89,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -316,7 +316,7 @@
       "sym": "004800",
       "name": "효성",
       "marcap": 2629917939700,
-      "pct_change": 5.41,
+      "pct_change": 5.01,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -329,7 +329,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -50.4,
+      "dist_52w": -50.6,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -338,7 +338,7 @@
       "sym": "181710",
       "name": "NHN",
       "marcap": 2486097408500,
-      "pct_change": 14.31,
+      "pct_change": 13.42,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -351,7 +351,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -13.0,
+      "dist_52w": -13.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -360,7 +360,7 @@
       "sym": "282330",
       "name": "BGF리테일",
       "marcap": 2399499583500,
-      "pct_change": -0.43,
+      "pct_change": -0.14,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -373,7 +373,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -11.6,
+      "dist_52w": -11.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -382,7 +382,7 @@
       "sym": "005440",
       "name": "현대지에프홀딩스",
       "marcap": 2286075520620,
-      "pct_change": 10.51,
+      "pct_change": 10.08,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -395,7 +395,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -34.1,
+      "dist_52w": -34.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -404,7 +404,7 @@
       "sym": "281820",
       "name": "케이씨텍",
       "marcap": 2276846015000,
-      "pct_change": -0.18,
+      "pct_change": 0.88,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -417,7 +417,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -15.1,
+      "dist_52w": -14.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -426,7 +426,7 @@
       "sym": "068760",
       "name": "셀트리온제약",
       "marcap": 1818275495400,
-      "pct_change": 1.74,
+      "pct_change": 1.61,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -439,7 +439,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -47.6,
+      "dist_52w": -47.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -448,7 +448,7 @@
       "sym": "006040",
       "name": "동원산업",
       "marcap": 1787703169500,
-      "pct_change": 13.18,
+      "pct_change": 12.34,
       "signals": [
         "거래량폭발",
         "이평선수렴",
@@ -462,7 +462,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -11.7,
+      "dist_52w": -12.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -471,7 +471,7 @@
       "sym": "023590",
       "name": "다우기술",
       "marcap": 1783437254400,
-      "pct_change": 11.52,
+      "pct_change": 11.65,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -490,32 +490,10 @@
     },
     {
       "market": "KR",
-      "sym": "000120",
-      "name": "CJ대한통운",
-      "marcap": 1635645064800,
-      "pct_change": 7.86,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -52.8,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
       "sym": "001800",
       "name": "오리온홀딩스",
       "marcap": 1564072952000,
-      "pct_change": 6.76,
+      "pct_change": 6.56,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -528,7 +506,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -13.0,
+      "dist_52w": -13.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -537,7 +515,7 @@
       "sym": "204270",
       "name": "제이앤티씨",
       "marcap": 1402825300500,
-      "pct_change": 16.11,
+      "pct_change": 16.59,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -550,7 +528,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -13.1,
+      "dist_52w": -12.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -559,7 +537,7 @@
       "sym": "347700",
       "name": "스피어",
       "marcap": 1397041910200,
-      "pct_change": 1.12,
+      "pct_change": 0.93,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -572,7 +550,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -52.6,
+      "dist_52w": -52.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -581,7 +559,7 @@
       "sym": "006120",
       "name": "SK디스커버리",
       "marcap": 1365238078400,
-      "pct_change": 9.12,
+      "pct_change": 9.96,
       "signals": [
         "52주신고가",
         "RSI/MACD"
@@ -594,7 +572,7 @@
       "sig_cup": false,
       "sig_maconv": false,
       "sig_rsimacd": true,
-      "dist_52w": 3.5,
+      "dist_52w": 4.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -603,7 +581,7 @@
       "sym": "012630",
       "name": "HDC",
       "marcap": 1334982629700,
-      "pct_change": 5.09,
+      "pct_change": 4.87,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -616,7 +594,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -22.5,
+      "dist_52w": -22.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -625,7 +603,7 @@
       "sym": "192080",
       "name": "더블유게임즈",
       "marcap": 1312755016000,
-      "pct_change": 3.83,
+      "pct_change": 3.16,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -638,7 +616,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -18.4,
+      "dist_52w": -19.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -647,7 +625,7 @@
       "sym": "192400",
       "name": "쿠쿠홀딩스",
       "marcap": 981516306000,
-      "pct_change": 6.11,
+      "pct_change": 5.34,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -660,7 +638,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -11.5,
+      "dist_52w": -12.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -669,7 +647,7 @@
       "sym": "009450",
       "name": "경동나비엔",
       "marcap": 962983931200,
-      "pct_change": 3.74,
+      "pct_change": 2.96,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -682,7 +660,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -16.9,
+      "dist_52w": -17.5,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -691,30 +669,7 @@
       "sym": "000370",
       "name": "한화손해보험",
       "marcap": 898889645500,
-      "pct_change": 6.33,
-      "signals": [
-        "거래량폭발",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": true,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -28.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "007700",
-      "name": "F&F홀딩스",
-      "marcap": 819445988650,
-      "pct_change": 26.02,
+      "pct_change": 5.91,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -727,7 +682,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -7.1,
+      "dist_52w": -28.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -736,7 +691,7 @@
       "sym": "003850",
       "name": "보령",
       "marcap": 784952944050,
-      "pct_change": 3.84,
+      "pct_change": 3.27,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -749,7 +704,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -14.8,
+      "dist_52w": -15.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -758,7 +713,7 @@
       "sym": "189300",
       "name": "인텔리안테크",
       "marcap": 752698539700,
-      "pct_change": 16.34,
+      "pct_change": 15.68,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -771,7 +726,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -60.9,
+      "dist_52w": -61.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -780,7 +735,7 @@
       "sym": "093050",
       "name": "LF",
       "marcap": 742696000000,
-      "pct_change": 5.19,
+      "pct_change": 5.39,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -793,7 +748,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -4.2,
+      "dist_52w": -4.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -802,452 +757,7 @@
       "sym": "268280",
       "name": "미원에스씨",
       "marcap": 700500000000,
-      "pct_change": 5.97,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -4.8,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "036810",
-      "name": "에프에스티",
-      "marcap": 635421307150,
-      "pct_change": 2.3,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -43.2,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "027360",
-      "name": "아주IB투자",
-      "marcap": 625110294960,
-      "pct_change": 23.61,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -74.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "027410",
-      "name": "BGF",
-      "marcap": 557982099950,
-      "pct_change": 29.57,
-      "signals": [
-        "52주신고가",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "역사적",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": 5.9,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "003300",
-      "name": "한일홀딩스",
-      "marcap": 541091842200,
-      "pct_change": -1.41,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -26.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "058650",
-      "name": "세아홀딩스",
-      "marcap": 538535340800,
-      "pct_change": 0.37,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -27.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "030520",
-      "name": "한컴",
-      "marcap": 504147662400,
-      "pct_change": 6.94,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -21.1,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "340570",
-      "name": "티앤엘",
-      "marcap": 502994756000,
-      "pct_change": 4.98,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -11.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "236200",
-      "name": "슈프리마",
-      "marcap": 497965805400,
-      "pct_change": 6.58,
-      "signals": [
-        "52주신고가",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": 1.1,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "072710",
-      "name": "농심홀딩스",
-      "marcap": 473518359000,
-      "pct_change": 13.42,
-      "signals": [
-        "52주신고가",
-        "거래량폭발",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 4,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": true,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": 0.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "004700",
-      "name": "조광피혁",
-      "marcap": 466769487600,
-      "pct_change": 2.32,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -16.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "000070",
-      "name": "삼양홀딩스",
-      "marcap": 466133535000,
-      "pct_change": 9.23,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -15.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "029530",
-      "name": "신도리코",
-      "marcap": 430763672800,
-      "pct_change": 3.92,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -34.8,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "101730",
-      "name": "위메이드맥스",
-      "marcap": 424170141440,
-      "pct_change": 6.62,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -38.8,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "002810",
-      "name": "삼영무역",
-      "marcap": 420123067000,
-      "pct_change": 8.77,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -6.5,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "016590",
-      "name": "신대양제지",
-      "marcap": 411037764000,
-      "pct_change": 2.91,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -43.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "073490",
-      "name": "LIG아큐버",
-      "marcap": 403003838000,
-      "pct_change": 13.28,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -15.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "003000",
-      "name": "부광약품",
-      "marcap": 395152007355,
-      "pct_change": 1.51,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -59.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "092230",
-      "name": "KPX홀딩스",
-      "marcap": 369213641500,
-      "pct_change": 1.18,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -10.7,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "017890",
-      "name": "한국알콜",
-      "marcap": 358065123920,
-      "pct_change": 13.18,
-      "signals": [
-        "52주신고가",
-        "거래량폭발",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": true,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": false,
-      "sig_rsimacd": true,
-      "dist_52w": 1.8,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "024720",
-      "name": "콜마홀딩스",
-      "marcap": 357024056190,
-      "pct_change": 0.77,
+      "pct_change": 4.55,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1266,10 +776,10 @@
     },
     {
       "market": "KR",
-      "sym": "009290",
-      "name": "광동제약",
-      "marcap": 353578636800,
-      "pct_change": 5.93,
+      "sym": "036810",
+      "name": "에프에스티",
+      "marcap": 635421307150,
+      "pct_change": 3.71,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1282,7 +792,474 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -44.1,
+      "dist_52w": -42.5,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "027360",
+      "name": "아주IB투자",
+      "marcap": 625110294960,
+      "pct_change": 24.34,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -74.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "027410",
+      "name": "BGF",
+      "marcap": 557982099950,
+      "pct_change": 31.6,
+      "signals": [
+        "52주신고가",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "역사적",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": 7.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "003300",
+      "name": "한일홀딩스",
+      "marcap": 541091842200,
+      "pct_change": -0.96,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -26.3,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "058650",
+      "name": "세아홀딩스",
+      "marcap": 538535340800,
+      "pct_change": -0.82,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -28.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "030520",
+      "name": "한컴",
+      "marcap": 504147662400,
+      "pct_change": 5.68,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -22.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "340570",
+      "name": "티앤엘",
+      "marcap": 502994756000,
+      "pct_change": 3.81,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -12.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "236200",
+      "name": "슈프리마",
+      "marcap": 497965805400,
+      "pct_change": 6.73,
+      "signals": [
+        "52주신고가",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": 1.3,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "072710",
+      "name": "농심홀딩스",
+      "marcap": 473518359000,
+      "pct_change": 12.32,
+      "signals": [
+        "52주신고가",
+        "거래량폭발",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 4,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": true,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -0.7,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "004700",
+      "name": "조광피혁",
+      "marcap": 466769487600,
+      "pct_change": 1.74,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -16.7,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "000070",
+      "name": "삼양홀딩스",
+      "marcap": 466133535000,
+      "pct_change": 7.69,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -16.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "029530",
+      "name": "신도리코",
+      "marcap": 430763672800,
+      "pct_change": 2.72,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -35.5,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "101730",
+      "name": "위메이드맥스",
+      "marcap": 424170141440,
+      "pct_change": 8.64,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -37.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "002810",
+      "name": "삼영무역",
+      "marcap": 420123067000,
+      "pct_change": 7.82,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -7.3,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "016590",
+      "name": "신대양제지",
+      "marcap": 411037764000,
+      "pct_change": 2.2,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -43.8,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "073490",
+      "name": "LIG아큐버",
+      "marcap": 403003838000,
+      "pct_change": 13.49,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -15.2,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "003000",
+      "name": "부광약품",
+      "marcap": 395152007355,
+      "pct_change": 0.88,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -59.5,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "092230",
+      "name": "KPX홀딩스",
+      "marcap": 369213641500,
+      "pct_change": 0.54,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -11.3,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "017890",
+      "name": "한국알콜",
+      "marcap": 358065123920,
+      "pct_change": 13.57,
+      "signals": [
+        "52주신고가",
+        "거래량폭발",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": true,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": false,
+      "sig_rsimacd": true,
+      "dist_52w": 2.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "126560",
+      "name": "현대퓨처넷",
+      "marcap": 357627035650,
+      "pct_change": 1.52,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -10.7,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "024720",
+      "name": "콜마홀딩스",
+      "marcap": 357024056190,
+      "pct_change": 0.0,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -6.8,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "009290",
+      "name": "광동제약",
+      "marcap": 353578636800,
+      "pct_change": 5.19,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -44.5,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1291,7 +1268,7 @@
       "sym": "138080",
       "name": "오이솔루션",
       "marcap": 352766103000,
-      "pct_change": 6.16,
+      "pct_change": 6.34,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1304,7 +1281,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -50.9,
+      "dist_52w": -50.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1313,7 +1290,7 @@
       "sym": "001230",
       "name": "동국홀딩스",
       "marcap": 349114820175,
-      "pct_change": 19.77,
+      "pct_change": 20.31,
       "signals": [
         "거래량폭발",
         "이평선수렴",
@@ -1327,7 +1304,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -16.2,
+      "dist_52w": -15.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1359,7 +1336,7 @@
       "sym": "054950",
       "name": "제이브이엠",
       "marcap": 327680080000,
-      "pct_change": 1.45,
+      "pct_change": 1.82,
       "signals": [
         "52주신고가",
         "5일선라이딩"
@@ -1372,30 +1349,7 @@
       "sig_cup": false,
       "sig_maconv": false,
       "sig_rsimacd": false,
-      "dist_52w": -1.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "244920",
-      "name": "에이플러스에셋",
-      "marcap": 325550779200,
-      "pct_change": 5.71,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -6.7,
+      "dist_52w": -1.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1404,7 +1358,7 @@
       "sym": "003200",
       "name": "일신방직",
       "marcap": 306056800000,
-      "pct_change": 20.49,
+      "pct_change": 20.31,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1417,7 +1371,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -25.0,
+      "dist_52w": -25.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1426,7 +1380,7 @@
       "sym": "084690",
       "name": "대상홀딩스",
       "marcap": 304909569960,
-      "pct_change": 5.01,
+      "pct_change": 5.38,
       "signals": [
         "거래량폭발",
         "이평선수렴"
@@ -1439,7 +1393,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -24.1,
+      "dist_52w": -23.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1448,7 +1402,7 @@
       "sym": "286940",
       "name": "롯데이노베이트",
       "marcap": 300317934950,
-      "pct_change": -0.8,
+      "pct_change": -0.5,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1461,7 +1415,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -22.1,
+      "dist_52w": -21.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1470,7 +1424,7 @@
       "sym": "002900",
       "name": "TYM",
       "marcap": 298908000000,
-      "pct_change": 8.06,
+      "pct_change": 7.76,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1483,7 +1437,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -26.9,
+      "dist_52w": -27.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1492,7 +1446,7 @@
       "sym": "017390",
       "name": "서울가스",
       "marcap": 298485000000,
-      "pct_change": 1.0,
+      "pct_change": 0.84,
       "signals": [
         "5일선라이딩",
         "이평선수렴"
@@ -1505,7 +1459,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -28.3,
+      "dist_52w": -28.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1514,7 +1468,7 @@
       "sym": "001750",
       "name": "한양증권",
       "marcap": 297354684480,
-      "pct_change": 1.39,
+      "pct_change": 1.08,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1527,7 +1481,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -37.3,
+      "dist_52w": -37.5,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1536,7 +1490,7 @@
       "sym": "096760",
       "name": "JW홀딩스",
       "marcap": 294221269160,
-      "pct_change": 2.83,
+      "pct_change": 2.31,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1549,7 +1503,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -15.3,
+      "dist_52w": -15.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1558,7 +1512,7 @@
       "sym": "452430",
       "name": "사피엔반도체",
       "marcap": 286637655150,
-      "pct_change": 31.4,
+      "pct_change": 29.53,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1571,7 +1525,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -37.2,
+      "dist_52w": -38.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1580,7 +1534,7 @@
       "sym": "092200",
       "name": "디아이씨",
       "marcap": 276108839900,
-      "pct_change": 19.43,
+      "pct_change": 18.93,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1593,7 +1547,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -52.9,
+      "dist_52w": -53.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1602,50 +1556,6 @@
       "sym": "000430",
       "name": "대원강업",
       "marcap": 274970000000,
-      "pct_change": 6.41,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -27.7,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "298830",
-      "name": "슈어소프트테크",
-      "marcap": 272103759910,
-      "pct_change": 8.55,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -53.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "005680",
-      "name": "삼영전자",
-      "marcap": 270200000000,
       "pct_change": 5.34,
       "signals": [
         "이평선수렴",
@@ -1659,61 +1569,16 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -24.3,
+      "dist_52w": -28.5,
       "vol_ratio": null,
       "sector": "기타"
     },
     {
       "market": "KR",
-      "sym": "377450",
-      "name": "리파인",
-      "marcap": 270174700000,
-      "pct_change": 1.17,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -9.5,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "206640",
-      "name": "바디텍메드",
-      "marcap": 258095052000,
-      "pct_change": 3.66,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -15.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "030210",
-      "name": "다올투자증권",
-      "marcap": 252781089900,
-      "pct_change": 2.19,
+      "sym": "298830",
+      "name": "슈어소프트테크",
+      "marcap": 272103759910,
+      "pct_change": 8.76,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1726,38 +1591,16 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -26.8,
+      "dist_52w": -53.2,
       "vol_ratio": null,
       "sector": "기타"
     },
     {
       "market": "KR",
-      "sym": "036030",
-      "name": "케이티알파",
-      "marcap": 248036853460,
-      "pct_change": 2.74,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -13.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "003920",
-      "name": "남양유업",
-      "marcap": 247362289200,
-      "pct_change": -1.37,
+      "sym": "005680",
+      "name": "삼영전자",
+      "marcap": 270200000000,
+      "pct_change": 4.57,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1771,6 +1614,95 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -24.9,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "377450",
+      "name": "리파인",
+      "marcap": 270174700000,
+      "pct_change": 1.1,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -9.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "206640",
+      "name": "바디텍메드",
+      "marcap": 258095052000,
+      "pct_change": 4.44,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -14.8,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "036030",
+      "name": "케이티알파",
+      "marcap": 248036853460,
+      "pct_change": 2.53,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -13.8,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "003920",
+      "name": "남양유업",
+      "marcap": 247362289200,
+      "pct_change": -0.8,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -24.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1798,10 +1730,10 @@
     },
     {
       "market": "KR",
-      "sym": "099430",
-      "name": "바이오플러스",
-      "marcap": 232385521940,
-      "pct_change": 7.69,
+      "sym": "011560",
+      "name": "세보엠이씨",
+      "marcap": 232960543200,
+      "pct_change": 2.21,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1814,16 +1746,16 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -40.7,
+      "dist_52w": -21.2,
       "vol_ratio": null,
       "sector": "기타"
     },
     {
       "market": "KR",
-      "sym": "003120",
-      "name": "일성아이에스",
-      "marcap": 229824000000,
-      "pct_change": -0.69,
+      "sym": "099430",
+      "name": "바이오플러스",
+      "marcap": 232385521940,
+      "pct_change": 9.43,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1836,7 +1768,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -25.9,
+      "dist_52w": -39.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1845,7 +1777,7 @@
       "sym": "212560",
       "name": "네오오토",
       "marcap": 221850424600,
-      "pct_change": 10.75,
+      "pct_change": 11.22,
       "signals": [
         "52주신고가",
         "이평선수렴",
@@ -1859,7 +1791,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": 1.7,
+      "dist_52w": 2.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1868,7 +1800,7 @@
       "sym": "487570",
       "name": "HS효성",
       "marcap": 216848951400,
-      "pct_change": 12.28,
+      "pct_change": 13.45,
       "signals": [
         "거래량폭발",
         "이평선수렴"
@@ -1881,7 +1813,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -19.2,
+      "dist_52w": -18.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1890,7 +1822,7 @@
       "sym": "100250",
       "name": "진양홀딩스",
       "marcap": 210231000000,
-      "pct_change": 2.79,
+      "pct_change": 1.86,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1903,7 +1835,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -12.7,
+      "dist_52w": -13.5,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1912,7 +1844,7 @@
       "sym": "230240",
       "name": "에치에프알",
       "marcap": 206954950000,
-      "pct_change": 34.83,
+      "pct_change": 34.05,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1925,7 +1857,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -60.6,
+      "dist_52w": -60.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1934,7 +1866,7 @@
       "sym": "036190",
       "name": "금화피에스시",
       "marcap": 205200000000,
-      "pct_change": 6.08,
+      "pct_change": 3.95,
       "signals": [
         "5일선라이딩",
         "이평선수렴",
@@ -1948,7 +1880,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -17.9,
+      "dist_52w": -19.5,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -1979,7 +1911,7 @@
       "sym": "034810",
       "name": "해성산업",
       "marcap": 202112972800,
-      "pct_change": 1.59,
+      "pct_change": 1.75,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -1992,7 +1924,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -29.7,
+      "dist_52w": -29.6,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2001,7 +1933,7 @@
       "sym": "143240",
       "name": "사람인",
       "marcap": 189432702150,
-      "pct_change": 1.09,
+      "pct_change": 1.32,
       "signals": [
         "5일선라이딩",
         "이평선수렴",
@@ -2015,7 +1947,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -5.0,
+      "dist_52w": -4.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2024,7 +1956,7 @@
       "sym": "086670",
       "name": "비엠티",
       "marcap": 183628872500,
-      "pct_change": 3.12,
+      "pct_change": 2.95,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2037,7 +1969,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -16.5,
+      "dist_52w": -16.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2068,7 +2000,7 @@
       "sym": "041520",
       "name": "이엘씨",
       "marcap": 181124527800,
-      "pct_change": 1.3,
+      "pct_change": 1.64,
       "signals": [
         "52주신고가",
         "RSI/MACD"
@@ -2081,29 +2013,7 @@
       "sig_cup": false,
       "sig_maconv": false,
       "sig_rsimacd": true,
-      "dist_52w": 0.8,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "KR",
-      "sym": "003460",
-      "name": "유화증권",
-      "marcap": 172658853675,
-      "pct_change": 3.37,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -38.0,
+      "dist_52w": 1.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2112,7 +2022,7 @@
       "sym": "204610",
       "name": "티쓰리",
       "marcap": 170479652700,
-      "pct_change": 2.35,
+      "pct_change": 1.85,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2125,7 +2035,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -19.6,
+      "dist_52w": -20.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2134,20 +2044,21 @@
       "sym": "046440",
       "name": "KG파이낸셜",
       "marcap": 166570523670,
-      "pct_change": 2.86,
+      "pct_change": 5.27,
       "signals": [
+        "거래량폭발",
         "이평선수렴",
         "RSI/MACD"
       ],
-      "total_signals": 2,
+      "total_signals": 3,
       "high_type": "",
       "sig_52w": false,
-      "sig_vol": false,
+      "sig_vol": true,
       "sig_ma5": false,
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -29.6,
+      "dist_52w": -28.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2178,7 +2089,7 @@
       "sym": "089600",
       "name": "KT나스미디어",
       "marcap": 160148102400,
-      "pct_change": 1.08,
+      "pct_change": 1.3,
       "signals": [
         "52주신고가",
         "이평선수렴"
@@ -2191,7 +2102,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -0.6,
+      "dist_52w": -0.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2200,7 +2111,7 @@
       "sym": "093190",
       "name": "빅솔론",
       "marcap": 159105744350,
-      "pct_change": 1.88,
+      "pct_change": 3.38,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2213,7 +2124,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -17.4,
+      "dist_52w": -16.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2222,7 +2133,7 @@
       "sym": "004100",
       "name": "태양금속",
       "marcap": 157993500000,
-      "pct_change": 13.01,
+      "pct_change": 13.14,
       "signals": [
         "52주신고가",
         "5일선라이딩"
@@ -2235,7 +2146,29 @@
       "sig_cup": false,
       "sig_maconv": false,
       "sig_rsimacd": false,
-      "dist_52w": 1.2,
+      "dist_52w": 1.3,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "KR",
+      "sym": "007330",
+      "name": "푸른저축은행",
+      "marcap": 153090420000,
+      "pct_change": 1.7,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -24.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2244,7 +2177,7 @@
       "sym": "054800",
       "name": "아이디스홀딩스",
       "marcap": 152112013200,
-      "pct_change": 1.03,
+      "pct_change": 0.96,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2266,7 +2199,7 @@
       "sym": "126640",
       "name": "화신정공",
       "marcap": 150740413000,
-      "pct_change": 10.88,
+      "pct_change": 11.4,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2279,7 +2212,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -45.7,
+      "dist_52w": -45.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2288,7 +2221,7 @@
       "sym": "094840",
       "name": "슈프리마에이치큐",
       "marcap": 149052856800,
-      "pct_change": 0.39,
+      "pct_change": -0.13,
       "signals": [
         "52주신고가",
         "이평선수렴",
@@ -2302,7 +2235,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -2.1,
+      "dist_52w": -2.6,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2311,7 +2244,7 @@
       "sym": "035080",
       "name": "그래디언트",
       "marcap": 146716313770,
-      "pct_change": 1.54,
+      "pct_change": 1.08,
       "signals": [
         "5일선라이딩",
         "이평선수렴"
@@ -2324,7 +2257,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -13.8,
+      "dist_52w": -14.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2355,7 +2288,7 @@
       "sym": "004150",
       "name": "한솔홀딩스",
       "marcap": 143182903800,
-      "pct_change": 6.37,
+      "pct_change": 5.92,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2368,7 +2301,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -25.3,
+      "dist_52w": -25.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2377,7 +2310,7 @@
       "sym": "003480",
       "name": "한진중공업홀딩스",
       "marcap": 141743097600,
-      "pct_change": 1.91,
+      "pct_change": 2.13,
       "signals": [
         "5일선라이딩",
         "이평선수렴",
@@ -2391,7 +2324,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -28.0,
+      "dist_52w": -27.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2400,7 +2333,7 @@
       "sym": "001540",
       "name": "안국약품",
       "marcap": 138119227800,
-      "pct_change": 0.57,
+      "pct_change": 0.86,
       "signals": [
         "5일선라이딩",
         "이평선수렴",
@@ -2414,7 +2347,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -22.6,
+      "dist_52w": -22.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2423,7 +2356,7 @@
       "sym": "003100",
       "name": "선광",
       "marcap": 134640000000,
-      "pct_change": 5.4,
+      "pct_change": 4.88,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2436,7 +2369,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -32.7,
+      "dist_52w": -33.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2445,7 +2378,7 @@
       "sym": "005800",
       "name": "신영와코루",
       "marcap": 134190000000,
-      "pct_change": 2.56,
+      "pct_change": 3.04,
       "signals": [
         "5일선라이딩",
         "이평선수렴"
@@ -2458,7 +2391,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -21.5,
+      "dist_52w": -21.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2467,7 +2400,7 @@
       "sym": "049950",
       "name": "미래컴퍼니",
       "marcap": 134120015640,
-      "pct_change": 7.05,
+      "pct_change": 8.26,
       "signals": [
         "5일선라이딩",
         "이평선수렴"
@@ -2480,7 +2413,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -21.8,
+      "dist_52w": -20.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2489,7 +2422,7 @@
       "sym": "267290",
       "name": "경동도시가스",
       "marcap": 133236175600,
-      "pct_change": 1.34,
+      "pct_change": 1.12,
       "signals": [
         "5일선라이딩",
         "이평선수렴"
@@ -2502,7 +2435,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": false,
-      "dist_52w": -6.8,
+      "dist_52w": -7.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2511,7 +2444,7 @@
       "sym": "297890",
       "name": "HB솔루션",
       "marcap": 126533781220,
-      "pct_change": 15.55,
+      "pct_change": 14.95,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2524,7 +2457,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -41.7,
+      "dist_52w": -42.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2533,7 +2466,7 @@
       "sym": "227840",
       "name": "현대코퍼레이션홀딩스",
       "marcap": 125318511720,
-      "pct_change": 4.73,
+      "pct_change": 5.03,
       "signals": [
         "5일선라이딩",
         "컵위드핸들",
@@ -2548,7 +2481,7 @@
       "sig_cup": true,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -4.9,
+      "dist_52w": -4.6,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2580,7 +2513,7 @@
       "sym": "002460",
       "name": "HS화성",
       "marcap": 115507000000,
-      "pct_change": -2.42,
+      "pct_change": -1.47,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2593,7 +2526,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -28.6,
+      "dist_52w": -27.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2602,7 +2535,7 @@
       "sym": "049520",
       "name": "유아이엘",
       "marcap": 115505630625,
-      "pct_change": 0.81,
+      "pct_change": 1.35,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2615,7 +2548,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -14.3,
+      "dist_52w": -13.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2624,7 +2557,7 @@
       "sym": "067900",
       "name": "와이엔텍",
       "marcap": 112837885800,
-      "pct_change": 1.49,
+      "pct_change": 2.82,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2637,7 +2570,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -25.3,
+      "dist_52w": -24.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2646,7 +2579,7 @@
       "sym": "010100",
       "name": "한국무브넥스",
       "marcap": 106424217900,
-      "pct_change": 5.89,
+      "pct_change": 5.59,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2659,7 +2592,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -55.9,
+      "dist_52w": -56.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2668,7 +2601,7 @@
       "sym": "100700",
       "name": "세운메디칼",
       "marcap": 105864270000,
-      "pct_change": 3.28,
+      "pct_change": 2.87,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2681,7 +2614,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -26.5,
+      "dist_52w": -26.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2690,7 +2623,7 @@
       "sym": "035000",
       "name": "HS애드",
       "marcap": 105673838880,
-      "pct_change": 0.62,
+      "pct_change": 1.24,
       "signals": [
         "5일선라이딩",
         "이평선수렴",
@@ -2704,7 +2637,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -28.8,
+      "dist_52w": -28.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2713,7 +2646,7 @@
       "sym": "248170",
       "name": "샘표식품",
       "marcap": 105488367600,
-      "pct_change": 0.87,
+      "pct_change": 0.43,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2726,7 +2659,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -35.9,
+      "dist_52w": -36.2,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2735,7 +2668,7 @@
       "sym": "950130",
       "name": "엑세스바이오",
       "marcap": 102883464450,
-      "pct_change": 4.08,
+      "pct_change": 3.72,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -2748,7 +2681,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -37.6,
+      "dist_52w": -37.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -2778,7 +2711,7 @@
       "market": "US",
       "sym": "AMZN",
       "name": "Amazon",
-      "marcap": 2954581805134,
+      "marcap": 2965070562490,
       "pct_change": 5.7,
       "signals": [
         "이평선수렴",
@@ -2800,7 +2733,7 @@
       "market": "US",
       "sym": "AVGO",
       "name": "Broadcom Inc.",
-      "marcap": 1911916100294,
+      "marcap": 1905840502948,
       "pct_change": 2.4,
       "signals": [
         "이평선수렴",
@@ -2844,7 +2777,7 @@
       "market": "US",
       "sym": "CSCO",
       "name": "CISCO SYSTEMS, INC.",
-      "marcap": 516815518002,
+      "marcap": 525252354710,
       "pct_change": 6.4,
       "signals": [
         "52주신고가",
@@ -2914,7 +2847,7 @@
       "market": "US",
       "sym": "PG",
       "name": "PROCTER & GAMBLE Co",
-      "marcap": 401115545068,
+      "marcap": 409065559640,
       "pct_change": 2.67,
       "signals": [
         "52주신고가",
@@ -2936,7 +2869,7 @@
       "market": "US",
       "sym": "GE",
       "name": "GENERAL ELECTRIC CO",
-      "marcap": 367945626078,
+      "marcap": 372130688744,
       "pct_change": 8.52,
       "signals": [
         "이평선수렴",
@@ -2958,7 +2891,7 @@
       "market": "US",
       "sym": "ANET",
       "name": "Arista Networks",
-      "marcap": 292894565636,
+      "marcap": 296318375168,
       "pct_change": 6.77,
       "signals": [
         "52주신고가",
@@ -3025,7 +2958,7 @@
       "market": "US",
       "sym": "DIS",
       "name": "Walt Disney Co",
-      "marcap": 230481527569,
+      "marcap": 232753210155,
       "pct_change": 7.83,
       "signals": [
         "52주신고가",
@@ -3093,7 +3026,7 @@
       "market": "US",
       "sym": "BLK",
       "name": "BlackRock, Inc.",
-      "marcap": 174661518552,
+      "marcap": 176564727828,
       "pct_change": 4.48,
       "signals": [
         "이평선수렴",
@@ -3115,7 +3048,7 @@
       "market": "US",
       "sym": "DHR",
       "name": "DANAHER CORP /DE/",
-      "marcap": 166483531632,
+      "marcap": 168488598748,
       "pct_change": 2.28,
       "signals": [
         "52주신고가",
@@ -3137,7 +3070,7 @@
       "market": "US",
       "sym": "FTNT",
       "name": "Fortinet, Inc.",
-      "marcap": 146508472143,
+      "marcap": 148514226597,
       "pct_change": 12.63,
       "signals": [
         "52주신고가",
@@ -3161,7 +3094,7 @@
       "market": "US",
       "sym": "NET",
       "name": "Cloudflare, Inc.",
-      "marcap": 140175730757,
+      "marcap": 140743073721,
       "pct_change": 8.43,
       "signals": [
         "52주신고가",
@@ -3184,7 +3117,7 @@
       "market": "US",
       "sym": "PH",
       "name": "Parker-Hannifin Corp",
-      "marcap": 119290092468,
+      "marcap": 120510708520,
       "pct_change": 2.91,
       "signals": [
         "이평선수렴",
@@ -3250,7 +3183,7 @@
       "market": "US",
       "sym": "EQIX",
       "name": "EQUINIX INC",
-      "marcap": 105118669850,
+      "marcap": 106210501814,
       "pct_change": 2.23,
       "signals": [
         "컵위드핸들",
@@ -3273,7 +3206,7 @@
       "market": "US",
       "sym": "GD",
       "name": "GENERAL DYNAMICS CORP",
-      "marcap": 102460727370,
+      "marcap": 103041706695,
       "pct_change": 6.13,
       "signals": [
         "이평선수렴",
@@ -3295,7 +3228,7 @@
       "market": "US",
       "sym": "ICE",
       "name": "Intercontinental Exchange, Inc.",
-      "marcap": 100739814277,
+      "marcap": 101645170703,
       "pct_change": 4.55,
       "signals": [
         "52주신고가",
@@ -3339,7 +3272,7 @@
       "market": "US",
       "sym": "HWM",
       "name": "Howmet Aerospace Inc.",
-      "marcap": 98464714171,
+      "marcap": 99351495365,
       "pct_change": 3.7,
       "signals": [
         "이평선수렴",
@@ -3354,6 +3287,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -19.4,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "AMT",
+      "name": "AMERICAN TOWER CORP /MA/",
+      "marcap": 94742253537,
+      "pct_change": 4.16,
+      "signals": [
+        "52주신고가",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": 0.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -3381,31 +3336,9 @@
     },
     {
       "market": "US",
-      "sym": "AMT",
-      "name": "AMERICAN TOWER CORP /MA/",
-      "marcap": 93299948598,
-      "pct_change": 4.16,
-      "signals": [
-        "52주신고가",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": 0.9,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "WMB",
       "name": "WILLIAMS COMPANIES, INC.",
-      "marcap": 90122979710,
+      "marcap": 91505155594,
       "pct_change": 6.31,
       "signals": [
         "이평선수렴",
@@ -3449,7 +3382,7 @@
       "market": "US",
       "sym": "GM",
       "name": "General Motors Co",
-      "marcap": 76434013732,
+      "marcap": 77328174061,
       "pct_change": 9.96,
       "signals": [
         "52주신고가",
@@ -3517,7 +3450,7 @@
       "market": "US",
       "sym": "FDX",
       "name": "FEDEX CORP",
-      "marcap": 72470648364,
+      "marcap": 72953098459,
       "pct_change": 3.95,
       "signals": [
         "이평선수렴",
@@ -3539,7 +3472,7 @@
       "market": "US",
       "sym": "AON",
       "name": "Aon plc",
-      "marcap": 68738925024,
+      "marcap": 69757276878,
       "pct_change": 3.89,
       "signals": [
         "이평선수렴",
@@ -3561,7 +3494,7 @@
       "market": "US",
       "sym": "AEP",
       "name": "American Electric Power",
-      "marcap": 68263407156,
+      "marcap": 68954422773,
       "pct_change": 2.58,
       "signals": [
         "이평선수렴",
@@ -3583,7 +3516,7 @@
       "market": "US",
       "sym": "BSX",
       "name": "BOSTON SCIENTIFIC CORP",
-      "marcap": 67443987250,
+      "marcap": 68197713989,
       "pct_change": 3.77,
       "signals": [
         "이평선수렴",
@@ -3628,7 +3561,7 @@
       "market": "US",
       "sym": "NDAQ",
       "name": "NASDAQ, INC.",
-      "marcap": 63398943488,
+      "marcap": 63881762606,
       "pct_change": 4.22,
       "signals": [
         "52주신고가",
@@ -3670,6 +3603,28 @@
     },
     {
       "market": "US",
+      "sym": "OKE",
+      "name": "ONEOK INC /NEW/",
+      "marcap": 59829747433,
+      "pct_change": 7.17,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -5.0,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "MPLX",
       "name": "MPLX LP",
       "marcap": 59403904948,
@@ -3692,31 +3647,9 @@
     },
     {
       "market": "US",
-      "sym": "OKE",
-      "name": "ONEOK INC /NEW/",
-      "marcap": 58783197399,
-      "pct_change": 7.17,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -5.0,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "D",
       "name": "DOMINION ENERGY, INC",
-      "marcap": 58606907519,
+      "marcap": 58905925845,
       "pct_change": 3.72,
       "signals": [
         "이평선수렴",
@@ -3738,7 +3671,7 @@
       "market": "US",
       "sym": "O",
       "name": "REALTY INCOME CORP",
-      "marcap": 56203924085,
+      "marcap": 56993253376,
       "pct_change": 2.23,
       "signals": [
         "이평선수렴",
@@ -3782,7 +3715,7 @@
       "market": "US",
       "sym": "AME",
       "name": "Ametek",
-      "marcap": 55279396038,
+      "marcap": 55368829917,
       "pct_change": 2.03,
       "signals": [
         "이평선수렴",
@@ -3804,7 +3737,7 @@
       "market": "US",
       "sym": "GRMN",
       "name": "GARMIN LTD",
-      "marcap": 54224455681,
+      "marcap": 55054971945,
       "pct_change": 4.59,
       "signals": [
         "이평선수렴",
@@ -3819,6 +3752,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -9.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "XEL",
+      "name": "XCEL ENERGY INC",
+      "marcap": 51491169002,
+      "pct_change": 3.43,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -4.8,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -3846,23 +3801,24 @@
     },
     {
       "market": "US",
-      "sym": "XEL",
-      "name": "XCEL ENERGY INC",
-      "marcap": 50964832150,
-      "pct_change": 3.43,
+      "sym": "ETR",
+      "name": "ENTERGY CORP /DE/",
+      "marcap": 48864418368,
+      "pct_change": 3.01,
       "signals": [
+        "컵위드핸들",
         "이평선수렴",
         "RSI/MACD"
       ],
-      "total_signals": 2,
+      "total_signals": 3,
       "high_type": "",
       "sig_52w": false,
       "sig_vol": false,
       "sig_ma5": false,
-      "sig_cup": false,
+      "sig_cup": true,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -4.8,
+      "dist_52w": -9.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -3885,29 +3841,6 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -8.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "ETR",
-      "name": "ENTERGY CORP /DE/",
-      "marcap": 48264655981,
-      "pct_change": 3.01,
-      "signals": [
-        "컵위드핸들",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": true,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -9.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -3959,7 +3892,7 @@
       "market": "US",
       "sym": "ARES",
       "name": "Ares Management Corp",
-      "marcap": 40928210412,
+      "marcap": 41435544560,
       "pct_change": 5.28,
       "signals": [
         "이평선수렴",
@@ -3981,7 +3914,7 @@
       "market": "US",
       "sym": "PCG",
       "name": "PG&E Corp",
-      "marcap": 39370822061,
+      "marcap": 40228459158,
       "pct_change": 1.83,
       "signals": [
         "이평선수렴",
@@ -4003,7 +3936,7 @@
       "market": "US",
       "sym": "PEG",
       "name": "PUBLIC SERVICE ENTERPRISE GROUP INC",
-      "marcap": 36768443939,
+      "marcap": 37670586780,
       "pct_change": 3.92,
       "signals": [
         "이평선수렴",
@@ -4047,7 +3980,7 @@
       "market": "US",
       "sym": "FOXA",
       "name": "Fox Corp",
-      "marcap": 31149839477,
+      "marcap": 31727638824,
       "pct_change": 8.25,
       "signals": [
         "52주신고가",
@@ -4111,6 +4044,28 @@
     },
     {
       "market": "US",
+      "sym": "ATI",
+      "name": "ATI INC",
+      "marcap": 30467748385,
+      "pct_change": 7.02,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -7.9,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "VRSN",
       "name": "VERISIGN INC/CA",
       "marcap": 30323083905,
@@ -4133,31 +4088,9 @@
     },
     {
       "market": "US",
-      "sym": "ATI",
-      "name": "ATI INC",
-      "marcap": 30128191643,
-      "pct_change": 7.02,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -7.9,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "DGX",
       "name": "QUEST DIAGNOSTICS INC",
-      "marcap": 29759057981,
+      "marcap": 29838271848,
       "pct_change": -0.04,
       "signals": [
         "52주신고가",
@@ -4201,7 +4134,7 @@
       "market": "US",
       "sym": "CASY",
       "name": "CASEYS GENERAL STORES INC",
-      "marcap": 29229776368,
+      "marcap": 28911054436,
       "pct_change": 4.09,
       "signals": [
         "이평선수렴",
@@ -4223,7 +4156,7 @@
       "market": "US",
       "sym": "DTE",
       "name": "DTE ENERGY CO",
-      "marcap": 28318895264,
+      "marcap": 28664219851,
       "pct_change": 2.93,
       "signals": [
         "이평선수렴",
@@ -4267,6 +4200,28 @@
     },
     {
       "market": "US",
+      "sym": "ES",
+      "name": "EVERSOURCE ENERGY",
+      "marcap": 26484001034,
+      "pct_change": 1.84,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -8.2,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "LSCC",
       "name": "LATTICE SEMICONDUCTOR CORP",
       "marcap": 26368642243,
@@ -4289,31 +4244,9 @@
     },
     {
       "market": "US",
-      "sym": "ES",
-      "name": "EVERSOURCE ENERGY",
-      "marcap": 26092258945,
-      "pct_change": 1.84,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -8.2,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "FFIV",
       "name": "F5, INC.",
-      "marcap": 25509646250,
+      "marcap": 25626934456,
       "pct_change": 1.87,
       "signals": [
         "이평선수렴",
@@ -4377,6 +4310,28 @@
     },
     {
       "market": "US",
+      "sym": "WWD",
+      "name": "Woodward, Inc.",
+      "marcap": 22009735668,
+      "pct_change": 4.44,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -16.3,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "RGLD",
       "name": "ROYAL GOLD INC",
       "marcap": 21986618538,
@@ -4394,28 +4349,6 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -15.1,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "WWD",
-      "name": "Woodward, Inc.",
-      "marcap": 21560532864,
-      "pct_change": 4.44,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -16.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -4468,7 +4401,7 @@
       "market": "US",
       "sym": "FTAI",
       "name": "FTAI Aviation Ltd.",
-      "marcap": 20412435243,
+      "marcap": 20463566036,
       "pct_change": 9.05,
       "signals": [
         "이평선수렴",
@@ -4490,7 +4423,7 @@
       "market": "US",
       "sym": "SSNC",
       "name": "SS&C Technologies Holdings Inc",
-      "marcap": 19085839397,
+      "marcap": 19301869633,
       "pct_change": 5.61,
       "signals": [
         "이평선수렴",
@@ -4534,7 +4467,7 @@
       "market": "US",
       "sym": "ESS",
       "name": "ESSEX PROPERTY TRUST, INC.",
-      "marcap": 17883336463,
+      "marcap": 18130127034,
       "pct_change": 4.27,
       "signals": [
         "컵위드핸들",
@@ -4579,7 +4512,7 @@
       "market": "US",
       "sym": "AKAM",
       "name": "Akamai",
-      "marcap": 16944043963,
+      "marcap": 17104137335,
       "pct_change": 5.49,
       "signals": [
         "5일선라이딩",
@@ -4602,7 +4535,7 @@
       "market": "US",
       "sym": "IEX",
       "name": "IDEX CORP /DE/",
-      "marcap": 16902224082,
+      "marcap": 16998447072,
       "pct_change": 1.93,
       "signals": [
         "컵위드핸들",
@@ -4646,7 +4579,7 @@
       "market": "US",
       "sym": "GKOS",
       "name": "GLAUKOS Corp",
-      "marcap": 16542566044,
+      "marcap": 16528950113,
       "pct_change": 6.49,
       "signals": [
         "52주신고가",
@@ -4661,6 +4594,28 @@
       "sig_maconv": false,
       "sig_rsimacd": false,
       "dist_52w": 1.0,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "INVH",
+      "name": "Invitation Homes Inc.",
+      "marcap": 16299412916,
+      "pct_change": 4.28,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -8.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -4688,31 +4643,9 @@
     },
     {
       "market": "US",
-      "sym": "INVH",
-      "name": "Invitation Homes Inc.",
-      "marcap": 15988288929,
-      "pct_change": 4.28,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -8.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "ARMK",
       "name": "Aramark",
-      "marcap": 15889854852,
+      "marcap": 16047910036,
       "pct_change": 3.36,
       "signals": [
         "52주신고가",
@@ -4736,7 +4669,7 @@
       "market": "US",
       "sym": "AHR",
       "name": "American Healthcare REIT",
-      "marcap": 15093731029,
+      "marcap": 15388457159,
       "pct_change": 4.61,
       "signals": [
         "52주신고가",
@@ -4778,6 +4711,28 @@
     },
     {
       "market": "US",
+      "sym": "DOC",
+      "name": "HEALTHPEAK PROPERTIES, INC.",
+      "marcap": 14473523196,
+      "pct_change": 5.37,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -8.5,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "SUI",
       "name": "SUN COMMUNITIES INC",
       "marcap": 14292858721,
@@ -4800,31 +4755,9 @@
     },
     {
       "market": "US",
-      "sym": "DOC",
-      "name": "HEALTHPEAK PROPERTIES, INC.",
-      "marcap": 14252869406,
-      "pct_change": 5.37,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -8.5,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "PAG",
       "name": "PENSKE AUTOMOTIVE GROUP, INC.",
-      "marcap": 14040447418,
+      "marcap": 14123838093,
       "pct_change": 1.29,
       "signals": [
         "이평선수렴",
@@ -4846,7 +4779,7 @@
       "market": "US",
       "sym": "BTSG",
       "name": "BrightSpring Health Services, Inc.",
-      "marcap": 13785653676,
+      "marcap": 13775705356,
       "pct_change": 2.05,
       "signals": [
         "이평선수렴",
@@ -4868,7 +4801,7 @@
       "market": "US",
       "sym": "BAX",
       "name": "BAXTER INTERNATIONAL INC",
-      "marcap": 13657991965,
+      "marcap": 13673512766,
       "pct_change": 3.65,
       "signals": [
         "이평선수렴",
@@ -4910,6 +4843,29 @@
     },
     {
       "market": "US",
+      "sym": "CR",
+      "name": "Crane Co",
+      "marcap": 13462980462,
+      "pct_change": 4.56,
+      "signals": [
+        "52주신고가",
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 3,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": 1.0,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "MOD",
       "name": "MODINE MANUFACTURING CO",
       "marcap": 13431157629,
@@ -4928,29 +4884,6 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -21.9,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "CR",
-      "name": "Crane Co",
-      "marcap": 13387798063,
-      "pct_change": 4.56,
-      "signals": [
-        "52주신고가",
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 3,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": 1.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -4980,7 +4913,7 @@
       "market": "US",
       "sym": "ELS",
       "name": "EQUITY LIFESTYLE PROPERTIES INC",
-      "marcap": 12363043285,
+      "marcap": 12423426350,
       "pct_change": 4.03,
       "signals": [
         "이평선수렴",
@@ -4995,6 +4928,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -7.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "AMH",
+      "name": "American Homes 4 Rent",
+      "marcap": 12328539331,
+      "pct_change": 3.79,
+      "signals": [
+        "52주신고가",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -2.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -5022,28 +4977,6 @@
     },
     {
       "market": "US",
-      "sym": "AMH",
-      "name": "American Homes 4 Rent",
-      "marcap": 12141417340,
-      "pct_change": 3.79,
-      "signals": [
-        "52주신고가",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -2.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "MOH",
       "name": "MOLINA HEALTHCARE, INC.",
       "marcap": 11611368127,
@@ -5066,31 +4999,9 @@
     },
     {
       "market": "US",
-      "sym": "GMED",
-      "name": "GLOBUS MEDICAL INC",
-      "marcap": 10946648616,
-      "pct_change": 3.82,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -20.9,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "EGP",
       "name": "EASTGROUP PROPERTIES INC",
-      "marcap": 10845808281,
+      "marcap": 10926470248,
       "pct_change": 3.22,
       "signals": [
         "이평선수렴",
@@ -5105,6 +5016,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -10.4,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "GMED",
+      "name": "GLOBUS MEDICAL INC",
+      "marcap": 10905843101,
+      "pct_change": 3.82,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -20.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -5155,9 +5088,31 @@
     },
     {
       "market": "US",
+      "sym": "ALSN",
+      "name": "Allison Transmission",
+      "marcap": 10315201223,
+      "pct_change": 3.48,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -8.7,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "CTRE",
       "name": "CareTrust REIT, Inc.",
-      "marcap": 10210984635,
+      "marcap": 10270245844,
       "pct_change": 3.51,
       "signals": [
         "5일선라이딩",
@@ -5178,31 +5133,9 @@
     },
     {
       "market": "US",
-      "sym": "ALSN",
-      "name": "Allison Transmission",
-      "marcap": 10175573776,
-      "pct_change": 3.48,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -8.7,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "AM",
       "name": "Antero Midstream",
-      "marcap": 10145991863,
+      "marcap": 10254631227,
       "pct_change": 6.95,
       "signals": [
         "이평선수렴",
@@ -5224,7 +5157,7 @@
       "market": "US",
       "sym": "OC",
       "name": "Owens Corning",
-      "marcap": 10043597055,
+      "marcap": 10086017643,
       "pct_change": 1.17,
       "signals": [
         "이평선수렴",
@@ -5268,7 +5201,7 @@
       "market": "US",
       "sym": "ADC",
       "name": "Agree Realty",
-      "marcap": 9510385167,
+      "marcap": 9635282038,
       "pct_change": 3.8,
       "signals": [
         "이평선수렴",
@@ -5290,7 +5223,7 @@
       "market": "US",
       "sym": "HSIC",
       "name": "HENRY SCHEIN INC",
-      "marcap": 9499682569,
+      "marcap": 9564899904,
       "pct_change": 2.71,
       "signals": [
         "이평선수렴",
@@ -5310,31 +5243,9 @@
     },
     {
       "market": "US",
-      "sym": "ADT",
-      "name": "ADT Inc.",
-      "marcap": 9094903322,
-      "pct_change": 0.4,
-      "signals": [
-        "52주신고가",
-        "5일선라이딩"
-      ],
-      "total_signals": 2,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": false,
-      "sig_rsimacd": false,
-      "dist_52w": 0.1,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "EAT",
       "name": "BRINKER INTERNATIONAL, INC",
-      "marcap": 8956606589,
+      "marcap": 9127762314,
       "pct_change": 6.43,
       "signals": [
         "이평선수렴",
@@ -5349,6 +5260,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -13.8,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "ADT",
+      "name": "ADT Inc.",
+      "marcap": 9113130000,
+      "pct_change": 0.4,
+      "signals": [
+        "52주신고가",
+        "5일선라이딩"
+      ],
+      "total_signals": 2,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": false,
+      "sig_rsimacd": false,
+      "dist_52w": 0.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -5400,7 +5333,7 @@
       "market": "US",
       "sym": "ALV",
       "name": "AUTOLIV INC",
-      "marcap": 8621361834,
+      "marcap": 8628562393,
       "pct_change": 5.12,
       "signals": [
         "이평선수렴",
@@ -5486,6 +5419,28 @@
     },
     {
       "market": "US",
+      "sym": "FSS",
+      "name": "FEDERAL SIGNAL CORP /DE/",
+      "marcap": 7605091412,
+      "pct_change": 2.31,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -7.3,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "LOAR",
       "name": "Loar Holdings Inc.",
       "marcap": 7504606584,
@@ -5503,28 +5458,6 @@
       "sig_maconv": true,
       "sig_rsimacd": false,
       "dist_52w": -2.9,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "FSS",
-      "name": "FEDERAL SIGNAL CORP /DE/",
-      "marcap": 7498312609,
-      "pct_change": 2.31,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -7.3,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -5556,7 +5489,7 @@
       "market": "US",
       "sym": "AAON",
       "name": "Aaon",
-      "marcap": 7288863418,
+      "marcap": 7198979557,
       "pct_change": -0.31,
       "signals": [
         "5일선라이딩",
@@ -5620,6 +5553,28 @@
     },
     {
       "market": "US",
+      "sym": "VNO",
+      "name": "VORNADO REALTY TRUST",
+      "marcap": 7112185054,
+      "pct_change": 2.23,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -8.4,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "STAG",
       "name": "STAG Industrial, Inc.",
       "marcap": 7068854307,
@@ -5642,31 +5597,9 @@
     },
     {
       "market": "US",
-      "sym": "VNO",
-      "name": "VORNADO REALTY TRUST",
-      "marcap": 6998285416,
-      "pct_change": 2.23,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -8.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "ERAS",
       "name": "Erasca, Inc.",
-      "marcap": 6892783796,
+      "marcap": 6882255531,
       "pct_change": 2.08,
       "signals": [
         "이평선수렴",
@@ -5732,7 +5665,7 @@
       "market": "US",
       "sym": "FLR",
       "name": "FLUOR CORP",
-      "marcap": 6637380826,
+      "marcap": 6638662942,
       "pct_change": 5.16,
       "signals": [
         "이평선수렴",
@@ -5776,7 +5709,7 @@
       "market": "US",
       "sym": "EPRT",
       "name": "ESSENTIAL PROPERTIES REALTY TRUST, INC.",
-      "marcap": 6317491914,
+      "marcap": 6385777098,
       "pct_change": 3.35,
       "signals": [
         "이평선수렴",
@@ -5798,7 +5731,7 @@
       "market": "US",
       "sym": "HAE",
       "name": "HAEMONETICS CORP",
-      "marcap": 6097472444,
+      "marcap": 6131625578,
       "pct_change": 0.73,
       "signals": [
         "52주신고가",
@@ -5820,7 +5753,7 @@
       "market": "US",
       "sym": "OUT",
       "name": "OUTFRONT Media Inc.",
-      "marcap": 6033729203,
+      "marcap": 6100672956,
       "pct_change": 6.82,
       "signals": [
         "52주신고가",
@@ -5843,7 +5776,7 @@
       "market": "US",
       "sym": "CZR",
       "name": "Caesars Entertainment, Inc.",
-      "marcap": 6014347803,
+      "marcap": 6053071263,
       "pct_change": 0.58,
       "signals": [
         "5일선라이딩",
@@ -5933,28 +5866,6 @@
     },
     {
       "market": "US",
-      "sym": "DNTH",
-      "name": "Dianthus Therapeutics, Inc. /DE/",
-      "marcap": 5756285489,
-      "pct_change": -3.99,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -14.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "VRNS",
       "name": "VARONIS SYSTEMS INC",
       "marcap": 5743021830,
@@ -6022,9 +5933,31 @@
     },
     {
       "market": "US",
+      "sym": "DNTH",
+      "name": "Dianthus Therapeutics, Inc. /DE/",
+      "marcap": 5683078791,
+      "pct_change": -3.99,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -14.4,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "VSEC",
       "name": "VSE CORP",
-      "marcap": 5617921013,
+      "marcap": 5674344288,
       "pct_change": 6.08,
       "signals": [
         "이평선수렴",
@@ -6068,7 +6001,7 @@
       "market": "US",
       "sym": "BYD",
       "name": "BOYD GAMING CORP",
-      "marcap": 5397500430,
+      "marcap": 5504206865,
       "pct_change": 2.58,
       "signals": [
         "이평선수렴",
@@ -6090,7 +6023,7 @@
       "market": "US",
       "sym": "BRZE",
       "name": "Braze, Inc.",
-      "marcap": 5345915197,
+      "marcap": 5356239944,
       "pct_change": 0.32,
       "signals": [
         "52주신고가",
@@ -6154,6 +6087,51 @@
     },
     {
       "market": "US",
+      "sym": "XENE",
+      "name": "Xenon Pharmaceuticals Inc.",
+      "marcap": 5197296838,
+      "pct_change": -5.86,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -27.2,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "CHEF",
+      "name": "Chefs' Warehouse, Inc.",
+      "marcap": 5149918335,
+      "pct_change": 3.59,
+      "signals": [
+        "52주신고가",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -1.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "SHC",
       "name": "Sotera Health Co",
       "marcap": 5135642480,
@@ -6171,29 +6149,6 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -9.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "CHEF",
-      "name": "Chefs' Warehouse, Inc.",
-      "marcap": 5132098721,
-      "pct_change": 3.59,
-      "signals": [
-        "52주신고가",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -1.6,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -6221,53 +6176,9 @@
     },
     {
       "market": "US",
-      "sym": "XENE",
-      "name": "Xenon Pharmaceuticals Inc.",
-      "marcap": 5064612223,
-      "pct_change": -5.86,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -27.2,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "GPGI",
-      "name": "GPGI, Inc.",
-      "marcap": 5029797936,
-      "pct_change": 0.65,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -35.7,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "CAR",
       "name": "AVIS BUDGET GROUP, INC.",
-      "marcap": 4990054223,
+      "marcap": 5111969604,
       "pct_change": 9.96,
       "signals": [
         "이평선수렴",
@@ -6289,7 +6200,7 @@
       "market": "US",
       "sym": "MYRG",
       "name": "MYR GROUP INC.",
-      "marcap": 4942076296,
+      "marcap": 5002332151,
       "pct_change": 7.53,
       "signals": [
         "이평선수렴",
@@ -6304,6 +6215,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -36.2,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "GPGI",
+      "name": "GPGI, Inc.",
+      "marcap": 4942827037,
+      "pct_change": 0.65,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -35.7,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -6331,6 +6264,28 @@
     },
     {
       "market": "US",
+      "sym": "GOLF",
+      "name": "Acushnet Holdings Corp.",
+      "marcap": 4752000060,
+      "pct_change": 0.31,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -30.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "RDN",
       "name": "RADIAN GROUP INC",
       "marcap": 4726232165,
@@ -6353,31 +6308,9 @@
     },
     {
       "market": "US",
-      "sym": "GOLF",
-      "name": "Acushnet Holdings Corp.",
-      "marcap": 4722825506,
-      "pct_change": 0.31,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -30.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "PAY",
       "name": "Paymentus Holdings, Inc.",
-      "marcap": 4715608908,
+      "marcap": 4701271709,
       "pct_change": 2.33,
       "signals": [
         "이평선수렴",
@@ -6392,6 +6325,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -20.4,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "EPR",
+      "name": "EPR PROPERTIES",
+      "marcap": 4658611981,
+      "pct_change": 4.72,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -6.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -6419,53 +6374,9 @@
     },
     {
       "market": "US",
-      "sym": "EPR",
-      "name": "EPR PROPERTIES",
-      "marcap": 4592695409,
-      "pct_change": 4.72,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -6.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "GEO",
-      "name": "GEO GROUP INC",
-      "marcap": 4545573045,
-      "pct_change": -4.66,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -6.4,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "BC",
       "name": "BRUNSWICK CORP",
-      "marcap": 4545515908,
+      "marcap": 4627087547,
       "pct_change": 5.93,
       "signals": [
         "이평선수렴",
@@ -6487,7 +6398,7 @@
       "market": "US",
       "sym": "FELE",
       "name": "FRANKLIN ELECTRIC CO INC",
-      "marcap": 4444872463,
+      "marcap": 4492576632,
       "pct_change": 2.02,
       "signals": [
         "5일선라이딩",
@@ -6510,7 +6421,7 @@
       "market": "US",
       "sym": "EXPO",
       "name": "EXPONENT INC",
-      "marcap": 4424280270,
+      "marcap": 4487049494,
       "pct_change": 1.46,
       "signals": [
         "52주신고가",
@@ -6532,7 +6443,7 @@
       "market": "US",
       "sym": "OPLN",
       "name": "OPENLANE, Inc.",
-      "marcap": 4410979343,
+      "marcap": 4430405602,
       "pct_change": 3.96,
       "signals": [
         "이평선수렴",
@@ -6552,9 +6463,31 @@
     },
     {
       "market": "US",
+      "sym": "GEO",
+      "name": "GEO GROUP INC",
+      "marcap": 4357607911,
+      "pct_change": -4.66,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -6.4,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "ARX",
       "name": "Accelerant Holdings",
-      "marcap": 4352165896,
+      "marcap": 4356509060,
       "pct_change": 0.15,
       "signals": [
         "52주신고가",
@@ -6598,7 +6531,7 @@
       "market": "US",
       "sym": "AMLX",
       "name": "Amylyx Pharmaceuticals, Inc.",
-      "marcap": 4211720519,
+      "marcap": 4220720373,
       "pct_change": -3.64,
       "signals": [
         "이평선수렴",
@@ -6620,7 +6553,7 @@
       "market": "US",
       "sym": "BATRA",
       "name": "Atlanta Braves Holdings, Inc.",
-      "marcap": 4131328700,
+      "marcap": 4137824649,
       "pct_change": 4.17,
       "signals": [
         "52주신고가",
@@ -6643,7 +6576,7 @@
       "market": "US",
       "sym": "AXGN",
       "name": "Axogen, Inc.",
-      "marcap": 4004944623,
+      "marcap": 4026447716,
       "pct_change": 3.47,
       "signals": [
         "52주신고가",
@@ -6665,7 +6598,7 @@
       "market": "US",
       "sym": "NATL",
       "name": "NCR Atleos Corp",
-      "marcap": 3716957952,
+      "marcap": 3738400586,
       "pct_change": 2.47,
       "signals": [
         "52주신고가",
@@ -6687,7 +6620,7 @@
       "market": "US",
       "sym": "ABG",
       "name": "Asbury Automotive Group",
-      "marcap": 3653576361,
+      "marcap": 3733833329,
       "pct_change": 3.01,
       "signals": [
         "이평선수렴",
@@ -6702,6 +6635,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -19.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "ATRO",
+      "name": "ASTRONICS CORP",
+      "marcap": 3637883715,
+      "pct_change": 1.09,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -20.6,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -6729,31 +6684,9 @@
     },
     {
       "market": "US",
-      "sym": "ATRO",
-      "name": "ASTRONICS CORP",
-      "marcap": 3621868396,
-      "pct_change": 1.09,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -20.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "DNLI",
       "name": "Denali Therapeutics Inc.",
-      "marcap": 3588905227,
+      "marcap": 3608140227,
       "pct_change": -3.06,
       "signals": [
         "이평선수렴",
@@ -6797,7 +6730,7 @@
       "market": "US",
       "sym": "ATEN",
       "name": "A10 Networks, Inc.",
-      "marcap": 3348955313,
+      "marcap": 3317973131,
       "pct_change": 13.68,
       "signals": [
         "52주신고가",
@@ -6820,7 +6753,7 @@
       "market": "US",
       "sym": "WOR",
       "name": "WORTHINGTON ENTERPRISES, INC.",
-      "marcap": 3281189313,
+      "marcap": 3276263417,
       "pct_change": 0.8,
       "signals": [
         "52주신고가",
@@ -6842,7 +6775,7 @@
       "market": "US",
       "sym": "AD",
       "name": "ARRAY DIGITAL INFRASTRUCTURE, INC.",
-      "marcap": 3253339887,
+      "marcap": 3255934481,
       "pct_change": 0.64,
       "signals": [
         "이평선수렴",
@@ -6857,6 +6790,51 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -38.1,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "GRND",
+      "name": "Grindr Inc.",
+      "marcap": 3234150410,
+      "pct_change": 6.27,
+      "signals": [
+        "52주신고가",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -2.0,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "CWK",
+      "name": "Cushman & Wakefield Ltd.",
+      "marcap": 3232583397,
+      "pct_change": 3.85,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -20.9,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -6884,31 +6862,9 @@
     },
     {
       "market": "US",
-      "sym": "CWK",
-      "name": "Cushman & Wakefield Ltd.",
-      "marcap": 3190327335,
-      "pct_change": 3.85,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -20.9,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "FOUR",
       "name": "Shift4 Payments, Inc.",
-      "marcap": 3173875914,
+      "marcap": 3222589592,
       "pct_change": 10.37,
       "signals": [
         "이평선수렴",
@@ -6923,29 +6879,6 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -37.3,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "GRND",
-      "name": "Grindr Inc.",
-      "marcap": 3158156992,
-      "pct_change": 6.27,
-      "signals": [
-        "52주신고가",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -2.0,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -6997,7 +6930,7 @@
       "market": "US",
       "sym": "AKR",
       "name": "Acadia Realty Trust",
-      "marcap": 2750401863,
+      "marcap": 2775267416,
       "pct_change": 3.18,
       "signals": [
         "이평선수렴",
@@ -7019,7 +6952,7 @@
       "market": "US",
       "sym": "EEFT",
       "name": "EURONET WORLDWIDE, INC.",
-      "marcap": 2601767231,
+      "marcap": 2639239609,
       "pct_change": 6.6,
       "signals": [
         "이평선수렴",
@@ -7085,7 +7018,7 @@
       "market": "US",
       "sym": "HRMY",
       "name": "Harmony Biosciences Holdings, Inc.",
-      "marcap": 2428204189,
+      "marcap": 2424093583,
       "pct_change": 11.33,
       "signals": [
         "이평선수렴",
@@ -7151,7 +7084,7 @@
       "market": "US",
       "sym": "DMRA",
       "name": "Damora Therapeutics, Inc.",
-      "marcap": 2130761106,
+      "marcap": 2166047026,
       "pct_change": 3.03,
       "signals": [
         "5일선라이딩",
@@ -7174,7 +7107,7 @@
       "market": "US",
       "sym": "SNDA",
       "name": "SONIDA SENIOR LIVING, INC.",
-      "marcap": 2016212754,
+      "marcap": 2071236050,
       "pct_change": 9.51,
       "signals": [
         "이평선수렴",
@@ -7196,7 +7129,7 @@
       "market": "US",
       "sym": "DHC",
       "name": "DIVERSIFIED HEALTHCARE TRUST",
-      "marcap": 2012992049,
+      "marcap": 2039670173,
       "pct_change": 4.34,
       "signals": [
         "이평선수렴",
@@ -7284,7 +7217,7 @@
       "market": "US",
       "sym": "CTS",
       "name": "CTS CORP",
-      "marcap": 1730944939,
+      "marcap": 1716126169,
       "pct_change": -0.25,
       "signals": [
         "이평선수렴",
@@ -7306,7 +7239,7 @@
       "market": "US",
       "sym": "ANIP",
       "name": "ANI PHARMACEUTICALS INC",
-      "marcap": 1717743750,
+      "marcap": 1703221539,
       "pct_change": 8.52,
       "signals": [
         "이평선수렴",
@@ -7372,7 +7305,7 @@
       "market": "US",
       "sym": "SLVM",
       "name": "Sylvamo Corp",
-      "marcap": 1481025780,
+      "marcap": 1492558894,
       "pct_change": 13.01,
       "signals": [
         "이평선수렴",
@@ -7387,6 +7320,28 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -33.9,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "BJRI",
+      "name": "BJs RESTAURANTS INC",
+      "marcap": 1462910648,
+      "pct_change": 6.34,
+      "signals": [
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -10.5,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -7416,7 +7371,7 @@
       "market": "US",
       "sym": "HROW",
       "name": "HARROW, INC.",
-      "marcap": 1459289300,
+      "marcap": 1426260080,
       "pct_change": 1.96,
       "signals": [
         "5일선라이딩",
@@ -7437,31 +7392,9 @@
     },
     {
       "market": "US",
-      "sym": "BJRI",
-      "name": "BJs RESTAURANTS INC",
-      "marcap": 1427432816,
-      "pct_change": 6.34,
-      "signals": [
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -10.5,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "ANRO",
       "name": "Alto Neuroscience, Inc.",
-      "marcap": 1410690431,
+      "marcap": 1372986504,
       "pct_change": -1.81,
       "signals": [
         "이평선수렴",
@@ -7476,6 +7409,29 @@
       "sig_maconv": true,
       "sig_rsimacd": true,
       "dist_52w": -8.7,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "EE",
+      "name": "Excelerate Energy, Inc.",
+      "marcap": 1369323055,
+      "pct_change": 3.81,
+      "signals": [
+        "52주신고가",
+        "이평선수렴",
+        "RSI/MACD"
+      ],
+      "total_signals": 3,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": false,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": true,
+      "dist_52w": -1.6,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -7503,32 +7459,9 @@
     },
     {
       "market": "US",
-      "sym": "EE",
-      "name": "Excelerate Energy, Inc.",
-      "marcap": 1343547586,
-      "pct_change": 3.81,
-      "signals": [
-        "52주신고가",
-        "이평선수렴",
-        "RSI/MACD"
-      ],
-      "total_signals": 3,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": false,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": true,
-      "dist_52w": -1.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "AMPH",
       "name": "Amphastar Pharmaceuticals",
-      "marcap": 1292786764,
+      "marcap": 1291933783,
       "pct_change": 6.24,
       "signals": [
         "52주신고가",
@@ -7572,7 +7505,7 @@
       "market": "US",
       "sym": "GDYN",
       "name": "GRID DYNAMICS HOLDINGS, INC.",
-      "marcap": 1217607469,
+      "marcap": 1235288919,
       "pct_change": 3.57,
       "signals": [
         "52주신고가",
@@ -7616,7 +7549,7 @@
       "market": "US",
       "sym": "HLIT",
       "name": "HARMONIC INC.",
-      "marcap": 1210964806,
+      "marcap": 1200219736,
       "pct_change": 1.92,
       "signals": [
         "이평선수렴",
@@ -7748,7 +7681,7 @@
       "market": "US",
       "sym": "NXDR",
       "name": "Nextdoor Holdings, Inc.",
-      "marcap": 1022804636,
+      "marcap": 1038243182,
       "pct_change": 5.08,
       "signals": [
         "52주신고가",
@@ -7771,7 +7704,7 @@
       "market": "US",
       "sym": "FET",
       "name": "FORUM ENERGY TECHNOLOGIES, INC.",
-      "marcap": 956364195,
+      "marcap": 943744244,
       "pct_change": 6.32,
       "signals": [
         "이평선수렴",
@@ -7815,7 +7748,7 @@
       "market": "US",
       "sym": "CARS",
       "name": "Cars.com Inc.",
-      "marcap": 885291099,
+      "marcap": 885811870,
       "pct_change": 34.15,
       "signals": [
         "52주신고가",
@@ -7837,7 +7770,7 @@
       "market": "US",
       "sym": "APEI",
       "name": "AMERICAN PUBLIC EDUCATION INC",
-      "marcap": 851731347,
+      "marcap": 863381433,
       "pct_change": 3.51,
       "signals": [
         "5일선라이딩",
@@ -7905,7 +7838,7 @@
       "market": "US",
       "sym": "BMBL",
       "name": "Bumble Inc.",
-      "marcap": 797175434,
+      "marcap": 798499676,
       "pct_change": 0.33,
       "signals": [
         "52주신고가",
@@ -7921,6 +7854,28 @@
       "sig_maconv": true,
       "sig_rsimacd": false,
       "dist_52w": -0.2,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
+      "sym": "GTN",
+      "name": "GRAY MEDIA, INC",
+      "marcap": 788999986,
+      "pct_change": 5.2,
+      "signals": [
+        "52주신고가",
+        "5일선라이딩"
+      ],
+      "total_signals": 2,
+      "high_type": "52주",
+      "sig_52w": true,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": false,
+      "sig_rsimacd": false,
+      "dist_52w": 3.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -7943,28 +7898,6 @@
       "sig_maconv": false,
       "sig_rsimacd": true,
       "dist_52w": -1.7,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
-      "sym": "GTN",
-      "name": "GRAY MEDIA, INC",
-      "marcap": 776999998,
-      "pct_change": 5.2,
-      "signals": [
-        "52주신고가",
-        "5일선라이딩"
-      ],
-      "total_signals": 2,
-      "high_type": "52주",
-      "sig_52w": true,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": false,
-      "sig_rsimacd": false,
-      "dist_52w": 3.4,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -8017,7 +7950,7 @@
       "market": "US",
       "sym": "ZIP",
       "name": "ZIPRECRUITER, INC.",
-      "marcap": 615968607,
+      "marcap": 625124909,
       "pct_change": 6.22,
       "signals": [
         "52주신고가",
@@ -8039,7 +7972,7 @@
       "market": "US",
       "sym": "BNED",
       "name": "Barnes & Noble Education, Inc.",
-      "marcap": 590944190,
+      "marcap": 579820546,
       "pct_change": 0.0,
       "signals": [
         "52주신고가",
@@ -8061,7 +7994,7 @@
       "market": "US",
       "sym": "SMC",
       "name": "Summit Midstream Corp",
-      "marcap": 529455152,
+      "marcap": 529736858,
       "pct_change": 13.83,
       "signals": [
         "52주신고가",
@@ -8105,10 +8038,10 @@
     },
     {
       "market": "US",
-      "sym": "CERS",
-      "name": "CERUS CORP",
-      "marcap": 502865920,
-      "pct_change": -4.65,
+      "sym": "VHI",
+      "name": "VALHI INC /DE/",
+      "marcap": 516295335,
+      "pct_change": 8.38,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -8121,7 +8054,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -29.1,
+      "dist_52w": -5.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -8129,7 +8062,7 @@
       "market": "US",
       "sym": "XRN",
       "name": "Chiron Real Estate Inc.",
-      "marcap": 501784366,
+      "marcap": 506685624,
       "pct_change": -2.47,
       "signals": [
         "이평선수렴",
@@ -8149,10 +8082,10 @@
     },
     {
       "market": "US",
-      "sym": "VHI",
-      "name": "VALHI INC /DE/",
-      "marcap": 486841322,
-      "pct_change": 8.38,
+      "sym": "CERS",
+      "name": "CERUS CORP",
+      "marcap": 496807300,
+      "pct_change": -4.65,
       "signals": [
         "이평선수렴",
         "RSI/MACD"
@@ -8165,7 +8098,7 @@
       "sig_cup": false,
       "sig_maconv": true,
       "sig_rsimacd": true,
-      "dist_52w": -5.1,
+      "dist_52w": -29.1,
       "vol_ratio": null,
       "sector": "기타"
     },
@@ -8215,31 +8148,9 @@
     },
     {
       "market": "US",
-      "sym": "BH-A",
-      "name": "Biglari Holdings Inc.",
-      "marcap": 460762691,
-      "pct_change": 3.61,
-      "signals": [
-        "5일선라이딩",
-        "이평선수렴"
-      ],
-      "total_signals": 2,
-      "high_type": "",
-      "sig_52w": false,
-      "sig_vol": false,
-      "sig_ma5": true,
-      "sig_cup": false,
-      "sig_maconv": true,
-      "sig_rsimacd": false,
-      "dist_52w": -11.6,
-      "vol_ratio": null,
-      "sector": "기타"
-    },
-    {
-      "market": "US",
       "sym": "ATNI",
       "name": "ATN International, Inc.",
-      "marcap": 459636175,
+      "marcap": 460406331,
       "pct_change": 2.12,
       "signals": [
         "이평선수렴",
@@ -8259,9 +8170,31 @@
     },
     {
       "market": "US",
+      "sym": "BH-A",
+      "name": "Biglari Holdings Inc.",
+      "marcap": 459289796,
+      "pct_change": 3.61,
+      "signals": [
+        "5일선라이딩",
+        "이평선수렴"
+      ],
+      "total_signals": 2,
+      "high_type": "",
+      "sig_52w": false,
+      "sig_vol": false,
+      "sig_ma5": true,
+      "sig_cup": false,
+      "sig_maconv": true,
+      "sig_rsimacd": false,
+      "dist_52w": -11.6,
+      "vol_ratio": null,
+      "sector": "기타"
+    },
+    {
+      "market": "US",
       "sym": "CHCT",
       "name": "Community Healthcare Trust Inc",
-      "marcap": 455231831,
+      "marcap": 456381405,
       "pct_change": 1.4,
       "signals": [
         "5일선라이딩",
@@ -8283,7 +8216,7 @@
       "market": "US",
       "sym": "FNKO",
       "name": "Funko, Inc.",
-      "marcap": 407931265,
+      "marcap": 418391031,
       "pct_change": 2.86,
       "signals": [
         "이평선수렴",
@@ -8305,7 +8238,7 @@
       "market": "US",
       "sym": "CHPT",
       "name": "ChargePoint Holdings, Inc.",
-      "marcap": 377647359,
+      "marcap": 379134165,
       "pct_change": 22.83,
       "signals": [
         "52주신고가",
@@ -8328,7 +8261,7 @@
       "market": "US",
       "sym": "CCAP",
       "name": "Crescent Capital BDC, Inc.",
-      "marcap": 367722584,
+      "marcap": 376197171,
       "pct_change": 5.58,
       "signals": [
         "이평선수렴",
@@ -8372,7 +8305,7 @@
       "market": "US",
       "sym": "NNBR",
       "name": "NN INC",
-      "marcap": 336473513,
+      "marcap": 335648844,
       "pct_change": 9.12,
       "signals": [
         "이평선수렴",
@@ -8416,7 +8349,7 @@
       "market": "US",
       "sym": "SMTI",
       "name": "Sanara MedTech Inc.",
-      "marcap": 318184865,
+      "marcap": 317174749,
       "pct_change": 3.97,
       "signals": [
         "52주신고가",
@@ -8438,7 +8371,7 @@
       "market": "US",
       "sym": "IMMR",
       "name": "IMMERSION CORP",
-      "marcap": 315247690,
+      "marcap": 312581750,
       "pct_change": 9.2,
       "signals": [
         "52주신고가",
@@ -8461,7 +8394,7 @@
       "market": "US",
       "sym": "FRD",
       "name": "FRIEDMAN INDUSTRIES INC",
-      "marcap": 312285547,
+      "marcap": 312141434,
       "pct_change": 8.06,
       "signals": [
         "이평선수렴",
@@ -8483,7 +8416,7 @@
       "market": "US",
       "sym": "GENC",
       "name": "GENCOR INDUSTRIES INC",
-      "marcap": 305179555,
+      "marcap": 300049249,
       "pct_change": 3.28,
       "signals": [
         "52주신고가",
