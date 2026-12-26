@@ -9,6 +9,8 @@
      총매출이 조금 작은 것은 정상이다(에너지 회사의 헤지 손실, 주세 차감 전·후).
   ② 총매출이 없고 은행 이자수익이 고객계약 매출의 1.5배를 넘으면 이자수익(고객계약 매출은 수수료뿐이다).
   ③ 나머지는 우선순위 순.
+  ④ NOTE_TOTAL 회사는 총매출(Revenues)을 아예 보지 않는다 — 손익계산서가 아니라 부문 주석의 숫자다(내부거래 제거 전 등).
+     SEC 일괄(FSDS)은 손익계산서 값만 담아 이 문제가 없고, 회사별 원천(companyfacts)은 주석까지 섞여 있다.
 4분기 = 연간 − 3개 분기는 **같은 항목끼리** 뺀다. 항목이 섞이면 앞 세 분기 평균의 0.5~2배일 때만 쓰고,
 0 이하는 비운다(매각 뒤 다시 적은 연간에서 옛 분기를 빼면 음수가 나온다).
 """
@@ -16,6 +18,16 @@ TOTAL = "Revenues"
 PART = "RevenueFromContractWithCustomerExcludingAssessedTax"
 BANK = "InterestAndDividendIncomeOperating"
 BASE = [PART, TOTAL, "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"]
+
+# 손익계산서 매출은 고객계약 매출인데 부문 주석에 'Revenues' 를 따로 붙이는 회사 {CIK: 이름} (2026-12-26 실측).
+#   2024-12~2026-06 분기에서 두 항목이 다 있고, SEC 일괄(손익계산서)에는 고객계약 매출만 있으며, 값이 다른 회사를 전부 찾아
+#   유니버스 안의 셋을 남겼다. 은행(CFR·NTRS)은 총매출 쪽이 맞아 넣지 않는다.
+NOTE_TOTAL = {1060391: 'RSG', 46080: 'HAS', 1176948: 'ARES'}
+
+
+def tags_for(cik, tags=BASE):
+    """그 회사에서 볼 매출 항목. cik 는 숫자든 0 채운 글자든 된다."""
+    return [t for t in tags if t != TOTAL] if int(cik or 0) in NOTE_TOTAL else list(tags)
 
 
 def choose(vals, tags=BASE):
