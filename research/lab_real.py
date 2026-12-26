@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
-"""연구실이 읽는 한국 결과 — 63,295개 조합을 **하한가에 잠기면 못 파는** 체결로 다시 잰 값(2026-12-25).
+"""연구실이 읽는 시장별 전 조합 결과. 한국 63,295개 = **하한가에 잠기면 못 파는** 체결로 다시 잰 값(2026-12-25).
 
 왜: 옛 장부는 손절가를 지나 급락해도 손절가에 팔린 것으로 쳤다. 한국은 하한가에 잠기면 그 값에 못 판다.
     일봉으로 그 주에 실제로 팔 수 있던 값을 계산해 전 조합을 다시 쟀다(연구 브랜치 research/op_turn/).
 원천: 프리릴리스 `remeasure-price` 의 remeasure_KR_real.jsonl.gz(전체 성적) · years_KR_real.jsonl.gz(연도별 조각).
   python research/lab_real.py <전체.jsonl.gz> <연도별.jsonl.gz>     → results/lab_real/KR.parquet · KR.json
+미국 91,936개(2026-12-26): 매출 자료를 고친 패널로 전체와 연도별을 한 번에 쟀다(full_US.jsonl.gz) — 같은 파일을 두 번 준다.
+  python research/lab_real.py full_US.jsonl.gz full_US.jsonl.gz US
 """
 import gzip
 import json
@@ -26,6 +28,7 @@ def main(full, years, mk='KR'):
     b0 = f'p3|0|{mk}|base'
     meta = next(r['meta'] for r in map(json.loads, gzip.open(years, 'rt', encoding='utf-8')) if r.get('meta'))
     err = [u for u, r in A.items() if r.get('CAGR') is None]
+    B = {u: r for u, r in B.items() if r.get('y')}          # 한 파일에 전체 성적만 있는 줄도 있다
     miss = [u for u, r in A.items() if u not in B and (u == b0 or (r.get('매도') or 0) >= 30)]
     if err or miss:
         sys.exit(f'빈 칸이 있다 — 오류 {len(err)} · 연도별 없음 {len(miss)}. 저장하지 않는다')
