@@ -1522,5 +1522,16 @@ def _(msgs=None):
     return not bad, bad[0] if bad else f"{r.get('date')} · 지적 {len(r.get('issues') or [])}건 · 못 읽은 출처 {len(r.get('unread') or {})}개"
 
 
+@check('전 종목 대조', '대장이 5일 이내이고, 고장 난 점검이 없으며, 볼 수 있었던 항목이 8개 이상인가 (2026-12-24)')
+def _(msgs=None):
+    # 불일치가 있다고 떨어뜨리지 않는다(그건 일보가 올린다). 여기서는 '대조가 정말 돌았나'만 본다.
+    d = _j('results/data_verify.json')
+    cs = d.get('checks') or []
+    broken = [c['title'][:30] for c in cs if c['state'] == '점검 고장']
+    seen = [c for c in cs if c['state'] in ('일치', '불일치')]
+    return _age(d.get('generated')) <= 5 and not broken and len(seen) >= 8, \
+        f"{d.get('generated')} · 본 항목 {len(seen)}/{len(cs)} · 불일치 {d.get('n_bad')}건 · 고장 {broken or '없음'}"
+
+
 if __name__ == '__main__':
     main()
