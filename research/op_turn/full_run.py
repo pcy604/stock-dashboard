@@ -1,0 +1,33 @@
+# -*- coding: utf-8 -*-
+"""한 번 돌려 전체 성적과 연도별 조각을 같이 남긴다(2026-12-26 — 한국은 두 번 돌려 하루가 더 걸렸다). 패널은 고치지 않고 그대로 쓴다.
+main 체크아웃에서: python full_run.py US 0/19 out.jsonl [개수]      목록 = 장부(tried)에 있던 조합 전부"""
+import json, os, sys, time
+sys.path[:0] = [os.path.join(os.getcwd(), "research"), os.getcwd()]
+import pandas as pd
+START, END = {"KR": "2004-08-16", "US": "2014-03-01"}, "2026-12-07"
+def main(m, shard, out, limit=0):
+    import exhaustive_search as E, exhaustive_years as Y
+    i, k = map(int, shard.split("/")); base = E.base_spec(m, start=START[m], end=END); UQ = E._uq()[0]; P = UQ._panel(m); b0 = f"p3|0|{m}|base"
+    U = sorted({u for u in (json.loads(l)["uid"] for l in open(f"results/exhaustive/tried.{m}.jsonl", encoding="utf-8")) if E.spec_of(u, base)}); mine = [b0] + [u for u in U[i::k] if u != b0]; mine = mine[:limit] if limit else mine
+    keep = {}; raw = UQ.run_raw
+    def spy(*a, **w): keep["r"] = raw(*a, **w); return keep["r"]          # evaluate 가 돌린 그 결과에서 조각을 뜬다 — 두 번 돌리지 않는다
+    UQ.run_raw = spy; t = time.time(); bad = []
+    with open(out, "w", encoding="utf-8") as f:
+        for j, u in enumerate(mine):
+            keep.clear()
+            try:
+                o = dict(uid=u, **{a: b for a, b in E.evaluate(m, u, E.spec_of(u, base), P).items() if a not in ("이름", "uid")})
+                if o.get("CAGR") is not None:
+                    r = keep["r"]; q, e = r["trades"], r["equity"]; s = Y.slices(e, q.loc[q["구분"] == "매도", "날짜"] if len(q) else []); ys = sorted(s)
+                    A = {c: pd.DataFrame([[s[y][x] for y in ys]]).to_numpy() for x, c in enumerate(Y.COLS)}; c, d, _ = Y.period(A, ys, ys[0], ys[-1], (e.index[-1] - e.index[0]).days)
+                    if abs(c[0] - o["CAGR"]) > .03 or abs(d[0] - o["MDD"]) > .03: bad.append((u, float(c[0]), o["CAGR"], float(d[0]), o["MDD"]))
+                    o["y"] = {str(y): s[y] for y in ys}
+                    if u == b0:
+                        bm = r["bench"].dropna().reindex(e.index).ffill().bfill(); D = e.index
+                        o["meta"] = dict(years=ys, bench={str(y): v[:4] for y, v in Y.slices(bm).items()}, base={str(y): str((D[D.year < y][-1:].append(D[:1]))[0])[:10] for y in ys}, last={str(y): str(D[D.year == y][-1])[:10] for y in ys})
+            except Exception as x: o = dict(uid=u, err=f"{type(x).__name__}: {x}"[:120]); bad.append((u, o["err"]))
+            f.write(json.dumps(o, ensure_ascii=False) + "\n")
+            if j % 200 == 0: f.flush(); print(j, len(mine), round(time.time() - t), "이상", len(bad), flush=True)
+    print(json.dumps(dict(market=m, shard=shard, total=len(U), done=len(mine), bad=len(bad), ex=bad[:5], sec=round(time.time() - t)), ensure_ascii=False), flush=True)
+    if bad: sys.exit(1)
+if __name__ == "__main__": main(sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 0)
