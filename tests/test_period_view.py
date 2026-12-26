@@ -71,7 +71,7 @@ def test_저장된_자료는_전체_구간에서_장부와_같다(mk):
     if real is not None:                              # 새로 다 잰 시장 — 그 결과 표와 맞춰 본다
         c, d, n = YR.period(y['A'], ys, ys[0], ys[-1], YR.span_days(meta, ys[0], ys[-1]))
         w = real.set_index('uid').loc[y['uid']]
-        assert np.abs(c - w['CAGR']).max() <= .03 and np.abs(d - w['MDD']).max() <= .03 and (n == w['매도']).all()
+        assert np.abs(c - w['CAGR']).max() <= .03 and np.abs(d - w['MDD']).max() <= .03 and (n == w['매도'].fillna(0)).all()      # 한 번도 안 판 칸은 빈칸 = 0건
         return
     man = json.load(open(os.path.join(ROOT, 'results', 'exhaustive', 'manifest.json'), encoding='utf-8'))
     EY = _mod('ey', 'research/exhaustive_years.py')

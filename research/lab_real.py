@@ -38,7 +38,7 @@ def main(full, years, mk='KR'):
     S = {c: V[:, :, j] for j, c in enumerate(Y.COLS)}
     c, d, n = Y.period(S, ys, ys[0], ys[-1], Y.span_days(meta, ys[0], ys[-1]))
     f = lambda k: np.array([np.nan if A[u].get(k) is None else A[u][k] for u in uids], float)
-    bad = has & ((abs(c - f('CAGR')) > .03) | (abs(d - f('MDD')) > .03) | (n != f('매도')))
+    bad = has & ((abs(c - f('CAGR')) > .03) | (abs(d - f('MDD')) > .03) | (n != np.nan_to_num(f('매도'))))          # 한 번도 안 판 칸은 매도가 빈칸이다 = 0건
     if bad.any():
         sys.exit(f'연도별 조각이 전체 성적과 다른 칸 {bad.sum()}개 — 저장하지 않는다: {[uids[i] for i in np.flatnonzero(bad)[:3]]}')
     g = lambda k: np.array([(A[u].get('장세') or {}).get(k, np.nan) for u in uids], float)
