@@ -633,8 +633,7 @@ def _give_back():
         import pyarrow as pa
         import mem_trim
         pa.default_memory_pool().release_unused()
-        mem_trim._state['at'] = 0.0
-        mem_trim.trim()
+        mem_trim.trim(force=True)
     except Exception:
         pass
 

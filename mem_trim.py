@@ -31,11 +31,14 @@ def tune():
         c.mallopt(-3, 256 * 1024)               # M_MMAP_THRESHOLD — 고정하면 자동으로 커지지도 않는다
 
 
-def trim(now=None) -> bool:
-    """GAP 초에 한 번만. 했으면 True."""
+def trim(now=None, force: bool = False) -> bool:
+    """GAP 초에 한 번만. 했으면 True. force = 간격과 상관없이 지금(큰 주가표를 막 내려놓았을 때).
+
+    2026-12-26: 부르는 쪽이 now 를 GAP 만큼 앞당겨 넘겨 간격을 피했는데, 그 앞당긴 시각이 저장돼 20초 안의 두 번째부터는 전부 건너뛰었다.
+    """
     now = time.monotonic() if now is None else now
     with _lock:
-        if _state['at'] and now - _state['at'] < GAP:
+        if not force and _state['at'] and now - _state['at'] < GAP:
             return False
         _state['at'] = now
     gc.collect()
