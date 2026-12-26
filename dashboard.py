@@ -9495,7 +9495,7 @@ if tab_gov is not None:
             _UO = _il.reload(_UO)
         # 2026-12-24 차니 — 첫 화면은 쉬운 말 리포트(ui_ops_brief). 기존 PM 보드는 '상세 보드'로.
         import ui_ops_brief as _UR
-        if getattr(_UR, 'VERSION', '') != '2026-12-24b':
+        if getattr(_UR, 'VERSION', '') != '2026-12-24c':
             import importlib as _il
             _UR = _il.reload(_UR)
         _gv = st.tabs(['📋 리포트', '🗓️ 날짜별 기록', '🏛️ 상세 보드', '💬 VOC'])
