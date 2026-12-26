@@ -221,3 +221,11 @@ def test_어느_시장을_열었는지_몰라도_앞_주가표를_내려놓는�
     assert X._open(types.SimpleNamespace(_panel=F()), 'KR') == 'KR' and log == ['clear'] and X._HELD['m'] == 'KR'
     X._open(types.SimpleNamespace(_panel=F()), 'KR')
     assert log == ['clear']
+
+
+def test_배포_뒤_연구실_파일을_다시_읽는다():
+    import re
+    s = open('dashboard.py', encoding='utf-8').read()
+    f = s[s.index('def _fresh_lab'):s.index('_DC_ERR = None')]
+    assert all(m in f for m in ('quant_engine', 'ui_quant', 'ui_steps', 'ui_exhaustive'))
+    assert len(re.findall(r'_fresh_lab\(\)\n\s+import ui_(?:quant|exhaustive)', s)) == 2

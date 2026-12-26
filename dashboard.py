@@ -884,6 +884,20 @@ def _fresh_module(mod):
     return mod
 
 
+def _fresh_lab():
+    """연구실 계산 파일도 배포 뒤 옛것이 남는다(2026-12-26 — 메모리 고침이 main 에 있는데 라이브는 옛 문구 그대로였다). 안쪽 파일부터 다시 읽는다."""
+    import importlib
+    import quant_engine
+    import ui_quant
+    import ui_steps
+    import ui_exhaustive
+    if not hasattr(ui_steps, 'limit_mb'):             # 시각을 적어 두기 전에 읽힌 옛 모듈 — 위 비교가 못 잡는다
+        for m in (quant_engine, ui_quant, ui_steps, ui_exhaustive):
+            importlib.reload(m)
+    for m in (quant_engine, ui_quant, ui_steps, ui_exhaustive):
+        _fresh_module(m)
+
+
 _DC_ERR = None
 _kfn = None
 try:
@@ -2407,6 +2421,7 @@ with (t_lead or st.empty()), guard('주도주'):
 # 2026-12-21 — 모드 택1(segmented_control) 두 겹을 **탭 두 개**로 폈다. 한 번 더 누르게 하면 안 보이는 것과 같다.
 with t_lab, guard('연구실 — 직접 돌리기'):
     _lazy(t_lab)
+    _fresh_lab()
     import ui_quant as _uiq
     _uiq = _fresh_module(_uiq)
     _uiq.render(_GMKT, _tsrc)
@@ -2430,6 +2445,7 @@ with t_sym, guard('연구실 — 종목 심층 분석'):
 #   이쪽은 무인 탐색기가 쌓아 둔 장부를 **읽기만** 한다.
 with tab_exh, guard('연구실 — 백테스트 결과'):
     _lazy(tab_exh)
+    _fresh_lab()
     import ui_exhaustive as _uix
     _uix = _fresh_module(_uix)
     _uix.render(_tsrc, _GMKT)
