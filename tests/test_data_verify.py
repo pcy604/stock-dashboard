@@ -91,3 +91,15 @@ def test_일보에는_몇_줄만_오르고_실전_종목은_중대다():
     assert '가(단위·통화)' in next(x['detail'] for x in iss if x['key'] == 'verify:live')
     assert R.judge_verify(DAY + dt.timedelta(9), v)[1][0]['key'] == 'verify:old'
     assert R.judge_verify(DAY, dict(generated='2026-12-24', n_bad=0, checks=[]))[1] == []
+
+
+def test_주말에_만든_화면_파일도_비교한다():
+    """화면 파일 날짜 = 만든 날(토요일). 값이 거의 같으면 같은 거래일이고, 대부분 어긋나면 다른 날일 수 있어 판정하지 않는다."""
+    def data(n_off, day):
+        perf = {f'{i:06d}': dict(market='KR', curr_price=110.0 if i < n_off else 100.0) for i in range(1200)}
+        return V.Data(perf=perf, krx={s: dict(Close=100.0) for s in perf}, perf_date=day, krx_date='2026-12-24')
+    go = lambda d: V._kr_same_day(d, 'curr_price', 'Close', '한국 종가', 0.005)
+    assert len(go(data(3, '2026-12-26'))) == 3
+    with pytest.raises(V.Skip):
+        go(data(600, '2026-12-26'))
+    assert len(go(data(600, '2026-12-24'))) == 600, '같은 날이면 아무리 많아도 불일치로 센다'

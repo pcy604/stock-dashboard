@@ -149,23 +149,27 @@ def _pairs(rows, floor, what, tol, la, lb):
     return [(s, f'{la} {_money(a)} · {lb} {_money(b)}') for s, a, b in rows if _off(a, b, tol)]
 
 
+def _kr_same_day(D, mine, krx, what, tol):
+    """화면 ↔ 거래소. 화면 파일의 날짜는 거래일이 아니라 **만든 날**이라 주말·휴장일에는 늘 다르다(2026-12-26).
+    날짜가 달라도 값이 80% 넘게 같으면 같은 거래일이다. 그보다 많이 어긋나면 다른 날일 수 있어 판정하지 않는다."""
+    rows = [(s, x.get(mine), D['krx'][s][krx]) for s, x in D['perf'].items() if x['market'] == 'KR' and s in D['krx']]
+    bad = _pairs(rows, 1000, what, tol, '화면', '거래소')
+    if D['perf_date'] != D['krx_date'] and len(bad) > 0.2 * len(rows):
+        raise Skip(f"기준일이 다르고 {len(bad):,}/{len(rows):,}종이 어긋난다 — 화면 {D['perf_date']} · 거래소 {D['krx_date']}")
+    return bad
+
+
 # ───────── 가격·시총 — 같은 사실, 다른 파일 ─────────
 @check('kr_close', TIME, '한국 화면 현재가가 거래소 정규장 종가와 다르다(0.5%↑)',
        lambda D: _set(D, 'perf', (s := _pick(D, 'KR', 'krx')), curr_price=D['krx'][s]['Close'] * 1.05))
 def _(D):
-    if D['perf_date'] != D['krx_date']:
-        raise Skip(f"기준일이 다르다 — 화면 {D['perf_date']} · 거래소 {D['krx_date']}")
-    return _pairs([(s, x.get('curr_price'), D['krx'][s]['Close']) for s, x in D['perf'].items()
-                   if x['market'] == 'KR' and s in D['krx']], 1000, '한국 종가', 0.005, '화면', '거래소')
+    return _kr_same_day(D, 'curr_price', 'Close', '한국 종가', 0.005)
 
 
 @check('kr_cap', SPLIT, '한국 화면 시총이 거래소 시총과 다르다(2%↑)',
        lambda D: _set(D, 'perf', (s := _pick(D, 'KR', 'krx')), marcap=D['krx'][s]['Marcap'] * 1.3))
 def _(D):
-    if D['perf_date'] != D['krx_date']:
-        raise Skip(f"기준일이 다르다 — 화면 {D['perf_date']} · 거래소 {D['krx_date']}")
-    return _pairs([(s, x.get('marcap'), D['krx'][s]['Marcap']) for s, x in D['perf'].items()
-                   if x['market'] == 'KR' and s in D['krx']], 1000, '한국 시총', 0.02, '화면', '거래소')
+    return _kr_same_day(D, 'marcap', 'Marcap', '한국 시총', 0.02)
 
 
 @check('us_cap_px', STALE, '미국 시총에 쓴 주가가 화면 현재가와 다르다(5%↑ — 며칠 묵은 주가로 시총을 계산)',
