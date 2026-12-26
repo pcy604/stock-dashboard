@@ -455,6 +455,20 @@ def _has_real(market: str) -> bool:
     return all(os.path.exists(os.path.join(REAL, market + x)) for x in ('.parquet', '.json'))
 
 
+def _key(u) -> np.ndarray:
+    """uid 글자 → 64비트 정수. 연도별 자료를 표에 맞춰 붙일 때만 쓴다."""
+    return pd.util.hash_array(np.asarray(u, dtype=object), categorize=False)
+
+
+def _drop_thin(d: pd.DataFrame) -> tuple:
+    """(남긴 표, {tag: 뺀 수}) — 팩터 3개 이상인데 매도 30건이 안 되는 조합은 어느 화면에도 성적으로 나오지 않는다.
+    메모리에 들고 있지 않고 **개수만** 센다(2026-12-26 — 3~6팩터가 60만 줄로 늘었다). 그 조합을 고르면 그 자리에서 계산한다."""
+    tag = d['uid'].str.extract(r'^[^|]*\|([^|]*)\|', expand=False)
+    out = tag.map(_NF).fillna(0).ge(3) & d['매도'].fillna(0).lt(30)
+    small = {c: 'float32' for c in ('Sharpe', '승률', '점수', '장세_상승', '장세_횡보', '장세_하락') if c in d}
+    return d[~out].astype(small), tag[out].value_counts().to_dict()
+
+
 def _use_real(tried: list, cand: list, S: dict, old_plan: dict) -> tuple:
     """새 결과가 있는 시장은 옛 장부 줄을 **전부 빼고** 새 줄만 쓴다 — 체결 가정이 다른 두 결과를 섞지 않는다."""
     real, new = {}, []
@@ -464,6 +478,7 @@ def _use_real(tried: list, cand: list, S: dict, old_plan: dict) -> tuple:
             continue
         mk_of = lambda r: (str(r.get('uid') or '').split('|') + ['', '', ''])[2]
         tried, cand = [r for r in tried if mk_of(r) != m], [r for r in cand if mk_of(r) != m]
+        d, thin = _drop_thin(d)
         new.append(d.assign(market=m))               # 줄마다 dict 로 풀지 않는다 — 15만 줄이면 그것만 350MB 다(2026-12-26 메모리 초과)
         old_plan = {k: v for k, v in old_plan.items() if k != m}
         b = next(iter(d[d['uid'].str.split('|').str[1] == '0'].to_dict('records')), {})
@@ -474,7 +489,7 @@ def _use_real(tried: list, cand: list, S: dict, old_plan: dict) -> tuple:
         val['기준선'] = dict(val.get('기준선') or {}, **{m: {k: b.get(k) for k in ('CAGR', 'MDD', 'Sharpe')} | {
             'BM_CAGR': meta.get('BM_CAGR'), 'BM_MDD': meta.get('BM_MDD')}})
         S = dict(S, 검증=val, 진행={k: v for k, v in (S.get('진행') or {}).items() if not str(k).startswith(m)})
-        real[m] = {k: meta.get(k) for k in ('made', 'cells', 'start', 'end')}
+        real[m] = {k: meta.get(k) for k in ('made', 'cells', 'start', 'end')} | {'thin': thin}
     return tried, cand, S, old_plan, real, new
 
 
@@ -592,7 +607,7 @@ def _load(key: tuple) -> dict:
         q = N['uid'].str.extract(r'^([^|]*)\|([^|]*)\|')
         N['tag'], N['판'] = q[1].map({t: t for t in q[1].unique()}), q[0].map({t: t for t in q[0].unique()})
         N['stage'] = N['tag'].map(_STAGE)
-        N['Calmar'] = np.nan
+        N['Calmar'] = np.float32(np.nan)
         T = pd.concat([T, N[COLS]], ignore_index=True) if len(T) else N[COLS]
         del N, q, new
     canon_n = 0
@@ -602,13 +617,14 @@ def _load(key: tuple) -> dict:
         T['facs'] = [same.setdefault(f, f) for f in map(_uid_facs, T['uid'])]          # 2026-12-18 산점도 팩터 강조용 · 같은 묶음은 하나를 나눠 쓴다
     else:
         T['facs'] = pd.Series(dtype='object')
+    thin_n = sum(n for r in real.values() for n in r['thin'].values())      # 메모리에 안 둔 줄도 센 수에는 들어간다
     _give_back()
     return dict(summary=S, tried=T, cand=C, bad_tried=bad_t, bad_cand=bad_c,
                 real=real, vals=_rule_values(T),
                 old_plan=old_plan,               # 옛 판을 이어 붙인 시장 — 화면이 그 사실을 띄운다
                 name2uid=name2uid, body2uid=body2uid,
-                uid_n=int(T['uid'].nunique()) if len(T) else 0,
-                canon_n=canon_n, row_n=len(T))
+                uid_n=(int(T['uid'].nunique()) if len(T) else 0) + thin_n,
+                canon_n=canon_n + thin_n, row_n=len(T) + thin_n)
 
 
 def _give_back():
@@ -981,6 +997,7 @@ def _years(key: tuple, y0=None, y1=None) -> dict:                      # ⚠️ 
             d, meta = _real(m, ['uid', 'has_y'] + cols(ys)) if ys else (None, {})
             if d is not None:
                 d = d[d['has_y']]
+                d['uid'] = _key(d['uid'])                        # 글자를 한 벌 더 들고 있지 않는다(60만 줄이면 60MB)
             else:
                 meta = json.load(open(os.path.join(YDIR, m + '.json'), encoding='utf-8'))
                 ys = pick(meta['years'])
@@ -1028,7 +1045,7 @@ def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
         if a > b:
             continue
         at = np.flatnonzero(mk == m)
-        ix = y['uid'].get_indexer(uid[at])
+        ix = y['uid'].get_indexer(_key(uid[at]) if y['uid'].dtype != object else uid[at])
         ok = ix >= 0
         got = LS.cut(YR, {c: q[ix[ok]] for c, q in y['A'].items()}, meta, [LS.of_uid(u) for u in uid[at[ok]]], a, b)      # 자료가 늦게 시작하는 팩터는 그해부터, 지수도 같은 해부터
         for c, val in zip(('CAGR', 'MDD', '매도', 'BM_CAGR', 'BM_MDD'), got):
@@ -2322,7 +2339,9 @@ def _by_count(D: dict, mkts: list, min_sell: int, period: tuple, tsrc):
     T, rows = D['tried'], []
     v = _valid(T[T['tag'].isin(list(_NF))], min_sell)
     for m in mkts:
-        a = T[T['market'] == m]['tag'].map(_NF).value_counts()
+        a = T[T['market'] == m]['tag'].map(_NF).value_counts().to_dict()
+        for t, n in (((D.get('real') or {}).get(m) or {}).get('thin') or {}).items():      # 매도 30건 미만이라 표에서 뺀 조합도 측정한 수에 넣는다
+            a[_NF[t]] = a.get(_NF[t], 0) + n
         for n, g in v[v['market'] == m].groupby(v['tag'].map(_NF)):
             x, y = _bm(g, D, m)
             up, both = g['CAGR'] > x, (g['CAGR'] > x) & (g['MDD'] > y)

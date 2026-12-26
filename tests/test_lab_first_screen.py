@@ -88,7 +88,7 @@ def test_새_결과가_있는_시장에_옛_결과가_섞이지_않는다():
     D = U._load.__wrapped__(())
     for m, r in D['real'].items():
         t = D['tried'][D['tried']['market'] == m]
-        assert len(t) == r['cells'] == t['uid'].nunique()
+        assert len(t) + sum(r['thin'].values()) == r['cells'] and t['uid'].is_unique         # 매도 30건 미만인 3팩터 이상은 개수만 센다
         assert m not in D['old_plan'] and not (len(D['cand']) and (D['cand']['market'] == m).any())
         v = D['summary']['검증']
         assert not any(k.startswith(m) for k in v['단계']) and not any(f['market'] == m for f in v['결선'])

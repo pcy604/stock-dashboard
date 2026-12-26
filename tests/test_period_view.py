@@ -69,7 +69,7 @@ def test_저장된_자료는_전체_구간에서_장부와_같다(mk):
     ys, meta = y['meta']['years'], y['meta']
     real = UE._real(mk)[0]
     if real is not None:                              # 새로 다 잰 시장 — 그 결과 표와 맞춰 본다
-        w = real.set_index('uid').loc[y['uid']]
+        w = real.set_index(UE._key(real['uid'])).loc[y['uid']]
         c, d, n, _, _ = UE.LS.cut(YR, y['A'], meta, w['y0'])                 # 자료가 있는 해부터(lab_start)
         assert np.abs(c - w['CAGR']).max() <= .03 and np.abs(d - w['MDD']).max() <= .03 and (n == w['매도'].fillna(0)).all()      # 한 번도 안 판 칸은 빈칸 = 0건
         return
