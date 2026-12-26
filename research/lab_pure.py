@@ -49,17 +49,18 @@ def weeks(t0, t1, H, off=0):
     return w if off == 0 else np.r_[t0, w]
 
 
-def walk(O, C, t0, t1, H, sels, cost=COST, off=0, fill=None):
-    """sels = [(고른 주 목록(weeks) × 종목) bool] → (칸 × 주) 자산 곡선, 평균 종목 수. 여러 칸을 한 번에 계산한다."""
+def walk(O, C, t0, t1, H, sels, cost=COST, off=0, fill=None, since=None):
+    """since = 칸마다 자료가 시작하는 주 — 평균 종목 수는 그 뒤만 센다(자료가 없던 해의 0 을 섞으면 멀쩡한 구간이 '종목 부족' 이 된다). sels = [(고른 주 목록(weeks) × 종목) bool] → (칸 × 주) 자산 곡선, 평균 종목 수. 여러 칸을 한 번에 계산한다."""
     n, T = len(sels), t1 - t0
     ts = weeks(t0, t1, H, off)
     eq = np.ones((n, T))
     v, W0, cnt = np.ones(n), np.zeros((n, C.shape[1]), 'float32'), np.zeros(n)
+    since = np.zeros(n) if since is None else np.asarray(since)
     for k, t in enumerate(ts):
         e = min((ts[k + 1] if k + 1 < len(ts) else t + H) + 1, t1)                                  # 이 묶음은 t+1 주 시가 ~ e 주 시가
         X = np.stack([s[k] for s in sels]) & np.isfinite(O[t + 1]) & (O[t + 1] > 0)
         m = X.sum(1)
-        cnt += m
+        cnt += m * (t >= since)
         if fill is not None:
             X[m < MIN] = fill[k] & np.isfinite(O[t + 1]) & (O[t + 1] > 0)
             m = X.sum(1)
@@ -75,15 +76,16 @@ def walk(O, C, t0, t1, H, sels, cost=COST, off=0, fill=None):
             G = W * z
             tot = G.sum(1) + cash
             v, W0 = v * tot, G / tot[:, None]
-    return eq, cnt / max(len(ts), 1)
+    return eq, cnt / np.maximum((np.asarray(ts)[:, None] >= since).sum(0), 1)
 
 
 def main(m):
     import exhaustive_search as E
     import exhaustive_years as Y
+    import lab_start as LS
     import quant_engine as Q
     UQ = E._uq()[0]
-    P, p, base = UQ._panel(m), PLAN[m], E.base_spec(m, start=START[m], end=END)
+    P, p, base = UQ._lab(m), PLAN[m], E.base_spec(m, start=START[m], end=END)
     liq = E._mod('factor_search')._liq_filter(base)
     O, C = (P.base(c).to_numpy(dtype='float64') for c in ('open', 'close'))
     O = np.where(np.isfinite(O), O, C)
@@ -99,11 +101,12 @@ def main(m):
     for a in range(0, len(mine), 60):
         ch = mine[a:a + 60]
         ok = [select(Q, P, liq + cs) for _, _, cs in ch]
+        since = [int(np.searchsorted(D, pd.Timestamp(f"{LS.year(m, [] if c == '전체' else [c])}-01-01"))) for c, _, _ in ch]
         for H in HOLD:
             offs, eq, cnt, cg = range(0, H, STEP[H]), 0, 0, []
             for o in offs:
                 w = weeks(t0, t1, H, o)
-                e, n = walk(O, C, t0, t1, H, [k[w] for k in ok], off=o, fill=every[w])
+                e, n = walk(O, C, t0, t1, H, [k[w] for k in ok], off=o, fill=every[w], since=since)
                 eq, cnt = eq + e / len(offs), cnt + n / len(offs)
                 cg.append((np.maximum(e[:, -1], 1e-9) ** (1 / yr) - 1) * 100)
             for (c, sn, _), e, n, lo, hi in zip(ch, eq, cnt, np.min(cg, 0), np.max(cg, 0)):
