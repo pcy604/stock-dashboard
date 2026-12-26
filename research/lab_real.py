@@ -9,6 +9,8 @@
   python research/lab_real.py full_US.jsonl.gz full_US.jsonl.gz US
 팩터 1개 × 신호 1개(2026-12-26): 한 개도 재지 않았던 조합 2,088칸씩을 같은 방식으로 재서 **덧붙인다**(있던 줄은 그대로).
   python research/lab_real.py add pairs_KR.jsonl.gz KR
+저장(2026-12-26, 100만 줄에 가까워져서): 팩터 3개 이상인데 매도 30건이 안 되는 줄은 화면에 성적으로 나오지 않는다 → 파일에는 **개수만**(json 의 thin).
+  팩터 4개부터는 조각 파일 {시장}_{tag}.parquet 로 나눈다(GitHub 파일 한도 100MB · 늘릴 때 앞 조각을 다시 올리지 않게). 원본 전체는 프리릴리스에 그대로 있다.
 성적 = 자료가 있는 첫 해부터, 같은 기간의 지수와(2026-12-26, lab_start.py). 있던 파일에 적용: python research/lab_real.py fair US
 """
 import gzip
@@ -22,6 +24,42 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, 'research')]
 OUT = os.path.join(ROOT, 'results', 'lab_real')
+
+
+NF = {'2b': 3, '2c': 3, '2d': 4, '2e': 5, '2f': 6}          # 이 표식은 팩터 3개 이상
+MIN = 30                                                     # 매도가 이보다 적은 3개 이상 조합은 개수만
+
+
+def tags(uid):
+    return pd.Series(uid).str.extract(r'^[^|]*\|([^|]*)\|', expand=False)
+
+
+def files(mk):
+    """[본 파일, 4팩터, 5팩터, …] 가운데 있는 것."""
+    return [p for p in [os.path.join(OUT, f'{mk}.parquet')] + [os.path.join(OUT, f'{mk}_{t}.parquet') for t in ('2d', '2e', '2f')] if os.path.exists(p)]
+
+
+def read(mk):
+    return pd.concat([pd.read_parquet(p) for p in files(mk)], ignore_index=True)
+
+
+def write(df, meta, mk):
+    """얇은 줄은 개수로 바꾸고 조각별로 저장한다. 내용이 같은 조각은 다시 쓰지 않는다(깃 이력이 커지지 않게)."""
+    t = tags(df['uid'])
+    out = (t.isin(NF) & (df['매도'].fillna(0) < MIN)).to_numpy()
+    thin = dict(meta.get('thin') or {})
+    for k, n in t[out].value_counts().items():
+        thin[k] = thin.get(k, 0) + int(n)
+    df, t = df[~out], t[~out]
+    meta['thin'], meta['cells'] = dict(sorted(thin.items())), len(df) + sum(thin.values())
+    os.makedirs(OUT, exist_ok=True)
+    for k in ['', '2d', '2e', '2f']:
+        d = df[t.eq(k).to_numpy() if k else ~t.isin(['2d', '2e', '2f']).to_numpy()].sort_values('uid', ignore_index=True)
+        p = os.path.join(OUT, mk + (f'_{k}' if k else '') + '.parquet')
+        if len(d) and not (os.path.exists(p) and pd.read_parquet(p).equals(d)):
+            d.to_parquet(p, index=False, compression='zstd')
+    json.dump(meta, open(os.path.join(OUT, mk + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    return df
 
 
 def fair(df, meta, mk):
@@ -73,7 +111,7 @@ def main(full, years, mk='KR', add=False):
     meta.update(market=mk, made=pd.Timestamp.now('UTC').strftime('%Y-%m-%d %H:%M UTC'), cells=len(uids), start=meta['base'][str(ys[0])],
                 end=meta['last'][str(ys[-1])], BM_CAGR=round(float(bc[0]), 2), BM_MDD=round(float(bd[0]), 2))
     if add:                                              # 같은 자료·같은 기간으로 잰 것만 이어 붙인다
-        old, m0 = pd.read_parquet(os.path.join(OUT, mk + '.parquet')), json.load(open(os.path.join(OUT, mk + '.json'), encoding='utf-8'))
+        old, m0 = read(mk), json.load(open(os.path.join(OUT, mk + '.json'), encoding='utf-8'))
         w = old[old['uid'] == b0].iloc[0]
         x = df[df['uid'] == b0].iloc[0]
         if any(m0[k] != json.loads(json.dumps(meta))[k] for k in ('years', 'bench', 'base', 'last')) or not all(w[c] == x[c] for c in df.columns if df[c].dtype != float):
@@ -82,23 +120,17 @@ def main(full, years, mk='KR', add=False):
         print(f'덧붙임 {len(df):,}개 (있던 {len(old):,}개)')
         df = fair(df, dict(meta), mk)
         df = pd.concat([old, df[old.columns].astype(old.dtypes)], ignore_index=True).sort_values('uid', ignore_index=True)
-        uids, has = list(df['uid']), df['has_y'].to_numpy()
-        meta['cells'] = len(uids)
+        uids, has, meta['thin'] = list(df['uid']), df['has_y'].to_numpy(), m0.get('thin') or {}
     df = fair(df, meta, mk)
-    os.makedirs(OUT, exist_ok=True)
-    df.to_parquet(os.path.join(OUT, mk + '.parquet'), index=False, compression='zstd')
-    json.dump(meta, open(os.path.join(OUT, mk + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(f"저장 {len(uids):,}개 · 연도별 {has.sum():,}개 전부 일치 · 지수 {meta['BM_CAGR']}/{meta['BM_MDD']} · "
-          f"{os.path.getsize(os.path.join(OUT, mk + '.parquet')) / 1e6:.1f}MB")
+    kept = write(df, meta, mk)
+    print(f"저장 {len(kept):,}개 + 개수만 {sum(meta['thin'].values()):,}개 · 연도별 {has.sum():,}개 전부 일치 · 지수 {meta['BM_CAGR']}/{meta['BM_MDD']} · "
+          f"{sum(map(os.path.getsize, files(mk))) / 1e6:.1f}MB")
 
 
 def refit(mk):
-    p, j = (os.path.join(OUT, mk + x) for x in ('.parquet', '.json'))
-    meta = json.load(open(j, encoding='utf-8'))
-    df = fair(pd.read_parquet(p), meta, mk)
-    df.to_parquet(p, index=False, compression='zstd')
-    json.dump(meta, open(j, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(mk, len(df), meta['start'], meta['BM_CAGR'], meta['BM_MDD'])
+    meta = json.load(open(os.path.join(OUT, mk + '.json'), encoding='utf-8'))
+    df = write(fair(read(mk), meta, mk), meta, mk)
+    print(mk, len(df), meta['cells'], meta['start'], meta['BM_CAGR'], meta['BM_MDD'])
 
 
 if __name__ == '__main__':

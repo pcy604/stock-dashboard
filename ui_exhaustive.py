@@ -184,7 +184,7 @@ def _mtimes() -> tuple:
        (샤드만 바뀐다)에 화면이 옛 값을 최대 10분이 아니라 **다음 통짜 갱신 때까지** 들고 있다.
        클라우드 앱은 며칠씩 안 내려간다(CLAUDE.md).
     """
-    ps = [SUMMARY, TRIED, CAND] + [os.path.join(REAL, m + '.parquet') for m in MK]
+    ps = [SUMMARY, TRIED, CAND] + [p for m in MK for p in _real_files(m)]
     for m in MK:
         ps += [_shard_sum(m), _shard_of(TRIED, m), _shard_of(CAND, m)]
     return tuple(round(os.path.getmtime(p), 3) if os.path.exists(p) else 0.0 for p in ps)
@@ -441,11 +441,17 @@ def _real_key() -> tuple:
                  for q in (os.path.join(REAL, m + x) for m in ('KR', 'US') for x in ('.parquet', '.json')))
 
 
+def _real_files(market: str) -> list:
+    """본 파일 + 팩터 4·5·6개 조각(research/lab_real.py 가 나눠 둔 것)."""
+    ps = [os.path.join(REAL, market + x + '.parquet') for x in ('', '_2d', '_2e', '_2f')]
+    return ps[:1] + [p for p in ps[1:] if os.path.exists(p)]
+
+
 def _real(market: str, columns: list | None = None) -> tuple:
     """(표, 메타) — 실제로 팔 수 있던 값으로 다시 잰 결과(research/lab_real.py). 없거나 깨졌으면 (None, {}) = 옛 장부를 쓴다."""
     try:
         meta = json.load(open(os.path.join(REAL, market + '.json'), encoding='utf-8'))
-        return pd.read_parquet(os.path.join(REAL, market + '.parquet'), columns=columns), meta
+        return pd.concat([pd.read_parquet(p, columns=columns) for p in _real_files(market)], ignore_index=True), meta
     except Exception:
         return None, {}
 
@@ -479,6 +485,7 @@ def _use_real(tried: list, cand: list, S: dict, old_plan: dict) -> tuple:
         mk_of = lambda r: (str(r.get('uid') or '').split('|') + ['', '', ''])[2]
         tried, cand = [r for r in tried if mk_of(r) != m], [r for r in cand if mk_of(r) != m]
         d, thin = _drop_thin(d)
+        thin = {k: thin.get(k, 0) + (meta.get('thin') or {}).get(k, 0) for k in {*thin, *(meta.get('thin') or {})}}      # 파일에 개수만 남긴 것까지
         new.append(d.assign(market=m))               # 줄마다 dict 로 풀지 않는다 — 15만 줄이면 그것만 350MB 다(2026-12-26 메모리 초과)
         old_plan = {k: v for k, v in old_plan.items() if k != m}
         b = next(iter(d[d['uid'].str.split('|').str[1] == '0'].to_dict('records')), {})
@@ -993,10 +1000,17 @@ def _years(key: tuple, y0=None, y1=None) -> dict:                      # ⚠️ 
     for m in ('KR', 'US'):
         try:
             ys = pick(_real_years(m) or []) if _has_real(m) else []
-            d, meta = _real(m, ['uid', 'has_y'] + cols(ys)) if ys else (None, {})
-            if d is not None:
-                d = d[d['has_y']]
-                d['uid'] = _key(d['uid'])                        # 글자를 한 벌 더 들고 있지 않는다(60만 줄이면 60MB)
+            if ys:
+                meta, us, As = json.load(open(os.path.join(REAL, m + '.json'), encoding='utf-8')), [], []
+                for p in _real_files(m):                         # 조각씩 읽고 바로 정수로 — 50만 줄을 한 번에 펴면 300MB 가 튄다(2026-12-26)
+                    d = pd.read_parquet(p, columns=['uid', 'has_y'] + cols(ys))
+                    d = d[d['has_y']]
+                    us.append(_key(d['uid']))
+                    As.append({c: d[[f'{c}{y}' for y in ys]].to_numpy() for c in LS.COLS})
+                    del d
+                out[m] = dict(uid=pd.Index(np.concatenate(us)), A={c: np.concatenate([a[c] for a in As]) for c in LS.COLS}, meta=dict(meta, years=ys))
+                del us, As
+                continue
             else:
                 meta = json.load(open(os.path.join(YDIR, m + '.json'), encoding='utf-8'))
                 ys = pick(meta['years'])
@@ -1007,6 +1021,7 @@ def _years(key: tuple, y0=None, y1=None) -> dict:                      # ⚠️ 
             out[m] = dict(uid=pd.Index(d['uid']), A=A, meta=dict(meta, years=ys))
         except Exception:
             continue
+    _give_back()
     return out
 
 
@@ -1034,7 +1049,7 @@ def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
 
     구간 값을 다시 만들 수 없는 것(샤프·승률·장세 초과)과 연도별 자료가 없는 칸은 **빈칸**이다(전체 기간 값을 섞지 않는다).
     """
-    YR, T, base, info = _yr_mod(), D['tried'].copy(), {}, []
+    YR, T, base, info = _yr_mod(), D['tried'].copy(deep=False), {}, []      # 바꾸는 열만 새로 만든다 — 나머지는 모두가 보는 표를 나눠 쓴다
     T['전체CAGR'], T['전체MDD'] = T['CAGR'], T['MDD']
     new = {c: np.full(len(T), np.nan) for c in ('CAGR', 'MDD', '매도', 'BM_CAGR', 'BM_MDD')}
     mk, uid = T['market'].to_numpy(), T['uid'].to_numpy()

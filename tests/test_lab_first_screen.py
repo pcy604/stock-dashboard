@@ -1,4 +1,5 @@
 """연구실 첫 화면 = 결론 → 비교표 → 그래프 → 목록. 작업 기록(데이터 지문·회차)은 맨 아래 접는 상자(2026-12-25)."""
+import os
 import re
 from pathlib import Path
 
@@ -150,3 +151,18 @@ def test_접속자들이_표_하나를_나눠_쓴다(monkeypatch):
 def test_점과_표를_누르면_매매_내역이_열린다():
     import inspect
     assert '_deals(uid, m' in inspect.getsource(U._picked) and '_deals(_u, _m' in inspect.getsource(U._tops)
+
+
+def test_나눠_둔_조각을_빠짐없이_읽는다():
+    """2026-12-26 — 팩터 4개부터는 파일을 나눴다. 조각 하나가 화면에서 빠지면 그 개수의 조합이 '이력 없음' 이 된다."""
+    import glob
+    import json
+    import pyarrow.parquet as pq
+    import ui_exhaustive as U
+    for m in ('KR', 'US'):
+        fs = [f for f in glob.glob(os.path.join(U.REAL, m + '*.parquet'))]
+        assert sorted(fs) == sorted(U._real_files(m)) and max(map(os.path.getsize, fs)) < 95e6      # GitHub 파일 한도 100MB
+        meta = json.load(open(os.path.join(U.REAL, m + '.json'), encoding='utf-8'))
+        assert sum(pq.read_metadata(f).num_rows for f in fs) + sum(meta['thin'].values()) == meta['cells']
+        y = U._years(U._ykey(), 2024, 2025)[m]
+        assert y['uid'].is_unique and len(y['uid']) == len(y['A']['r'])
