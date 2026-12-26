@@ -8,7 +8,7 @@ from fair import Y, fair as F
 PLAN = {"KR": "p3", "US": "p4"}; TAG = {3: "2b", 4: "2d", 5: "2e", 6: "2f"}
 def body(u): return u.split("|")[-1].split("+")
 def rows(m, extra, J):
-    tags = ["0", "1b", "2a", "2b", "2d", "2e", "2f"]; d = pd.read_parquet(f"results/lab_real/{m}.parquet"); d = d[d.uid.str.split("|").str[1].isin(tags)]; R = [d]
+    tags = ["0", "1b", "2a", "2b", "2d", "2e", "2f"]; d = __import__("lab_real").read(m); d = d[d.uid.str.split("|").str[1].isin(tags)]; R = [d]
     for f in extra:
         q = []
         for r in map(json.loads, (gzip.open if f.endswith("gz") else open)(f, "rt", encoding="utf-8")):
