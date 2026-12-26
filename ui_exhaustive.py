@@ -38,7 +38,6 @@ import re
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 import streamlit as st
 
 import quant_engine as Q
@@ -1119,7 +1118,7 @@ def _combo_ui(D: dict, v: pd.DataFrame, mkts: list) -> tuple:
             st.divider()
             c = st.columns(3, gap='medium')
             for i, f in enumerate(fsel):
-                o = [_short(f, j, plan) for j in range(len(lab[f]))]
+                o = [_short(f, j, plan).replace(' 이상', '+') for j in range(len(lab[f]))]      # 눈금 글자가 두 줄로 접히지 않게
                 k = f'exh_band|{f}'
                 w = st.session_state.get(k)
                 if w is not None and not all(x in o for x in (w if isinstance(w, (list, tuple)) else [w])):
@@ -1775,8 +1774,34 @@ def _grid(T: pd.DataFrame, fs: list, market: str) -> pd.DataFrame:
     return pd.DataFrame(out, columns=['i', 'j'][:len(fs)] + ['CAGR', 'MDD', '매도'])
 
 
+def _edge_axis(f: str, plan) -> dict:
+    """가로·세로축 눈금 — 구간 이름 대신 **경계값만** 적는다(2026-12-26 차니: 0~5 · 5~10 이면 5 를 두 번 쓴다).
+
+    구간 i 는 i 자리에 그리고 경계는 i−0.5 · i+0.5 다. '적자' 처럼 숫자가 아닌 구간만 이름을 칸 가운데에 적는다.
+    경계가 많으면 숫자는 하나 걸러 적고 눈금은 그대로 둔다.
+    """
+    EX = _ex()
+    B = list(EX.bins_of(f, plan)) if EX is not None and hasattr(EX, 'bins_of') else []
+    num = lambda v, k: f'{v * 100:.0f}' if k == 'pct' else f'{v:g}'
+    at, names = {}, []
+    for i, b in enumerate(B):
+        if b[0] == 'flag':
+            names.append((i, _short(f, i, plan)))
+            continue
+        for v, pos in ((b[1], i - .5), (b[2], i + .5)):
+            if v is not None:
+                at[pos] = num(v, b[0])
+    e = sorted(at.items())
+    step = 2 if len(e) > 15 else 1
+    e = [(x, t if n % step == 0 and not (names and n == 0) else '') for n, (x, t) in enumerate(e)]      # '적자' 바로 옆의 0 은 글자가 겹쳐 눈금만
+    v = sorted(names + e)
+    return dict(tickmode='array', tickvals=[x for x, _ in v], ticktext=[t for _, t in v], range=[-.5, len(B) - .5], ticks='outside', ticklen=4,
+                tickangle=0, showgrid=False, zeroline=False,
+                title=_fname(f) + (' 순위 (%, 왼쪽이 낮은 값)' if B and B[-1][0] == 'pct' else ''))
+
+
 def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (None, None), key: str = 'map'):
-    """고른 팩터의 구간별 경향(2026-12-26 차니). 1개 = 위아래 두 그래프(수익률·낙폭, 가로축 공유) · 2개 = 색 지도 두 장.
+    """고른 팩터의 구간별 경향(2026-12-26 차니). 1개 = 나란한 두 그래프(수익률·낙폭) · 2개 = 색 지도 두 장.
 
     축 두 개를 한 그래프에 겹치지 않는다 — 눈금을 어떻게 잡느냐에 따라 두 선이 만나거나 벌어져 보인다.
     """
@@ -1793,26 +1818,24 @@ def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (
     bm = {m: _baseline(D, m) for m in G}
     st.markdown(f"#### {' × '.join(nm)} 구간별 수익률과 낙폭{_ptxt(period)}")
     if len(fs) == 1:
-        fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.09,
-                            subplot_titles=('연 수익률 CAGR (%)', '최대 낙폭 MDD (%) — 위로 갈수록 얕음'))
-        for m, g in G.items():
-            g = g.sort_values('i')
-            thin = g['매도'] < min_sell
-            for r, c in ((1, 'CAGR'), (2, 'MDD')):
-                fig.add_trace(go.Scatter(
-                    x=[lab[0][i] for i in g['i']], y=g[c], mode='lines+markers', name=MK[m] + (f" (점선 = 지수 {bm[m]['BM_CAGR']:.1f}% / {bm[m]['BM_MDD']:.1f}%)" if ok(bm[m].get('BM_CAGR')) and ok(bm[m].get('BM_MDD')) else ''),
-                    legendgroup=m, showlegend=r == 1,
-                    line=dict(color=COL[m], width=2),
-                    marker=dict(size=8, color=['#FFFFFF' if t else COL[m] for t in thin], line=dict(width=2, color=COL[m])),
-                    customdata=g['매도'], hovertemplate=f'{MK[m]} %{{y:.1f}}% · 매도 %{{customdata:,}}건<extra></extra>'), row=r, col=1)
+        for box, c, ttl in zip(st.columns(2, gap='small'), ('CAGR', 'MDD'), ('연 수익률 CAGR (%)', '최대 낙폭 MDD (%) — 위로 갈수록 얕음')):
+            fig = go.Figure()
+            for m, g in G.items():
+                g = g.sort_values('i')
                 b = bm[m].get('BM_' + c)
+                fig.add_trace(go.Scatter(
+                    x=g['i'], y=g[c], mode='lines+markers', name=MK[m] + (f' (점선 = 지수 {float(b):.1f}%)' if ok(b) else ''),
+                    line=dict(color=COL[m], width=2),
+                    marker=dict(size=8, color=['#FFFFFF' if n < min_sell else COL[m] for n in g['매도']], line=dict(width=2, color=COL[m])),
+                    customdata=[[lab[0][k], n] for k, n in zip(g['i'], g['매도'])],
+                    hovertemplate=f'{MK[m]} {nm[0]} %{{customdata[0]}}<br>%{{y:.1f}}% · 매도 %{{customdata[1]:,}}건<extra></extra>'))
                 if ok(b):
-                    fig.add_hline(y=float(b), row=r, col=1, line=dict(color=COL[m], width=1, dash='dot'))
-        fig.update_xaxes(categoryorder='array', categoryarray=lab[0])
-        fig.update_annotations(font_size=13, x=0, xanchor='left')
-        fig.update_layout(height=500, margin=dict(l=8, r=8, t=30, b=8), hovermode='x unified',
-                          legend=dict(orientation='h', yanchor='top', y=-0.16, x=0))
-        st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_trend_{key}')
+                    fig.add_hline(y=float(b), line=dict(color=COL[m], width=1, dash='dot'))
+            fig.update_layout(height=320, margin=dict(l=8, r=8, t=8, b=8), hovermode='closest', xaxis=_edge_axis(fs[0], plan),
+                              legend=dict(orientation='h', yanchor='bottom', y=1.02, x=0), showlegend=True)
+            with box:
+                st.markdown(f'**{ttl}**')
+                st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_trend_{key}_{c}')
         for m, g in G.items():
             h = g[g['매도'] >= min_sell]
             if len(h):
@@ -1839,14 +1862,14 @@ def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (
                                       (f'연 수익률 (%) — 짙을수록 높음 · ▲ = 지수({mid:.1f}%) 초과', '최대 낙폭 (%) — 짙을수록 깊음'),
                                       (dict(colorscale=_HIGH, zmin=float(h['CAGR'].quantile(.02)), zmax=float(h['CAGR'].quantile(.98)), text=up),
                                        dict(colorscale=[[1 - a, z] for a, z in reversed(_DEEP)], zmin=float(h['MDD'].quantile(.02)), zmax=float(h['MDD'].quantile(.98))))):
-                fig = go.Figure(go.Heatmap(z=q[c].to_numpy(), x=lab[x], y=lab[y], xgap=2, ygap=2, hoverongaps=False,
-                                           customdata=np.dstack([q['CAGR'], q['MDD'], q['매도']]),
+                fig = go.Figure(go.Heatmap(z=q[c].to_numpy(), x=list(range(len(lab[x]))), y=list(range(len(lab[y]))), xgap=2, ygap=2, hoverongaps=False,
+                                           customdata=np.dstack([q['CAGR'], q['MDD'], q['매도'], *np.meshgrid(np.array(lab[x], object), np.array(lab[y], object))]),
                                            texttemplate=('%{z:.0f}' if show else '') + ('%{text}' if c == 'CAGR' else ''), textfont=dict(size=11),
                                            colorbar=dict(thickness=10, len=0.9, outlinewidth=0),
-                                           hovertemplate=f'{nm[x]} %{{x}}<br>{nm[y]} %{{y}}<br>수익률 %{{customdata[0]:.1f}}% · 낙폭 %{{customdata[1]:.1f}}%'
+                                           hovertemplate=f'{nm[x]} %{{customdata[3]}}<br>{nm[y]} %{{customdata[4]}}<br>수익률 %{{customdata[0]:.1f}}% · 낙폭 %{{customdata[1]:.1f}}%'
                                                          '<br>매도 %{customdata[2]:,.0f}건<extra></extra>', **o))
-                fig.update_layout(height=max(340, 24 * len(lab[y]) + 130), margin=dict(l=8, r=8, t=8, b=8), plot_bgcolor='#F6F7F9',
-                                  xaxis=dict(title=nm[x], type='category', showgrid=False), yaxis=dict(title=nm[y], type='category', showgrid=False))
+                fig.update_layout(height=max(320, 18 * len(lab[y]) + 110), margin=dict(l=8, r=8, t=8, b=8), plot_bgcolor='#F6F7F9',
+                                  xaxis=_edge_axis(fs[x], plan), yaxis={**_edge_axis(fs[y], plan), 'title': nm[y]})
                 with box:
                     st.markdown(f'**{MK[m]}** {ttl}')
                     st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_heat_{key}_{m}_{c}')

@@ -105,3 +105,13 @@ def test_기간을_고르면_열_이름에_그_기간이_적힌다(monkeypatch):
     assert U._period_name((2022, 2026)) == '최근 5년'
     monkeypatch.setattr(U.st, 'session_state', {'exh_per': '직접'})
     assert U._period_name((2018, 2022)) == '2018~2022년' and U._period_name((2020, 2020)) == '2020년'
+
+
+def test_구간_축은_경계값을_한_번씩만_적는다():
+    a = U._edge_axis('per', 'p4')
+    t = [x for x in a['ticktext'] if x]
+    assert t[0] == '적자' and t[1:] == [str(x) for x in range(10, 101, 10)]    # 5 단위 경계는 눈금만
+    assert len(a['tickvals']) == 22 and a['tickvals'][:2] == [0, .5]           # 적자 칸 가운데 · 0 은 다음 칸 왼쪽 끝
+    r = U._edge_axis('rsi:14', 'p4')
+    assert r['ticktext'] == [str(x) for x in range(0, 101, 10)] and r['tickvals'][0] == -.5
+    assert U._edge_axis('debt', 'p4')['ticktext'][1] == '10' and U._edge_axis('roe', 'p4')['tickvals'][0] == .5   # 0 미만 칸은 왼쪽이 열려 있다
