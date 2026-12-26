@@ -229,3 +229,20 @@ def test_배포_뒤_연구실_파일을_다시_읽는다():
     f = s[s.index('def _fresh_lab'):s.index('_DC_ERR = None')]
     assert all(m in f for m in ('quant_engine', 'ui_quant', 'ui_steps', 'ui_exhaustive'))
     assert len(re.findall(r'_fresh_lab\(\)\n\s+import ui_(?:quant|exhaustive)', s)) == 2
+
+
+def test_두_사람의_계산이_섞이지_않는다():
+    import threading
+    import time
+    log, said = [], []
+
+    def job(n):
+        with X.turn(said.append):
+            for _ in range(4):
+                with X._LOCK:                         # 안쪽 계산도 같은 자물쇠를 쓴다 — 스스로 막히지 않아야 한다
+                    log.append(n)
+                time.sleep(.01)
+    ts = [threading.Thread(target=job, args=(n,)) for n in 'ab']
+    [t.start() for t in ts]
+    [t.join(5) for t in ts]
+    assert ''.join(log) in ('aaaabbbb', 'bbbbaaaa') and len(said) == 1

@@ -6,6 +6,7 @@
   ② 하나씩 바꾸기: 나머지는 두고 한 팩터의 구간만 옮겨 본다 — 고른 구간만 홀로 높으면 우연일 수 있다.
 메모리: 시장 하나만, 단추를 눌렀을 때만, 한 번에 한 사람씩 계산하고 숫자 몇 개만 남긴다(2026-12-26 한도 초과).
 """
+import contextlib
 import copy
 import json
 import os
@@ -23,7 +24,20 @@ LIMIT_MB = 1000
 NEED_MB = {'US': 210, 'KR': 320}  # 주가표를 새로 열어 계산할 때 더 드는 최고치(12-26 쓰는 열만 열게 바꾼 뒤 실측 192·300)
 _HELD = {'m': None}               # 이 화면이 마지막으로 연 시장 — 시장을 바꾸면 앞의 주가표를 내려놓는다
 KR_APP_START = '2015-01-01'       # 배포 서버는 한국 주가를 2013년부터만 싣는다 — 지표 준비 기간을 두고 2015년부터
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
+
+
+@contextlib.contextmanager
+def turn(say):
+    """한 사람의 계산 묶음을 통째로 끝낸 뒤 다음 사람. 칸마다 번갈아 돌리면 한국·미국 주가표를 매번 갈아 끼워 둘 다 안 끝난다(2026-12-26 라이브).
+    run() 은 반드시 이 안에서 부른다 — 밖에서 부르면 캐시 자물쇠와 순서가 엇갈려 멈출 수 있다."""
+    if not _LOCK.acquire(blocking=False):
+        say('앞선 계산이 끝나면 시작합니다')
+        _LOCK.acquire()
+    try:
+        yield
+    finally:
+        _LOCK.release()
 
 
 def alts(EX, f: str, band, plan) -> list:
@@ -280,16 +294,17 @@ def render(X: dict):
         bar.progress(min(one.n / runs, 1.0), f'계산하는 중… {one.n}/{runs}')
         return q
     one.n = 0
-    for n, g, r in steps:
-        rows.append((n, one(g, r)))
-        if rows[-1][1].get('오류'):
-            break
-    fail = next((r['오류'] for _, r in rows if r.get('오류')), None)
-    if not fail:
-        cmp_ = [(X['rlab'](comp, v), one(groups, dict(fixed, **{comp: v}))) for v in X['rules'][comp]] if comp else []
-        got = [one(groups + [[EX._cond_of(whole, i, plan)]], fixed if not comp else dict(fixed, **{comp: X['rules'][comp][0]})) for i in range(len(B))]
-        fail = next((r['오류'] for r in [r for _, r in cmp_] + got if r.get('오류')), None)
-    bar.empty()
+    with turn(lambda t: bar.progress(0.0, t)):
+        for n, g, r in steps:
+            rows.append((n, one(g, r)))
+            if rows[-1][1].get('오류'):
+                break
+        fail = next((r['오류'] for _, r in rows if r.get('오류')), None)
+        if not fail:
+            cmp_ = [(X['rlab'](comp, v), one(groups, dict(fixed, **{comp: v}))) for v in X['rules'][comp]] if comp else []
+            got = [one(groups + [[EX._cond_of(whole, i, plan)]], fixed if not comp else dict(fixed, **{comp: X['rules'][comp][0]})) for i in range(len(B))]
+            fail = next((r['오류'] for r in [r for _, r in cmp_] + got if r.get('오류')), None)
+        bar.empty()
     if comp == 'board' and not fail:                           # 둘을 나란히 볼 때는 같은 지수(코스피) 하나와 견준다
         k = next(r for v, (_, r) in zip(X['rules'][comp], cmp_) if v == 'KOSPI')
         cmp_ = [(n, dict(r, BM_CAGR=k['BM_CAGR'], BM_MDD=k['BM_MDD'])) for n, r in cmp_]
@@ -330,9 +345,10 @@ def render(X: dict):
         return st.caption('팩터를 하나 누르면 나머지 조건은 그대로 두고 그 팩터의 구간만 옮겨 가며 계산합니다(미국 약 10초, 한국 약 30초~1분).')
     B, bar, got = EX.bins_of(pick, plan), st.progress(0.0, '계산하는 중…'), []
     rest = [g for k, *_, g in facs if k != pick] + [g for _, g in sigs]
-    for i in range(len(B)):
-        got.append(run(EX, mk, [[EX._cond_of(pick, i, plan)]] + rest, fixed, win, end))
-        bar.progress((i + 1) / len(B), f'계산하는 중… {i + 1}/{len(B)}')
+    with turn(lambda t: bar.progress(0.0, t)):
+        for i in range(len(B)):
+            got.append(run(EX, mk, [[EX._cond_of(pick, i, plan)]] + rest, fixed, win, end))
+            bar.progress((i + 1) / len(B), f'계산하는 중… {i + 1}/{len(B)}')
     bar.empty()
     bad = next((r['오류'] for r in got if r.get('오류')), None)
     if bad:                                              # 조용히 빈 칸으로 두지 않는다
