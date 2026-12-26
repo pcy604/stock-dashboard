@@ -1,0 +1,75 @@
+# 한국 연구실 기준 통일(2026-12-26) — 상폐사 재무까지 든 최종 주가표를 만들어 quant-panel 릴리스에 연구실 전용으로 두고, 있던 조합을 전부 다시 잰다
+name: lab-kr
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/lab-kr.yml']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}', REF: 42db5747dd476fb713c34b7266e795fb6057cf8d}
+jobs:
+  panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ env.REF }}', path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 재료 받기
+        working-directory: main
+        run: |
+          mkdir -p data/kr_bulk/px
+          gh release download kr-bulk -p 'px-*.parquet' -D data/kr_bulk/px --clobber
+          gh release download kr-bulk -p krx_fund.parquet -p multi_acnt.parquet -p dart_hist_parsed.parquet -p dart_hist_delisted_parsed.parquet -D data/kr_bulk --clobber
+          gh release download remeasure-price -p delisted_shards.parquet -D data/kr_bulk --clobber
+          gh release download quant-panel -p quant_panel_KR.parquet -D results --clobber
+      - name: 만들고 검수하고 올리기
+        working-directory: main
+        run: |
+          python ../br/research/op_turn/build_kr.py merge
+          python tools/kr_fund_unified.py --dl data/kr_bulk
+          python research/quant_panel.py KR
+          python ../br/research/op_turn/build_kr.py freeze
+          python ../br/research/op_turn/lab_panel.py data/kr_bulk/px ../out
+          gh release download remeasure-price -p quant_panel_US_frozen.parquet -O ../out/lab_panel_US.parquet
+          echo "e7dba61a29c118a0617a310edaf232277d69b2e45dc4b3c2c662904f074be6f8  ../out/lab_panel_US.parquet" | sha256sum -c
+          gh release upload quant-panel ../out/lab_panel_KR.parquet ../out/lab_fills_KR.parquet ../out/lab_panel_US.parquet --clobber
+  run:
+    needs: panel
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ env.REF }}', path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -D results --clobber
+          python -c "import pandas as pd; open('list.txt','w').write('\n'.join(sorted(pd.read_parquet('results/lab_real/KR.parquet',columns=['uid']).uid)))"
+          for j in 0 1 2 3; do python ../br/research/op_turn/full_run.py KR $((${{ matrix.i }}*4+j))/76 ../LK-${{ matrix.i }}-$j.jsonl 0 @list.txt > ../log$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../log$j; done
+          gzip ../LK-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'k${{ matrix.i }}', path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: ls -la | head -90; cat LK-*.jsonl.gz > lab_KR.jsonl.gz; gh release upload remeasure-price lab_KR.jsonl.gz --clobber

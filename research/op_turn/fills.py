@@ -24,7 +24,7 @@ def price(days, s):
     return days[-1][3]
 def attach(P, table):
     """패널에 체결표를 달고, 얼린 패널에서 종가로 눌러 둔 −35% 주의 시·고·저가를 일봉에서 되돌린다."""
-    d = table if isinstance(table, pd.DataFrame) else pd.read_parquet(table); T = {x: i for i, x in enumerate(P.dates)}; J = {x: i for i, x in enumerate(P.syms)}; P.fills = {}; O, H, L, C = (P._base[k].to_numpy(copy=True) for k in ("open", "high", "low", "close")); n = 0
+    d = table if isinstance(table, pd.DataFrame) else pd.read_parquet(table); T = {x: i for i, x in enumerate(P.dates)}; J = {x: i for i, x in enumerate(P.syms)}; P.fills = {}; [P.base(k) for k in ("open", "high", "low", "close")]; O, H, L, C = (P._base[k].to_numpy(copy=True) for k in ("open", "high", "low", "close")); n = 0
     for (s, t), g in d.groupby(["sym", "date"]):
         a = (T.get(pd.Timestamp(t)), J.get(s))
         if None in a: continue
