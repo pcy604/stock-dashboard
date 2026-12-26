@@ -1,14 +1,14 @@
 {
- "at": "2026-12-26T10:54:56Z",
+ "at": "2026-12-26T18:01:59Z",
  "url": "https://stockstudian.streamlit.app/",
  "checks": [
   {
    "page": "배포 빌드 = main",
    "ok": true,
    "deployed": {
-    "sha": "208b80c817c2",
-    "ts": 1798279980,
-    "at": "2026-12-26 10:13"
+    "sha": "20cd7a8b0f95",
+    "ts": 1798307160,
+    "at": "2026-12-26 17:46"
    },
    "why": "최신 main 과 같다",
    "behind": 0,
@@ -19,7 +19,7 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 6448,
+   "text_len": 6461,
    "samples": [],
    "finished": true
   },
@@ -55,7 +55,7 @@
    "ok": true,
    "exceptions": 0,
    "error_words": [],
-   "text_len": 1809,
+   "text_len": 1850,
    "samples": [],
    "finished": true
   },
