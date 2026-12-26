@@ -38,7 +38,10 @@ def turn(say):
     try:
         yield
     finally:
-        _LOCK.release()
+        try:
+            _tidy()
+        finally:
+            _LOCK.release()
 
 
 def alts(EX, f: str, band, plan) -> list:
@@ -137,6 +140,16 @@ def limit_mb() -> int:
     return LIMIT_MB
 
 
+def _tidy(force: bool = False):
+    """계산 묶음이 끝날 때 — 중간표가 많이 쌓였으면 비운다. 한국은 조합마다 새 열을 열어 26명 뒤 750MB 까지 올랐다(2026-12-26 실측)."""
+    if force or (_HELD['m'] and rss_mb() > limit_mb() * .6):
+        import mem_trim
+        import ui_quant as UQ
+        if _HELD['m']:
+            UQ._panel(_HELD['m']).slim()
+        mem_trim.trim(time.monotonic() + mem_trim.GAP)
+
+
 def room(market: str) -> bool:
     """이 시장을 계산할 메모리 여유가 있나. 주가표가 이미 올라와 있으면 계산 몫만 본다."""
     return rss_mb() + (100 if _HELD['m'] == market else NEED_MB[market]) <= limit_mb()
@@ -153,7 +166,14 @@ def _open(UQ, market: str):
         import mem_trim
         UQ._panel(market).slim()
         mem_trim.trim(time.monotonic() + mem_trim.GAP)
-    if not room(market):
+    for _ in range(4):                                     # 다른 사람의 화면이 다 그려지면 비는 일이 많다 — 바로 거절하지 않고 10초쯤 기다려 본다
+        if room(market):
+            break
+        import mem_trim
+        _log.clear()
+        time.sleep(2.5)
+        mem_trim.trim(time.monotonic() + mem_trim.GAP)
+    else:
         raise MemoryError(f'지금은 서버 메모리가 부족해 계산하지 않았습니다. 잠시 뒤 다시 눌러 주세요 (사용 {rss_mb():,} / 기준 {limit_mb():,}MB)')
     P = UQ._panel(market)
     _HELD['m'] = market
@@ -174,6 +194,8 @@ def _calc(market: str, sj: str, ver: str) -> dict:
         P = _open(UQ, market)
         q = UQ.run_raw(market, json.loads(sj), P)['stats']
     n = lambda k: None if q.get(k) is None or not np.isfinite(float(q[k])) else float(q[k])
+    if not n('매도건수') and not n('CAGR') and not n('MDD'):      # 한 번도 안 산 것은 0% 성적이 아니다 — 전에는 '수익률 0.0% · 낙폭 0.0%' 로 보였다(2026-12-26)
+        return dict(CAGR=None, MDD=None, 매도=0, BM_CAGR=n('BM_CAGR'), BM_MDD=n('BM_MDD'))
     return dict(CAGR=n('CAGR'), MDD=n('MDD'), 매도=int(n('매도건수') or 0), BM_CAGR=n('BM_CAGR'), BM_MDD=n('BM_MDD'))
 
 
@@ -282,6 +304,11 @@ def _maps(X, mk):
     F, plan = X['facs'], X['plan']
     P = [(a, b) for i, a in enumerate(F) for b in F[i + 1:]]
     st.markdown('#### ② 둘씩 짝지은 색 지도')
+    if len(F) > MAX:                                       # 6개면 15장이라 한 팩터를 축으로 고른 것만 그린다
+        ks = {f[0]: f[1] for f in F}
+        k = st.pills('기준 팩터 — 나머지와 하나씩 짝짓습니다', list(ks), default=F[0][0], format_func=ks.get, key='exh_pairbase') or F[0][0]
+        a = next(f for f in F if f[0] == k)
+        P = [(a, b) for b in F if b[0] != k]
     for k in range(0, len(P), 3):
         for box, (a, b) in zip(st.columns(3, gap='small'), P[k:k + 3]):
             na, nb = (len(X['EX'].bins_of(f[0], plan)) for f in (a, b))
@@ -323,8 +350,6 @@ def render(X: dict):
     """
     EX, F, MK, plan, logic = X['EX'], X['facs'], X['MK'], X['plan'], X['logic']
     st.markdown('#### 고른 조합 계산')
-    if len(F) > MAX:
-        return st.info(f'팩터는 {MAX}개까지 함께 계산합니다. 지금 {len(F)}개를 골랐습니다.')
     D = {d[0]: d for d in EX.DIGITAL}
     wide = {k: n for k, n, b in F if b is None}
     facs = [(k, n, b, alts(EX, k, b, plan)) for k, n, b in F if b is not None]
@@ -403,6 +428,8 @@ def render(X: dict):
     if none:                                                   # 조건이 너무 좁아 한 종목도 안 걸린 단계 — 나머지는 그대로 보인다
         st.info(f"**{', '.join(none)}** 단계에서는 조건에 맞는 종목이 없어 거래가 없습니다.")
         rows = [x for x in rows if x[0] not in none]
+    if whole and not any(r.get('매도') for r in got):
+        st.info('모든 구간에서 조건에 맞는 종목이 없어 거래가 없습니다. 조건을 줄이거나 구간을 넓혀야 합니다.')
     if drops:
         _summary(X, mk, full, drops)
     if three:
@@ -411,8 +438,13 @@ def render(X: dict):
     if whole:
         cond = ' + '.join(names + ([rule_name] if rule_name else []) + ([f"{X['rname'](comp)} {X['rlab'](comp, X['rules'][comp][0])}"] if comp else []))
         _vary(X, mk, whole, wide[whole], got, None, 'exh_whole', f'#### {wide[whole]} 구간별' + (f' — {cond}' if cond else ''))
-    if comp and all(r.get('CAGR') is not None for _, r in cmp_):
+    if comp:
         st.markdown(f"#### {X['rname'](comp)} 비교")
+        no = [n for n, r in cmp_ if r.get('CAGR') is None]
+        cmp_ = [x for x in cmp_ if x[1].get('CAGR') is not None]
+        if no:
+            st.info(f"**{', '.join(no)}** — 조건에 맞는 종목이 없어 거래가 없습니다.")
+    if cmp_:
         _pair(X, mk, cmp_, [f'**{MK[mk]} {t} (%)**' for t in ('연 수익률', '최대 낙폭')], 'exh_cmp', diff=False)
         st.markdown('- 매도 건수: ' + ' · '.join(f"{n} {r['매도']:,}" for n, r in cmp_))
     if len(rows) > 1:

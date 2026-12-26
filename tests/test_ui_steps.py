@@ -79,6 +79,7 @@ def test_배포_서버의_한국은_2015년부터():
 def test_메모리_여유가_없으면_계산하지_않는다(monkeypatch):
     monkeypatch.setitem(X._HELD, 'm', None)
     monkeypatch.setattr(X, 'rss_mb', lambda: 900)
+    monkeypatch.setattr(X.time, 'sleep', lambda s: None)
     assert not X.room('US') and not X.room('KR')
     r = X.run(E, 'US', [], {}, ('2014-03-01', None), '2026-12-07')
     assert '메모리' in r['오류'] and X._HELD['m'] is None      # 주가표를 열지 않는다
@@ -253,3 +254,29 @@ def test_조건마다_하는_일을_숫자로만_정한다():
     R = X.roles(f, [('PER', dict(CAGR=8.2, MDD=-42.4)), ('ROE', dict(CAGR=3.5, MDD=-41.9)), ('RSI', dict(CAGR=4.9, MDD=-34.3)), ('나쁨', dict(CAGR=9, MDD=-20)), ('없음', dict(CAGR=None, MDD=None))])
     assert [r[3] for r in R] == ['맞바꿈', '꼭 필요', '영향 작음', '도움 안 됨', '비교 불가']
     assert X.role(-.1, 7.2) == '꼭 필요'
+
+
+def test_한_번도_안_산_조합은_0퍼센트가_아니라_거래_없음이다(monkeypatch):
+    import types
+    import ui_quant as UQ
+    for q, want in ((dict(CAGR=0.0, MDD=0.0, 매도건수=None), None), (dict(CAGR=1.5, MDD=-3.0, 매도건수=0), 1.5), (dict(CAGR=0.0, MDD=-3.0, 매도건수=9), 0.0)):
+        monkeypatch.setattr(X, '_open', lambda *a: None)
+        monkeypatch.setattr(UQ, 'run_raw', lambda *a, _q=q: dict(stats=dict(_q, BM_CAGR=8.0, BM_MDD=-50.0)))
+        r = X._calc.__wrapped__('KR', '{}', 'x')
+        assert r['CAGR'] == want and r['BM_CAGR'] == 8.0
+
+
+def test_2개_팩터_조합은_빈칸이_없다():
+    """PBR 자본잠식 · 미국 PER 적자 구간이 통째로 빠져 있었다(2026-12-26). 22개 팩터 231쌍의 모든 칸이 있어야 한다."""
+    import itertools
+    import pandas as pd
+    import ui_exhaustive as U
+    EX = U._ex_mod()
+    for m, p in (('KR', 'p3'), ('US', 'p4')):
+        u = pd.read_parquet(f'results/lab_real/{m}.parquet', columns=['uid'])['uid']
+        one = {x.split('|')[-1] for x in u if x.split('|')[1] == '1b'}
+        two = {frozenset(x.split('|')[-1].split('+')) for x in u if x.split('|')[1] == '2a'}
+        fs = sorted({x.rpartition(':')[0] for x in one})
+        B = {f: [f'{f}:{i}' for i in range(len(EX.bins_of(f, p)))] for f in fs}
+        assert len(fs) == 22 and all(b in one for f in fs for b in B[f])
+        assert not [(a, b) for f, g in itertools.combinations(fs, 2) for a in B[f] for b in B[g] if frozenset((a, b)) not in two]

@@ -1218,6 +1218,16 @@ def _rules_on(keys: list) -> dict:
     return {k: x for k, x in got.items() if x}
 
 
+def _narrow(fs: list, v: pd.DataFrame) -> bool:
+    """고른 팩터 가운데 구간을 '전체' 보다 좁힌 것이 있나."""
+    plan = str(v['uid'].iloc[0]).split('|')[0]
+    for f in fs:
+        o, w = _opts(f, plan), st.session_state.get(f'exh_band|{f}')
+        if isinstance(w, (list, tuple)) and len(w) == 2 and all(x in o for x in w) and sorted(o.index(x) for x in w) != [0, len(o) - 1]:
+            return True
+    return False
+
+
 def _steps(D: dict, fs: list, v: pd.DataFrame, mkts: list, min_sell: int, tsrc, period: tuple):
     """고른 조합을 그 자리에서 계산한다(ui_steps) — 신호·운용 규칙을 붙였거나 팩터가 3개 이상일 때."""
     import ui_steps
@@ -2149,7 +2159,8 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     elif len(fs) == 2:
         _trend(D, fs, mkts, min_sell, tsrc, period)
     none = hit is not None and not hit.any()
-    if gs or ruled or len(fs) > 2 or none:               # 2026-12-26 차니 "무조건 돼야 해" — 재 둔 것이 있든 없든 고른 그대로 계산할 수 있다
+    #   구간을 좁히면 칸마다 잰 값만으로는 '그 구간을 합친 성적' 을 알 수 없다 — 역시 그 자리에서 계산하게 한다(2026-12-26)
+    if gs or ruled or len(fs) > 2 or none or _narrow(fs, v):               # 2026-12-26 차니 "무조건 돼야 해" — 재 둔 것이 있든 없든 고른 그대로 계산할 수 있다
         _steps(D, fs, v, mkts, min_sell, tsrc, period)
     if none:
         #   0개는 성적이 나쁘다는 뜻이 아니라 미리 재 두지 않았다는 뜻이다. 지어내지 않는다.
