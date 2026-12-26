@@ -1,8 +1,8 @@
 {
  "note": "첫 발행 전 — ops-report 가 채운다",
  "daily": {
-  "date": "2026-12-25",
-  "generated": "2026-12-25 19:06",
+  "date": "2026-12-26",
+  "generated": "2026-12-26 19:06",
   "depts": [
    {
     "name": "운용본부",
@@ -17,12 +17,12 @@
    {
     "name": "제품본부",
     "state": "정상",
-    "text": "화면 숫자 대조 22/22(12-25 18:30) · 고객 의견 미처리 0건"
+    "text": "화면 숫자 대조 22/22(12-26 18:04) · 고객 의견 미처리 0건"
    },
    {
     "name": "데이터센터",
     "state": "주의",
-    "text": "기준값 점검 79/82(12-24) · 신선도 49/49 · 자동 작업 실패 3개"
+    "text": "기준값 점검 81/83(12-26) · 신선도 47/47 · 전 종목 대조 불일치 68건 · 자동 작업 실패 4개"
    },
    {
     "name": "리스크실",
@@ -40,8 +40,8 @@
     "detail": "사유는 서버 기록(비공개)에서 확인",
     "link": "",
     "first": "2026-12-25",
-    "last": "2026-12-25",
-    "days": 1
+    "last": "2026-12-26",
+    "days": 2
    },
    {
     "src": "ci",
@@ -52,20 +52,8 @@
     "detail": "12-19 18:21 · 실패 단계: 종목별 래칫 백테스트",
     "link": "https://github.com/pcy604/stock-dashboard/actions/runs/50470155939",
     "first": "2026-12-22",
-    "last": "2026-12-25",
-    "days": 4
-   },
-   {
-    "src": "plan",
-    "key": "plan:basis",
-    "dept": "운용본부",
-    "level": "주의",
-    "title": "매매계획이 확정되지 않은 주봉으로 작성됨",
-    "detail": "작성 2026-12-22 · 지수 기준 주 2026-12-25",
-    "link": "",
-    "first": "2026-12-22",
-    "last": "2026-12-25",
-    "days": 4
+    "last": "2026-12-26",
+    "days": 5
    },
    {
     "src": "posts",
@@ -76,8 +64,8 @@
     "detail": "승인 대기 초안 26건",
     "link": "",
     "first": "2026-12-22",
-    "last": "2026-12-25",
-    "days": 4
+    "last": "2026-12-26",
+    "days": 5
    },
    {
     "src": "posts",
@@ -88,8 +76,8 @@
     "detail": "",
     "link": "",
     "first": "2026-12-24",
-    "last": "2026-12-25",
-    "days": 2
+    "last": "2026-12-26",
+    "days": 3
    },
    {
     "src": "report",
@@ -100,8 +88,8 @@
     "detail": "기대 2026-12-25 · 마지막 2026-12-24 · 휴장일이면 정상",
     "link": "",
     "first": "2026-12-25",
-    "last": "2026-12-25",
-    "days": 1
+    "last": "2026-12-26",
+    "days": 2
    },
    {
     "src": "ci",
@@ -112,8 +100,8 @@
     "detail": "12-20 18:34 · 실패 단계: 역 지도 계산 · data/longcache 비어 있음 — 캐시 복원 실패",
     "link": "https://github.com/pcy604/stock-dashboard/actions/runs/50608168827",
     "first": "2026-12-22",
-    "last": "2026-12-25",
-    "days": 4
+    "last": "2026-12-26",
+    "days": 5
    },
    {
     "src": "data",
@@ -124,20 +112,8 @@
     "detail": "주문 봇이 마지막 거래일에 실제로 돌았는가",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
     "first": "2026-12-22",
-    "last": "2026-12-25",
-    "days": 4
-   },
-   {
-    "src": "data",
-    "key": "known:기간 수익률",
-    "dept": "데이터센터",
-    "level": "주의",
-    "title": "기준값 점검 실패: 기간 수익률 1건",
-    "detail": "한국 종목 가격이 거래소 정규장 종가와 같은가",
-    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
-    "first": "2026-12-25",
-    "last": "2026-12-25",
-    "days": 1
+    "last": "2026-12-26",
+    "days": 5
    },
    {
     "src": "data",
@@ -148,7 +124,43 @@
     "detail": "측정 중인 판마다 패널이 얼려져 있는가",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
     "first": "2026-12-25",
-    "last": "2026-12-25",
+    "last": "2026-12-26",
+    "days": 2
+   },
+   {
+    "src": "ci",
+    "key": "ci:daily-refresh",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "자동 작업 실패: daily-refresh",
+    "detail": "12-26 15:44 · 실패 단계: 정답 점검 — 하나라도 틀리면 실패 (빨간불 + 텔레그램) · 측정 중인 판마다 패널이 얼려져 있는가(토요일 갱신에 안 흔들리는가) — 언 패널 없음 · ⚠️ 안 얼린 판 KR/p5 · US/p4 — 다음 회차가 얼린다. 계속 비어 있으면 토요일 패널 갱신이 측정을 무효로 만든",
+    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51906417568",
+    "first": "2026-12-26",
+    "last": "2026-12-26",
+    "days": 1
+   },
+   {
+    "src": "verify",
+    "key": "verify:new",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "데이터 불일치 새로 발생 7건",
+    "detail": "Quince Therapeutics, Inc.(묵은 값) / Aterian, Inc., Eos Energy Enterprises, Inc., Eve Holding, Inc., Fold Holdings, Inc. 외 2(따로 받은 같은 값)",
+    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
+    "first": "2026-12-26",
+    "last": "2026-12-26",
+    "days": 1
+   },
+   {
+    "src": "verify",
+    "key": "verify:open",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "데이터 불일치 미해결",
+    "detail": "미국 시총에 쓴 주가가 화면 현재가와 다르다 16 / 시총 상위 300위 안인데 최근 재무가 비어 있다 16 / 한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 6 / 한국 분기 매출이 음수다 5 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다르다 4 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 ",
+    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
+    "first": "2026-12-26",
+    "last": "2026-12-26",
     "days": 1
    },
    {
@@ -157,24 +169,34 @@
     "dept": "리스크실",
     "level": "주의",
     "title": "자동 작업 실패: platform-watch",
-    "detail": "12-25 10:35 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
-    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51701826148",
+    "detail": "12-26 10:23 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
+    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51876965599",
     "first": "2026-12-25",
-    "last": "2026-12-25",
+    "last": "2026-12-26",
+    "days": 2
+   },
+   {
+    "src": "diary",
+    "key": "diary:2026-12-25",
+    "dept": "리스크실",
+    "level": "주의",
+    "title": "12월 25일 날짜별 기록 없음",
+    "detail": "변경 이력은 있으나 쉬운 말 기록이 없음 — docs/diary 에 작성",
+    "link": "",
+    "first": "2026-12-26",
+    "last": "2026-12-26",
     "days": 1
    }
   ],
   "new": [
-   "bot:stop",
-   "report:kr",
-   "known:기간 수익률",
-   "known:전수 백테스트",
-   "ci:platform-watch"
+   "verify:new",
+   "verify:open",
+   "ci:daily-refresh",
+   "diary:2026-12-25"
   ],
   "solved": [
-   "자동 작업 실패: research-exhaustive",
-   "기준값 점검 실패: 퀀트 패널 1건",
-   "내용 지표 이상: KR 섹터 맵 종목 수: 0 (하한 1,000 미만) — 유니버스가 무너졌다"
+   "매매계획이 확정되지 않은 주봉으로 작성됨",
+   "기준값 점검 실패: 기간 수익률 1건"
   ],
   "unread": {},
   "owner": [
@@ -183,15 +205,9 @@
     "id": "O7",
     "title": "Buffer 커넥터 연결",
     "due": null
-   },
-   {
-    "kind": "조치",
-    "id": "O17",
-    "title": "매일 전 종목 대조 + data-verify 스킬",
-    "due": null
    }
   ],
-  "headline": "미해결 지적 11건(중대 1건) · 신규 5 · 해소 3"
+  "headline": "미해결 지적 13건(중대 1건) · 신규 4 · 해소 2"
  },
  "issues": {
   "bot:stop": {
@@ -203,8 +219,8 @@
    "detail": "사유는 서버 기록(비공개)에서 확인",
    "link": "",
    "first": "2026-12-25",
-   "last": "2026-12-25",
-   "days": 1
+   "last": "2026-12-26",
+   "days": 2
   },
   "ci:research-ratchet": {
    "src": "ci",
@@ -215,20 +231,8 @@
    "detail": "12-19 18:21 · 실패 단계: 종목별 래칫 백테스트",
    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/50470155939",
    "first": "2026-12-22",
-   "last": "2026-12-25",
-   "days": 4
-  },
-  "plan:basis": {
-   "src": "plan",
-   "key": "plan:basis",
-   "dept": "운용본부",
-   "level": "주의",
-   "title": "매매계획이 확정되지 않은 주봉으로 작성됨",
-   "detail": "작성 2026-12-22 · 지수 기준 주 2026-12-25",
-   "link": "",
-   "first": "2026-12-22",
-   "last": "2026-12-25",
-   "days": 4
+   "last": "2026-12-26",
+   "days": 5
   },
   "sns:few": {
    "src": "posts",
@@ -239,8 +243,8 @@
    "detail": "승인 대기 초안 26건",
    "link": "",
    "first": "2026-12-22",
-   "last": "2026-12-25",
-   "days": 4
+   "last": "2026-12-26",
+   "days": 5
   },
   "sns:failed": {
    "src": "posts",
@@ -251,8 +255,8 @@
    "detail": "",
    "link": "",
    "first": "2026-12-24",
-   "last": "2026-12-25",
-   "days": 2
+   "last": "2026-12-26",
+   "days": 3
   },
   "report:kr": {
    "src": "report",
@@ -263,8 +267,8 @@
    "detail": "기대 2026-12-25 · 마지막 2026-12-24 · 휴장일이면 정상",
    "link": "",
    "first": "2026-12-25",
-   "last": "2026-12-25",
-   "days": 1
+   "last": "2026-12-26",
+   "days": 2
   },
   "ci:swing-stations": {
    "src": "ci",
@@ -275,8 +279,8 @@
    "detail": "12-20 18:34 · 실패 단계: 역 지도 계산 · data/longcache 비어 있음 — 캐시 복원 실패",
    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/50608168827",
    "first": "2026-12-22",
-   "last": "2026-12-25",
-   "days": 4
+   "last": "2026-12-26",
+   "days": 5
   },
   "known:실전 봇": {
    "src": "data",
@@ -287,20 +291,8 @@
    "detail": "주문 봇이 마지막 거래일에 실제로 돌았는가",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
    "first": "2026-12-22",
-   "last": "2026-12-25",
-   "days": 4
-  },
-  "known:기간 수익률": {
-   "src": "data",
-   "key": "known:기간 수익률",
-   "dept": "데이터센터",
-   "level": "주의",
-   "title": "기준값 점검 실패: 기간 수익률 1건",
-   "detail": "한국 종목 가격이 거래소 정규장 종가와 같은가",
-   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
-   "first": "2026-12-25",
-   "last": "2026-12-25",
-   "days": 1
+   "last": "2026-12-26",
+   "days": 5
   },
   "known:전수 백테스트": {
    "src": "data",
@@ -311,7 +303,43 @@
    "detail": "측정 중인 판마다 패널이 얼려져 있는가",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
    "first": "2026-12-25",
-   "last": "2026-12-25",
+   "last": "2026-12-26",
+   "days": 2
+  },
+  "ci:daily-refresh": {
+   "src": "ci",
+   "key": "ci:daily-refresh",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "자동 작업 실패: daily-refresh",
+   "detail": "12-26 15:44 · 실패 단계: 정답 점검 — 하나라도 틀리면 실패 (빨간불 + 텔레그램) · 측정 중인 판마다 패널이 얼려져 있는가(토요일 갱신에 안 흔들리는가) — 언 패널 없음 · ⚠️ 안 얼린 판 KR/p5 · US/p4 — 다음 회차가 얼린다. 계속 비어 있으면 토요일 패널 갱신이 측정을 무효로 만든",
+   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51906417568",
+   "first": "2026-12-26",
+   "last": "2026-12-26",
+   "days": 1
+  },
+  "verify:new": {
+   "src": "verify",
+   "key": "verify:new",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "데이터 불일치 새로 발생 7건",
+   "detail": "Quince Therapeutics, Inc.(묵은 값) / Aterian, Inc., Eos Energy Enterprises, Inc., Eve Holding, Inc., Fold Holdings, Inc. 외 2(따로 받은 같은 값)",
+   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
+   "first": "2026-12-26",
+   "last": "2026-12-26",
+   "days": 1
+  },
+  "verify:open": {
+   "src": "verify",
+   "key": "verify:open",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "데이터 불일치 미해결",
+   "detail": "미국 시총에 쓴 주가가 화면 현재가와 다르다 16 / 시총 상위 300위 안인데 최근 재무가 비어 있다 16 / 한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 6 / 한국 분기 매출이 음수다 5 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다르다 4 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 ",
+   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
+   "first": "2026-12-26",
+   "last": "2026-12-26",
    "days": 1
   },
   "ci:platform-watch": {
@@ -320,10 +348,22 @@
    "dept": "리스크실",
    "level": "주의",
    "title": "자동 작업 실패: platform-watch",
-   "detail": "12-25 10:35 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
-   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51701826148",
+   "detail": "12-26 10:23 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
+   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51876965599",
    "first": "2026-12-25",
-   "last": "2026-12-25",
+   "last": "2026-12-26",
+   "days": 2
+  },
+  "diary:2026-12-25": {
+   "src": "diary",
+   "key": "diary:2026-12-25",
+   "dept": "리스크실",
+   "level": "주의",
+   "title": "12월 25일 날짜별 기록 없음",
+   "detail": "변경 이력은 있으나 쉬운 말 기록이 없음 — docs/diary 에 작성",
+   "link": "",
+   "first": "2026-12-26",
+   "last": "2026-12-26",
    "days": 1
   }
  },
@@ -405,7 +445,26 @@
     "bot:stop",
     "plan:basis"
    ]
+  },
+  {
+   "date": "2026-12-26",
+   "states": {
+    "운용본부": "중대",
+    "미디어본부": "주의",
+    "제품본부": "정상",
+    "데이터센터": "주의",
+    "리스크실": "주의"
+   },
+   "n": 13,
+   "grave": 1,
+   "solved": [
+    "매매계획이 확정되지 않은 주봉으로 작성됨",
+    "기준값 점검 실패: 기간 수익률 1건"
+   ],
+   "incidents": [
+    "bot:stop"
+   ]
   }
  ],
- "asof": "2026-12-25"
+ "asof": "2026-12-26"
 }
