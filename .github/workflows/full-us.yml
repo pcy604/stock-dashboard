@@ -1,0 +1,52 @@
+# 미국 전 조합 — 전체 성적 + 연도별을 한 번에. 연구 브랜치에서만. 결과 = 프리릴리스 remeasure-price
+# 패널 = 2026-12-26 11:00 KST 판(매출 수정 반영). 검수 예외: 고가가 종가보다 낮은 192행(배당 보정 시점 차이, 최대 2.5%) — 바로잡아도 81개 전략 성적 차이 0
+name: full-us
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/full-us.yml']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}', SHA: e7dba61a29c118a0617a310edaf232277d69b2e45dc4b3c2c662904f074be6f8}
+jobs:
+  freeze:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          gh release download quant-panel -p quant_panel_US.parquet -O quant_panel_US_frozen.parquet
+          echo "$SHA  quant_panel_US_frozen.parquet" | sha256sum -c
+          gh release upload remeasure-price quant_panel_US_frozen.parquet --clobber
+  run:
+    needs: freeze
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: c072903c6f3914b394c86032adf14361af1742e5, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          gh release download remeasure-price -p quant_panel_US_frozen.parquet -O results/quant_panel_US.parquet --clobber
+          echo "$SHA  results/quant_panel_US.parquet" | sha256sum -c
+          python ../br/research/op_turn/full_run.py US ${{ matrix.i }}/19 ../UA-${{ matrix.i }}.jsonl || rc=1
+          gzip ../UA-${{ matrix.i }}.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'u${{ matrix.i }}', path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true}
+      - run: ls -la; cat UA-*.jsonl.gz > full_US.jsonl.gz; gh release upload remeasure-price full_US.jsonl.gz --clobber
