@@ -203,3 +203,21 @@ def test_코스피만_코스닥만_고르면_그_주에_그_시장_종목만_담
     assert s['bench'] == 'KOSDAQ' and dict(field='board:KOSDAQ', op='>=', value=1) in s['filters']
     r = Q.run(P, dict(start='2019-01-01', filters=[s['filters'][-1]], rank=dict(field='marcap'), rebalance=1, max_pos=2, max_w=.5, exit=dict(signals=[])))
     assert set(r['trades'].query("구분 == '매수'")['코드']) == {'B'}
+
+
+def test_어느_시장을_열었는지_몰라도_앞_주가표를_내려놓는다(monkeypatch):
+    """배포로 모듈이 새로 읽히면 기억이 지워진다 — 미국 주가표가 남은 채 한국을 열려다 라이브에서 늘 거절됐다(2026-12-26)."""
+    import types
+    log = []
+
+    class F:
+        def __call__(self, m):
+            return m
+
+        def clear(self):
+            log.append('clear')
+    monkeypatch.setattr(X, '_HELD', {'m': None})
+    monkeypatch.setattr(X, 'rss_mb', lambda: 100)
+    assert X._open(types.SimpleNamespace(_panel=F()), 'KR') == 'KR' and log == ['clear'] and X._HELD['m'] == 'KR'
+    X._open(types.SimpleNamespace(_panel=F()), 'KR')
+    assert log == ['clear']

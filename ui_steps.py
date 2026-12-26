@@ -109,14 +109,27 @@ def rss_mb() -> int:
         return 0
 
 
+def limit_mb() -> int:
+    """써도 되는 메모리. 서버(컨테이너)가 한도를 알려 주면 그보다 400MB 아래, 못 읽으면 LIMIT_MB."""
+    for p in ('/sys/fs/cgroup/memory.max', '/sys/fs/cgroup/memory/memory.limit_in_bytes'):
+        try:
+            with open(p) as f:
+                mb = int(f.read().strip()) // 2 ** 20
+        except (OSError, ValueError):                 # 파일 없음 · 'max'(한도 없음)
+            continue
+        if 0 < mb < 64 * 1024:
+            return max(LIMIT_MB, mb - 400) if mb > LIMIT_MB + 400 else min(LIMIT_MB, max(mb - 200, 0))
+    return LIMIT_MB
+
+
 def room(market: str) -> bool:
     """이 시장을 계산할 메모리 여유가 있나. 주가표가 이미 올라와 있으면 계산 몫만 본다."""
-    return rss_mb() + (100 if _HELD['m'] == market else NEED_MB[market]) <= LIMIT_MB
+    return rss_mb() + (100 if _HELD['m'] == market else NEED_MB[market]) <= limit_mb()
 
 
 def _open(UQ, market: str):
     """시장을 바꾸면 앞서 연 주가표를 내려놓고 빈 메모리를 돌려준다."""
-    if _HELD['m'] not in (None, market):
+    if _HELD['m'] != market:                               # 배포로 이 파일이 새로 읽히면 _HELD 는 비지만 앞 주가표는 남아 있다 — 모를 때도 내려놓는다(2026-12-26)
         import mem_trim
         UQ._panel.clear()
         _HELD['m'] = None
@@ -126,7 +139,7 @@ def _open(UQ, market: str):
         UQ._panel(market).slim()
         mem_trim.trim(time.monotonic() + mem_trim.GAP)
     if not room(market):
-        raise MemoryError('지금은 서버 메모리가 부족해 계산하지 않았습니다. 잠시 뒤 다시 눌러 주세요')
+        raise MemoryError(f'지금은 서버 메모리가 부족해 계산하지 않았습니다. 잠시 뒤 다시 눌러 주세요 (사용 {rss_mb():,} / 기준 {limit_mb():,}MB)')
     P = UQ._panel(market)
     _HELD['m'] = market
     return P
