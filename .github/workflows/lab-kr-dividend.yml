@@ -1,0 +1,93 @@
+# 한국 배당 포함 재측정(2026-12-27 차니 1순위 1번). stored = 저장된 전략 중 지수 -5%p 안쪽 + 그 밖 표본, rules = 12가지 규칙 전체. 코드 = research/kr_dividend
+name: lab-kr-dividend
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['research/kr_dividend/run.env']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  stored:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 20531d117059fc95e272414cd0f3b60b0be1fd7f, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 배당 포함 표 만들기
+        working-directory: main
+        run: |
+          mkdir -p ../div; gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -D ../div; gh release download kr-bulk -p krx_fund.parquet -D ../div
+          python ../br/research/kr_dividend/build.py ../div/krx_fund.parquet ../div/lab_panel_KR.parquet ../div/lab_fills_KR.parquet ../div
+      - name: 측정
+        working-directory: main
+        run: |
+          for j in 0 1 2 3; do python ../br/research/kr_dividend/stored.py ../div $((${{ matrix.i }}*4+j))/76 ../S-${{ matrix.i }}-$j.jsonl > ../s$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../s$j; done
+          for j in 0 1 2 3; do FAR=1 python ../br/research/kr_dividend/stored.py ../div $((${{ matrix.i }}*4+j))/76 ../F-${{ matrix.i }}-$j.jsonl 40 > ../f$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../f$j; done
+          gzip ../*-${{ matrix.i }}-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 's${{ matrix.i }}', path: '*.jsonl.gz'}
+  stored_merge:
+    needs: stored
+    if: always() && needs.stored.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true, path: g, pattern: 's*'}
+      - run: |
+          cat g/S-*.gz > div_KR_stored.jsonl.gz; cat g/F-*.gz > div_KR_far.jsonl.gz
+          ls -la *.gz; gh release upload remeasure-price *.jsonl.gz --clobber
+  rules:
+    needs: stored_merge
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 20531d117059fc95e272414cd0f3b60b0be1fd7f, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 배당 포함 표 만들기
+        working-directory: main
+        run: |
+          mkdir -p ../div; gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -D ../div; gh release download kr-bulk -p krx_fund.parquet -D ../div
+          python ../br/research/kr_dividend/build.py ../div/krx_fund.parquet ../div/lab_panel_KR.parquet ../div/lab_fills_KR.parquet ../div
+      - name: 측정
+        working-directory: main
+        run: |
+          export RULES=$PWD/../br/research/rule_grid/rules12.json
+          for j in 0 1 2 3; do python ../br/research/kr_dividend/run.py ../div $((${{ matrix.i }}*4+j))/76 ../R-${{ matrix.i }}-$j.jsonl 0 > ../r$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../r$j; done
+          gzip ../*-${{ matrix.i }}-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'r${{ matrix.i }}', path: '*.jsonl.gz'}
+  rules_merge:
+    needs: rules
+    if: always() && needs.rules.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true, path: g, pattern: 'r*'}
+      - run: |
+          cat g/R-*.gz > div_KR_full12.jsonl.gz
+          ls -la *.gz; gh release upload remeasure-price *.jsonl.gz --clobber
