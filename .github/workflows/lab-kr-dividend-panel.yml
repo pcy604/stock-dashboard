@@ -1,0 +1,26 @@
+# 연구실 즉석 계산용 배당 포함 한국 주가표 — 전 전략을 잰 것과 같은 build.py 로 만들어 **새 이름**으로 올린다(라이브가 쓰는 기존 파일은 건드리지 않는다)
+name: lab-kr-dividend-panel
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['.github/workflows/lab-kr-dividend-panel.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 44efd36e3a87f313312d7c317122e2a0dacc9e9b, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - working-directory: main
+        run: |
+          mkdir -p ../div; gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -D ../div; gh release download kr-bulk -p krx_fund.parquet -D ../div
+          python ../br/research/kr_dividend/build.py ../div/krx_fund.parquet ../div/lab_panel_KR.parquet ../div/lab_fills_KR.parquet ../div
+          sha256sum ../div/*_TR.parquet; gh release upload quant-panel ../div/lab_panel_KR_TR.parquet ../div/lab_fills_KR_TR.parquet
