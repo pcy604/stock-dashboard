@@ -307,3 +307,25 @@ def test_2개_팩터_조합은_빈칸이_없다():
         B = {f: [f'{f}:{i}' for i in range(len(EX.bins_of(f, p)))] for f in fs}
         assert len(fs) == 22 and all(b in one for f in fs for b in B[f])
         assert not [(a, b) for f, g in itertools.combinations(fs, 2) for a in B[f] for b in B[g] if frozenset((a, b)) not in two]
+
+
+def test_고르는_순서를_바꾼다():
+    b = E.base_spec('US', 'v19', start='2014-03-01', end='2026-12-07')
+    get = lambda r: X.spec(E, 'US', [], r, '2014-03-01', '2026-12-07')
+    assert get({'order': U.AX0['order']})['rank'] == b['rank'] and list(X.ORDER) == list(U.AXV['order'])
+    assert get({'order': '시총 작은'})['rank'] == dict(field='marcap', desc=False)
+    assert X.fair({'order': ['시총 큰']})['rs_exit'] == ['0'] and get({'order': '시총 큰', 'rs_exit': '0'})['exit']['signals'] == []
+    for r in ({'order': ['RS']}, {'order': ['시총 큰'], 'rs_exit': ['70']}, {'stop': ['10']}):      # 직접 고른 매도 규칙은 건드리지 않는다
+        assert X.fair(r) is r
+
+
+def test_시총_순서가_실제_매수에_쓰인다():
+    import pandas as pd
+    import quant_engine as Q
+    d = pd.date_range('2020-01-06', periods=8, freq='7D')
+    P = Q.Panel(pd.DataFrame([(s, x, 10., 10., m) for s, m in (('A', 1e10), ('B', 3e10), ('C', 2e10)) for x in d], columns=['sym', 'date', 'open', 'close', 'marcap']))
+    for v, want in (('시총 큰', 'B'), ('시총 작은', 'A')):
+        s = dict(start='2020-01-01', filters=[dict(field='marcap', op='>=', value=1)], rebalance=1, max_pos=1, max_w=1.0, exit=dict(signals=[]))
+        X._ord(s, v)
+        q = Q.run(P, s)['trades']
+        assert set(q.loc[q['구분'] == '매수'].iloc[:, :].astype(str).agg(' '.join, axis=1).str.contains(want)) == {True}

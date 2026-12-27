@@ -1096,6 +1096,7 @@ def _period_note(info: list, mkts: list):
 
 AXES = {
     'max_pos':   ('📦 담기', '최대 보유 종목 수', '%s종목', ''),
+    'order':     ('📦 담기', '고르는 순서', None, '조건에 맞는 종목이 최대 보유 종목 수보다 많을 때 무엇부터 담을지 정합니다. 그 값이 없는 종목(적자 기업의 PER 등)은 담지 않습니다'),
     'max_w':     ('📦 담기', '종목당 최대 비중', None, ''),
     'weight':    ('📦 담기', '비중 정하는 법', None, ''),
     'max_new':   ('📦 담기', '한 주에 새로 담는 최대 종목', '%s종목', '0 = 제한 없음'),
@@ -1115,7 +1116,8 @@ AXES = {
     'board':     ('📦 담기', '코스피·코스닥만', None, '그 시장에 상장된 종목만 담습니다. 둘 다 고르면 나란히 비교합니다'),
     'months':    ('📦 담기', '운용월', None, '고르지 않은 달에는 전부 팔고 현금으로 쉽니다 · 주 단위'),
 }
-AXV = {'board': {'KOSPI': '코스피만', 'KOSDAQ': '코스닥만', '전체': '전체'},
+AXV = {'order': {'RS': 'RS 높은 순', '시총 큰': '시가총액 큰 순', '시총 작은': '시가총액 작은 순', 'PER 낮은': 'PER 낮은 순', 'PBR 낮은': 'PBR 낮은 순', 'ROE 높은': 'ROE 높은 순', '신고가': '52주 신고가 가까운 순'},
+       'board': {'KOSPI': '코스피만', 'KOSDAQ': '코스닥만', '전체': '전체'},
        'weight': {'equal': '균등', 'inv_vol': '변동성 역수', 'mcap': '시가총액', 'rank': '순위'},
        'pyramid': {'없음': '안 함(한 번에 매수)', '+5·10%': '+5·10%에 추가', '+10·20%': '+10·20%에 추가', '+20·40%': '+20·40%에 추가'},
        'trim': {'target': '목표 비중까지 줄임', 'cap': '상한까지 줄임', 'none': '그대로 둠'}}
@@ -1123,10 +1125,10 @@ AXV = {'board': {'KOSPI': '코스피만', 'KOSDAQ': '코스닥만', '전체': '�
 
 #   운용 규칙을 바꾸지 않은 전략이 실제로 쓴 값 — 이걸 알아야 '10종목' 을 골랐을 때 기본값 전략도 함께 나온다.
 #   종목 수~지수 이평은 출발 규칙(exhaustive_search.base_spec)에서 읽고, 거기 없는 것은 엔진 기본값이다.
-AX0 = {'weight': 'equal', 'trim': 'cap', 'max_new': '0', 'min_hold': '0', 'rank_out': '0', 'ma_entry': '0', 'max_hold': '0', 'stop': '0', 'pyramid': '+10·20%', 'rs_exit': '70', 'months': '전체', 'board': '전체'}
+AX0 = {'weight': 'equal', 'trim': 'cap', 'max_new': '0', 'min_hold': '0', 'rank_out': '0', 'ma_entry': '0', 'max_hold': '0', 'stop': '0', 'pyramid': '+10·20%', 'rs_exit': '70', 'months': '전체', 'board': '전체', 'order': 'RS'}
 #   앞의 네 개가 촘촘히 측정한 규칙이고 나머지는 일부 조합에서만 바꿔 봤다 — 그 순서로 보인다.
-_AX_ORDER = ('board', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'max_hold', 'stop', 'trail', 'rs_exit', 'rebalance', 'min_hold', 'cooldown', 'rank_out', 'index_ma', 'ma_entry', 'months')
-_AX_BUY = ('board', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'ma_entry', 'index_ma', 'months')      # 화면에서 '매수 규칙' 줄. 나머지는 '매도 규칙'
+_AX_ORDER = ('board', 'order', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'max_hold', 'stop', 'trail', 'rs_exit', 'rebalance', 'min_hold', 'cooldown', 'rank_out', 'index_ma', 'ma_entry', 'months')
+_AX_BUY = ('board', 'order', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'ma_entry', 'index_ma', 'months')      # 화면에서 '매수 규칙' 줄. 나머지는 '매도 규칙'
 _F_FIRST = ('per', 'pbr', 'psr', 'opm', 'roe', 'rs', 'rsi', 'vol')
 SIG = {'흑자전환': '흑자 전환', '이익가속': '이익 가속', '52주신고가': '52주 신고가', '정배열10-40': '이평 정배열(10·40주)',
        '5주선 위': '5주선 위', '20주선 위': '20주선 위', '거래량 1.5배': '거래량 1.5배', '13주 양수': '13주 수익률 플러스'}

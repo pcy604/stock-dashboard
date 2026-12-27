@@ -84,15 +84,31 @@ def _brd(s, v):
     s['bench'] = v
 
 
+#   조건에 맞는 종목이 담을 자리보다 많을 때 무엇부터 담나(2026-12-27 차니 "RS 로만 거는 게 아니라 시총 상위·하위로도"). 그 값이 없는 종목(적자의 PER 등)은 담지 않는다.
+ORDER = {'RS': ('rs', True), '시총 큰': ('marcap', True), '시총 작은': ('marcap', False), 'PER 낮은': ('per', False), 'PBR 낮은': ('pbr', False),
+         'ROE 높은': ('roe', True), '신고가': ('dist_hi:52', True)}
+
+
+def _ord(s, v):
+    f, d = ORDER[v]
+    s['rank'] = dict(field=f, desc=d)
+
+
+def fair(rules: dict) -> dict:
+    """RS 말고 다른 순서로 담으면 기본 규칙 'RS 70 미만 매도' 를 뺀다 — 두면 담자마자 판다(미국 시총 큰 순 실측: 매도 95건 → 2,246건).
+    순서끼리 비교할 때도 모두 빼야 순서만 다르다. 이 매도 규칙을 직접 골랐으면 고른 대로 둔다."""
+    return dict(rules, rs_exit=['0']) if 'rs_exit' not in rules and [x for x in rules.get('order', []) if x != 'RS'] else rules
+
+
 def months(sel) -> str:
     """고른 달들 → 값 하나('1,2,…'). 다른 규칙과 달리 여러 개를 골라도 비교가 아니라 한 묶음이다. 전부 고르거나 비우면 규칙이 아니다."""
     m = sorted({int(x) for x in sel or []})
     return ','.join(map(str, m)) if 0 < len(m) < 12 else ''
 
 
-EXTRA = {'max_hold': _hold, 'stop': _stop, 'pyramid': _pyr, 'months': _mon, 'board': _brd}
+EXTRA = {'max_hold': _hold, 'stop': _stop, 'pyramid': _pyr, 'months': _mon, 'board': _brd, 'order': _ord}
 VALUES = {'max_hold': ['0', '4', '8', '13', '26', '52'], 'stop': ['0', '5', '7', '10', '15', '20', '30'], 'pyramid': ['없음', '+5·10%', '+10·20%', '+20·40%'],
-          'rs_exit': ['0', '50', '60', '70', '80'], 'months': [str(i) for i in range(1, 13)], 'board': ['KOSPI', 'KOSDAQ']}
+          'rs_exit': ['0', '50', '60', '70', '80'], 'months': [str(i) for i in range(1, 13)], 'board': ['KOSPI', 'KOSDAQ'], 'order': list(ORDER)}
 
 
 def spec(EX, market: str, groups: list, rules: dict, start: str, end: str, logic: str = 'AND') -> dict:
@@ -387,6 +403,9 @@ def render(X: dict):
     wide = {k: n for k, n, b in F if b is None}
     facs = [(k, n, b, alts(EX, k, b, plan)) for k, n, b in F if b is not None]
     sigs = [(X['SIG'].get(g, g), [[dict(field=D[g][1], op=D[g][2], value=D[g][3])]]) for g in X['sigs'] if g in D]
+    if fair(X['rules']) is not X['rules']:
+        X = dict(X, rules=fair(X['rules']))
+        st.caption("RS 순이 아닌 순서로 고르면 기본 규칙인 'RS 70 미만 매도'를 빼고 계산합니다. 그대로 두면 담은 종목을 곧바로 팔게 됩니다. 직접 고르면 고른 대로 적용합니다.")
     many = [k for k, v in X['rules'].items() if len(v) > 1]
     rules = {k: v[0] for k, v in X['rules'].items() if len(v) == 1}
     c = st.columns(2, gap='small')
