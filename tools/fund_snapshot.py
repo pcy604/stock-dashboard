@@ -10,7 +10,7 @@
   {date, n_kr, n_us, stocks: {sym: {market, q_end, rev_yoy, rev_acc, op_yoy, op_turn, ttm_rev, ttm_op, ttm_ni}}}
   · 금액은 원값(KR 원 · US 달러). PER·PSR 은 화면이 '지금 시총 ÷ TTM' 으로 계산한다.
   · 전년 같은 분기 값이 0 이하이면 YoY 는 비운다(부호가 바뀌면 % 가 뜻을 잃는다) — op_turn 으로 따로 표시.
-  · 분기가 빠진 종목(간격 100일 초과)은 싣지 않는다. 없는 숫자를 만들지 않는다.
+  · 분기가 빠진 종목(간격 125일 초과)은 싣지 않는다. 없는 숫자를 만들지 않는다.
 
 실행: python tools/fund_snapshot.py
 """
@@ -25,6 +25,8 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 OUT = os.path.join(ROOT, 'results', 'fund_snapshot.json')
+GAP_DAYS = 125            # 이웃한 분기 끝 사이 허용 간격. 52주 회계 유통사는 한 해 한 분기가 16~17주(112~119일)다 —
+                          #   100 이던 때 코스트코·펩시코·오토존이 통째로 빠졌다(12-28). 분기가 정말 빠지면 최소 168일이라 섞이지 않는다
 STALE_DAYS = 200          # 최신 분기가 이보다 오래되면 싣지 않는다(turnaround_run 과 같은 기준)
 
 
@@ -34,7 +36,7 @@ def _row(ends, rev, op, ni):
         return None
     if (pd.Timestamp(date.today()) - pd.Timestamp(ends[0])).days > STALE_DAYS:
         return None
-    if any((pd.Timestamp(a) - pd.Timestamp(b)).days > 100 for a, b in zip(ends[:5], ends[1:5])):
+    if any((pd.Timestamp(a) - pd.Timestamp(b)).days > GAP_DAYS for a, b in zip(ends[:5], ends[1:5])):
         return None
 
     def _yoy(x, k=0):
@@ -54,9 +56,9 @@ def _row(ends, rev, op, ni):
     if o0 is not None and o4 is not None and not pd.isna(o0) and not pd.isna(o4):
         turn = '흑자전환' if (o0 > 0 >= o4) else '적자전환' if (o0 <= 0 < o4) else None
     # 2026-11-01 매출 가속(%p) = 이번 분기 매출 YoY − 직전 분기 매출 YoY. 흑자전환 종목은 이익 성장률이 정의되지 않아도
-    #   매출 가속은 잴 수 있다(교집합 표에서 '-'로 비던 것). 직전 분기가 100일 넘게 떨어지면 비운다.
+    #   매출 가속은 잴 수 있다(교집합 표에서 '-'로 비던 것). 직전 분기가 GAP_DAYS 넘게 떨어지면 비운다.
     rv0, rv1 = _yoy(rev), _yoy(rev, 1)
-    ok1 = len(ends) >= 6 and (pd.Timestamp(ends[4]) - pd.Timestamp(ends[5])).days <= 100
+    ok1 = len(ends) >= 6 and (pd.Timestamp(ends[4]) - pd.Timestamp(ends[5])).days <= GAP_DAYS
     rev_acc = round(rv0 - rv1, 1) if (rv0 is not None and rv1 is not None and ok1) else None
     return dict(q_end=str(pd.Timestamp(ends[0]).date()), rev_yoy=rv0, rev_acc=rev_acc, op_yoy=_yoy(op), op_turn=turn,
                 ttm_rev=_ttm(rev), ttm_op=_ttm(op), ttm_ni=_ttm(ni))
