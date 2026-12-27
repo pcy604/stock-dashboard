@@ -11,6 +11,8 @@
   python research/lab_real.py add pairs_KR.jsonl.gz KR
 저장(2026-12-26, 100만 줄에 가까워져서): 팩터 3개 이상인데 매도 30건이 안 되는 줄은 화면에 성적으로 나오지 않는다 → 파일에는 **개수만**(json 의 thin).
   팩터 4개부터는 조각 파일 {시장}_{tag}.parquet 로 나눈다(GitHub 파일 한도 100MB · 늘릴 때 앞 조각을 다시 올리지 않게). 원본 전체는 프리릴리스에 그대로 있다.
+한국 배당 포함(2026-12-27): 저장된 전략 444,850개를 배당을 넣은 주가표와 코스피로 다시 쟀다(research 브랜치 kr_dividend/).
+  python research/lab_real.py redo div_KR_all.jsonl.gz KR   (매도 30건이 안 돼 개수만 있던 조합은 다시 재지 않았다 — 그 수를 이어 적는다)
 성적 = 자료가 있는 첫 해부터, 같은 기간의 지수와(2026-12-26, lab_start.py). 있던 파일에 적용: python research/lab_real.py fair US
 """
 import gzip
@@ -82,10 +84,11 @@ def fair(df, meta, mk):
     return df
 
 
-def main(full, years, mk='KR', add=False):
+def main(full, years, mk='KR', add=False, redo=False):
     import exhaustive_years as Y
     rd = lambda p: {r['uid']: r for r in map(json.loads, gzip.open(p, 'rt', encoding='utf-8'))}
-    A, B = rd(full), rd(years)
+    A = rd(full)
+    B = A if years == full else rd(years)
     b0 = f'p3|0|{mk}|base'
     meta = next(r['meta'] for r in map(json.loads, gzip.open(years, 'rt', encoding='utf-8')) if r.get('meta'))
     err = [u for u, r in A.items() if r.get('CAGR') is None]
@@ -121,6 +124,8 @@ def main(full, years, mk='KR', add=False):
         df = fair(df, dict(meta), mk)
         df = pd.concat([old, df[old.columns].astype(old.dtypes)], ignore_index=True).sort_values('uid', ignore_index=True)
         uids, has, meta['thin'] = list(df['uid']), df['has_y'].to_numpy(), m0.get('thin') or {}
+    if redo:                                             # 저장된 전략만 다시 쟀다 — 전에 '개수만' 남긴 조합의 수는 그대로 이어 적는다
+        meta['thin'] = json.load(open(os.path.join(OUT, mk + '.json'), encoding='utf-8')).get('thin') or {}
     df = fair(df, meta, mk)
     kept = write(df, meta, mk)
     print(f"저장 {len(kept):,}개 + 개수만 {sum(meta['thin'].values()):,}개 · 연도별 {has.sum():,}개 전부 일치 · 지수 {meta['BM_CAGR']}/{meta['BM_MDD']} · "
@@ -136,4 +141,5 @@ def refit(mk):
 if __name__ == '__main__':
     if sys.argv[1] == 'fair':
         sys.exit(refit(sys.argv[2]))
-    main(sys.argv[2], sys.argv[2], sys.argv[3], add=True) if sys.argv[1] == 'add' else main(*sys.argv[1:])
+    k = sys.argv[1]
+    main(sys.argv[2], sys.argv[2], sys.argv[3], add=k == 'add', redo=k == 'redo') if k in ('add', 'redo') else main(*sys.argv[1:])

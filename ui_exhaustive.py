@@ -1419,10 +1419,10 @@ def _with_index(o: dict, market: str) -> dict:
 
 @st.cache_data(ttl=3600 * 6, show_spinner=False)
 def _index_mdd(market: str, end, start):
-    """측정 구간의 지수 최대 낙폭(주말 종가). 미국은 배당 포함 지수 — 엔진의 비교 지수와 같다(−31.7% 일치 확인)."""
+    """측정 구간의 지수 최대 낙폭(주말 종가). 두 시장 모두 배당 포함 지수 — 엔진의 비교 지수와 같다."""
     try:
-        c = {'KR': 'KOSPI', 'US': 'SPXTR'}[market]
-        x = pd.read_parquet(os.path.join(ROOT, 'data', 'research', 'macro_long_px.parquet'), columns=[c])[c].dropna()
+        c, f = {'KR': ('KOSPITR', 'kr_tr'), 'US': ('SPXTR', 'macro_long_px')}[market]
+        x = pd.read_parquet(os.path.join(ROOT, 'data', 'research', f + '.parquet'), columns=[c])[c].dropna()
         w = x[(x.index >= pd.Timestamp(start)) & (x.index <= pd.Timestamp(end))].resample('W').last().dropna()
         return round(float((w / w.cummax() - 1).min() * 100), 2) if len(w) else None
     except Exception:
@@ -1561,7 +1561,7 @@ def _brief(D: dict, F: dict, tsrc):
     # ── 해석상 한계 — 접되 비우지 않는다
     st.markdown('##### 해석상 한계 — 본 측정이 증명하지 않는 것')
     with st.container():
-        lim = ['**배당 미반영** — 가격 수익률 기준입니다.',
+        lim = ['**배당 포함** — 전략과 지수 모두 배당을 다시 투자한 것으로 계산합니다. 한국은 배당 지급일 대신 연간 배당수익률을 매주 고르게 나누어 반영한 근사이며, 세금은 제외하지 않았습니다.',
                '**단일 패널 측정** — 동일 데이터 패널 한 벌로 측정했습니다. '
                '최신 기준 재측정이 전 조합을 덮기 전까지 교차 검증은 부분적입니다.',
                '**고정 종료일** — 전 조합이 동일 종료일로 측정되어 상호 비교가 가능한 대신, '
@@ -3772,7 +3772,7 @@ def _conditions_banner():
                (f" · 지수 `{m.get('index')}`" + (f'(지문 {len(_ixl)}회 바뀜)' if _ixl else '')
                 if m.get('index') else '') +
                f" · 실행 {len(runs)}회" + (f" · ⛔ 조건 불일치로 거부 {len(bad)}회" if bad else '') +
-               ' · 배당 미반영(가격 수익률)')
+               ' · 배당 포함(세금 제외 전)')
     #   2026-12-23 차니 — 판을 올린 시장은 새 판이 옛 판을 넘어설 때까지 **옛 판을 같이 보여 준다**
     #   (그래야 다시 재는 동안 그 시장이 화면에서 사라지지 않는다). 섞은 사실을 적는다.
     _op = _oldplan(_mtimes_plan())

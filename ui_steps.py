@@ -219,6 +219,9 @@ def _years():
     return m
 
 
+DATA = '|2026-12-27 한국 배당 포함'                       # 주가표를 바꾸면 고친다 — 저장해 둔 계산값(6시간)이 배포 뒤에도 옛 자료로 나오지 않게
+
+
 @st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=400)
 def _calc(market: str, sj: str, ver: str) -> dict:
     """명세 하나 → 연도별 조각(전략·지수). 주가표·거래내역은 남기지 않는다. 실패는 예외로 — 캐시에 남지 않게."""
@@ -260,14 +263,14 @@ def trades(EX, uid: str, market: str) -> tuple:
     s = EX.spec_of(uid, EX.base_spec(market, 'v19', start=START[market], end=end))
     if not s:
         raise ValueError('이 전략의 조건을 되살리지 못했습니다')
-    T, eq, q = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end)
+    T, eq, q = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end + DATA)
     y = LS.of_uid(uid)
     return (T[pd.to_datetime(T['날짜']).dt.year >= y] if len(T) else T), eq[eq.index.year >= y], q
 
 
 def run(EX, market, groups, rules, win, end, logic='AND') -> dict:
     try:
-        return score(_calc(market, json.dumps(spec(EX, market, groups, rules, START[market], end, logic), ensure_ascii=False, sort_keys=True), end), *win)
+        return score(_calc(market, json.dumps(spec(EX, market, groups, rules, START[market], end, logic), ensure_ascii=False, sort_keys=True), end + DATA), *win)
     except Exception as e:
         return {'오류': str(e) if isinstance(e, MemoryError) else f'{type(e).__name__}: {e}'[:160]}
 
@@ -508,7 +511,7 @@ def render(X: dict):
     if win[0] > max(LS.BASE[mk], X['period'][0] or 0):
         note += f'고른 팩터 가운데 {win[0]}년 전에는 자료가 없는 것이 있어 모든 단계를 {win[0]}년부터 비교합니다. '
     note += '미리 측정한 결과와 같은 주가와 방식으로 계산합니다. '
-    note += {'KOSPI': '', 'KOSDAQ': '비교 지수는 코스닥입니다. ', None: '비교 지수는 코스피입니다. ' if comp == 'board' else ''}[fixed.get('board')]
+    note += {'KOSPI': '', 'KOSDAQ': '비교 지수는 코스닥(배당 포함)입니다. ', None: '비교 지수는 코스피(배당 포함)입니다. ' if comp == 'board' else ''}[fixed.get('board')]
     note += '하한가에 잠겨 팔지 못하는 경우도 반영했습니다. ' if mk == 'KR' else '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. '
     note += f"색 막대는 지수보다 나은 단계, 흐린 막대는 매도 {X['min_sell']}건 미만입니다."
     st.caption(note + (f" 값을 여러 개 고른 규칙이 둘 이상이면 {X['rname'](comp)}만 비교하고 나머지는 첫 값을 씁니다." if len(many) > 1 else ''))

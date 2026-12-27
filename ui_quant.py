@@ -17,6 +17,10 @@ import streamlit as st
 
 import quant_engine as Q
 
+for _f in ('_lab', '_panel'):                             # 배포로 이 파일을 다시 읽는 순간 — 함수가 바뀌면 옛 함수가 쥔 주가표는 새 clear() 로 못 지운다(수백 MB)
+    if _f in globals():
+        globals()[_f].clear()
+
 SRC = 'STOCK STUDIAN 자체 백테스트'
 REL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/quant_panel_{m}.parquet'
 _MK = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
@@ -24,6 +28,7 @@ _IDX = {'US': ['SPX', 'NDX'], 'KR': ['MKT', 'KOSPI']}   # 첫 번째 = 기본 �
 KR_FIN_START = '2017-06-01'   # 12-20 이제 **예비값** — 실제 시작은 fin_start(P)(패널에서 잰다). 패널을 못 읽을 때만 쓴다
 # 2026-11-08 점검: 미국 패널 종가는 배당 반영 수정주가(AAPL 2024-11 219.2 vs 원가격 ~222) → 가격지수 SPX 와 비교하면 전략이 연 1.5%p 안팎 공짜로 앞섬.
 #   비교 지수는 배당 포함 SPXTR. 한국은 패널(marcap 원가격·배당 미반영)과 코스피 가격지수가 같은 기준이라 그대로.
+#   2026-12-27 연구실(_lab)의 한국은 주가표에 배당을 넣었다(P.tr) → 비교 지수도 배당 포함 KOSPITR·KOSDAQTR. 5주선 판단은 가격지수 그대로.
 _BM = {'US': 'SPXTR', 'KR': 'KOSPI'}                      # 비교 지수(게이트와 별개)
 # MKT(2026-11-05) = 소속 시장 지수 — 코스피 종목은 코스피, 코스닥 종목은 코스닥 5주선. 실전 규칙(live/plan.py)과 같다.
 _IDXN = {'SPX': 'S&P500', 'SPXTR': 'S&P500(배당 포함)', 'NDX': '나스닥100', 'KOSPI': '코스피', 'KOSDAQ': '코스닥', 'MKT': '소속 시장(코스피·코스닥)', '': '없음'}
@@ -185,13 +190,15 @@ def _lab(m):
             shutil.copyfileobj(r, t, 1 << 20)
         t.seek(0)
         return t
-    _ver = '2026-12-26'                                 # 표를 새로 만들면 바꾼다
-    P = Q.Panel.from_parquet(src(f'lab_panel_{m}.parquet'))
+    _ver = '2026-12-27 한국 배당 포함'                   # 표를 새로 만들면 바꾼다
+    k = {'KR': 'KR_TR'}.get(m, m)                       # 한국 = 배당 포함(2026-12-27). 미국 표는 원래 배당 포함
+    P = Q.Panel.from_parquet(src(f'lab_panel_{k}.parquet'))
+    P.tr = True
     P.univ_floor = {'KR': 5e10, 'US': 2e8}[m]
     P.sym_market = getattr(P, 'sym_market', None)
     P.whole = True                                      # 전 기간이 실려 있다 — 화면에서도 시작을 옮기지 않는다
     if m == 'KR':
-        P.attach_fills(src('lab_fills_KR.parquet'))
+        P.attach_fills(src('lab_fills_KR_TR.parquet'))
     gc.collect()
     try:
         import pyarrow as pa
@@ -239,6 +246,8 @@ def _panel(m):
 
 @st.cache_data(ttl=3600 * 12, show_spinner=False)
 def _index(name):
+    if name in ('KOSPITR', 'KOSDAQTR'):                 # 배당 포함 — 주봉으로 만들어 둔 것(research 브랜치 kr_dividend/build.py)
+        return pd.read_parquet('data/research/kr_tr.parquet')[name].dropna().rename_axis(None)
     s = pd.read_parquet('data/research/macro_long_px.parquet')[name].dropna()
     s.index = pd.to_datetime(s.index)
     return s.resample('W-MON', label='left', closed='left').last()
@@ -279,6 +288,8 @@ def run_raw(m, spec, P=None, shock=0.0, seed=0):
     ex = spec.get('exposure') or {}
     ixn = ex.get('index') or ''
     bm = spec.pop('bench', None) or _BM[m]              # 코스닥만 고른 전략은 코스닥과 견준다
+    if getattr(P, 'tr', False) and bm in ('KOSPI', 'KOSDAQ'):
+        bm += 'TR'                                      # 배당을 넣은 주가표는 배당을 넣은 지수와
     _cs = spec.get('cash') or {}
     _cpx = None
     if _cs.get('index'):

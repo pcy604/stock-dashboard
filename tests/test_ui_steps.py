@@ -329,3 +329,25 @@ def test_시총_순서가_실제_매수에_쓰인다():
         X._ord(s, v)
         q = Q.run(P, s)['trades']
         assert set(q.loc[q['구분'] == '매수'].iloc[:, :].astype(str).agg(' '.join, axis=1).str.contains(want)) == {True}
+
+
+def test_배포로_다시_읽을_때_옛_주가표를_내려놓는다():
+    """함수 코드가 바뀌면 옛 함수의 저장분은 새 clear() 로 지워지지 않는다 — 다시 읽는 순간 옛 이름으로 지운다(2026-12-27)."""
+    import importlib
+    import ui_quant as UQ
+    hit, keep = [], UQ._lab
+    UQ._lab = type('F', (), {'clear': lambda self: hit.append(1)})()
+    importlib.reload(UQ)
+    assert hit == [1] and hasattr(UQ._lab, 'clear') and UQ._lab is not keep
+
+
+def test_배당_넣은_주가표는_배당_넣은_지수와_견준다(monkeypatch):
+    import ui_quant as UQ
+    seen = []
+    monkeypatch.setattr(UQ, '_index', lambda n: seen.append(n))
+    monkeypatch.setattr(UQ.Q, 'run', lambda P, s, **k: {})
+    for tr, b, want in ((True, None, 'KOSPITR'), (True, 'KOSDAQ', 'KOSDAQTR'), (False, None, 'KOSPI')):
+        P = type('P', (), {'tr': tr, 'sym_market': None})()
+        seen.clear()
+        UQ.run_raw('KR', dict(filters=[], exposure={}, **({'bench': b} if b else {})), P)
+        assert seen == [want]
