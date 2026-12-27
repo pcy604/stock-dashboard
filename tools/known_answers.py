@@ -1531,6 +1531,12 @@ def _(msgs=None):
         return False, f'본부 {len(names)}개 — {names}'
     if r.get('unread') and all(x['state'] == '정상' for x in r['depts']):
         return False, f"출처 {len(r['unread'])}개를 못 읽었는데 전 본부 정상"
+    # 2026-12-27 — 주간 보고 요약은 −29.82%, 같은 장의 운용본부 줄은 −1.77% 였다. 한 보고서 안의 수익률은 하나여야 한다.
+    w = d.get('weekly') or {}
+    a = re.search(r'이후 수익률 ([+-][\d.]+)%', ' '.join(w.get('summary') or []))
+    b = re.search(r'(?:기록 이후|올해) ([+-][\d.]+)%', ' '.join(x.get('text') or '' for x in w.get('depts') or []))
+    if a and b and '기록 이후' in b[0] and a[1] != b[1]:
+        return False, f'주간 보고의 수익률이 서로 다르다 — 요약 {a[1]}% · 운용본부 {b[1]}%'
     bad = P._check({'daily': r, 'weekly': d.get('weekly') or {}}, 'ops')
     return not bad, bad[0] if bad else f"{r.get('date')} · 지적 {len(r.get('issues') or [])}건 · 못 읽은 출처 {len(r.get('unread') or {})}개"
 
