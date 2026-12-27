@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>팩터 전수 백테스트 리포트</title>
+<meta name="claude:search" content="Stock Studian이 한국·미국 주식 전략 약 140만 개를 백테스트한 중간 리포트. 격자 설계, 팩터 조합별 결과, 시장별 TOP 10, 시점·이웃 구간 검증, 운용 규칙 712가지 시험, 예상 질문과 답을 A4 세로형 12쪽으로 정리했다. 퀀트 리서치 보고서, 증권사 리포트 형식의 흰 바탕 문서.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{color-scheme:light;--ink:#14161a;--sub:#5a616b;--line:#dfe2e7;--b:#2453c8;--b1:#a9bdf0;--pale:#eef2fc;--o:#d9480f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#e9ebef;color:var(--ink);font:15px/1.62 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word;overflow-x:clip}
+.pg{background:#fff;max-width:860px;margin:0 auto 14px;padding:44px 48px 30px;display:flex;flex-direction:column}
+.pg>footer{margin-top:auto;padding-top:14px;display:flex;justify-content:space-between;gap:12px;color:var(--sub);font-size:12px}
+.cover{padding-top:0}.cover header{background:var(--b);color:#fff;margin:0 -48px 24px;padding:38px 48px 30px}
+.cover header p{margin:0;font-size:14px}.cover h1{font-size:38px;line-height:1.2;margin:16px 0 14px;font-weight:750;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:25px;line-height:1.28;margin:0 0 10px;letter-spacing:-.015em;text-wrap:balance}h3{font-size:16px;margin:20px 0 6px}p{margin:0 0 10px}
+ul{margin:0 0 10px;padding-left:18px}li{margin-bottom:5px}
+.note{font-size:12.5px;line-height:1.5;color:var(--sub);margin:6px 0 0}
+.fun{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0 0 20px;border-block:2px solid var(--ink)}
+.fun div{padding:11px 12px 11px 0}.fun div+div{border-left:1px solid var(--line);padding-left:12px}.fun b{display:block;font-size:26px;line-height:1.2;letter-spacing:-.02em}.fun div:last-child b{color:var(--b)}.fun span{font-size:12.5px;line-height:1.4;display:block;color:var(--sub)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}.two h3{margin-top:4px}
+svg{display:block;width:100%;height:auto}text{font-family:inherit;fill:var(--ink)}.ax{fill:var(--sub)}
+.grid{stroke:#eceef1}.zero{stroke:#b9bec6}.d0{fill:#eceef2}.d1{fill:#d5d9e0}.d2{fill:#b4bac4}.d3{fill:#8e96a3}
+.win{stroke:var(--b);stroke-width:2.2;stroke-linecap:round;opacity:.55}.win.big{stroke-width:3.4;opacity:.28}
+.ix{stroke:var(--o);stroke-width:2.6}.ixt{fill:var(--o);font-weight:700}.tp{fill:var(--b);stroke:#fff;stroke-width:1.2}.tb{fill:#fff;stroke:var(--b);stroke-width:1.4}.tn{font-weight:700;fill:var(--b)}.lead{stroke:var(--b);stroke-width:1}
+.b1{fill:var(--b)}.b0{fill:#b4bac4}.bmk{stroke:var(--o);stroke-width:1.6;stroke-dasharray:4 3}.rng{stroke:#c9ced6}.nb{fill:#8e96a3;stroke:#fff}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12.5px;color:var(--sub);margin:4px 0 6px}.key i{display:inline-block;width:11px;height:11px;margin-right:5px;vertical-align:-1px;border-radius:2px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px;line-height:1.4}th,td{padding:5px 6px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}thead th{font-weight:600;color:var(--sub);border-bottom:1.5px solid var(--ink);vertical-align:bottom;font-size:12.5px}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}thead th.n{white-space:normal}.hi{font-weight:700;color:var(--b)}.sep td{border-top:1.5px solid var(--ink)}
+.cond span{white-space:nowrap}.cond b{font-weight:650}.top{min-width:700px;font-size:12.5px}.top td{padding:4.5px 5px}
+.yr{min-width:560px;font-size:12px}.yr th,.yr td{padding:3px 6px;border-bottom:1px solid #fff}.yr td{border-left:1px solid #fff}.yr .name{white-space:nowrap}
+.y3{background:#7f9ce6}.y2{background:#b9c9f3}.y1{background:#e7edfb}.m1{background:#fce5da}.m2{background:#f5b797}.na{color:#9aa1ab}.ixr td,.ixr th{border-top:2px solid var(--ink)}
+.map{min-width:660px;font-size:12.5px}.map td,.map th{padding:3.2px 6px;border:0}.map .gh th{padding-top:8px;color:var(--b);font-size:12.5px;border-bottom:1px solid var(--line)}.map .name{font-weight:600;white-space:nowrap}.cut{color:var(--sub);font-size:11.5px;white-space:nowrap}
+.cells{display:flex;gap:1px;width:205px}.cells i{flex:1;height:16px}
+.cells .p2,.key .p2{background:#2453c8}.cells .p1,.key .p1{background:#a9bdf0}.cells .n1,.key .n1{background:#e6e8ec}.cells .n2,.key .n2{background:#f7c7ad}.cells .n3,.key .n3{background:#e58a5c}.cells .na,.key .na{background:#fff;box-shadow:inset 0 0 0 1px #c9ced6}
+.barc{width:150px;position:relative;white-space:nowrap}.barc i{display:inline-block;height:11px;background:var(--b);vertical-align:-1px;margin-right:6px;max-width:100px}
+.pg>svg{flex:none}.ex{padding-left:12px!important;white-space:nowrap}.spec{table-layout:fixed}.spec th:first-child{width:112px}.spec th{font-weight:600;color:var(--ink);white-space:nowrap}.spec td,.spec th{vertical-align:top}
+.steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.steps li{background:var(--pale);padding:11px 12px;margin:0;font-size:13.5px;line-height:1.5}.steps b{display:block;font-size:14.5px}
+.box{background:var(--pale);padding:14px 18px;margin:14px 0 4px}.box p:last-child{margin:0}a{color:var(--b)}
+.qa dl{margin:4px 0 0}dt{font-weight:700;font-size:15px;margin-top:13px;line-height:1.4}dd{margin:3px 0 0;line-height:1.55}.st{font-weight:600;font-size:11.5px;margin-left:8px;padding:1px 7px;border-radius:9px;white-space:nowrap;background:var(--pale);color:var(--b)}.st.h{background:#eceef1;color:#4a505a}.st.n{background:#fce5da;color:#a3330a}
+@media(max-width:640px){.pg{padding:28px 18px 22px}.cover header{margin:0 -18px 20px;padding:26px 18px 22px}.cover{padding-top:0}.cover h1{font-size:29px}.fun,.steps{grid-template-columns:1fr 1fr}.fun div:nth-child(3){border-left:0;padding-left:0}.fun div:nth-child(n+3){border-top:1px solid var(--line)}.fun b{font-size:22px}.two{grid-template-columns:1fr}h2{font-size:22px}.top td.cond span{white-space:normal}.top td.rk{position:sticky;left:0;background:#fff}}
+@page{size:A4;margin:0}
+@media print{.qa dt{font-size:15px;margin-top:14px}.qa dd{font-size:14px;line-height:1.6}.air{font-size:14.6px;line-height:1.68}.air table:not(.yr){font-size:14px}.air td,.air th{padding-block:7px}.air .yr{font-size:13px}.air .yr td,.air .yr th{padding-block:5.2px}.air .steps li{font-size:14px}body{background:#fff;font-size:13.4px;line-height:1.56;-webkit-print-color-adjust:exact;print-color-adjust:exact}.pg{width:210mm;height:297mm;max-width:none;margin:0;padding:38px 44px 24px;break-after:page;overflow:hidden}.cover{padding-top:0}.cover header{margin:0 -44px 20px;padding:32px 44px 24px}.pg:last-child{break-after:auto}.scroll{overflow:visible}}
+</style></head><body>
+
+<section class="pg cover"><header><p>Stock Studian 퀀트 리서치 · 중간 리포트 · 자료 기준일 2026-12-11(금) 종가</p>
+<h1>한국·미국 주식 전략 {{round(tot/1e4)}}만 개를 시험했다. 지수보다 더 벌고 덜 잃은 전략은 {{pct(win,val)}}였다</h1>
+<p>22개 팩터를 261개 구간으로 나눠 조합하고, 이긴 전략은 시점과 구간을 바꿔 다시 시험했다.</p></header>
+<div class="fun"><div><b>{{c(tot)}}</b><span>시험한 전략<br>한국 {{c(K['cells'])}} · 미국 {{c(U['cells'])}}</span></div><div><b>{{c(val)}}</b><span>매도 30건 이상<br>성적을 인정한 전략</span></div><div><b>{{c(win)}}</b><span>수익률과 최대 낙폭 모두<br>지수보다 우수</span></div><div><b>{{K['surv_both']+U['surv_both']}}</b><span>기간을 6~7번 나눠도<br>매번 앞뒤 모두 지수 상회</span></div></div>
+<div class="two"><div><h3>한국 (2004-08 ~ 2026-12)</h3>{{scatter('KR',345,400,-100,0,-30,30)}}</div><div><h3>미국 (2014-12 ~ 2026-12)</h3>{{scatter('US',345,400,-100,0,-30,30)}}</div></div>
+<div class="key"><span><i style="background:#b4bac4"></i>전체 전략(진할수록 많음)</span><span><i style="background:#2453c8"></i>같은 기간 지수보다 우수</span><span><i style="background:#d9480f"></i>지수(수익률 / 최대 낙폭)</span></div>
+<ul><li><b>대부분의 조합은 지수에 졌다.</b> 한국 {{pct(K['valid']-K['win'],K['valid'])}}, 미국 {{pct(U['valid']-U['win'],U['valid'])}}가 수익률이나 최대 낙폭에서 지수에 뒤졌다.</li>
+<li><b>팩터를 더한다고 나아지지 않았다.</b> 우수 전략의 비율은 팩터 1개일 때 한국 {{pct(K['by'][0]['b'],K['by'][0]['valid'])}}, 미국 {{pct(U['by'][0]['b'],U['by'][0]['valid'])}}로 가장 높았다. 한국 6개 조합이 {{pct(K['by'][5]['b'],K['by'][5]['valid'])}}로 다시 올라 보이는 것은 대부분 자료가 짧은 전략이기 때문이다.</li>
+<li><b>고정했던 운용 규칙이 성적을 깎고 있었다.</b> 규칙 712가지를 따로 시험하니 상대강도 매도 규칙 하나를 빼는 것만으로 미국은 평균 연 {{RU['eff']['out=없음'][0]:.1f}}%p, 한국은 {{RK['eff']['out=없음'][0]:.1f}}%p 올랐다(9쪽).</li>
+<li><b>아직 추천할 전략은 없다.</b> 상위 전략은 연 20% 안팎이지만 구간을 한 칸 옮기면 대부분 지수 아래로 내려간다.</li></ul>
+<footer><span>stockstudian.streamlit.app</span><span>1 / 12</span></footer></section>
+
+<section class="pg air"><h2>무엇을 시험했나: 같은 매매 규칙에 종목 고르는 조건만 바꿨다</h2>
+<p>전략끼리 공정하게 비교하려고 운용 규칙을 하나로 고정했다. 결과의 차이는 대부분 '어떤 종목을 고르는가'에서 나온다. 이 규칙은 추세 전략용으로 만든 것이라 다른 팩터에는 불리할 수 있으며, 그 영향은 9쪽에서 따로 시험했다. 고정 규칙 자체의 성적(한국 연 {{K['base'][0]}}%, 미국 연 {{U['base'][0]}}%)도 함께 쟀다.</p>
+<h3>자료</h3><div class="scroll"><table class="spec"><thead><tr><th></th><th>한국</th><th>미국</th></tr></thead><tbody>
+<tr><th>시험 기간</th><td>2004-08-16 ~ 2026-12-11</td><td>2014-12-29 ~ 2026-12-11</td></tr>
+<tr><th>종목</th><td>코스피·코스닥 약 3,680개, 상장폐지 종목 포함</td><td>약 2,500개, 상장폐지 종목 제외</td></tr>
+<tr><th>매매 대상</th><td>시가총액 1,000억 원 이상</td><td>시가총액 3억 달러 이상</td></tr>
+<tr><th>비교 지수</th><td>코스피(배당 제외) 연 {{K['bm'][0]}}%, 최대 낙폭 {{mn(K['bm'][1])}}%</td><td>S&amp;P 500(배당 포함) 연 {{mn(U['bm'][0])}}%, 최대 낙폭 {{mn(U['bm'][1])}}%</td></tr>
+<tr><th>재무 반영 시점</th><td colspan="2">공시 다음 날부터 사용. 제출일을 알 수 없으면 분기 45일, 연간 90일 뒤로 가정</td></tr></tbody></table></div>
+<h3>고정한 운용 규칙</h3><div class="scroll"><table class="spec"><tbody>
+<tr><th>종목 선정</th><td>조건을 만족한 종목 중 상대강도(RS)가 높은 순으로 최대 10개, 매주 다시 고름</td></tr>
+<tr><th>매수</th><td>목표 비중의 50%를 먼저 사고, 10%·20% 오르면 25%씩 추가. 종목당 최대 30%</td></tr>
+<tr><th>매도</th><td>보유 중 최고 종가에서 20% 하락하거나, 상대강도가 70 아래로 내려가면 전량 매도. 이후 2주간 재매수 금지</td></tr>
+<tr><th>시장 필터</th><td>지수가 5주 이동평균 아래면 신규 매수 중지</td></tr>
+<tr><th>체결</th><td>주말 종가로 판단하고 다음 주 시가에 체결. 손절은 주중에 닿은 가격, 갭 하락이면 시가</td></tr>
+<tr><th>비용</th><td>매수·매도 각각 0.3%</td></tr></tbody></table></div>
+<h3>결과를 부풀리지 않으려고 넣은 장치</h3>
+<ul><li><b>하한가 잠김.</b> 한국 종목이 하한가에 잠긴 날은 팔지 못한 것으로 처리했다. 손절가에 팔렸다고 가정하던 계산을 버리고 전부 다시 쟀다.</li>
+<li><b>상장폐지.</b> 한국은 사라진 회사의 주가와 재무를 넣었다.</li>
+<li><b>같은 기간 비교.</b> 한국 ROE·부채비율처럼 자료가 2016년부터 있는 팩터는, 지수도 2016년부터의 성적과 비교했다.</li>
+<li><b>최소 표본.</b> 매도가 30건이 안 되는 전략은 개수만 세고 성적에서 뺐다. 전체의 {{pct(tot-val,tot,0)}}가 여기서 빠졌다.</li>
+<li><b>누락 검사.</b> 팩터를 늘릴 때마다 목록과 결과를 한 건씩 대조했다. 한국 4·5·6팩터와 미국 6팩터 측정의 누락·중복·오류는 0건이다.</li></ul>
+<footer><span>Stock Studian 퀀트 리서치</span><span>2 / 12</span></footer></section>
+
+<section class="pg"><h2>격자: 22개 팩터를 261개 구간으로 나눠 전 범위를 훑었다</h2>
+<p>"PER 15 이하"처럼 기준 하나를 정하는 대신, 값의 전 범위를 칸으로 나눠 칸마다 따로 시험했다. 사람이 절대값으로 쓰는 지표(PER·PBR·영업이익률 등)는 숫자로, 나머지는 그 주 전체 종목 안의 순위로 10등분했다. 아래 한 칸이 팩터 하나만 쓴 전략 하나다.</p>
+<div class="key"><span>지수 대비 연 수익률</span><span><i class="p2"></i>+3%p 초과</span><span><i class="p1"></i>0~+3%p</span><span><i class="n1"></i>−5~0%p</span><span><i class="n2"></i>−10~−5%p</span><span><i class="n3"></i>−10%p 이하</span><span><i class="na"></i>매도 30건 미만</span></div>
+<div class="scroll"><table class="map"><thead><tr><th>팩터</th><th>나눈 방법</th><th>한국 (낮은 값 → 높은 값)</th><th>미국 (낮은 값 → 높은 값)</th></tr></thead><tbody>{{grid()}}</tbody></table></div>
+<div class="box"><p><b>팩터 하나로는 거의 지수를 이기지 못했다.</b> 성적을 인정한 구간 중 지수보다 수익률이 높은 것은 한국 {{K['by'][0]['valid']}}개 중 {{K['by'][0]['c']}}개, 미국 {{U['by'][0]['valid']}}개 중 {{U['by'][0]['c']}}개다. 팩터 이름보다 어느 구간을 고르는지에 따라 성적이 크게 갈렸다.</p></div>
+<p class="note">순이익 YoY(한국)는 2009년부터, ROE·부채비율(한국)은 2016년부터, PER 적자·PBR 자본잠식 구간(미국)은 2018년부터의 성적이다.</p>
+<footer><span>Stock Studian 퀀트 리서치</span><span>3 / 12</span></footer></section>
+
+<section class="pg air"><h2>조합: 1·2개는 전부, 3개부터는 지수를 이긴 조합을 모두 확장했다</h2>
+<p>261개 구간으로 만들 수 있는 조합은 팩터 2개면 32,336개지만, 3개면 253만 개, 4개면 1억 4천만 개로 불어난다. 그래서 2개까지는 전부 시험하고, 그다음부터는 규칙을 하나로 정했다.</p>
+<ol class="steps"><li><b>전수 측정</b>팩터 1개 261개, 2개 32,336개를 시장마다 전부 시험</li><li><b>생존 선별</b>매도 30건 이상이고 같은 기간 지수보다 수익률이 높은 조합을 전부 남김</li><li><b>확장</b>남은 조합에 다른 팩터의 모든 구간을 하나씩 더함</li><li><b>반복</b>팩터 6개까지 같은 규칙으로 되풀이</li></ol>
+<h3>팩터 수에 따른 결과</h3>
+<div class="scroll"><table style="min-width:640px"><thead><tr><th>시장</th><th class="n">팩터</th><th class="n">시험한 조합</th><th class="n">매도 30건 이상</th><th class="n">수익률 중앙값(%)</th><th class="n">지수보다 높은 수익률</th><th class="n">낙폭까지 우수</th><th>우수 비율</th></tr></thead><tbody>{{by()}}</tbody></table></div>
+<p class="note">두 시장 모두 팩터 6개까지의 결과다. 이 밖에 운용 규칙과 신호를 바꾼 조합도 시험했으며, 표지의 전체 개수에는 그것까지 들어 있다.</p>
+<h3>읽는 법</h3>
+<ul><li><b>3개 이상의 비율은 후하게 나온 값이다.</b> 이미 지수를 이긴 조합에서 출발했기 때문이다. 그런데도 비율은 {{mn(max(r['b']/r['valid']*100 for g in(K,U) for r in g['by'][2:]))}}%를 넘지 못했다.</li>
+<li><b>한국 5·6개의 반등은 자료 기간의 영향이다.</b> 지수보다 수익률이 높은 6개 조합의 99%가 2005년 이후 자료만 있는 전략이다. 2004년부터 잰 전략만 보면 그 비율은 3개 2.35%, 4개 0.37%, 5개 0.43%, 6개 0.30%다.</li>
+<li><b>조건을 더하면 표본이 준다.</b> 미국은 팩터 2개에서 {{pct(U['by'][1]['valid'],U['by'][1]['tested'],0)}}가 매도 30건을 채웠지만 6개에서는 {{pct(U['by'][5]['valid'],U['by'][5]['tested'],0)}}만 채웠다.</li>
+<li><b>3개 이상은 전수가 아니다.</b> 두 개로는 지수에 졌지만 세 개가 모여야 살아나는 조합은 이 방법으로 찾지 못한다.</li></ul>
+<footer><span>Stock Studian 퀀트 리서치</span><span>4 / 12</span></footer></section>
+
+<section class="pg"><h2>한국 TOP 10: 적자 기업 가운데 주가가 강한 종목이 상위를 채웠다</h2>
+<p>수익률과 최대 낙폭이 모두 지수보다 좋고 매도가 100건 이상인 서로 다른 전략 {{c(K['pool'])}}개를 수익률 순으로 세웠다. 10개 중 {{lossK}}개에 'ROE 0 미만'이 들어 있고, {{hv}}개는 변동성 60~70% 구간을 함께 쓴다. 사실상 서로 닮은 전략들이다.</p>
+{{scatter('KR',704,292,-60,0,5,27,K['top'],False,10,5)}}
+<div class="scroll"><table class="top"><thead><tr><th></th><th>조건</th><th class="n">연 수익률 (%)</th><th class="n">지수 대비 (%p)</th><th class="n">최대 낙폭 (%)</th><th class="n">샤프</th><th class="n">승률 (%)</th><th class="n">매도 (건)</th><th class="n">시작</th><th class="n">시점 검사</th><th class="n">옆 구간</th></tr></thead><tbody>{{top('KR')}}</tbody></table></div>
+<p class="note">시점 검사 = 기간을 나눈 횟수 중 앞뒤 모두 지수보다 수익률이 높았던 횟수. 옆 구간 = 조건 하나를 한 칸 옮긴 전략 중 지수보다 수익률이 높은 개수. 같은 기간 지수는 연 {{K['top'][0]['bC']}}%, 최대 낙폭 {{mn(K['top'][0]['bM'])}}%. 연한 점은 나머지 우수 전략이며, 2004년에 시작한 전략은 그 기간의 지수와 비교했다.</p>
+<footer><span>Stock Studian 퀀트 리서치</span><span>5 / 12</span></footer></section>
+
+<section class="pg"><h2>미국 TOP 10: 낙폭을 지수보다 줄이면서 연 20% 안팎을 냈다</h2>
+<p>같은 기준을 통과한 서로 다른 전략 {{c(U['pool'])}}개 중 상위 10개다. {{lossU}}개에 적자 조건이 들어 있고, 나머지 4개 중 3개는 PSR 4~6을 단기 상승 추세와 묶은 조합이다. 미국은 상장폐지 종목이 빠져 있어, 적자 조건 전략의 성적은 실제보다 좋게 나왔을 수 있다.</p>
+{{scatter('US',704,400,-40,0,5,27,U['top'],False,10,5)}}
+<div class="scroll"><table class="top"><thead><tr><th></th><th>조건</th><th class="n">연 수익률 (%)</th><th class="n">지수 대비 (%p)</th><th class="n">최대 낙폭 (%)</th><th class="n">샤프</th><th class="n">승률 (%)</th><th class="n">매도 (건)</th><th class="n">시작</th><th class="n">시점 검사</th><th class="n">옆 구간</th></tr></thead><tbody>{{top('US')}}</tbody></table></div>
+<p class="note">2018년에 시작한 전략은 자료가 짧아 시점 검사를 최대 3번만 할 수 있었다. 이 전략들의 비교 지수는 같은 기간 연 13.3%다.</p>
+<footer><span>Stock Studian 퀀트 리서치</span><span>6 / 12</span></footer></section>
+
+<section class="pg air"><h2>연도별 성과: 최근 2년의 상승이 순위를 끌어올렸다</h2>
+<p>TOP 10의 수익률은 2025~2026년에 크게 몰려 있다. 그래서 두 해를 빼고 2024년까지만 다시 계산했다. 그래도 한국은 10개 {{'모두' if wK==10 else '중 '+str(wK)+'개가'}}, 미국은 10개 중 {{wU}}개가 같은 기간 지수보다 수익률이 높았다. 다만 중앙값은 한국 연 {{mn(md(exK))}}%, 미국 연 {{mn(md(exU))}}%로 내려간다.</p>
+<h3>한국 TOP 10 (%)</h3><div class="scroll"><table class="yr">{{years('KR')}}</table></div>
+<h3>미국 TOP 10 (%)</h3><div class="scroll"><table class="yr">{{years('US')}}</table></div>
+<p class="note">2026년은 12월 11일까지다. 미국에서 2018년에 시작한 전략의 2024년까지 지수는 연 {{mn(exU[1][1])}}%다. '–'는 자료가 없는 해다.</p>
+<footer><span>Stock Studian 퀀트 리서치</span><span>7 / 12</span></footer></section>
+
+<section class="pg"><h2>검증: 과거의 상위권은 대부분 그 뒤 지수에 졌다</h2>
+<p>어느 해까지의 성적만 보고 상위 1%를 골랐다면, 그 뒤 지수를 이긴 비율은 얼마였을까. 한국은 {{mn(mw(K)[0],0)}}~{{mn(mw(K)[1],0)}}%, 미국은 {{mn(mw(U)[0],0)}}~{{mn(mw(U)[1],0)}}%였다. 전체 전략의 비율보다는 높지만 어느 해에도 절반을 넘지 못했다. 한국 TOP 10이 속한 2009년 이후 시작 전략은 {{mn(lt[0],0)}}~{{mn(lt[1],0)}}%로 더 낮았다.</p>
+<div class="key"><span><i style="background:#2453c8"></i>그때까지의 상위 1%</span><span><i style="background:#b4bac4"></i>전체 전략</span><span>막대 = 그 뒤 지수보다 수익률이 높았던 비율(%)</span></div>
+<div class="two"><div><h3>한국 (2004~2005년에 시작한 전략)</h3>{{bars('KR')}}</div><div><h3>미국</h3>{{bars('US')}}</div></div>
+<p style="margin-top:10px">연도를 무작위로 반씩 924번 나눠 한쪽의 1등을 골라 봤다. 미리 고르지 않은 팩터 1~2개 전략만 썼다. 나머지 절반에서 지수를 이긴 비율은 한국 {{PB["KR"]["수익"]["일등이_지수이김"]:.0f}}%, 미국 {{PB["US"]["수익"]["일등이_지수이김"]:.0f}}%였다.</p>
+<h3 style="margin-top:16px">구간을 한 칸만 옮겨도 버티는가</h3>
+<p>좋은 전략이라면 PER 20~25를 25~30으로 바꿔도 성적이 비슷해야 한다. TOP 10 전략의 옆 구간 {{tb}}개 중 지수를 이긴 것은 {{ta}}개뿐이었다. TOP 10의 숫자에는 우연이 상당히 섞여 있다고 봐야 한다.</p>
+<div class="key"><span><i style="background:#2453c8;border-radius:50%"></i>TOP 10 전략</span><span><i style="background:#8e96a3;border-radius:50%"></i>한 칸 옮긴 전략</span><span><i style="background:#d9480f;height:3px;vertical-align:3px"></i>지수</span></div>
+<div class="two"><div><h3>한국</h3>{{nbr('KR')}}</div><div><h3>미국</h3>{{nbr('US')}}</div></div>
+<p class="note">옆 구간 중 측정 대상이 아니었거나 매도가 30건이 안 되는 것은 뺐다. 지수 선은 한국 2016년, 미국 2015년 시작 기준이다.</p>
+<footer><span>Stock Studian 퀀트 리서치</span><span>8 / 12</span></footer></section>
+
+<section class="pg"><h2>운용 규칙: 무엇을 사느냐만큼 어떻게 사고파느냐가 성적을 갈랐다</h2>
+<p>앞쪽의 결과는 모두 운용 규칙 하나로 쟀다. 그 규칙이 공정했는지 확인하려고 팩터 1~2개 조합 200개를 무작위로 뽑아 운용 규칙 {{RK['nr']}}가지를 모두 적용했다. 시장마다 {{c(RK['cells'])}}번, 누락과 오류는 0건이다. 미국은 재무 오류를 고친 2010년 이후 자료를 썼다.</p>
+<h3>같은 조합 200개 중 지수보다 수익률이 높았던 조합 수</h3>
+<div class="scroll"><table class="spec" style="min-width:520px"><thead><tr><th></th><th class="n">지금까지의 고정 규칙</th><th class="n">가장 많이 이긴 규칙</th><th class="n">고정 규칙보다 많이 이긴 규칙</th></tr></thead><tbody>
+<tr><th>한국</th><td class="n">{{round(RK['now']['w']*200)}}개</td><td class="n hi">{{RK['best']}}개</td><td class="n">{{RK['nr']}}가지 중 {{RK['over']}}가지</td></tr><tr><th>미국</th><td class="n">{{round(RU['now']['w']*200)}}개</td><td class="n hi">{{RU['best']}}개</td><td class="n">{{RU['nr']}}가지 중 {{RU['over']}}가지</td></tr></tbody></table></div>
+<p class="note">'가장 많이 이긴 규칙'은 {{RK['nr']}}가지 중 1등을 고른 값이라 실제보다 좋게 보인다.</p>
+<h3>규칙을 하나만 바꿨을 때의 평균 변화</h3>
+<div class="key"><span><i style="background:#2453c8;border-radius:50%"></i>평균</span><span><i style="background:#c9ced6;height:3px;vertical-align:3px"></i>95% 범위(조합 200개를 다시 뽑아 계산)</span><span>오른쪽일수록 좋음</span></div>
+<div class="two"><div><h3>한국</h3>{{eff(RK)}}</div><div><h3>미국</h3>{{eff(RU)}}</div></div>
+<ul style="margin-top:12px"><li><b>상대강도 70 아래에서 파는 규칙이 가장 크게 깎았다.</b> 빼면 한국 연 {{sg(RK['eff']['out=없음'][0])}}%p, 미국 {{sg(RU['eff']['out=없음'][0])}}%p. 앞뒤 기간에서 방향이 같았다. 다만 미국의 개선은 주식을 더 오래 보유한 효과가 상당 부분을 차지한다.</li>
+<li><b>길게 보유할수록 나았다.</b> 매도 조건 대신 보유 기간만 정했을 때 평균 수익률은 13주·26주·52주 순서로 한국 {{' → '.join(mn(RK['hold'][k]['c']) for k in('13','26','52'))}}%, 미국 {{' → '.join(mn(RU['hold'][k]['c']) for k in('13','26','52'))}}%였다.</li>
+<li><b>20종목과 4주 간격 매수는 낙폭을 줄였다.</b> 반대로 한 번에 사면 낙폭이 한국 {{mn(-RK['eff']['buy=한번'][3])}}%p, 미국 {{mn(-RU['eff']['buy=한번'][3])}}%p 깊어졌다.</li>
+<li><b>규칙을 바꿔도 대부분은 지수에 졌다.</b> 규칙과 조합을 모두 합치면 이긴 비율은 한국 {{RK['allw']:.1f}}%, 미국 {{RU['allw']:.1f}}%다. 앞 기간에 이긴 것 중 뒤 기간에도 이긴 비율은 한국 {{RK['pers'][0]:.1f}}%, 미국 {{RU['pers'][0]:.1f}}%였다.</li></ul>
+<footer><span>Stock Studian 퀀트 리서치</span><span>9 / 12</span></footer></section>
+
+<section class="pg"><h2>가장 까다로운 검사를 통과한 전략은 따로 있다</h2>
+<p>아래는 기간을 여섯 번(한국은 일곱 번) 나눠 봐도 매번 앞뒤 모두 지수보다 수익률이 높고, 최대 낙폭도 지수보다 얕은 전략이다. 자료가 긴 전략 중 시장마다 수익률 상위 6개를 뽑았다. TOP 10보다 수익률은 낮아도 추가 연구의 출발점으로는 더 낫다. 다만 한국은 최대 낙폭이 34~49%로 깊다.</p>
+<div class="scroll"><table class="top"><thead><tr><th>시장</th><th>조건</th><th class="n">연 수익률 (%)</th><th class="n">지수 (%)</th><th class="n">최대 낙폭 (%)</th><th class="n">지수 낙폭 (%)</th><th class="n">매도 (건)</th><th class="n">시작</th></tr></thead><tbody>{{sv()}}</tbody></table></div>
+<div class="two"><div><h3>이 결과의 한계</h3><ul><li>1~8쪽의 성적은 고정 규칙 하나로 잰 값이다. 규칙을 바꾸면 순위도 바뀔 수 있다.</li><li>미국은 상장폐지 종목이 빠져 있고, 2014~2017년 재무에서 분기 누락으로 잘못 계산된 값을 찾았다. 고친 자료로 다시 재는 중이다.</li><li>호가 충격과 운용 규모 한도는 반영하지 않았다. 비용은 매매당 0.3%로 고정했다.</li><li>한국 TOP 10은 모두 2016년 이후 자료다. 지수가 {{mn(K['bench_y'][-2],0)}}% 오른 2025년의 비중이 크다.</li></ul></div>
+<div><h3>다음 단계</h3><ul><li>성격이 다른 운용 규칙 12가지로 팩터 1~2개 조합 전부를 다시 측정(782,328회, 진행 중)</li><li>앞 기간에서 고르고 뒤 기간에서 확인해 남는 전략만 추리기</li><li>미국 시험 기간을 2010년으로 확장</li><li>매주 새 주가로 갱신하고, 고른 날 이후의 성적을 따로 공개</li></ul></div></div>
+<div class="box" style="margin-top:4px;padding-block:11px"><h3 style="margin-top:0">직접 확인할 수 있다</h3><p>이 리포트에 실은 전략별 성적은 <a href="https://stockstudian.streamlit.app">stockstudian.streamlit.app</a>의 '연구실'에서 볼 수 있다. 팩터와 구간, 손절 기준, 보유 종목 수를 바꿔 그 자리에서 새로 계산할 수도 있다.</p></div>
+<p class="note">이 자료는 과거 자료를 이용한 연구 결과이며 특정 종목이나 전략의 매수·매도를 권유하지 않는다. 과거 성과는 미래 수익을 보장하지 않는다. 모든 성적은 주봉 기준 가상 매매 결과이고, 투자자별 세금과 환율은 반영하지 않았다. 자료 기준일 2026-12-11 종가, 작성일 2026-12-27.</p>
+<footer><span>Stock Studian 퀀트 리서치</span><span>10 / 12</span></footer></section>
+
+<section class="pg qa"><h2>예상 질문과 답 ①: 투자자가 물을 것들</h2><p>답이 준비된 정도를 함께 표시했다. 유리한 답만 고르지 않았다.</p><dl><dt>그래서 지금 무엇을 사면 되나?<span class="st y">답할 수 있음</span></dt><dd>이 리포트는 답하지 않는다. 기간과 구간을 바꿔도 버티는 전략을 아직 정하지 못했고, 종목 추천은 이 자료의 목적도 아니다.</dd><dt>1등 전략이 연 {{mn(K["top"][0]["CAGR"],0)}}%라는데 따라 하면 되지 않나?<span class="st y">답할 수 있음</span></dt><dd>그렇게 보면 안 된다. 과거의 1등을 골라 다른 기간에 적용했더니 지수를 이긴 비율이 한국 {{PB["KR"]["수익"]["일등이_지수이김"]:.0f}}%, 미국 {{PB["US"]["수익"]["일등이_지수이김"]:.0f}}%에 그쳤다. 많이 시험하면 우연히 좋은 1등은 반드시 나온다.</dd><dt>그냥 지수 ETF를 사는 게 낫지 않나?<span class="st y">답할 수 있음</span></dt><dd>지금까지의 결과만 보면 대부분의 경우 그렇다. 수익률과 낙폭이 모두 지수보다 나은 전략은 {{pct(win,val)}}뿐이다. 지수를 이길 자신이 없는 전략을 걸러내는 것도 이 연구의 쓸모다.</dd><dt>최대 낙폭 −50%는 어느 정도인가?<span class="st y">답할 수 있음</span></dt><dd>가장 좋았던 때 1,000만 원이던 계좌가 500만 원까지 줄었다는 뜻이다. 원금을 되찾으려면 그 뒤 100% 올라야 한다. 수익률만 보고 고르면 이 구간을 견디지 못하고 파는 일이 생긴다.</dd><dt>수수료와 세금은 뺐나?<span class="st h">일부만</span></dt><dd>사고팔 때마다 0.3%씩 뺐다. 배당소득세와 해외주식 양도소득세처럼 사람마다 다른 세금, 환율 변화는 넣지 않았다. 미국 전략은 세금을 내면 실제 수익이 더 줄어든다.</dd><dt>실제로 매매해도 이대로 나오나?<span class="st h">일부만</span></dt><dd>같게 나오지 않는다. 급락하는 날에는 정한 값보다 낮게 팔리고, 거래가 적은 종목은 원하는 만큼 사지 못한다. 하한가에 잠겨 못 파는 경우는 넣었지만 호가가 밀리는 비용은 넣지 않았다. 실제 운용 기록과 비교하는 일은 다음 과제로 남아 있다.</dd><dt>왜 진 전략까지 보여주나?<span class="st y">답할 수 있음</span></dt><dd>이긴 것만 보여주면 얼마나 드문 일인지 알 수 없다. 100개 중 1개가 이긴 것과 2개 중 1개가 이긴 것은 의미가 다르다.</dd><dt>이 숫자를 믿어도 되나?<span class="st h">일부만</span></dt><dd>사이트에서 같은 조건을 골라 다시 계산해 볼 수 있다. 다만 외부 기관의 검증은 받지 않았다. 이번에도 스스로 점검하다가 미국 재무 오류와 불리한 운용 규칙을 찾아 고치고 있다.</dd></dl><footer><span>Stock Studian 퀀트 리서치</span><span>11 / 12</span></footer></section>
+
+<section class="pg qa"><h2>예상 질문과 답 ②: 전문가가 비판할 것들</h2><p>아직 풀지 못한 문제는 그대로 적었다. 이 항목이 다음 연구의 목록이다.</p><dl><dt>140만 개를 시험했다. 다중검정 보정은 했나?<span class="st h">일부만</span></dt><dd>연도를 반씩 나눠 고르는 검사(CSCV)를 팩터 1~2개 전략에 적용했다. 한쪽 1등이 나머지에서 중간 아래로 떨어진 비율은 한국 {{PB["KR"]["수익"]["PBO"]:.0f}}%, 미국 {{PB["US"]["수익"]["PBO"]:.0f}}%다. 3개 이상은 전 기간 성적으로 고른 조합이라 이 검사에 넣지 않았다. 시도 횟수를 반영한 샤프 지수(DSR)는 최종 후보에 적용할 예정이다.</dd><dt>미국 자료에 생존 편향이 있지 않나?<span class="st n">아직 못 함</span></dt><dd>있다. 상장폐지 종목이 빠져 있어 특히 적자 기업 전략의 성적은 실제보다 좋을 수 있다. 크기는 아직 재지 못했다. 한국은 상장폐지 종목을 넣었지만 마지막 종가에 판 것으로 계산했다.</dd><dt>미래 정보가 섞이지 않았나?<span class="st h">일부만</span></dt><dd>재무는 공시 다음 날부터 썼고 체결은 다음 주 시가다. 제출일을 모르면 분기 45일, 연간 90일 뒤로 두었다. 나중에 정정된 값이 과거에 들어갔는지는 전수로 확인하지 못했다.</dd><dt>코스피를 배당 없이 비교하면 유리하지 않나?<span class="st y">답할 수 있음</span></dt><dd>유리하다. 지수에 연 2%p를 더하면 한국에서 수익률과 낙폭이 모두 나은 전략은 {{c(BA["KR"]["0"][0])}}개에서 {{c(BA["KR"]["2"][0])}}개로 줄어든다. 배당을 포함한 지수로 바꾸는 작업이 필요하다.</dd><dt>성과가 종목 선택에서 나왔나, 주식 비중에서 나왔나?<span class="st h">일부만</span></dt><dd>비중의 영향이 크다. 9쪽 시험에서 평균 주식 비중이 50% 이하인 경우 지수를 이긴 비율은 0.2% 이하였고, 75%를 넘으면 한국 {{RK["ex"]["(0.75, 1.01]"]}}%, 미국 {{RU["ex"]["(0.75, 1.01]"]}}%였다. 남은 현금의 이자는 0으로 두었다. 시장·규모·가치 요인을 떼어 낸 알파는 아직 계산하지 않았다.</dd><dt>운용 규칙은 무엇을 근거로 정했나?<span class="st h">일부만</span></dt><dd>처음 규칙은 추세 전략에서 가져왔고, 모든 팩터에 쓰기에는 근거가 약했다. 그래서 {{RK["nr"]}}가지를 시험했고, 1등 하나가 아니라 성격이 다른 12가지로 전체를 다시 재고 있다. 같은 자료로 규칙까지 고르면 과최적화가 한 겹 더 생기므로 기간을 나눠 확인한다.</dd><dt>운용 가능한 금액은 얼마인가?<span class="st n">아직 못 함</span></dt><dd>아직 답할 수 없다. 거래대금 대비 주문 크기와 호가 충격을 계산하지 않았다. 한국은 시가총액 1,000억 원 이상만 거래하지만, 그것만으로 규모를 보장하지는 못한다.</dd><dt>리밸런싱 시작 날짜에 따른 운은 확인했나?<span class="st n">아직 못 함</span></dt><dd>4주·분기 간격 규칙은 어느 주에 시작하느냐에 따라 성적이 달라진다. 최종 후보는 시작 주를 모두 바꿔 평균과 범위를 함께 보일 예정이며, 지금 숫자에는 반영되지 않았다.</dd><dt>무엇이 새로운가?<span class="st h">일부만</span></dt><dd>팩터 자체는 새롭지 않다. 진 전략까지 전부 공개하고, 누구나 구간과 운용 규칙을 바꿔 직접 다시 계산할 수 있다는 점이 다르다.</dd></dl><footer><span>Stock Studian 퀀트 리서치</span><span>12 / 12</span></footer></section>
+
+</body></html>
