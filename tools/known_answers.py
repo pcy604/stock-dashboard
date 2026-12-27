@@ -396,6 +396,14 @@ def _():
         f"KR {d.get('n_kr')} · US {d.get('n_us')} · 삼성 TTM 순이익 {sam.get('ttm_ni')}"
 
 
+@check('공통 재무', '52주 회계 대형주(COST·PEP·AZO) 재무가 실려 있는가')
+def _():
+    # 한 해 한 분기가 16~17주라 '분기 빠짐'으로 오인해 통째로 뺐었다(12-28). 고치기 전에 만든 파일은 넘어간다
+    d = _j('results/fund_snapshot.json')
+    miss = [s for s in ('COST', 'PEP', 'AZO') if not ((d.get('stocks') or {}).get(s) or {}).get('ttm_rev')]
+    return not miss or (d.get('date') or '') < '2026-12-29', f"빠짐 {', '.join(miss) or '없음'} (기준 {d.get('date')})"
+
+
 # ───────────────────────── 주도주 (이익 가속) ─────────────────────────
 @check('주도주', '유니버스 2,000종 이상 · 최근 26주 내내 최대치의 90% 이상인가')
 def _():
