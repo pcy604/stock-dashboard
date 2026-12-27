@@ -27,7 +27,7 @@ jobs:
   run:
     needs: panel
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 350
     strategy:
       fail-fast: false
       max-parallel: 19
@@ -43,7 +43,7 @@ jobs:
       - name: 측정
         working-directory: main
         run: |
-          set -a; . ../br/research/rule_grid/run.env; set +a
+          set -a; . ../br/research/rule_grid/run.env; set +a; [ -n "${RULES:-}" ] && export RULES=$PWD/../br/research/rule_grid/$RULES
           gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -p lab_panel_US_2010.parquet -D results --clobber
           for M in KR US; do
             [ $M = US ] && P=results/lab_panel_US_2010.parquet || P=-

@@ -13,12 +13,16 @@ def more():
     g = lambda **a: [dict(zip(a, x)) for x in itertools.product(*a.values())]; c = dict(idx=(0, 5), buy=("나눠", "한번"), n=(10, 20))
     return g(trail=(0, 20, 30), out=("교체",), **c, reb=(4, 13, 26), cap=(.1,)) + g(trail=(0, 30), out=("없음",), **c, reb=(1, 4), cap=(.1,), hold=(13, 26, 52)) + g(trail=(20, 30), out=("없음",), **c, reb=(13,), cap=(.1,))
 if os.environ.get("SET") == "2": RULES = more()
+if os.environ.get("SET") == "3":      # 종목이 넘칠 때 고르는 순서: RS 높은 순(지금) · 시총 큰 순 · 작은 순
+    RULES = [dict(trail=30, out=o, idx=i, buy="나눠", n=20, reb=4, cap=.1, rank=k) for o, i in (("없음", 5), ("교체", 5)) for k in ("RS", "큰", "작은")]
+if os.environ.get("RULES"): RULES = json.load(open(os.environ["RULES"], encoding="utf-8"))     # 전체 측정: 대표 규칙 목록
 INV = {">=": "<", "<": ">=", "<=": ">", ">": "<=", "==": "!="}
 def key(r): return ",".join(f"{k}={v}" for k, v in r.items())
 def apply(s, r):
     s = copy.deepcopy(s); f = [x for x in s["filters"] if x["field"] != "marcap"]
     s["exit"] = dict(s["exit"], trail=[[0, r["trail"]]] if r["trail"] else [], signals=[] if r["out"] == "없음" else [dict(type="field", field="rs", op="<", value=70)] if r["out"] == "RS70" else [dict(type="field", field=x["field"], op=INV[x["op"]], value=x["value"]) if x["op"] in INV else dict(type="field", field=x["field"], op="NOT_PCT", pop=x["op"], value=x["value"], base=[z for z in s["filters"] if z["op"] in INV]) for x in f])
     if r["out"] == "교체": s["exit"]["sig_every"] = "rebalance"
+    if r.get("rank", "RS") != "RS": s["rank"] = dict(field="marcap", desc=r["rank"] == "큰")
     if r.get("hold"): s["exit"]["max_hold"] = r["hold"]
     s["exposure"] = dict(s["exposure"], ma=r["idx"]) if r["idx"] else dict(index="", base=1.0, below=1.0)
     if r["buy"] == "한번": s["entry"] = dict(init=1.0, pyramid=[])
@@ -47,10 +51,10 @@ def main(m, sh, out, N=200, panel=None, cut=None):
     i, k = map(int, sh.split("/")); UQ = E._uq()[0]; patch(UQ.Q)
     if panel: o = UQ.Q.Panel.from_parquet; UQ.Q.Panel.from_parquet = classmethod(lambda c, s, *a, **w: o(panel, *a, **w))
     P = UQ._lab(m); b = E.base_spec(m, start=START[m], end=END); d = pd.read_parquet(f"results/lab_real/{m}.parquet", columns=["uid"]).uid
-    U = random.Random(1227).sample(sorted(u for u in d if u.split("|")[1] in ("1b", "2a")), N); SP = {u: E.spec_of(u, b) for u in U}
+    U = sorted(u for u in d if u.split("|")[1] in ("1b", "2a")); U = random.Random(1227).sample(U, N) if N else U; SP = {u: E.spec_of(u, b) for u in U}
     fs = sorted({x["field"] for s in SP.values() for x in s["filters"]} - {"marcap"}); st = starts(P, m, fs)
     if i == 0: print("시작 해", {f: v for f, v in st.items() if v != int(START[m][:4])}, flush=True)
-    W = [(u, r) for u in U for r in RULES][i::k]; W = W[:cut] if cut else W; T = time.time(); bad = 0
+    W = [(u, r) for u in U[i::k] for r in RULES] if os.environ.get("RULES") else [(u, r) for u in U for r in RULES][i::k]; W = W[:cut] if cut else W; T = time.time(); bad = 0
     with open(out, "w", encoding="utf-8") as f:
         for j, (u, r) in enumerate(W):
             try:
