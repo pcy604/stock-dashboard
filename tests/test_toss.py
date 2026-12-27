@@ -198,6 +198,18 @@ def test_transferred_shares_count_as_principal_but_splits_do_not():
     assert _p(b, [_h("S", 50, 2000)])["principal"] == 100_000                                         # 5대1 분할은 새 돈이 아니다
 
 
+def test_unsettled_trades_are_the_newest_not_the_oldest():
+    """결제 전 거래는 시각·단가가 비어 온다(2026-12 실제 응답). 샀다가 판 종목이 이관으로 세어져 원금이 부풀었다. 숫자는 지어낸 것."""
+    def pend(t, sym, q, amt):
+        return dict(_tx(t, "x", amt, sym, q), transactionTime=None)
+    tx = [_tx("DEPOSIT", "2026-11-03", 100000), pend("SELL", "A", 2, 2200), _tx("BUY", "2026-12-03", 2000, "A", 2, 1000),
+          pend("SELL", "N", 1, 900), pend("BUY", "N", 1, 1000), pend("BUY", "H", 3, 3000),
+          _tx("SELL", "2026-12-09", 50000, "X", 10, 5000, commission="8", tax="100")]
+    f = summarize_flows(tx, [_h("H", 3, 1000)])
+    assert f["xfer_items"] == {"X": 49892}                       # 수수료·세금을 뺀 정산 금액
+    assert _p(tx, [_h("H", 3, 1000)])["principal"] == 149892
+
+
 def test_usd_and_cancellation_and_rebuy_date():
     c = _tx("DEPOSIT", "2026-11-05", 500000); c["isCancellation"] = True
     tx = [_tx("DEPOSIT", "2026-11-03", 500000), c, _tx("DEPOSIT", "2026-11-06", 100, currency="USD")]

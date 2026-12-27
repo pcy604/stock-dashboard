@@ -16,7 +16,7 @@ import research.exhaustive_search as E  # noqa: E402
 
 
 def test_시장마다_판이_다르게_나온다():
-    assert E.plan_ver('KR') == E.PLAN_VER
+    assert E.plan_ver('KR') == E.PLAN_MARKET.get('KR', E.PLAN_VER)   # 12-24 KR 도 시장별 판(p5)
     assert E.plan_ver('US') == E.PLAN_MARKET.get('US', E.PLAN_VER)
     assert E.plan_ver() == E.PLAN_VER
     assert E.plan_ver('kr') == E.plan_ver('KR'), '대소문자로 판이 갈리면 uid 가 둘로 쪼개진다'

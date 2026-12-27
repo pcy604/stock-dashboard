@@ -1,9 +1,9 @@
 {
  "part": "flows",
- "weeks_have": 1406,
- "weeks_all": 1407,
+ "weeks_have": 1407,
+ "weeks_all": 1408,
  "first": "2000-01-07",
- "rows": 2666040,
+ "rows": 2668712,
  "fail_this_run": [
   "2017-10-06"
  ],

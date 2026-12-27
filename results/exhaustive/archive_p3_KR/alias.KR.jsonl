@@ -1,0 +1,44 @@
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_w=0.3", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~cooldown=2", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~rebalance=1", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~init=0.5", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~index_ma=5", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~rank_out=0", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~ma_entry=0", "같은": "p3|3|KR|rsi:14:7+vol:26:0~13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~max_pos=10", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~max_w=0.3", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~cooldown=2", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~rebalance=1", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~init=0.5", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~index_ma=5", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~rank_out=0", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수~ma_entry=0", "같은": "p3|3|KR|rsi:14:7+vol:26:0~정배열10-40+13주 양수"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~max_pos=10", "같은": "p3|3|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~max_w=0.3", "같은": "p3|3|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~cooldown=2", "같은": "p3|3|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~rebalance=1", "같은": "p3|3|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~init=0.5", "같은": "p3|3|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~index_ma=5", "같은": "p3|3|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~rank_out=0", "같은": "p3|3|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~ma_entry=0", "같은": "p3|2a|KR|rsi:14:7+vol:26:0"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~ma_entry=5", "같은": "p3|3|KR|rsi:14:7+vol:26:0~5주선 위"}
+{"uid": "p3|4a|KR|ma_gap:20:0+rsi:14:7+vol:26:0~20주선 위~ma_entry=20", "같은": "p3|3|KR|rsi:14:7+vol:26:0~20주선 위"}
+{"uid": "p3|4b|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_w=0.3,min_hold=26", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~min_hold=26"}
+{"uid": "p3|4b|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,trim=target", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trim=target"}
+{"uid": "p3|4b|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_w=0.3,min_hold=4", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~min_hold=4"}
+{"uid": "p3|4b|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,trim=cap", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trim=cap"}
+{"uid": "p3|4b|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~init=0.5,max_pos=3", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=3"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=0", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=0"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=10", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=10"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=12", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=12"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=15", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=15"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=17", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=17"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=20", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=20"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=22", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=22"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=25", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=25"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=30", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=30"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=35", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=35"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=1,trail=40", "같은": "p3|4a|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~trail=40"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=0.3,rebalance=8,trail=25", "같은": "p3|4b|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~rebalance=8,trail=25"}
+{"uid": "p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=10,max_w=1.0,rebalance=1,trail=10", "같은": "p3|4b|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_w=1.0,trail=10"}

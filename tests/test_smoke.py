@@ -52,7 +52,7 @@ def test_연구실을_열면_그려진다(app):
     at = AppTest.from_file(str(ROOT / 'dashboard.py'), default_timeout=900)
     at.session_state['main_tab'] = '🔬 연구실'
     at.run()
-    assert 'ui_exhaustive' in sys.modules, '연구실을 열었는데 결과 지도가 계산되지 않았다'
+    assert 'ui_exhaustive' in sys.modules, '연구실을 열었는데 백테스트 결과가 계산되지 않았다'
     assert not at.exception and not at.error, [e.value[:300] for e in at.error] + [c.value[:300] for c in at.caption if (c.value or '').startswith('`')]
 
 

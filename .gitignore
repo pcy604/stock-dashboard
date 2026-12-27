@@ -124,6 +124,8 @@ executor/ledger.json.tmp
 data/fw_v13y.parquet
 data/research/marcap/
 results/quant_panel_*.parquet
+results/lab_panel_*.parquet
+results/lab_fills_*.parquet
 
 # 2026-12-20 Release kr-bulk 원본(px·multi_acnt·dart_hist·krx_fund) — 받아서 쓰기만, git 에 안 올린다
 data/kr_bulk/

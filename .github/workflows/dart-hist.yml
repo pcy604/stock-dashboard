@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       part:
-        description: 'validate | index | full'
+        description: 'validate | index | full | delisted'
         required: true
         default: 'validate'
       n:
@@ -46,16 +46,31 @@ jobs:
           gh release download kr-bulk -p multi_acnt.parquet -D data/kr_bulk/dart --clobber || true
           gh release download kr-bulk -p dart_hist_index.parquet -O data/dart_hist/index.parquet --clobber || true
           gh release download kr-bulk -p dart_hist_parsed.parquet -O data/dart_hist/parsed.parquet --clobber || true
+          gh release download kr-bulk -p corp_codes.csv -D data/kr_bulk/dart --clobber || true
+          # 상폐사 이어받기 파일 — Release 에 '있는데 못 받은' 것이면 멈춘다(빈 채로 시작하면 올릴 때 모은 것을 덮어쓴다)
+          names=$(gh release view kr-bulk --json assets -q '.assets[].name')
+          for k in index parsed; do
+            if echo "$names" | grep -qx "dart_hist_delisted_$k.parquet"; then
+              gh release download kr-bulk -p "dart_hist_delisted_$k.parquet" -O "data/dart_hist/delisted_$k.parquet" --clobber
+            fi
+          done
       - name: 실행
         run: |
           if [ "$PART" = full ] && [ ! -f data/dart_hist/index.parquet ]; then python tools/dart_hist.py index; fi
           if [ "$PART" = validate ]; then python tools/dart_hist.py validate ${{ inputs.n || '300' }}; else timeout 19800 python tools/dart_hist.py $PART || [ $? -eq 124 ]; fi
+      # 2026-12-24 — 상장폐지 회사(index 가 못 받던 1,000여 사). 본편(full)이 끝난 뒤라 예약 실행은 이 단계가 대부분이다.
+      - name: 상장폐지 회사
+        if: github.event_name == 'schedule'
+        run: timeout 17400 python tools/dart_hist.py delisted || [ $? -eq 124 ]
       - name: Release 에 올리기
         if: always()
         run: |
           [ -f data/dart_hist/index.parquet ] && cp data/dart_hist/index.parquet dart_hist_index.parquet && gh release upload kr-bulk dart_hist_index.parquet --clobber
           if [ "$PART" = dump ]; then cd data/dart_hist/docs && zip -q ../../../dart_dump.zip *.zip && cd - && gh release upload kr-bulk dart_dump.zip --clobber; fi
           [ -f data/dart_hist/parsed.parquet ] && cp data/dart_hist/parsed.parquet dart_hist_parsed.parquet && gh release upload kr-bulk dart_hist_parsed.parquet --clobber
+          for k in index parsed; do
+            [ -f data/dart_hist/delisted_$k.parquet ] && cp data/dart_hist/delisted_$k.parquet dart_hist_delisted_$k.parquet && gh release upload kr-bulk dart_hist_delisted_$k.parquet --clobber
+          done
           true
       - name: 요약 커밋
         if: always()

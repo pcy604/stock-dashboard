@@ -284,7 +284,7 @@ def test_계획표_짜기가_칸_수에_비례한다():
             return None                      # 플래그가 없다 → 보류 집합이 비지 않는다
 
     done = {u: 1 for u in E._s1_uids('KR')}
-    done[f'{E.PLAN_VER}|0|KR|base'] = 1
+    done[f'{E.plan_ver("KR")}|0|KR|base'] = 1
     t = time.time()
     left = E.plan('KR', _S(), done)
     dt = time.time() - t

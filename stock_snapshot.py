@@ -102,9 +102,9 @@ def break_conditions(rs: float | None, dd52: float | None, fwd_tone: str | None,
     """각 조건 = (이름, 이미 해당?, 지금 값). 규칙상 손절선(고점 −20%)과 '판단이 깨지는 조건'은 같은 칸에 두되 출처를 적는다."""
     rows = []
     if rs is not None:
-        rows.append(('RS 70 아래 (실전 v1.9 탈락 매도)', rs < 70, f"지금 RS {rs:.0f}"))
+        rows.append(('RS 70 아래 (주도주 이탈)', rs < 70, f"지금 RS {rs:.0f}"))
     if dd52 is not None:
-        rows.append(('52주 고점 −20% (실전 손절선 기준은 보유 중 고점)', dd52 <= -20, f"지금 고점 대비 {dd52:+.1f}%"))
+        rows.append(('52주 고점 −20% (손절 기준은 보유 중 고점)', dd52 <= -20, f"지금 고점 대비 {dd52:+.1f}%"))
     if fwd_tone in ('good', 'mid', 'bad'):
         rows.append(('컨센서스 하향 전환 (이익 방향 악화)', fwd_tone == 'bad', {'good': '지금 상향', 'mid': '지금 혼조', 'bad': '지금 하향'}[fwd_tone]))
     if gate_on is not None:
@@ -613,7 +613,7 @@ def compute(L: dict, ctx: dict) -> dict:
                       ('보통', '둘 중 하나만 충족(업종 강세·종목 약세 / 업종 약세·종목 강세)'),
                       ('약함', '둘 다 미충족')]},
             {'axis': '매도 점검', 'now': (snap.get('halt') or {}).get('value', '-'), 'why': (snap.get('halt') or {}).get('sub', ''),
-             'opts': [('해당 0개', '규칙상 매도 신호 없음'), ('1개 이상', '해당 조건 = 실전 규칙의 매도(RS 70·고점 −20%)·신규 매수 중지(지수 5주선)·재검토(컨센서스 하향) 신호')]},
+             'opts': [('해당 0개', '규칙상 매도 신호 없음'), ('1개 이상', '해당 조건 = 매도(RS 70·고점 −20%)·신규 매수 중지(지수 5주선)·재검토(컨센서스 하향) 신호')]},
         ],
     }
     # 2026-11-16 차니 — 결론 선이 무엇이고 언제부터인지(카드 안 회색 줄) · 누르면 해당 섹션으로

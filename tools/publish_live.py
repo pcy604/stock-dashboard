@@ -156,6 +156,8 @@ def build_plan(pl: dict | None = None) -> dict:
     pl = pl if pl is not None else _j(LIVE / 'plan_latest.json')
     keep_row = ('sym', 'name', 'why', 'rs', 'ref_px', 'gap50', 'add_trigger', 'stop')
     out = {k: pl.get(k) for k in ('made', 'price_basis', 'rs_basis', 'usdkrw', 'usdkrw_date')}
+    if pl.get('paused'):
+        out['paused'] = pl['paused']            # v1.9 신규·추가 매수 일시 중지(live/v19_pause.json) — 이유 글만
     out['rule'] = pl.get('rule') or {}          # 규칙 상수는 이미 설명서에 공개돼 있다
     out['index'] = {}
     for k, x in (pl.get('index') or {}).items():

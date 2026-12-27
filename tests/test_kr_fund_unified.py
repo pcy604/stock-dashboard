@@ -32,7 +32,7 @@ def test_재무상태표_날짜_현재_도_읽는다(tmp_path):
 
 def test_원문_파싱은_외국_상장사와_12월_아닌_결산을_뺀다(tmp_path):
     h = pd.DataFrame([dict(rcept_no='1', corp_code='a', corp_name='x', stock_code='000001', report_nm='사업보고서 (2012.12)',
-                           rcept_dt='20130330', CFS_rev='1000', CFS_op='100', CFS_ni='50', CFS_mul='1000000',
+                           rcept_dt='20130330', CFS_rev='1000', CFS_op='100', CFS_ni='50', CFS_mul='1',
                            OFS_rev=None, OFS_op=None, OFS_ni=None, OFS_mul=None),
                       dict(rcept_no='2', corp_code='b', corp_name='y', stock_code='000002', report_nm='사업보고서 (2012.09)',
                            rcept_dt='20121220', CFS_rev='1000', CFS_op='1', CFS_ni='1', CFS_mul='1',
@@ -48,10 +48,12 @@ def test_원문_파싱은_외국_상장사와_12월_아닌_결산을_뺀다(tmp_
 
 def test_겹치면_현행이_이기고_빈칸은_아래_원천이_채운다():
     k = dict(sym='000001', year=2016, q=1)
-    cur = pd.DataFrame([dict(k, revenue=100.0, op_income=10.0, net_income=5.0, equity=None, fs_div='CFS', src='cur')])
-    multi = pd.DataFrame([dict(k, revenue=999.0, op_income=9.0, net_income=9.0, equity=700.0, fs_div='CFS',
+    #   금액은 억원 단위로 — 12-24 가드가 1만원 미만 손익을 '주석 번호 오독'으로 비운다(kr_fund_guard._tiny)
+    E8 = 1e8
+    cur = pd.DataFrame([dict(k, revenue=100.0 * E8, op_income=10.0 * E8, net_income=5.0 * E8, equity=None, fs_div='CFS', src='cur')])
+    multi = pd.DataFrame([dict(k, revenue=999.0 * E8, op_income=9.0 * E8, net_income=9.0 * E8, equity=700.0 * E8, fs_div='CFS',
                                known=pd.Timestamp('2016-05-17'), src='multi')])
     hist = pd.DataFrame(columns=list(multi.columns))
     out, info = U.build(multi, hist, cur)
     r = out.iloc[0]
-    assert r.revenue == 100 and r.equity == 700 and r.known == pd.Timestamp('2016-05-17')
+    assert r.revenue == 100 * E8 and r.equity == 700 * E8 and r.known == pd.Timestamp('2016-05-17')

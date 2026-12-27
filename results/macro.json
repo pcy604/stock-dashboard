@@ -1,58 +1,58 @@
 {
- "generated": "2026-12-23 21:55",
- "asof": "2026-12-23",
+ "generated": "2026-12-26 06:40",
+ "asof": "2026-12-24",
  "rule": "코어 = SPY 종가가 200일 이평 위면 보유, 아래면 현금 (원칙 v1.3 §3) · 위성은 시장 필터 없음 (§4)",
  "core": {
-  "on": false,
-  "close": 734.44,
-  "ma": 736.46,
-  "gap": -0.27,
-  "date": "2026-12-23",
-  "pos52": 70,
+  "on": true,
+  "close": 740.23,
+  "ma": 737.04,
+  "gap": 0.43,
+  "date": "2026-12-24",
+  "pos52": 74,
   "mom12": 7.2
  },
  "kr_core": {
   "on": false,
-  "close": 5223.44,
-  "ma": 6483.34,
-  "gap": -19.43,
-  "date": "2026-12-23",
+  "close": 5248.66,
+  "ma": 6481.66,
+  "gap": -19.02,
+  "date": "2026-12-24",
   "pos52": 24,
-  "mom12": 25.3
+  "mom12": 28.3
  },
  "alloc": {
   "core": 50,
   "satellite": 30,
   "buffer": 20,
-  "core_now": 0,
-  "cash_total": 70
+  "core_now": 50,
+  "cash_total": 20
  },
  "canslim_m": {
-  "US": "하락추세 ⚠️ (200일선 -0.3%)",
-  "KR": "하락추세 ⚠️ (200일선 -19.4%)"
+  "US": "상승추세 ✅ (200일선 +0.4%)",
+  "KR": "하락추세 ⚠️ (200일선 -19.0%)"
  },
  "phase": {
-  "key": "RFIN",
-  "name": "역금융장세",
-  "emoji": "🍂",
+  "key": "EARN",
+  "name": "실적장세",
+  "emoji": "☀️",
   "conf": 2,
   "rate_dir": "상승",
   "growth": "개선",
   "ver": "v2",
-  "months": 1,
-  "since": "2026-12",
-  "pos": 22,
-  "stage": "초입",
-  "next": "RERN",
-  "next_n": 1,
+  "months": 3,
+  "since": "2026-10",
+  "pos": 47,
+  "stage": "중반",
+  "next": "RFIN",
+  "next_n": 2,
   "infl": "과열"
  },
  "greed": {
-  "word": "줄여라",
-  "n": 2,
+  "word": "평소대로",
+  "n": 1,
   "ref": {
    "C1": false,
-   "C6": true,
+   "C6": false,
    "C8": true
   }
  },
@@ -280,8 +280,13 @@
    "date": "2026-12-23",
    "on": false,
    "gap": -0.27
+  },
+  {
+   "date": "2026-12-24",
+   "on": true,
+   "gap": 0.43
   }
  ],
- "changed": false,
+ "changed": true,
  "prev_on": false
 }

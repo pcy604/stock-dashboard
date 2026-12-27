@@ -85,6 +85,12 @@ def test_지수_지문은_어느_시장_패널로_재도_같다():
     body = '\n'.join(l for l in src.splitlines() if not l.lstrip().startswith('#'))
     assert 'data_fp(next(iter(panels.values())), m[\'end\'], ix)' not in body, \
         '지수 비교가 다시 패널에 딸렸다'
-    assert 'ix_fp(m[\'end\'], ix)' in body, '장부 비교가 ix_fp 를 쓰지 않는다'
+    #   2026-12-24 — 호출 모양을 글자 그대로 보다가 인자가 하나 늘자(start · 과녁을
+    #      측정 구간으로 좁힘) 깨졌다. 여는 괄호까지만 보고, 인자는 아래에서 따로 본다.
+    assert 'ix_fp(m[\'end\'], ix' in body, '장부 비교가 ix_fp 를 쓰지 않는다'
+    #   과녁을 좁히려면 시작일을 **반드시** 넘겨야 한다 — 안 넘기면 옛 동작(전부 해싱)이라
+    #   1928년 한 점에 또 멈춘다(12-23·12-24 실측).
+    assert "ix_fp(m['end'], ix, m.get('start'))" in body, \
+        '장부 비교가 시작일을 안 넘긴다 — 과녁이 측정 구간으로 좁혀지지 않는다'
     assert 'IX_VER' in body, '지문 정의가 바뀔 때 한 번만 다시 적게 하는 표시(IX_VER)가 없다'
 

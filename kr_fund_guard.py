@@ -64,14 +64,80 @@ def _currency_mix(out: pd.DataFrame, gone: list, mc: dict):
                     out.at[i, c] = np.nan
 
 
+TINY = 1e4            # 12-24 손익이 1만원 미만(0 제외) = 공시 원문 파싱이 '주석 번호'(22·28·222)를 금액으로 읽은 것
+FX_BAND = (700.0, 1800.0)   # 12-24 두 무리의 배율이 이 안이면 '달러로 저장' 또는 '천원 단위 오독'(=1,000배)이다
+
+
+def _tiny(out: pd.DataFrame, gone: list):
+    """③ 불가능하게 작은 손익 — 2026-12-24. 공시 원문 파싱(dart_hist)이 증권사·지주사 손익계산서에서
+    **주석 번호**를 금액으로 읽었다: 삼성증권 2013~2016 순이익 22원·영업이익 28원 → PER 1,200억 배.
+    상장사 분기 손익이 1만원 미만인 일은 없다(0은 그대로 둔다 — 진짜 0일 수 있다)."""
+    for c in FLOW:
+        if c not in out.columns:
+            continue
+        a = out[c].abs()
+        bad = (a > 0) & (a < TINY)
+        for i in out.index[bad.fillna(False)]:
+            gone.append(dict(sym=str(out.at[i, 'sym']), year=int(out.at[i, 'year']), q=int(out.at[i, 'q']), col=c,
+                             value=float(out.at[i, c]), ratio=None, why='1만원 미만 손익(주석 번호 오독)'))
+        out.loc[bad.fillna(False), c] = np.nan
+
+
+def _level_shift(out: pd.DataFrame, gone: list, mc: dict):
+    """④ 한 원천 안의 통화·단위 계단 — 2026-12-24. 두산밥캣(241560)은 2023 부터 **달러**로 공시해
+    2023Q1~2026Q2 매출이 1.9조원이 아니라 '18.9억'으로 들어갔다(10-19 원화 가드 이전에 받은 행).
+    같은 종목 안에서 값이 **두 무리**로 갈리고 그 배율이 원/달러 환율·천 배(700~1,800배)이면
+    시총(원) 대비 연환산 매출이 1 에서 더 먼 무리가 틀린 쪽이다. 에프알텍 2023Q1(매출 4.9조원 ·
+    평소 50억원)도 이것으로 잡힌다. 고치지(환산하지) 않고 빈칸 — 다른 원천(네이버 원화)이 채운다.
+    중앙값 다수결은 쓰지 않는다 — 두산밥캣은 틀린 행(11)이 맞는 행(5)보다 많다."""
+    if 'revenue' not in out.columns:
+        return
+    for sym, g in out.groupby('sym'):
+        cap = mc.get(str(sym))
+        r = g['revenue'].where(g['revenue'] > 0).dropna()
+        if not cap or cap <= 0 or len(r) < 4:
+            continue
+        ann = r * np.where(g.loc[r.index, 'q'] == 4, 1.0, 4.0)       # q=4 는 연간 합계
+        lv = np.log10(ann).sort_values()
+        gaps = lv.diff()
+        k = gaps.idxmax() if gaps.notna().any() else None
+        if k is None or gaps[k] < 2.3:          # 200배 미만 틈은 계단이 아니다
+            continue
+        cut = lv[k]
+        lo, hi = lv[lv < cut], lv[lv >= cut]
+        #   배율은 **시기가 가까운 행끼리** 잰다 — 전 기간 중앙값끼리 재면 성장분이 섞여
+        #   두산밥캣 달러(2023~)↔원화(2016~)가 660배로 나와 환율(≈1,300)과 안 맞는다.
+        yr = g['year'].astype(float)
+        a_lo, a_hi = (lo, hi) if len(lo) <= len(hi) else (hi, lo)          # 적은 무리 기준으로 이웃을 찾는다
+        y0, y1 = yr[a_lo.index].min() - 2, yr[a_lo.index].max() + 2
+        near = a_hi[(yr[a_hi.index] >= y0) & (yr[a_hi.index] <= y1)]
+        if not len(near):
+            continue
+        ratio = 10 ** abs(near.median() - a_lo.median())
+        if not (FX_BAND[0] <= ratio <= FX_BAND[1]):
+            continue
+        d_lo, d_hi = abs(lo.median() - np.log10(cap)), abs(hi.median() - np.log10(cap))
+        bad_rows = lo.index if d_lo > d_hi else hi.index
+        for i in bad_rows:
+            for c in FLOW:
+                if c in out.columns and pd.notna(out.at[i, c]):
+                    gone.append(dict(sym=str(sym), year=int(out.at[i, 'year']), q=int(out.at[i, 'q']), col=c,
+                                     value=float(out.at[i, c]), ratio=round(float(ratio), 1),
+                                     why='통화·단위 계단(같은 종목 두 무리 배율 ≈ 환율·천 배)'))
+                    out.at[i, c] = np.nan
+
+
 def scrub(df: pd.DataFrame, marcap: dict | None = None) -> tuple[pd.DataFrame, list[dict]]:
     """불가능한 값을 NaN 으로. (정리된 표, 지운 칸 목록) — 원본 df 는 건드리지 않는다.
-    ① 원천 간 통화 섞임 → ② 종목 안 1,000배 이상치(중앙값이 바뀌면 다시 — 변화가 없을 때까지)."""
+    ① 원천 간 통화 섞임 → ③ 1만원 미만 손익 → ④ 통화·단위 계단 → ② 종목 안 1,000배 이상치(중앙값이 바뀌면 다시 — 변화가 없을 때까지)."""
     if df is None or df.empty:
         return df, []
     out = df.copy()
     gone: list[dict] = []
-    _currency_mix(out, gone, _marcap() if marcap is None else marcap)
+    mc = _marcap() if marcap is None else marcap
+    _currency_mix(out, gone, mc)
+    _tiny(out, gone)
+    _level_shift(out, gone, mc)
     for _ in range(6):
         k = len(gone)
         _outliers(out, gone)

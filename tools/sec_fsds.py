@@ -14,7 +14,7 @@
   · 공시일(filed) 기준 — 같은 값이 수정 제출되면 **가장 먼저 제출된 것**만 쓴다(look-ahead 방지).
   · 분기값 = qtrs 1. Q4 = 연간(qtrs 4) − 같은 회계연도 3개 분기(leaders_build.qseries 와 같은 방식).
   · 연결 전체만: coreg·segments 가 빈 행. 단위 USD.
-  · 태그는 우선순위 순 — 앞 태그가 있으면 그걸 쓴다. 파생은 마지막 수단이고 어떤 경로로 채웠는지 src 열에 남긴다.
+  · 매출은 us_revenue 규칙(총매출 먼저), 나머지 태그는 우선순위 순 — 앞 태그가 있으면 그걸 쓴다. 파생은 마지막 수단이고 어떤 경로로 채웠는지 src 열에 남긴다.
 
 실행: SEC_CONTACT=… python tools/sec_fsds.py [--from 2009q1] [--to 2026q3]   (sec.gov 가 닿는 곳에서 — Actions)
 """
@@ -31,6 +31,8 @@ import pandas as pd
 import requests
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+import us_revenue as UR  # noqa: E402  매출 항목 고르기는 이 한 곳에서만
 OUT = os.path.join(ROOT, "data", "sec_fsds")
 ZIPS = os.path.join(OUT, "zips")
 URLS = ["https://www.sec.gov/files/dera/data/financial-statement-data-sets/{q}.zip",
@@ -143,6 +145,41 @@ def _pick(df, tags):
     return df.drop(columns="_r")
 
 
+def _pick_rev(df, tags):
+    """매출 전용 _pick — 가장 먼저 나온 공시 안에서 us_revenue.choose 로 고른다."""
+    df = df[df.tag.isin(tags)]
+    df = df[df.filed == df.groupby(["cik", "ddate"]).filed.transform("min")]
+    base = _pick(df, tags)
+    #   규칙이 우선순위와 달라질 수 있는 건 고객계약 매출과 (총매출 | 은행 이자)가 한 공시에 같이 있을 때뿐이다
+    n = df[df.tag.isin([UR.PART, UR.TOTAL, UR.BANK])].groupby(["cik", "ddate"]).size()
+    multi = df.set_index(["cik", "ddate"]).index.isin(n[n > 1].index)
+    if not multi.any():
+        return base
+    sub = df[multi]
+    best = {k: UR.choose(dict(zip(g.tag, g.value)), tags) for k, g in sub.groupby(["cik", "ddate"])}
+    want = pd.Series([best[k] for k in zip(sub.cik, sub.ddate)], index=sub.index)
+    fixed = sub[sub.tag == want].drop_duplicates(["cik", "ddate"])
+    keep = ~base.set_index(["cik", "ddate"]).index.isin(fixed.set_index(["cik", "ddate"]).index)
+    return pd.concat([base[keep], fixed], ignore_index=True)
+
+
+def _rev_q4(a, q, raw, tags):
+    """매출 4분기 — 같은 항목끼리 뺀다(us_revenue.q4_value). a·q = 고른 연간·분기, raw = 항목별 분기 전부."""
+    has = q.set_index(["cik", "ddate"]).index
+    a = a[~a.set_index(["cik", "ddate"]).index.isin(has)]
+
+    def window(right, on, late=False):
+        j = a.merge(right[["cik", "ddate", "value", "filed", "tag"]], on=on, suffixes=("", "_q"))
+        j = j[(j.ddate_q < j.ddate) & (j.ddate_q > j.ddate - pd.Timedelta(days=370)) & (late | (j.filed_q <= j.filed))]
+        return j.groupby(["cik", "ddate"]).value_q.agg(list).to_dict()
+    same = window(raw[raw.tag.isin(tags)], ["cik", "tag"])
+    mixed = window(q, ["cik"], late=True)        # 상장 첫해처럼 앞 분기가 이듬해 비교란에만 있는 경우
+    v = [UR.q4_value(x, same.get(k, []), mixed.get(k, [])) for k, x in zip(zip(a.cik, a.ddate), a.value)]
+    out = a.assign(value=pd.array(v, dtype="Float64").to_numpy(dtype=float, na_value=np.nan),
+                   tag=a.tag + "(Q4=연간-3분기)")
+    return out.dropna(subset=["value"])
+
+
 def standard(long):
     """긴 표 → 종목·분기 표준 계열."""
     long = first_filed(long)
@@ -150,19 +187,23 @@ def standard(long):
     long["filed"] = pd.to_datetime(long.filed, format="%Y%m%d", errors="coerce")
     out = None
     for k, tags in DUR.items():
-        q = _pick(long[long.qtrs == 1], tags)[["cik", "ddate", "value", "filed", "tag"]]
-        a = _pick(long[long.qtrs == 4], tags)[["cik", "ddate", "value", "filed", "tag"]]
-        # Q4 역산: 연간 − 그 회계연도 안 3개 분기(종료일이 연간 종료일 전 370일 안) — 벡터화
-        j = a.merge(q[["cik", "ddate", "value"]], on="cik", suffixes=("", "_q"))
-        j = j[(j.ddate_q < j.ddate) & (j.ddate_q > j.ddate - pd.Timedelta(days=370))]
-        g = j.groupby(["cik", "ddate"]).agg(n=("value_q", "size"), s=("value_q", "sum")).reset_index()
-        a4 = a.merge(g[g.n == 3], on=["cik", "ddate"])
-        a4 = a4.merge(q[["cik", "ddate"]].assign(_has=1), on=["cik", "ddate"], how="left")
-        a4 = a4[a4._has.isna()]
-        if len(a4):
-            q4 = pd.DataFrame({"cik": a4.cik, "ddate": a4.ddate, "value": a4.value - a4.s,
-                               "filed": a4.filed, "tag": a4.tag + "(Q4=연간-3분기)"})
-            q = pd.concat([q, q4], ignore_index=True)
+        pick = _pick_rev if k == "revenue" else _pick
+        q = pick(long[long.qtrs == 1], tags)[["cik", "ddate", "value", "filed", "tag"]]
+        a = pick(long[long.qtrs == 4], tags)[["cik", "ddate", "value", "filed", "tag"]]
+        if k == "revenue":
+            q = pd.concat([q, _rev_q4(a, q, long[long.qtrs == 1], tags)], ignore_index=True)
+        else:
+            # Q4 역산: 연간 − 그 회계연도 안 3개 분기(종료일이 연간 종료일 전 370일 안) — 벡터화
+            j = a.merge(q[["cik", "ddate", "value"]], on="cik", suffixes=("", "_q"))
+            j = j[(j.ddate_q < j.ddate) & (j.ddate_q > j.ddate - pd.Timedelta(days=370))]
+            g = j.groupby(["cik", "ddate"]).agg(n=("value_q", "size"), s=("value_q", "sum")).reset_index()
+            a4 = a.merge(g[g.n == 3], on=["cik", "ddate"])
+            a4 = a4.merge(q[["cik", "ddate"]].assign(_has=1), on=["cik", "ddate"], how="left")
+            a4 = a4[a4._has.isna()]
+            if len(a4):
+                q4 = pd.DataFrame({"cik": a4.cik, "ddate": a4.ddate, "value": a4.value - a4.s,
+                                   "filed": a4.filed, "tag": a4.tag + "(Q4=연간-3분기)"})
+                q = pd.concat([q, q4], ignore_index=True)
         q = q.rename(columns={"value": k, "filed": f"{k}_filed", "tag": f"{k}_src"})
         out = q if out is None else out.merge(q, on=["cik", "ddate"], how="outer")
     for k, tags in INST.items():

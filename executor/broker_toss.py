@@ -251,16 +251,25 @@ def summarize_flows(tx: list, holdings: list) -> dict:
     """거래내역 + 현재 보유 → 통화별 입금·출금·옮겨 온 주식 값, 보유 종목의 매수 시작일.
 
     옮겨 온 주식(다른 증권사 → 토스)은 입금으로 찍히지 않는다. 빼고 재면 그 값이 전부 수익으로 둔갑한다.
-      · 이미 판 것  = 산 기록 없이 판 수량 × 매도 단가 (실전 원장 apply_fill 의 이관분과 같은 기준)
+      · 이미 판 것  = 산 기록 없이 판 수량 × 매도 단가 − 수수료·세금(토스 앱에 찍히는 정산 금액)
       · 아직 든 것  = 계좌의 매입금액 − 거래내역으로 설명되는 매입금액 (주식 분할은 매입금액이 그대로라 0)
+    결제 전(T+2) 거래는 transactionTime·filledPrice 가 비어 온다(2026-12-25 실제 응답) — **가장 최근**으로 본다.
+    맨 앞에 두면 샀다가 판 종목이 '산 기록 없이 판 것'이 돼 원금이 부푼다.
     """
     out = {k: {} for k in ("deposit", "withdraw", "xfer")}
-    lots, buy_date, n = {}, {}, 0
+    lots, buy_date, items, n = {}, {}, {}, 0
 
     def add(kind, cur, v):
         out[kind][cur] = out[kind].get(cur, 0.0) + v
 
-    for x in sorted(tx, key=lambda x: str(x.get("transactionTime") or "")):
+    def moved(sym, cur, v):
+        add("xfer", cur, v)
+        items[sym] = items.get(sym, 0.0) + v
+
+    def order(x):                                            # 같은 시각이면 매수 먼저 — 판 것이 산 것보다 앞설 수 없다
+        return str(x.get("transactionTime") or "9999"), x.get("transactionType") == "SELL"
+
+    for x in sorted(tx, key=order):
         t, cur, amt = x.get("transactionType"), _cur(x), abs(_num(x.get("amount")) or 0.0)
         sign = -1 if x.get("isCancellation") else 1          # 취소 행은 원래 행을 되돌린다
         if t in ("DEPOSIT", "WITHDRAWAL"):
@@ -277,15 +286,16 @@ def summarize_flows(tx: list, holdings: list) -> dict:
             else:
                 m = min(q, have)
                 if q - m > 1e-6:
-                    add("xfer", cur, (q - m) * px)
+                    fee = (_num(x.get("commission")) or 0.0) + (_num(x.get("tax")) or 0.0)
+                    moved(s, cur, (q - m) * px - fee * (q - m) / q)
                 lots[s] = (have - m, cost * (1 - m / have) if have > 0 else 0.0)
     for h in holdings:
         s, q, avg = str(h.get("sym")), float(h.get("qty") or 0), float(h.get("avg_cost") or 0)
         gap = q * avg - lots.get(s, (0.0, 0.0))[1]
         if q > lots.get(s, (0.0, 0.0))[0] + 1e-6 and gap > 0.02 * q * avg:      # 2% 이하는 수수료·반올림
-            add("xfer", str(h.get("currency") or "KRW").upper(), gap)
+            moved(s, str(h.get("currency") or "KRW").upper(), gap)
     held = {str(h.get("sym")) for h in holdings}
-    return dict(out, n=n, buy_date={s: d for s, d in buy_date.items() if s in held})
+    return dict(out, n=n, xfer_items=items, buy_date={s: d for s, d in buy_date.items() if s in held})
 
 
 def account_flows(reader, account_seq, holdings, since=FLOWS_SINCE, today=None, step=30) -> dict:

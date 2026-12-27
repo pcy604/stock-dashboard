@@ -32,7 +32,10 @@ def tune():
 
 
 def trim(now=None) -> bool:
-    """GAP 초에 한 번만. 했으면 True."""
+    """GAP 초에 한 번만. 했으면 True. 간격과 상관없이 지금 비우려면 먼저 `_state['at'] = 0.0`(ui_steps._sweep).
+
+    now 를 GAP 만큼 앞당겨 넘기지 말 것 — 앞당긴 시각이 저장돼 20초 안의 두 번째부터 전부 건너뛴다(2026-12-26).
+    """
     now = time.monotonic() if now is None else now
     with _lock:
         if _state['at'] and now - _state['at'] < GAP:

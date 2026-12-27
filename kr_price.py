@@ -53,6 +53,28 @@ def _listing_day(d) -> pd.DataFrame | None:
         return None
 
 
+def _cache_ok(x: pd.DataFrame, d) -> bool:
+    """외부 캐시(FinanceData) 하루치가 정규장 값인지 — 같은 날의 KRX 로그인 목록(krx_listing_last.csv)과 종가를 대조.
+    2026-12-24 캐시가 시간외 종가(삼성 183,400 · KRX 183,700, 일치 9.6%)로 올라와 화면 현재가가 틀렸다.
+    대조할 같은 날 목록이 없으면 그대로 쓴다(전처럼). 맞지 않으면 그날은 버린다 → 'kr_unfixed' 로 정직하게 남는다."""
+    try:
+        snap = os.path.join(BASE, 'data', 'krx_listing_last.csv')
+        if open(snap + '.asof').read().strip() != str(pd.Timestamp(d).date()):
+            return True
+        k = pd.read_csv(snap, dtype={'Code': str}, usecols=['Code', 'Close']).set_index('Code').Close
+        c = x.set_index('Code').Close
+        i = c.index.intersection(k.index)
+        if len(i) < 500:
+            return True
+        r = float(((c[i] / k[i] - 1).abs() < 1e-3).mean())
+    except Exception:
+        return True
+    if r < 0.95:
+        print(f'::warning title=국내 정규장 종가::{pd.Timestamp(d).date()} 외부 캐시 종가가 KRX 목록과 {r:.0%} 만 일치 — 그날은 쓰지 않는다', flush=True)
+        return False
+    return True
+
+
 def _load_bulk() -> dict:
     import requests
     parts = []
@@ -68,7 +90,7 @@ def _load_bulk() -> dict:
     end = now.normalize() if (now.hour, now.minute) >= (15, 45) else now.normalize() - pd.Timedelta(days=1)
     for d in pd.bdate_range(last + pd.Timedelta(days=1), end)[-15:]:
         x = _listing_day(d)
-        if x is not None:
+        if x is not None and _cache_ok(x, d):
             parts.append(x)
     if not parts:
         return {}

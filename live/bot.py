@@ -27,6 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 LIVE = ROOT / "live"
+sys.path.append(str(LIVE))
+import v19_pause as PAUSE  # noqa: E402  (신규·추가 매수 일시 중지 — live/v19_pause.json)
 LEDGER, PLAN, SWITCH = LIVE / "ledger.json", LIVE / "plan_latest.json", LIVE / "switch.json"
 TRADES, VIOL = LIVE / "trades.jsonl", LIVE / "violations.jsonl"
 XFER = LIVE / "transfer_in.json"   # v1.10(2026-11-30): 타사 이관 입고 종목 — 신규 기준 재심사 불합격 → 들어오는 대로 매도(차니 결정)
@@ -444,6 +446,10 @@ def run(send=False, phase="reg"):
     buys = [b["sym"] for b in ((plan.get("sleeves") or {}).get(M) or {}).get("buys", [])]
     closes = last_closes(sorted(set(L[M]["positions"]) | set(buys)))
     orders, notes, eq = decide(L, plan, closes, bmap)
+    pause = PAUSE.why()                                          # 매도는 그대로 두고 매수만 뺀다
+    orders, dropped = PAUSE.drop_buys(orders, pause)
+    if pause:
+        notes.append(f"⏸ 신규·추가 매수 중지: {pause}" + (f" — 뺀 매수 {', '.join(dropped)}" if dropped else ""))
     orders += [o for o in transfer_sells(hold, L[M]["positions"], xfer, day, o_qty)
                if o["cid"] not in set(L["done_ids"]) and o["cid"] not in L["pending"]]
     if phase == "pre":

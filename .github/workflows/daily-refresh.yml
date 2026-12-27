@@ -65,7 +65,9 @@ jobs:
     if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     # 2026-10-19 커버 기준 확대(한국 1,000억+·미국 $3억+, 약 4,000종)로 55 → 80분. 복구 실행(max_fetch↑)은 120분.
-    timeout-minutes: ${{ (inputs.max_fetch && inputs.max_fetch != '600') && 120 || 80 }}
+    # 2026-12-26 평시도 80 → 110분 — 12-22 37분 → 12-24 51분 → 12-25·26 80분 초과로 두 번 연속 커밋 전에 끊겼다
+    #   (DART 적재 14→33분 · 주봉 스크리너 11→28분, 미국 시세·pykrx 호출이 수 분씩 멈춤). 느려진 원인은 따로 본다.
+    timeout-minutes: ${{ (inputs.max_fetch && inputs.max_fetch != '600') && 120 || 110 }}
     env:
       FRED_KEY: ${{ secrets.FRED_KEY }}
       KRX_ID: ${{ secrets.KRX_ID }}   # 한국거래소 로그인(2025~ 필수) — 당일 등락률(krx_listing)
@@ -241,6 +243,12 @@ jobs:
 
       - name: 산출물 계약 검사 (위반분 되돌림)
         run: python output_contracts.py --guard
+        continue-on-error: true
+
+      # 2026-12-24 — 전 종목 대조: 같은 사실을 담은 파일끼리 맞는지 · 있을 수 없는 재무 값 · 멈춘 점검기.
+      #   고치지 않고 results/data_verify.json(대장)에 적는다. 운영 일보가 읽어 새로 생긴 것·실전 종목을 올린다.
+      - name: 전 종목 데이터 대조 (대장 갱신)
+        run: python tools/data_verify.py
         continue-on-error: true
 
       # 2026-10-19 — 정답 점검: '반드시 참이어야 하는 사실'(TSLA 가 있다, NVDA 는 신호가 있었다…)로

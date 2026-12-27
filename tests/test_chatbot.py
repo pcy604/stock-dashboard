@@ -47,3 +47,42 @@ def test_exhaustive_context_counts_match_the_screen():
     got = json.loads(C._exhaustive_ctx())['🔬 연구실(연구 기록)']   # a5fbcaa 에서 탭 이름이 바뀌었다(2026-12-22 발견 — summary.json 이 없어 줄곧 건너뛰고 있었다)
     assert got['실행 칸(누적)'] == int(S.get('끝낸칸') or 0)
     assert got['남은 칸'] == screen_left
+
+
+def test_다시_재는_시장을_없는_것처럼_말하지_않는다(tmp_path, monkeypatch):
+    """2026-12-24 — 요약(`summary.json`)은 **살아 있는 판만** 담는다. 한국 판이 p5 로 올라간
+    날 요약의 `시장별` 은 {'US': 91936} 뿐이었고, 챗봇은 그 숫자만 받아 한국을 통째로
+    빠뜨린 채 답했다. 빠진 사실을 자료에 적어 AI 가 '한국은 없다'고 말하지 않게 한다."""
+    import json
+    import os
+    d = tmp_path / 'results' / 'exhaustive'
+    d.mkdir(parents=True)
+    (d / 'summary.json').write_text(json.dumps(
+        {'run': 'r1', 'plan': 'p4', '끝낸칸': 91936, '시장별': {'US': 91936},
+         '진행': {'US|2': {'done': 10, 'left': 0}}, '검증': {}}, ensure_ascii=False), encoding='utf-8')
+    (d / 'manifest.json').write_text(json.dumps(
+        {'plans': {'US': 'p4', 'KR': 'p5'}}, ensure_ascii=False), encoding='utf-8')
+    monkeypatch.setattr(C, 'BASE', str(tmp_path))
+    got = json.loads(C._exhaustive_ctx())['🔬 연구실(연구 기록)']
+    key = [k for k in got if '다시 재는 중' in k]
+    assert key, f'다시 재는 시장을 안 적었다 — 키: {list(got)}'
+    assert 'KR' in got[key[0]], got[key[0]]
+    assert 'US' not in got[key[0]], '다 끝난 미국을 다시 재는 중이라고 적었다'
+    assert got.get('시장별 칸') == {'US': 91936}, '시장별 칸을 안 넘겼다'
+    assert "다른 시장을 '없다'고 말하지 말 것" in got['주의'], got['주의']
+
+
+def test_다_끝난_판에서는_그_문구를_안_단다(tmp_path, monkeypatch):
+    """장식 방지 — 늘 붙이면 경고가 뜻을 잃는다."""
+    import json
+    d = tmp_path / 'results' / 'exhaustive'
+    d.mkdir(parents=True)
+    (d / 'summary.json').write_text(json.dumps(
+        {'run': 'r1', 'plan': 'p4', '끝낸칸': 100, '시장별': {'US': 60, 'KR': 40},
+         '진행': {}, '검증': {}}, ensure_ascii=False), encoding='utf-8')
+    (d / 'manifest.json').write_text(json.dumps(
+        {'plans': {'US': 'p4', 'KR': 'p5'}}, ensure_ascii=False), encoding='utf-8')
+    monkeypatch.setattr(C, 'BASE', str(tmp_path))
+    got = json.loads(C._exhaustive_ctx())['🔬 연구실(연구 기록)']
+    assert not [k for k in got if '다시 재는 중' in k], '두 시장 다 숫자가 있는데 경고를 달았다'
+    assert "없다'고 말하지 말 것" not in got['주의'], got['주의']
