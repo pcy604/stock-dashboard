@@ -1,0 +1,64 @@
+# 운용 규칙 528가지 × 무작위 팩터 조합(2026-12-27). 어떤 규칙 축이 조합 전체에 영향을 주는지 본다. 코드 = research/rule_grid/rule_grid.py
+name: lab-rules
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['research/rule_grid/run.env']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  panel:                                   # 미국 2010년~ 주가표를 만들어 올린다(지금 사이트가 쓰는 lab_panel_US 는 건드리지 않는다)
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 20531d117059fc95e272414cd0f3b60b0be1fd7f, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - working-directory: main
+        run: |
+          export S=$RUNNER_TEMP/s; mkdir -p $S; bash ../br/research/us2010/build.sh
+          mv $S/us10/lab_panel_US.parquet lab_panel_US_2010.parquet; gh release upload quant-panel lab_panel_US_2010.parquet --clobber
+  run:
+    needs: panel
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 20531d117059fc95e272414cd0f3b60b0be1fd7f, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 측정
+        working-directory: main
+        run: |
+          . ../br/research/rule_grid/run.env
+          gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -p lab_panel_US_2010.parquet -D results --clobber
+          for M in KR US; do
+            [ $M = US ] && P=results/lab_panel_US_2010.parquet || P=-
+            for j in 0 1 2 3; do python ../br/research/rule_grid/rule_grid.py $M $((${{ matrix.i }}*4+j))/76 ../G-$M-${{ matrix.i }}-$j.jsonl $N $P > ../log$M$j 2>&1 & p[$j]=$!; done
+            for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../log$M$j; done
+          done
+          gzip ../G-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'g${{ matrix.i }}', path: '*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always() && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true, path: g}
+      - run: . research/rule_grid/run.env; for M in KR US; do cat g/G-$M-*.jsonl.gz > rules_${M}_$NAME.jsonl.gz; done; ls -la rules_*; gh release upload remeasure-price rules_*.jsonl.gz --clobber

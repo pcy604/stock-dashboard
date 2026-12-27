@@ -74,3 +74,7 @@ print(D.groupby(y)[C+['pbr','debt','opm','gpm']].agg(lambda s:round(s.notna().me
 print('ROE 정확히 0',int((D.roe==0).sum()),'inf',int(np.isinf(D[C].astype(float)).sum().sum()))
 for s,d,c,lo,hi in(('IBM','2015-06-01','roe',85,110),('UNH','2015-06-01','per',17,21),('MRK','2015-06-01','per',13,16),('JNJ','2015-06-01','rev_yoy',-5,-3.5),('KMI','2015-06-01','rev_yoy',-12,-10),('AAPL','2012-09-03','per',13,18),('AAPL','2012-09-03','marcap',5.8e11,6.7e11),('XOM','2010-06-07','marcap',2.6e11,3.1e11),('MSFT','2011-06-06','marcap',1.9e11,2.2e11),('JPM','2009-03-02','marcap',5e10,9e10)):
     v=D.loc[(D.sym==s)&(D.date==d),c];print(s,d,c,v.round(2).tolist(),'OK' if len(v) and lo<=v.iloc[0]<=hi else '★ 기대 '+str((lo,hi)))
+# 알려진 값과 맞지 않으면 올리지 않는다(UNH 는 원천에 한 분기가 없어 빈칸인 것이 맞다)
+for s,d,c,lo,hi in(('IBM','2015-06-01','roe',85,110),('MRK','2015-06-01','per',13,16),('JNJ','2015-06-01','rev_yoy',-5,-3.5),('KMI','2015-06-01','rev_yoy',-12,-10),('AAPL','2012-09-03','per',13,18),('AAPL','2012-09-03','marcap',5.8e11,6.7e11),('XOM','2010-06-07','marcap',2.6e11,3.1e11),('MSFT','2011-06-06','marcap',1.9e11,2.2e11),('JPM','2009-03-02','marcap',5e10,9e10),('CSX','2021-12-27','rev_yoy',23,26)):
+    v=L.loc[(L.sym==s)&(L.date==d),c];assert len(v)==1 and lo<=float(v.iloc[0])<=hi,(s,d,c,v.tolist())
+assert L.date.min()<pd.Timestamp('2008-03-10') and L.sym.nunique()>2400 and len(L)>1.6e6;print('정답 점검 통과')
