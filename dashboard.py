@@ -35,6 +35,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from pathlib import Path
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from contextlib import contextmanager
 import date_picker as _dpk       # 2026-11-07: '프리셋+직접' 기간 선택 공용(기존 매크로탭 패턴을 함수로 뽑음)
 import brand as _BRAND
@@ -1470,13 +1471,11 @@ def _gate_now():
     done = {}
     try:
         idx = {x['name']: x for x in _UH.indices(load_json(Path('results/market_report.json')) or {})}
-        fb = None
+        fb = _alert_px_file()
         for lab, sym in (('코스피', '^KS11'), ('코스닥', '^KQ11')):
-            g = (idx.get(lab) or {}).get('gate5w') or {}
-            if g.get('close') is None or g.get('ma') is None:
-                fb = _alert_px_file() if fb is None else fb
-                f = _V.weekly_gate(_V._clean(fb.get(sym))) or {}
-                g = f if str(f.get('week') or '') >= str(g.get('week') or '') else {}      # 파일이 더 옛 주면 쓰지 않는다
+            x = idx.get(lab) or {}
+            g = _UH.finished_gate(x.get('gate5w') or {}, _V.weekly_gate(_V._clean(fb.get(sym))) or {},
+                                  datetime.now(ZoneInfo('Asia/Seoul')), x.get('date'))      # 금요일 휴장 주말 — 새로 끝난 주
             if g:
                 done[lab] = g
     except Exception as _e:
