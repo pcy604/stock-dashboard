@@ -267,6 +267,20 @@ def _num(v) -> str:
     return f"{v:,.0f}" if abs(v) >= 10000 else f"{v:,.2f}"
 
 
+def finished_gate(rep: dict, filed: dict, now, rep_date='') -> dict:
+    """끝난 주의 주봉 판정 — 시황 리포트(rep)와 커밋된 지수 일봉(filed) 중 고른다.
+
+    2026-12-27 — 금요일이 휴장(12-25)이면 금 15:30 뒤에 나오는 시황 리포트가 없다. 목요일 리포트의
+    '진행 중' 판정이 월요일까지 남아, 주말 내내 한 주 전(12-18) 주봉이 이번 주 신호로 보였다.
+    → 토요일부터는 일봉으로 센 주가 더 새것이면 그쪽을 쓴다. 금요일에는 쓰지 않는다 —
+      장 마감 뒤에도 일봉 파일은 목요일까지라, 목요일 값을 금요일 확정으로 보이게 된다."""
+    if rep.get('close') is None or rep.get('ma') is None:
+        return filed if str(filed.get('week') or '') >= str(rep.get('week') or '') else {}   # 파일이 더 옛 주면 쓰지 않는다
+    newer = str(filed.get('week') or '') > str(rep.get('week') or '')
+    seen = str(filed.get('date') or '') >= str(rep_date or '')          # 일봉이 리포트보다 낡지 않았다
+    return filed if newer and seen and str(now.date()) > str(filed['week']) else rep
+
+
 # ── 데이터 조립 ──────────────────────────────────────────────────────────
 def gate(plan: dict, done: dict | None = None) -> dict:
     """지수 게이트 — 규칙상 판정(rule_ok)과 봇이 실제로 쓰는 값(ok, 오버라이드 포함)을 따로.
