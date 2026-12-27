@@ -17,12 +17,13 @@ if os.environ.get("SET") == "3":      # 종목이 넘칠 때 고르는 순서: R
     RULES = [dict(trail=30, out=o, idx=i, buy="나눠", n=20, reb=4, cap=.1, rank=k) for o, i in (("없음", 5), ("교체", 5)) for k in ("RS", "큰", "작은")]
 if os.environ.get("RULES"): RULES = json.load(open(os.environ["RULES"], encoding="utf-8"))     # 전체 측정: 대표 규칙 목록
 INV = {">=": "<", "<": ">=", "<=": ">", ">": "<=", "==": "!="}
+ORD = {"큰": ("marcap", True), "작은": ("marcap", False), "PER": ("per", False), "PBR": ("pbr", False), "ROE": ("roe", True), "신고가": ("dist_hi:52", True), "RS낮은": ("rs", False)}
 def key(r): return ",".join(f"{k}={v}" for k, v in r.items())
 def apply(s, r):
     s = copy.deepcopy(s); f = [x for x in s["filters"] if x["field"] != "marcap"]
     s["exit"] = dict(s["exit"], trail=[[0, r["trail"]]] if r["trail"] else [], signals=[] if r["out"] == "없음" else [dict(type="field", field="rs", op="<", value=70)] if r["out"] == "RS70" else [dict(type="field", field=x["field"], op=INV[x["op"]], value=x["value"]) if x["op"] in INV else dict(type="field", field=x["field"], op="NOT_PCT", pop=x["op"], value=x["value"], base=[z for z in s["filters"] if z["op"] in INV]) for x in f])
     if r["out"] == "교체": s["exit"]["sig_every"] = "rebalance"
-    if r.get("rank", "RS") != "RS": s["rank"] = dict(field="marcap", desc=r["rank"] == "큰")
+    if r.get("rank", "RS") != "RS": s["rank"] = dict(zip(("field", "desc"), ORD[r["rank"]]))
     if r.get("hold"): s["exit"]["max_hold"] = r["hold"]
     s["exposure"] = dict(s["exposure"], ma=r["idx"]) if r["idx"] else dict(index="", base=1.0, below=1.0)
     if r["buy"] == "한번": s["entry"] = dict(init=1.0, pyramid=[])
