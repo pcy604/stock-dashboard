@@ -210,18 +210,6 @@
   "headline": "미해결 지적 13건(중대 1건) · 신규 4 · 해소 2"
  },
  "issues": {
-  "bot:stop": {
-   "src": "bot",
-   "key": "bot:stop",
-   "dept": "운용본부",
-   "level": "중대",
-   "title": "주문 봇 중단 기록 1건",
-   "detail": "사유는 서버 기록(비공개)에서 확인",
-   "link": "",
-   "first": "2026-12-25",
-   "last": "2026-12-27",
-   "days": 3
-  },
   "ci:research-ratchet": {
    "src": "ci",
    "key": "ci:research-ratchet",
@@ -233,6 +221,18 @@
    "first": "2026-12-22",
    "last": "2026-12-27",
    "days": 6
+  },
+  "bot:holiday": {
+   "src": "bot",
+   "key": "bot:holiday",
+   "dept": "운용본부",
+   "level": "주의",
+   "title": "휴장일 주문 거절 1건",
+   "detail": "엑스게이트 · 다음 거래일 실행에서 다시 판정",
+   "link": "",
+   "first": "2026-12-27",
+   "last": "2026-12-27",
+   "days": 1
   },
   "sns:few": {
    "src": "posts",
@@ -257,30 +257,6 @@
    "first": "2026-12-24",
    "last": "2026-12-27",
    "days": 4
-  },
-  "report:kr": {
-   "src": "report",
-   "key": "report:kr",
-   "dept": "미디어본부",
-   "level": "주의",
-   "title": "한국 시황 미발행",
-   "detail": "기대 2026-12-25 · 마지막 2026-12-24 · 휴장일이면 정상",
-   "link": "",
-   "first": "2026-12-25",
-   "last": "2026-12-27",
-   "days": 3
-  },
-  "site:mismatch": {
-   "src": "site",
-   "key": "site:mismatch",
-   "dept": "제품본부",
-   "level": "주의",
-   "title": "화면 숫자 불일치 1건",
-   "detail": "주봉 기준 주: 화면 2026-12-18 · 허용 2026-12-25",
-   "link": "https://github.com/pcy604/stock-dashboard/blob/app-health/results/site_check.json",
-   "first": "2026-12-27",
-   "last": "2026-12-27",
-   "days": 1
   },
   "ci:swing-stations": {
    "src": "ci",
@@ -360,8 +336,8 @@
    "dept": "리스크실",
    "level": "주의",
    "title": "자동 작업 실패: platform-watch",
-   "detail": "12-26 10:23 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
-   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51876965599",
+   "detail": "12-27 09:58 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
+   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52034700196",
    "first": "2026-12-25",
    "last": "2026-12-27",
    "days": 3
@@ -442,7 +418,6 @@
     "내용 지표 이상: KR 섹터 맵 종목 수: 0 (하한 1,000 미만) — 유니버스가 무너졌다"
    ],
    "incidents": [
-    "bot:stop",
     "plan:basis"
    ]
   },
@@ -461,9 +436,7 @@
     "매매계획이 확정되지 않은 주봉으로 작성됨",
     "기준값 점검 실패: 기간 수익률 1건"
    ],
-   "incidents": [
-    "bot:stop"
-   ]
+   "incidents": []
   }
  ],
  "asof": "2026-12-27",
@@ -471,25 +444,25 @@
   "week": "2026-12-21",
   "end": "2026-12-27",
   "date": "2026-12-27",
-  "generated": "2026-12-27 09:10",
+  "generated": "2026-12-27 13:17",
   "kpi": [
    {
     "name": "랩 초과수익(%p)",
     "target": "0 초과",
-    "actual": "-21.62",
-    "note": "랩 -29.82% · KODEX 200 -8.21% · 2026-11-03~2026-12-24"
+    "actual": "-1.45",
+    "note": "랩 -1.77% · KODEX 200 -0.32% · 2026-12-07~2026-12-24"
    },
    {
     "name": "계좌 최대낙폭(%)",
     "target": "-20 이내",
-    "actual": "-30.44",
-    "note": "시간가중 고점 대비 · 일별 종가"
+    "actual": "-2.10",
+    "note": "기록이 있는 4일 기준 — 그 사이 날의 낙폭은 빠짐"
    },
    {
     "name": "무사고 연속(주)",
     "target": "12",
     "actual": "0",
-    "note": "사고 5일"
+    "note": "사고 4일"
    },
    {
     "name": "SNS 발행(건)",
@@ -508,10 +481,9 @@
    "days": 5,
    "incidents": [
     "bot:norun",
-    "bot:stop",
     "plan:basis"
    ],
-   "incident_days": 5,
+   "incident_days": 4,
    "streak": 0,
    "measured": true
   },
@@ -598,8 +570,8 @@
   "depts": [
    {
     "name": "운용본부",
-    "state": "중대",
-    "text": "주문 봇 12-25 실행 · 매도 접수 1종 · 보유 9종 · 기록 이후 -1.77%(12-24 종가) · 손절선 5%p 이내 엑스게이트"
+    "state": "주의",
+    "text": "주문 봇 12-25 정상 실행 · 보유 9종 · 기록 이후 -1.77%(12-24 종가) · 손절선 5%p 이내 엑스게이트"
    },
    {
     "name": "미디어본부",
@@ -608,13 +580,13 @@
    },
    {
     "name": "제품본부",
-    "state": "주의",
-    "text": "화면 숫자 대조 21/22(12-27 09:00) · 고객 의견 미처리 0건"
+    "state": "정상",
+    "text": "화면 숫자 대조 22/22(12-27 11:22) · 고객 의견 미처리 0건"
    },
    {
     "name": "데이터센터",
     "state": "주의",
-    "text": "기준값 점검 81/83(12-26) · 신선도 47/47 · 전 종목 대조 불일치 68건 · 자동 작업 실패 4개"
+    "text": "기준값 점검 81/83(12-26) · 신선도 48/48 · 전 종목 대조 불일치 68건 · 자동 작업 실패 4개"
    },
    {
     "name": "리스크실",
@@ -623,18 +595,6 @@
    }
   ],
   "issues": [
-   {
-    "src": "bot",
-    "key": "bot:stop",
-    "dept": "운용본부",
-    "level": "중대",
-    "title": "주문 봇 중단 기록 1건",
-    "detail": "사유는 서버 기록(비공개)에서 확인",
-    "link": "",
-    "first": "2026-12-25",
-    "last": "2026-12-27",
-    "days": 3
-   },
    {
     "src": "ci",
     "key": "ci:research-ratchet",
@@ -646,6 +606,18 @@
     "first": "2026-12-22",
     "last": "2026-12-27",
     "days": 6
+   },
+   {
+    "src": "bot",
+    "key": "bot:holiday",
+    "dept": "운용본부",
+    "level": "주의",
+    "title": "휴장일 주문 거절 1건",
+    "detail": "엑스게이트 · 다음 거래일 실행에서 다시 판정",
+    "link": "",
+    "first": "2026-12-27",
+    "last": "2026-12-27",
+    "days": 1
    },
    {
     "src": "posts",
@@ -670,30 +642,6 @@
     "first": "2026-12-24",
     "last": "2026-12-27",
     "days": 4
-   },
-   {
-    "src": "report",
-    "key": "report:kr",
-    "dept": "미디어본부",
-    "level": "주의",
-    "title": "한국 시황 미발행",
-    "detail": "기대 2026-12-25 · 마지막 2026-12-24 · 휴장일이면 정상",
-    "link": "",
-    "first": "2026-12-25",
-    "last": "2026-12-27",
-    "days": 3
-   },
-   {
-    "src": "site",
-    "key": "site:mismatch",
-    "dept": "제품본부",
-    "level": "주의",
-    "title": "화면 숫자 불일치 1건",
-    "detail": "주봉 기준 주: 화면 2026-12-18 · 허용 2026-12-25",
-    "link": "https://github.com/pcy604/stock-dashboard/blob/app-health/results/site_check.json",
-    "first": "2026-12-27",
-    "last": "2026-12-27",
-    "days": 1
    },
    {
     "src": "ci",
@@ -773,15 +721,14 @@
     "dept": "리스크실",
     "level": "주의",
     "title": "자동 작업 실패: platform-watch",
-    "detail": "12-26 10:23 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
-    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51876965599",
+    "detail": "12-27 09:58 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
+    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52034700196",
     "first": "2026-12-25",
     "last": "2026-12-27",
     "days": 3
    }
   ],
   "solved": [
-   "12월 25일 날짜별 기록 없음",
    "기준값 점검 실패: 기간 수익률 1건",
    "기준값 점검 실패: 단일 스냅샷 1건",
    "기준값 점검 실패: 전수 백테스트 1건",
@@ -791,7 +738,10 @@
    "사이트 화면 점검 실패 2건",
    "자동 작업 실패: research-exhaustive",
    "주문 봇 실행 기록 없음",
+   "주문 봇 중단 기록 1건",
    "체결 확인 미완료 4건",
+   "한국 시황 미발행",
+   "화면 숫자 불일치 1건",
    "화면 숫자 불일치 5건"
   ],
   "owner": [
@@ -875,9 +825,9 @@
   ],
   "unread": {},
   "summary": [
-   "운용 — 누적 수익률 -29.82%로 KODEX 200(-8.21%) 대비 -21.62%p · 최대낙폭 -30.44% · 주간 체결 11건. 운영 판정 중대.",
+   "운용 — 12-07 이후 수익률 -1.77%로 KODEX 200(-0.32%) 대비 -1.45%p · 최대낙폭 -2.10% · 주간 체결 11건. 운영 판정 주의.",
    "미디어 — 발행 2건(하한 5건) · 승인 대기 초안 26건.",
-   "제품 — 화면 숫자 대조 21/22(12-27 09:00) · 고객 의견 미처리 0건. 운영 판정 주의."
+   "제품 — 화면 숫자 대조 22/22(12-27 11:22) · 고객 의견 미처리 0건. 운영 판정 정상."
   ]
  }
 }

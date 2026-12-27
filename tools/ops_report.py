@@ -84,6 +84,23 @@ def last_weekday(d):
     return d
 
 
+def last_session(day, bars=None):
+    """day 이하 마지막 한국 거래일 — KODEX 200 일봉이 있는 날. 시세를 못 읽으면 주말만 뺀 날(휴장일을 모른다고 본다).
+
+    시세가 하루 늦은 것과 휴장을 헷갈리지 않게, 국내 시황도 그날 것이 없을 때만 휴장으로 본다.
+    """
+    d = last_weekday(day)
+    try:
+        if bars is None:
+            import kr_price
+            bars = [_d(x) for x in kr_price.daily('069500', (d - dt.timedelta(days=20)).isoformat()).index]
+        last = max(x for x in bars if x <= d)
+        kr = _d((_j('results/market_report.json').get('latest_kr') or {}).get('date'))
+        return last if last < d and kr and kr < d else d
+    except Exception:
+        return d
+
+
 def issue(src, key, dept, level, title, detail='', link=''):
     return dict(src=src, key=key, dept=dept, level=level, title=title, detail=detail, link=link)
 
@@ -104,7 +121,7 @@ def weekly_target(now):
 
 
 # ── 판정(입력 → 요지 한 줄 · 지적 목록). 네트워크를 쓰지 않는다 ─────────────
-def judge_bot(day, bot_text, ledger, server_text, switch, now):
+def judge_bot(day, bot_text, ledger, server_text, switch, now, holiday=False):
     """운용 — 주문 봇 실행 · 체결 확인 · 서버."""
     iss, bits = [], []
     want = last_weekday(day)
@@ -116,12 +133,19 @@ def judge_bot(day, bot_text, ledger, server_text, switch, now):
     else:
         if '🔴 실전' not in bot_text:
             iss.append(issue('bot', 'bot:mode', '운용본부', '중대', '주문 봇이 모의로 실행됨', f'{ran} 실행 기준'))
-        n_stop = sum('⛔' in x for x in bot_text.splitlines())
+        stops = [x for x in bot_text.splitlines() if '⛔' in x]
+        shut = [x for x in stops if holiday and 'order-hours-closed' in x]      # 휴장일 주문 거절 = 사고가 아니다
+        n_stop = len(stops) - len(shut)
         if n_stop:
             iss.append(issue('bot', 'bot:stop', '운용본부', '중대', f'주문 봇 중단 기록 {n_stop}건',
                              '사유는 서버 기록(비공개)에서 확인'))
-        buys = re.findall(r'^\s*🔴 매수 ([^(\n]+)\(', bot_text, re.M)
-        sells = re.findall(r'^\s*🔵 매도 ([^(\n]+)\(', bot_text, re.M)
+        if shut:
+            names = [m[1] for x in shut if (m := re.search(r'매[수도] ([^(]+)\(', x))]
+            iss.append(issue('bot', 'bot:holiday', '운용본부', '주의', f'휴장일 주문 거절 {len(shut)}건',
+                             f"{', '.join(names)} · 다음 거래일 실행에서 다시 판정"))
+        took = '\n'.join(x for x in bot_text.splitlines() if '⛔' not in x)      # 거절된 주문은 접수로 세지 않는다
+        buys = re.findall(r'^\s*🔴 매수 ([^(\n]+)\(', took, re.M)
+        sells = re.findall(r'^\s*🔵 매도 ([^(\n]+)\(', took, re.M)
         bits.append(f'주문 봇 {ran:%m-%d} 정상 실행' if not n_stop else f'주문 봇 {ran:%m-%d} 실행')
         if buys or sells:
             bits.append(' · '.join(x for x in (f'매수 접수 {len(buys)}종' if buys else '',
@@ -174,12 +198,12 @@ def judge_plan(day, plan, perf):
     return bits, iss
 
 
-def judge_media(day, report, posts):
+def judge_media(day, report, posts, want=None):
     """미디어 — 시황 발행 · SNS 게시."""
     iss, bits = [], []
     kr = _d((report.get('latest_kr') or {}).get('date'))
     us = _d((report.get('latest_daily') or {}).get('date'))
-    want = last_weekday(day)
+    want = want or last_weekday(day)
     if not kr or kr < want:
         iss.append(issue('report', 'report:kr', '미디어본부', '주의', '한국 시황 미발행', f'기대 {want} · 마지막 {kr or "없음"} · 휴장일이면 정상'))
     if not us or (day - us).days > 4:
@@ -471,6 +495,7 @@ def collect(day, now):
     """본부별 (요지, 지적) + 못 읽은 출처. 한 출처의 실패가 보고 전체를 막지 않는다."""
     bits = {d: [] for d in DEPTS}
     iss, unread, blind, raw = [], {}, set(), {}
+    sess = last_session(day)
 
     def run(src, dept, fn):
         try:
@@ -486,7 +511,7 @@ def collect(day, now):
         led = json.loads(f.get('live/ledger.json') or '{}')
         raw['ledger'] = led
         return judge_bot(day, f.get('live/bot_last.txt', ''), led, f.get('server/status.txt', ''),
-                         json.loads(f.get('live/switch.json') or '{}'), now)
+                         json.loads(f.get('live/switch.json') or '{}'), now, holiday=sess < last_weekday(day))
 
     def _plan():
         import publish_live as P
@@ -502,7 +527,7 @@ def collect(day, now):
         except Exception as e:
             unread['posts'] = f'{type(e).__name__}: {str(e)[:80]}'
             blind.add('미디어본부')
-        return judge_media(day, _j('results/market_report.json'), raw['posts'])
+        return judge_media(day, _j('results/market_report.json'), raw['posts'], want=sess)
 
     def _site():
         return judge_site(now, _health_file('site_check.json', 'site-check'), _health_file('app_health.json', 'app-health'))
@@ -655,28 +680,26 @@ def tg_daily(r):
 
 
 # ── 주간 경영 보고 ────────────────────────────────────────────────────────
-def lab_perf(ledger, trades):
-    """랩 수익률·낙폭과 KODEX 200 — live/perf.py 와 같은 계산. **비율만** 돌려준다."""
-    import kr_price
+def lab_perf(ledger, bench=None):
+    """랩 수익률·낙폭과 KODEX 200 — 봇이 원장에 남긴 평가액 기록으로 잰다(일보의 '기록 이후'와 같은 값). **비율만** 돌려준다.
+
+    2026-12-27: 체결 기록(trades.jsonl)을 처음부터 굴리던 방식은 폐기 — 기록 시작 전 매수와 이관 입고가 없어 틀린 값이 나왔다.
+    """
     import pandas as pd
     from live import perf as P
-    dep = [(str(d)[:10], float(a)) for d, a in (ledger.get('KR') or {}).get('deposits') or []]
-    if not dep:
-        raise RuntimeError('입금 기록 없음')
-    start, px, miss = min(d for d, _ in dep), {}, []
-    for s in [P.BENCH] + P.syms_needed(trades):
-        try:
-            h = kr_price.daily(s, start)['Close'].dropna()
-            h.index = pd.DatetimeIndex([pd.Timestamp(x).date() for x in h.index])
-            px[s] = h.astype(float)
-        except Exception:
-            miss.append(s)
-    if miss:                                       # 한 종목이라도 시세가 없으면 평가액이 틀린다 — 내지 않는다
-        raise RuntimeError(f"시세 없음 {', '.join(miss[:3])}")
-    p = pd.DataFrame(px)
-    s, _, _ = P.summary(P.build(dep, trades, p.drop(columns=[P.BENCH]), p[P.BENCH]))
-    return dict(start=s['start'], end=s['end'], twr=round(s['twr'] * 100, 2), bench=round(s['bench_twr'] * 100, 2),
-                excess=round(s['excess'] * 100, 2), mdd=round(s['mdd'] * 100, 2))
+    kr = ledger.get('KR') or {}
+    hist = kr.get('nav_hist') or []
+    if len(hist) < 2:
+        raise RuntimeError('평가액 기록 2일 미만')
+    if bench is None:
+        import kr_price
+        bench = kr_price.daily(P.BENCH, min(str(h[0])[:10] for h in hist))['Close']
+        bench.index = pd.DatetimeIndex([pd.Timestamp(x).date() for x in bench.index])
+    s = P.nav_summary(hist, kr.get('deposits'), bench)
+    if not s:
+        raise RuntimeError('KODEX 200 시세 없음')
+    pct = lambda k: round(s[k] * 100, 2)                       # noqa: E731
+    return dict(start=s['start'], end=s['end'], points=s['points'], twr=pct('twr'), bench=pct('bench_twr'), excess=pct('excess'), mdd=pct('mdd'))
 
 
 def week_trades(trades, d0, d1):
@@ -709,7 +732,10 @@ def build_weekly(mon, now, prev):
     try:
         txt = _state(['live/trades.jsonl']).get('live/trades.jsonl', '')
         trades = [json.loads(x) for x in txt.splitlines() if x.strip()]
-        lab = lab_perf(raw.get('ledger') or {}, trades)
+    except Exception as e:
+        unread['trades'] = f'{type(e).__name__}: {str(e)[:60]}'
+    try:
+        lab = lab_perf(raw.get('ledger') or {})
     except Exception as e:
         why = f'{type(e).__name__}: {str(e)[:60]}'
         unread['lab'] = why
@@ -717,7 +743,7 @@ def build_weekly(mon, now, prev):
     kpi = [
         dict(name='랩 초과수익(%p)', target='0 초과', actual=lab and f"{lab['excess']:+.2f}",
              note=f"랩 {lab['twr']:+.2f}% · KODEX 200 {lab['bench']:+.2f}% · {lab['start']}~{lab['end']}" if lab else why),
-        dict(name='계좌 최대낙폭(%)', target='-20 이내', actual=lab and f"{lab['mdd']:.2f}", note='시간가중 고점 대비 · 일별 종가' if lab else why),
+        dict(name='계좌 최대낙폭(%)', target='-20 이내', actual=lab and f"{lab['mdd']:.2f}", note=f"기록이 있는 {lab['points']}일 기준 — 그 사이 날의 낙폭은 빠짐" if lab else why),
         dict(name='무사고 연속(주)', target='12', actual=str(ops['streak']),
              note=(f"사고 {ops['incident_days']}일" if ops['incidents'] else '사고 없음') if ops['measured'] or ops['incidents']
              else f"일보 {ops['days']}일분 — 주 단위 판정 전"),
@@ -742,7 +768,7 @@ def build_weekly(mon, now, prev):
 def weekly_summary(r, lab, posts):
     """핵심 세 줄 — 목표 3개(성과 · 브랜딩 · 제품)별 이번 주 판정. 숫자는 위 표와 같은 값만 쓴다."""
     st = {x['name']: x['state'] for x in r['depts']}
-    a = (f"누적 수익률 {lab['twr']:+.2f}%로 KODEX 200({lab['bench']:+.2f}%) 대비 {lab['excess']:+.2f}%p · 최대낙폭 {lab['mdd']:.2f}%"
+    a = (f"{lab['start'][5:]} 이후 수익률 {lab['twr']:+.2f}%로 KODEX 200({lab['bench']:+.2f}%) 대비 {lab['excess']:+.2f}%p · 최대낙폭 {lab['mdd']:.2f}%"
          if lab else '수익률 산출 불가')
     a += f" · 주간 체결 {len(r['trades'])}건" if r['trades'] is not None else ''
     b = f"발행 {posts['pub']}건(하한 {PUBLISH_MIN}건) · 승인 대기 초안 {posts['draft']}건" if posts else '발행 실적 확인 불가'

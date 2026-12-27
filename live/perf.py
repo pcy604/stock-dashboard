@@ -41,6 +41,34 @@ def syms_needed(trades) -> list[str]:
     return sorted({t["sym"] for t in trades})
 
 
+def unbought(trades) -> list[str]:
+    """산 기록보다 많이 판 종목 — 체결 기록이 처음부터 다 있지 않다는 뜻이다(이관 입고·기록 시작 전 매수)."""
+    held, bad = {}, []
+    for t in sorted(trades, key=lambda t: str(t["day"])):
+        q = float(t["qty"])
+        held[t["sym"]] = held.get(t["sym"], 0.0) + (q if t["side"] == "BUY" else -q)
+        if held[t["sym"]] < -1e-9 and t["sym"] not in bad:
+            bad.append(t["sym"])
+    return bad
+
+
+def nav_summary(hist, deposits, bench: pd.Series) -> dict:
+    """평가액 스냅샷(원장 nav_hist) 기준 수익률·낙폭과 같은 기간 KODEX 200. 낙폭은 **기록이 있는 날만** 본다."""
+    tr = nav_index(hist, deposits)
+    if len(tr) < 2:
+        return {}
+    b = bench.dropna()
+    at = lambda d: b[b.index <= pd.Timestamp(d)]       # noqa: E731
+    b0, b1 = at(tr[0][0]), at(tr[-1][0])
+    if b0.empty or b1.empty or (pd.Timestamp(tr[-1][0]) - b1.index[-1]).days > 0:
+        return {}                                      # 지수가 같은 날까지 없으면 비교하지 않는다
+    me = pd.Series([v for _, v in tr], index=pd.to_datetime([d for d, _ in tr]))
+    out = dict(start=tr[0][0], end=tr[-1][0], points=len(tr), twr=float(me.iloc[-1] - 1),
+               bench_twr=float(b1.iloc[-1] / b0.iloc[-1] - 1), mdd=mdd(me))
+    out["excess"] = out["twr"] - out["bench_twr"]
+    return out
+
+
 def build(deposits, trades, px: pd.DataFrame, bench: pd.Series) -> pd.DataFrame:
     """일별 평가액. px: 날짜 × 종목 종가, bench: 069500 종가(같은 날짜 축).
 
@@ -48,6 +76,9 @@ def build(deposits, trades, px: pd.DataFrame, bench: pd.Series) -> pd.DataFrame:
     """
     if not deposits:
         return pd.DataFrame()
+    bad = unbought(trades)
+    if bad:      # 2026-12-27 — 이관 매도가 '음수 보유'로 잡혀 −29.8% 라는 틀린 수익률이 나왔다. 틀린 숫자 대신 멈춘다.
+        raise ValueError(f"매수 기록 없는 매도 {len(bad)}종 — 체결 기록만으로 수익률을 낼 수 없음(평가액 기록 nav_summary 를 쓸 것)")
     start = min(d for d, _ in deposits)
     idx = bench.index[bench.index >= pd.Timestamp(start)]
     px = px.reindex(idx).ffill()

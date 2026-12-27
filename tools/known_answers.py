@@ -20,6 +20,7 @@
 import glob
 import json
 import os
+import re
 import sys
 from datetime import date, datetime
 
@@ -1507,6 +1508,19 @@ def _(msgs=None):
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
 
 
+@check('한국 재무', '달러로 공시하는 회사의 실적이 원화로 들어 있는가 (두산밥캣 2023~2025 연매출 5조~15조)')
+def _(msgs=None):
+    """왜 — 2026-12-23: 두산밥캣 2023Q1~2026Q2 가 달러 금액 그대로 원화 칸에 있었다(연매출 '75억').
+    PER 이 139주 동안 수천 배로 찍혔다. 네이버 연매출 = 2023 9.76조 · 2024 8.55조 · 2025 8.79조."""
+    import pandas as pd
+    d = pd.read_parquet(os.path.join(BASE, 'data/kr_fundamentals_q.parquet'), columns=['sym', 'year', 'q', 'revenue'])
+    d = d[(d.sym.astype(str) == '241560') & (d.q == 4) & d.year.between(2023, 2025)]
+    got = {int(y): float(v) for y, v in zip(d.year, d.revenue)}
+    bad = [f'{y} {v / 1e12:.3f}조' for y, v in got.items() if not 5e12 <= v <= 1.5e13]
+    return len(got) == 3 and not bad, ('두산밥캣 연매출 ' + ' · '.join(f'{y} {v / 1e12:.2f}조' for y, v in sorted(got.items()))
+                                       if not bad else '원화가 아닌 값 — ' + ' · '.join(bad))
+
+
 @check('운영 보고', '일보가 다섯 본부를 모두 담고, 못 읽은 출처를 정상으로 적지 않았으며, 금액이 없는가 (2026-12-22)')
 def _(msgs=None):
     sys.path.insert(0, os.path.join(BASE, 'tools'))
@@ -1518,6 +1532,12 @@ def _(msgs=None):
         return False, f'본부 {len(names)}개 — {names}'
     if r.get('unread') and all(x['state'] == '정상' for x in r['depts']):
         return False, f"출처 {len(r['unread'])}개를 못 읽었는데 전 본부 정상"
+    # 2026-12-27 — 주간 보고 요약은 −29.82%, 같은 장의 운용본부 줄은 −1.77% 였다. 한 보고서 안의 수익률은 하나여야 한다.
+    w = d.get('weekly') or {}
+    a = re.search(r'이후 수익률 ([+-][\d.]+)%', ' '.join(w.get('summary') or []))
+    b = re.search(r'(?:기록 이후|올해) ([+-][\d.]+)%', ' '.join(x.get('text') or '' for x in w.get('depts') or []))
+    if a and b and '기록 이후' in b[0] and a[1] != b[1]:
+        return False, f'주간 보고의 수익률이 서로 다르다 — 요약 {a[1]}% · 운용본부 {b[1]}%'
     bad = P._check({'daily': r, 'weekly': d.get('weekly') or {}}, 'ops')
     return not bad, bad[0] if bad else f"{r.get('date')} · 지적 {len(r.get('issues') or [])}건 · 못 읽은 출처 {len(r.get('unread') or {})}개"
 
