@@ -1,0 +1,84 @@
+# 연구실의 한국 저장 전략 전부와 팩터 단독 성적을 배당 포함으로 다시 잰다(2026-12-27 차니 "배당 포함하자"). 코드 = research/kr_dividend/full.py · pure.py
+name: lab-kr-full-dividend
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['research/kr_dividend/full.env']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  pure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy: {fail-fast: false, matrix: {i: [0, 1, 2]}}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 44efd36e3a87f313312d7c317122e2a0dacc9e9b, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 배당 포함 표 만들기
+        working-directory: main
+        run: |
+          mkdir -p ../div; gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -D ../div; gh release download kr-bulk -p krx_fund.parquet -D ../div
+          python ../br/research/kr_dividend/build.py ../div/krx_fund.parquet ../div/lab_panel_KR.parquet ../div/lab_fills_KR.parquet ../div
+      - working-directory: main
+        run: |
+          mkdir -p out; export PART_DIR=out; for j in 0 1; do python ../br/research/kr_dividend/pure.py ../div $((${{ matrix.i }}*2+j))/6 > log$j 2>&1 & p[$j]=$!; done
+          for j in 0 1; do wait ${p[$j]} || rc=1; tail -3 log$j; done; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'p${{ matrix.i }}', path: 'main/out/*.parquet'}
+  full:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 19
+      matrix: {i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 44efd36e3a87f313312d7c317122e2a0dacc9e9b, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - name: 배당 포함 표 만들기
+        working-directory: main
+        run: |
+          mkdir -p ../div; gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -D ../div; gh release download kr-bulk -p krx_fund.parquet -D ../div
+          python ../br/research/kr_dividend/build.py ../div/krx_fund.parquet ../div/lab_panel_KR.parquet ../div/lab_fills_KR.parquet ../div
+      - name: 측정
+        working-directory: main
+        run: |
+          for j in 0 1 2 3; do python ../br/research/kr_dividend/full.py ../div $((${{ matrix.i }}*4+j))/76 ../A-${{ matrix.i }}-$j.jsonl > ../a$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../a$j; done
+          gzip ../A-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'a${{ matrix.i }}', path: 'A-*.jsonl.gz'}
+  merge:
+    needs: [full, pure]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 44efd36e3a87f313312d7c317122e2a0dacc9e9b, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'a*', merge-multiple: true, path: g}
+      - uses: actions/download-artifact@v4
+        with: {pattern: 'p*', merge-multiple: true, path: main/parts}
+      - run: |
+          cat g/A-*.gz > div_KR_all.jsonl.gz; ls -la div_KR_all.jsonl.gz; gh release upload remeasure-price div_KR_all.jsonl.gz --clobber
+          gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -D main/results
+      - working-directory: main
+        run: |
+          export PART_DIR=parts; ls parts; python research/lab_pure.py join KR 6; cp results/lab_real/pure_KR.parquet div_pure_KR.parquet; gh release upload remeasure-price div_pure_KR.parquet --clobber
