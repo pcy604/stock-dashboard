@@ -8,11 +8,18 @@ import numpy as np, pandas as pd
 START = {"KR": "2004-08-16", "US": "2010-01-04"}; END = "2026-12-07"
 AX = dict(trail=(0, 15, 20, 30), out=("없음", "RS70", "조건"), idx=(0, 5, 40), buy=("나눠", "한번"), n=(10, 20), reb=(1, 4), cap=(.1, .3))
 RULES = [dict(zip(AX, x)) for x in itertools.product(*AX.values()) if not (x[0] == 0 and x[1] == "없음")]
+def more():
+    """2차(12-27): 1차에 빠졌던 것 — 교체(리밸런싱 날에만 조건을 다시 보고 벗어난 종목을 판다) · 정한 기간만 보유 · 분기 편입. 새로 재는 규칙만."""
+    g = lambda **a: [dict(zip(a, x)) for x in itertools.product(*a.values())]; c = dict(idx=(0, 5), buy=("나눠", "한번"), n=(10, 20))
+    return g(trail=(0, 20, 30), out=("교체",), **c, reb=(4, 13, 26), cap=(.1,)) + g(trail=(0, 30), out=("없음",), **c, reb=(1, 4), cap=(.1,), hold=(13, 26, 52)) + g(trail=(20, 30), out=("없음",), **c, reb=(13,), cap=(.1,))
+if os.environ.get("SET") == "2": RULES = more()
 INV = {">=": "<", "<": ">=", "<=": ">", ">": "<=", "==": "!="}
 def key(r): return ",".join(f"{k}={v}" for k, v in r.items())
 def apply(s, r):
     s = copy.deepcopy(s); f = [x for x in s["filters"] if x["field"] != "marcap"]
     s["exit"] = dict(s["exit"], trail=[[0, r["trail"]]] if r["trail"] else [], signals=[] if r["out"] == "없음" else [dict(type="field", field="rs", op="<", value=70)] if r["out"] == "RS70" else [dict(type="field", field=x["field"], op=INV[x["op"]], value=x["value"]) if x["op"] in INV else dict(type="field", field=x["field"], op="NOT_PCT", pop=x["op"], value=x["value"], base=[z for z in s["filters"] if z["op"] in INV]) for x in f])
+    if r["out"] == "교체": s["exit"]["sig_every"] = "rebalance"
+    if r.get("hold"): s["exit"]["max_hold"] = r["hold"]
     s["exposure"] = dict(s["exposure"], ma=r["idx"]) if r["idx"] else dict(index="", base=1.0, below=1.0)
     if r["buy"] == "한번": s["entry"] = dict(init=1.0, pyramid=[])
     s.update(max_pos=r["n"], rebalance=r["reb"], max_w=r["cap"]); return s

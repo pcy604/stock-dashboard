@@ -21,6 +21,7 @@ jobs:
       - run: pip install -q -r main/requirements.txt
       - working-directory: main
         run: |
+          . ../br/research/rule_grid/run.env; if [ "${PANEL:-0}" != 1 ]; then echo '이미 만든 주가표를 쓴다'; exit 0; fi
           export S=$RUNNER_TEMP/s; mkdir -p $S; bash ../br/research/us2010/build.sh
           mv $S/us10/lab_panel_US.parquet lab_panel_US_2010.parquet; gh release upload quant-panel lab_panel_US_2010.parquet --clobber
   run:
@@ -42,7 +43,7 @@ jobs:
       - name: 측정
         working-directory: main
         run: |
-          . ../br/research/rule_grid/run.env
+          set -a; . ../br/research/rule_grid/run.env; set +a
           gh release download quant-panel -p lab_panel_KR.parquet -p lab_fills_KR.parquet -p lab_panel_US_2010.parquet -D results --clobber
           for M in KR US; do
             [ $M = US ] && P=results/lab_panel_US_2010.parquet || P=-
