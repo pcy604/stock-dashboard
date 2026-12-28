@@ -68,6 +68,16 @@ def _cron_every(wf: str, _mt: float | None = None) -> str | None:
        선택적 의존성 때문에 죽으면 안 된다.
     """
     try:
+        # 2026-12-29 — 일부러 꺼 둔 워크플로(tools/platform_watch.RETIRED)는 파일에 cron 이 남아 있어도 돌지 않는다.
+        #   '6시간마다 자동 실행'이라 적으면 거짓이라 주기를 적지 않는다. 다시 켤 때 RETIRED 에서 빼면 문구가 돌아온다.
+        import sys as _sys
+        _sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        from platform_watch import RETIRED as _RETIRED
+        if wf in _RETIRED:
+            return None
+    except Exception:
+        pass
+    try:
         path = os.path.join(ROOT, '.github', 'workflows', f'{wf}.yml')
         if _mt is None:
             return _cron_every(wf, os.path.getmtime(path))

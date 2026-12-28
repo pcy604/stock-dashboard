@@ -1030,6 +1030,9 @@ def _():
     릴리스를 못 읽는 환경(토큰 없음)에서는 '확인 불가'로 넘어간다 — 없는 걸 ✅ 로 찍지 않는다.
     """
     import subprocess
+    r_ = _ex_retired()
+    if r_:
+        return True, f'옛 전수 측정은 일부러 꺼 둠 — {r_}(다시 켜면 이 점검이 살아난다)'
     sys.path.insert(0, os.path.join(BASE, 'research'))
     from exhaustive_search import MARKETS as _MK, plan_ver
     repo = os.environ.get('GITHUB_REPOSITORY') or 'pcy604/stock-dashboard'
@@ -1372,6 +1375,24 @@ def _():
 _EX_DIR = 'results/exhaustive'
 
 
+def _ex_retired():
+    """옛 전수 측정 워크플로가 **일부러 꺼져 있는가**(2026-12-29). platform_watch.RETIRED 에 있고 GitHub 상태가
+    disabled_manually 일 때만 참 — 다시 켜지면 아래 두 점검이 원래대로 살아난다. 상태를 못 읽으면 거짓(원래 점검)."""
+    import subprocess
+    try:
+        sys.path.insert(0, os.path.join(BASE, 'tools'))
+        from platform_watch import RETIRED
+        why = RETIRED.get('research-exhaustive')
+        if not why:
+            return None
+        repo = os.environ.get('GITHUB_REPOSITORY') or 'pcy604/stock-dashboard'
+        st = subprocess.run(['gh', 'api', f'repos/{repo}/actions/workflows/research-exhaustive.yml', '--jq', '.state'],
+                            check=True, capture_output=True, text=True, timeout=30).stdout.strip()
+        return why if st == 'disabled_manually' else None
+    except Exception:
+        return None
+
+
 def _ex_path(name):
     import os as _os
     for d in (_EX_DIR, _EX_DIR + '/archive_p2'):
@@ -1389,6 +1410,9 @@ def _():
     ⚠️ 시작 게이트(start_gate.json)가 일부러 막고 있는 동안은 안 자라는 게 정상이다."""
     import os as _os
     import datetime as _dt
+    r_ = _ex_retired()
+    if r_:
+        return True, f'옛 전수 측정은 일부러 꺼 둠 — {r_}(다시 켜면 이 점검이 살아난다)'
     g = {}
     gp = _os.path.join(BASE, _EX_DIR, 'start_gate.json')
     if _os.path.exists(gp):

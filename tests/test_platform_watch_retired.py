@@ -35,3 +35,15 @@ def test_retired_but_inactivity_off_still_alarms(monkeypatch):
         dict(id=1, name='research-exhaustive', path='.github/workflows/research-exhaustive.yml', state='disabled_inactivity'),
     ])
     assert 'research-exhaustive' in bad
+
+
+def test_known_answers_retired_only_when_manually_off(monkeypatch):
+    import subprocess
+    K = importlib.import_module('known_answers')
+
+    class R:
+        def __init__(self, out): self.stdout = out
+    monkeypatch.setattr(subprocess, 'run', lambda *a, **k: R('disabled_manually\n'))
+    assert K._ex_retired()
+    monkeypatch.setattr(subprocess, 'run', lambda *a, **k: R('active\n'))
+    assert K._ex_retired() is None                      # 다시 켜면 원래 점검
