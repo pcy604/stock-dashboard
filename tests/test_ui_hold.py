@@ -22,7 +22,7 @@ def test_모든_구간이_보이거나_빠진_이유가_있다():
         for f in D[m]['f']:
             r = [x for x in R if x[0] == U._fname(f)]
             lab = list(U._band_labels(f, plan=p).values())
-            assert sum(x[2] < 2 for x in r) == len(D[m]['f'][f]) and 1 <= sum(x[2] == 1 for x in r) <= 2
+            assert sum(x[2] < 2 for x in r) == len(D[m]['f'][f])
             assert (len(r) == len(lab)) or any(x[2] == 2 for x in r), (m, f)
     k = [x[1] for x in H.rows(U, 'KR', D['KR']) if x[0] == 'PER']
     assert k[:3] == ['적자', '0~5', '5~10'] and k[-2:] == ['60~100', '100 이상']
@@ -30,7 +30,7 @@ def test_모든_구간이_보이거나_빠진_이유가_있다():
 
 def test_강조와_부호는_기본이_아니다():
     assert 'beat:false' in H.JS and 'checked' not in H.HTML
-    assert 'Math.abs(v).toFixed(1)}</button>' in H.JS
+    assert '>${Math.abs(v).toFixed(1)}${sub' in H.JS
     assert re.findall(r'</i>(.)', H.HTML) == ['+', '−']
 
 
@@ -38,3 +38,11 @@ def test_비용은_왕복이고_화면에_적힌다():
     assert H.COST == {'KR': 1.0, 'US': .6}                    # 편도 0.5% · 0.3%
     p = H.payload(U, ['KR', 'US'], D)
     assert [m['cost'] for m in p['m']] == [1.0, .6] and [len(H.payload(U, [m], D)['m']) for m in ('KR', 'US')] == [1, 1]
+
+
+def test_밸류에이션_펀더멘털_기술적_지표로_묶는다():
+    for m in ('KR', 'US'):
+        g = [H.group(f) for f in D[m]['f']]
+        assert [g.count(x) for x in H.GROUP] == [3, 8, 11]
+        R = [H.payload(U, [m], D)['m'][0]['group'][x[0]] for x in H.rows(U, m, D[m])]
+        assert R == sorted(R, key=list(H.GROUP).index)          # 묶음이 섞이지 않는다

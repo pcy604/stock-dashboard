@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """보유 기간별 수익률 — 팩터 구간 × 보유 기간 색 지도(2026-12-28 차니).
 
+팩터마다 기간별 Best·Worst 구간을 대표로 보여 주고, 누르면 모든 구간을 편다(처음에는 양 끝 구간이었으나 한국은 Best 176칸 중 129칸이 양 끝이 아니었다).
 기본은 실제 수익률 그대로. '지수를 이긴 칸만 강조'는 원하는 사람만 켜는 선택 사항이다.
 누를 때마다 서버를 다시 돌리지 않도록 강조·펼치기·칸 비교는 브라우저 안에서 끝낸다.
 색은 연구실 다른 그림과 같다(+ 파랑 / − 주황). 글자의 부호는 빼고 색으로만 구분한다.
@@ -19,6 +20,8 @@ INDEX = {'KR': ('코스피', '를'), 'US': ('S&P 500', '을')}
 ABOUT = {'KR': '한국은 전체 종목(상장폐지 포함), 2004년부터이며 ROE와 부채비율은 2016년부터입니다.',
          'US': '미국은 시가총액 30억 달러 이상, 2010년부터이며 상장폐지 종목이 빠져 있어 실제보다 높게 나올 수 있습니다.'}
 
+GROUP = {'밸류에이션': ('per', 'psr', 'pbr'), '펀더멘털': ('rev_yoy', 'op_yoy', 'ni_yoy', 'rev_qoq', 'opm', 'roe', 'oi_g', 'debt'), '기술적 지표': ()}     # 앞의 둘에 없으면 기술적 지표
+
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=1)
 def _load(mtime: float) -> dict:
@@ -34,13 +37,15 @@ def _gap(a: str, b: str) -> str:
     return f'{lo} 이상' if b.endswith('이상') else f"{lo}~{b.split('~')[-1]}"
 
 
+def group(f: str) -> str:
+    return next((g for g, x in GROUP.items() if f in x), '기술적 지표')
+
+
 def rows(EX, mk: str, m: dict) -> list:
-    """[팩터, 구간, 종류(1 양 끝 · 0 사이 · 2 종목이 적어 뺀 구간), 수익률, 같은 주의 지수]."""
+    """[팩터, 구간, 종류(0 측정 · 2 종목이 적어 뺀 구간), 수익률, 같은 주의 지수]. 묶음(밸류에이션 → 펀더멘털 → 기술적 지표) 순서."""
     out = []
-    for f, got in m['f'].items():
+    for f, got in sorted(m['f'].items(), key=lambda x: list(GROUP).index(group(x[0]))):
         lab = [str(v) for v in EX._band_labels(f, plan={'KR': 'p3', 'US': 'p4'}[mk]).values()]
-        have = [j for j in range(len(lab)) if str(j) in got]
-        real = [j for j in have if lab[j] not in ('적자', '자본잠식')] or have
         few, nm = [], EX._fname(f)
         for j in range(len(lab) + 1):
             if j < len(lab) and str(j) not in got:
@@ -50,7 +55,7 @@ def rows(EX, mk: str, m: dict) -> list:
                 out.append([nm, _gap(lab[few[0]], lab[few[-1]]), 2])
                 few = []
             if j < len(lab):
-                out.append([nm, lab[j], int(j in (real[0], real[-1])), *got[str(j)]])
+                out.append([nm, lab[j], 0, *got[str(j)]])
     return out
 
 
@@ -79,8 +84,9 @@ th{font-weight:600;color:#4b5563;font-size:12.5px;padding:0;text-align:center;wh
 td{padding:0}.map td button{all:unset;box-sizing:border-box;display:block;width:100%;height:25px;line-height:25px;text-align:center;border-radius:3px;cursor:pointer;font-size:12.5px;font-weight:600}
 .map td button.off{background:#f3f4f6!important;color:#6b7280!important;font-weight:450}.map td button.sel{box-shadow:inset 0 0 0 2px #111827}
 .map button:focus-visible{outline:3px solid #2453c8;outline-offset:0}
-.few{font-size:12px;color:#4b5563;background:#f3f4f6;border-radius:3px;height:25px;padding:0 8px}.gap td{height:5px}
-@media(max-width:600px){.card{padding:8px 10px 12px}.map{width:440px}.f{width:74px;font-size:12px}.b{left:75px;width:58px;font-size:12px}.map td button{height:28px;line-height:28px;font-size:12px}}
+.few{font-size:12px;color:#4b5563;background:#f3f4f6;border-radius:3px;height:25px;padding:0 8px}.gap td{height:2px}.g th{text-align:left;padding:12px 0 4px;border-bottom:2px solid #111827}.g span{position:sticky;left:0;font-size:14px;font-weight:700;color:#111827}
+.map .bw td button{height:37px;line-height:1.2;padding-top:4px;font-size:13px}.bw small{display:block;font-size:11px;font-weight:500;white-space:nowrap}.bw .b{font-weight:700;color:#111827}
+@media(max-width:600px){.card{padding:8px 10px 12px}.map{width:520px}.f{width:74px;font-size:12px}.b{left:75px;width:58px;font-size:12px}.map td button{height:28px;line-height:28px;font-size:12px}}
 '''
 
 JS = r'''
@@ -91,28 +97,31 @@ export default function({data,parentElement:R}){
  const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(1)+'%',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const key=r=>r[0]+'|'+r[1],win=(r,i)=>r[3][i]!=null&&r[3][i]>r[4][i];
  function draw(){
-  const M=D[S.m],ix=esc(M.ix),real=M.rows.filter(r=>r[2]<2),rows=M.rows.filter(r=>r[2]===1||S.open.has(r[0])),cnt=n=>real.filter(r=>r[0]===n).length;
+  const M=D[S.m],ix=esc(M.ix),real=M.rows.filter(r=>r[2]<2),names=[...new Set(M.rows.map(r=>r[0]))],cnt=n=>real.filter(r=>r[0]===n).length,
+   pick=(L,d)=>P.map((_,i)=>L.filter(r=>r[3][i]!=null).reduce((a,b)=>!a||d*(b[3][i]-a[3][i])>0?b:a,null));
   const mx=P.map((_,i)=>{const a=real.map(r=>Math.abs(r[3][i]??0)).sort((x,y)=>x-y);return a[Math.floor(a.length*.97)]||1});
-  const cell=(v,i,off,id,t)=>{if(v==null)return'<td></td>';const[b,k]=hex(v,mx[i]);return`<td><button ${id} class="${off?'off':''}" style="background:${b};color:${k}" aria-label="${t} ${P[i]} ${f(v)}">${Math.abs(v).toFixed(1)}</button></td>`};
+  const cell=(v,i,off,id,t,sub='')=>{if(v==null)return'<td></td>';const[b,k]=hex(v,mx[i]);return`<td><button ${id} class="${off?'off':''}" style="background:${b};color:${k}" aria-label="${t} ${sub} ${P[i]} ${f(v)}">${Math.abs(v).toFixed(1)}${sub?`<small>${sub}</small>`:''}</button></td>`};
   $('.map thead').innerHTML='<tr><th class="f"></th><th class="b"></th>'+P.map(p=>`<th>${p}</th>`).join('')+'</tr>';
   let h='';[['전 종목 평균',M.avg],[ix,M.idx]].forEach(([n,a])=>{h+=`<tr><th class="f" colspan="2" scope="row"><span>${n}</span></th>${a.map((v,i)=>cell(v,i,false,'',n)).join('')}</tr>`});h+='<tr class="gap"><td colspan="10"></td></tr>';
-  let n=0,w=0,net=0,prev='';
-  rows.forEach(r=>{const a=esc(r[0]),l=esc(r[1]),o=S.open.has(r[0]),c=cnt(r[0]);h+='<tr>';
-   if(r[0]!==prev)h+=`<th class="f" scope="rowgroup" rowspan="${rows.filter(x=>x[0]===r[0]).length}">${c>2?`<button class="fx" data-f="${a}" aria-expanded="${o}">${a} <em>${o?'접기 ▴':c+'개 ▾'}</em></button>`:`<span>${a}</span>`}</th>`;prev=r[0];
-   h+=`<th class="b" scope="row">${l}</th>`;
-   if(r[2]===2){h+=`<td colspan="8" class="few">해당 종목이 평균 ${data.few}개 미만이라 표시하지 않습니다.</td></tr>`;return}
-   for(let i=0;i<P.length;i++){const v=r[3][i],x=win(r,i);if(v!=null){n++;w+=x;net+=v-M.cost>r[4][i]}h+=cell(v,i,S.beat&&!x,`data-k="${esc(key(r))}" data-i="${i}"`,a+' '+l)}h+='</tr>'});
+  let n=0,w=0,net=0,G='';
+  names.forEach(nm=>{const a=esc(nm),o=S.open.has(nm),L=real.filter(r=>r[0]===nm),all=o?M.rows.filter(r=>r[0]===nm):[];
+   if(M.group[nm]!==G){G=M.group[nm];h+=`<tr class="g"><th colspan="10" scope="colgroup"><span>${esc(G)}</span></th></tr>`}
+   [['Best',pick(L,1)],['Worst',pick(L,-1)]].forEach(([t,B],k)=>{h+='<tr class="bw">'+(k?'':`<th class="f" scope="rowgroup" rowspan="${2+all.length}"><button class="fx" data-f="${a}" aria-expanded="${o}">${a} <em>${o?'접기 ▴':cnt(nm)+'개 ▾'}</em></button></th>`)+`<th class="b" scope="row">${t}</th>`;
+    B.forEach((r,i)=>{if(!r){h+='<td></td>';return}const x=win(r,i);n++;w+=x;net+=r[3][i]-M.cost>r[4][i];h+=cell(r[3][i],i,S.beat&&!x,`data-k="${esc(key(r))}" data-t="${t}" data-i="${i}"`,a+' '+t,esc(r[1]))});h+='</tr>'});
+   all.forEach(r=>{const l=esc(r[1]);h+=`<tr><th class="b" scope="row">${l}</th>`;
+    if(r[2]===2){h+=`<td colspan="8" class="few">해당 종목이 평균 ${data.few}개 미만이라 표시하지 않습니다.</td></tr>`;return}
+    P.forEach((_,i)=>{h+=cell(r[3][i],i,S.beat&&!win(r,i),`data-k="${esc(key(r))}" data-t="" data-i="${i}"`,a+' '+l)});h+='</tr>'})});
   $('.map tbody').innerHTML=h;$('.beat').checked=S.beat;
   $('.bar .seg').innerHTML=D.length>1?D.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===S.m}">${m.name}</button>`).join(''):'';
   const i=S.sel&&S.sel[1],s=S.sel&&real.find(r=>key(r)===S.sel[0]);
   $('.say').textContent=s&&s[3][i]!=null?`${s[0]} ${s[1]}, ${P[i]} 보유: 평균 ${f(s[3][i])} · 같은 기간 ${M.ix} ${f(s[4][i])} · 지수 ${win(s,i)?'상회':'하회'}`
-   :S.beat?`${M.ix}${M.jo} 이긴 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:'양 끝 구간만 표시했습니다. 팩터를 누르면 사이 구간이 펼쳐지고, 칸을 누르면 지수와 비교됩니다.';
-  if(s)$(`[data-k="${CSS.escape(S.sel[0])}"][data-i="${i}"]`)?.classList.add('sel');
+   :S.beat?`${M.ix}${M.jo} 이긴 Best·Worst 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:'팩터마다 그 기간의 수익률이 가장 높은 구간(Best)과 가장 낮은 구간(Worst)입니다. 팩터를 누르면 모든 구간이 펼쳐집니다.';
+  if(s)$(`[data-k="${CSS.escape(S.sel[0])}"][data-t="${S.sel[2]}"][data-i="${i}"]`)?.classList.add('sel');
  }
  const click=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;let back;
   if(d.m!=null){S.m=+d.m;S.sel=null;back=`[data-m="${d.m}"]`}
   else if(d.f!=null){S.open.has(d.f)?S.open.delete(d.f):S.open.add(d.f);back=`[data-f="${CSS.escape(d.f)}"]`}
-  else if(d.k!=null){const s=[d.k,+d.i];S.sel=S.sel&&S.sel+''===s+''?null:s;back=`[data-k="${CSS.escape(d.k)}"][data-i="${d.i}"]`}
+  else if(d.k!=null){const s=[d.k,+d.i,d.t];S.sel=S.sel&&S.sel+''===s+''?null:s;back=`[data-k="${CSS.escape(d.k)}"][data-t="${d.t}"][data-i="${d.i}"]`}
   else return;draw();$(back)?.focus({preventScroll:true})};
  const flip=e=>{if(!e.target.matches('.beat'))return;S.beat=e.target.checked;S.sel=null;draw()};
  R.addEventListener('click',click);R.addEventListener('change',flip);draw();
@@ -122,7 +131,7 @@ export default function({data,parentElement:R}){
 
 
 def payload(EX, mkts: list, d: dict) -> dict:
-    M = [dict(name=EX.MK[m], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m], avg=d[m]['avg'], idx=d[m]['idx'], rows=rows(EX, m, d[m])) for m in mkts if m in d]
+    M = [dict(name=EX.MK[m], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m], group={EX._fname(f): group(f) for f in d[m]['f']}, avg=d[m]['avg'], idx=d[m]['idx'], rows=rows(EX, m, d[m])) for m in mkts if m in d]
     return dict(m=M, span=[SPAN[w] for w in d['weeks']], few=d['few'])
 
 
