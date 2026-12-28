@@ -138,6 +138,8 @@ def entries(g):
         for i in f:w_=int(g.integers(max(1,round(NB[i]*.2)),NB[i]));a=int(g.integers(0,NB[i]-w_+1));lo.append(a);hi.append(a+w_-1)
         yield f,tuple(lo),tuple(hi)
 def rule(g):return tuple(int(g.integers(s)) for s in SZ)+(int(g.integers(6)),)
+def full(x):  # 노는 현금을 만드는 규칙을 전부 끈다: 처음부터 전액 · 빈자리 나눔 · 상한·지수 이평·쉬는 달 없음. 교체·종목 수·순서·매도는 무작위
+    x=list(x);x[6]=x[7]=x[8]=x[11]=0;x[12]=1;return tuple(x)
 if __name__=='__main__':
     A,C=orders();g=np.random.default_rng([seed,ui,mode=='cell']);T=time.time();rows=[];Y=[];r=np.zeros(W);info=np.zeros(3);nm,k_=(int(v) for v in (sys.argv[8].split('/') if len(sys.argv)>8 else (0,1)));go(((0,),(0,),(0,)),DEF+(0,));T0=time.time();done=True
     for q,c in enumerate(entries(g)):
@@ -145,5 +147,5 @@ if __name__=='__main__':
         if q%k_!=nm:continue
         if time.time()-T0>sec:done=False;break
         for h in range(REP+1):
-            rl=((2,4,5,6)[h],5,5,3,0,0,0,0,0,0,1,0,1,0) if mode=='pure' else DEF+(0,) if h==0 else rule(g);go(c,rl,r,info);y=np.zeros((3,NY));cg,dd=summ(r,b,yi,y[0],y[1],y[2]);rows.append((q,h,len(c[0]),*rl,cg,dd,*info,str(c[0])+str(c[1])+str(c[2])));Y.append(y.astype('float32'))
+            rl=((2,4,5,6)[h],5,5,3,0,0,0,0,0,0,1,0,1,0) if mode=='pure' else full(rule(g)) if mode=='full' else DEF+(0,) if h==0 else rule(g);go(c,rl,r,info);y=np.zeros((3,NY));cg,dd=summ(r,b,yi,y[0],y[1],y[2]);rows.append((q,h,len(c[0]),*rl,cg,dd,*info,str(c[0])+str(c[1])+str(c[2])));Y.append(y.astype('float32'))
     d=pd.DataFrame(rows,columns=['q','h','nf',*AX,'fk','CAGR','MDD','sell','hold','inv','cond']);d.to_parquet(f'{xd}/R_{m}_{ui}_{mode}_{seed+100*FAKE}_{nm}.parquet');np.save(f'{xd}/Y_{m}_{ui}_{mode}_{seed+100*FAKE}_{nm}.npy',np.array(Y));print(m,ui,mode,len(d),'초',round(time.time()-T0),'다 끝남' if done else '시간 끝',flush=True)

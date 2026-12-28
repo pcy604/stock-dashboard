@@ -64,12 +64,13 @@ class Doc:
             return f'⟪{m[2].strip()}⟫'
         s = re.sub(r'\{%(?!\s*end)(.*?)%\}(.*?)\{%\s*end\s*%\}', cond, s, flags=re.S)
         s = html.escape(s, quote=False)
-        s = re.sub(r'\{\{(.*?)\}\}', lambda m: '<span class="q">' + fmt(self.val(m[1].split('|')[0]), (m[1].split('|') + [''])[1].strip()) + '</span>', s)
+        s = re.sub(r'\{\{(.*?)\}\}', lambda m: '<span class="q">' + fmt(self.val(re.split('[|\x01]', m[1])[0]), (re.split('[|\x01]', m[1]) + [''])[1].strip()) + '</span>', s)
         s = re.sub(r'\[\[(.*?)\]\]', r'\1', s); s = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', s); s = re.sub(r'`(.+?)`', r'<code>\1</code>', s)
         return s.replace('⟪', '<mark class="re"><b>재검토 필요</b> ').replace('⟫', '</mark>')
 
     def body(self, t, name):
-        self.lint(t, name); out = []; cap = None
+        self.lint(t, name); t = re.sub(r'\{\{.*?\}\}', lambda m: m[0].replace('|', '\x01'), t); out = []  # 표의 칸 나누기와 섞이지 않게
+        out = []; cap = None
         for b in re.split(r'\n\s*\n', t.strip()):
             b = b.strip('\n')
             m = re.match(r'\{(fig|tab) (.+)\}$', b.split('\n')[0])
