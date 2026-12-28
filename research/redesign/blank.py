@@ -1,5 +1,6 @@
 # 백지 시험: 기본값 없음. 조건에 맞는 종목을 같은 금액으로 전액 매수. 손절·RS·지수 이평·불타기·비중 상한·최소 칸·쉬는 달 전부 없음.
 # 종목이 많을 때 = 다 산다 / 시총 큰 순 N / 시총 작은 순 N (N 10·20·50). 교체 주기 1·4·12·26·52주를 모두 잰다(정하지 않는다). 맞는 종목이 0개일 때만 현금.
+# MCAP=시총표 이면 같은 금액 대신 시총 비중으로 산다.
 # python blank.py KR|US 범위 초 P폴더 X폴더 [조각/전체]   · FAKE=n 이면 신호를 엉뚱한 종목에 붙인 가짜 자료
 import sys;m,ui,sec,p_,xd=sys.argv[1:6];LIM=float(sec);part=sys.argv[6] if len(sys.argv)>6 else '0/1';sys.argv=['',m,ui,'cell','1','0',p_,xd]
 from rules import *
@@ -69,6 +70,13 @@ def sim(pk,cn,sel,n,R,O,LC,last,t0,W,cost,res,info):
                 j=ids[i];r=LC[u,j]/(O[u,j] if O[u,j]>0 else LC[u,j]);w[j]*=r if np.isfinite(r) else 1.;v+=w[j]
             hc+=nh;inv+=1-cash/v;res[q]+=(v/v0-1)/T;v0=v
     info[0]=hc/W/T;info[1]=inv/W/T;info[2]=tn/T/W*52
+import inspect
+TAG='m' if os.environ.get('MCAP') else ''
+MC=np.load(os.environ['MCAP']).astype(float)[t0:t0+W] if os.environ.get('MCAP') else None
+if MC is not None: # 같은 계산기에서 목표 금액만 시총에 비례하게
+    t=inspect.getsource(sim.py_func).replace('@nb.njit','').replace('def sim(','def simw(').replace('cost,res,info)','cost,res,info,MC)')
+    A="if O[u,j]>0:tg[j]=True;mt+=1";assert t.count(A)==1;t=t.replace(A,'if O[u,j]>0:tg[j]=True;mt+=1;ms+=MC[q,j]').replace('mt=0\n                for i in range(a,b_):\n                    j=pk','mt=0;ms=0.\n                for i in range(a,b_):\n                    j=pk',1)
+    t=t.replace('(x if tg[j] else 0.)-w[j]','(x*mt*MC[q,j]/ms if tg[j] else 0.)-w[j]').replace('t_+=x\n','t_+=x*mt*MC[q,j]/ms\n');n_=t.count('w[j]=x;');t=t.replace('w[j]=x;','w[j]=x*mt*MC[q,j]/ms;');assert n_==2 and t.count('MC[q,j]/ms')==4 and 'ms=0.' in t,(n_,t.count('MC[q,j]/ms'));exec(t);simw=nb.njit(simw);sim=lambda *a:simw(*a,MC)
 if __name__=='__main__':
     K=np.load(f'{xd}/K_{m}_{ui}.npy',mmap_mode='r')
     if FAKE:K=fake(K)
@@ -86,4 +94,4 @@ if __name__=='__main__':
             if s and mx<=N_:continue
             for ri,R in enumerate(RR):
                 sim(pk,cn,s,N_,R,O,LC,last,t0,W,COST,r,f3);x=r[s0:];y=np.zeros((4,NY));cg,dd=summ(x,b[s0:],yi[s0:],y[0],y[1],y[2]);y[3]=np.bincount(yi[s0:],minlength=NY);rows.append((q,len(f),vi,ri,s0,cg,bc,dd,f3[0]*W/(W-s0),f3[1]*W/(W-s0),f3[2]*W/(W-s0),str(f)+str(lo)));Y.append(y.astype('float32'))
-    d=pd.DataFrame(rows,columns=['q','nf','sel','ri','s0','CAGR','BM','MDD','hold','inv','turn','cond']);d.to_parquet(f'{xd}/R_{m}_{ui}_blank_{FAKE}_{a}.parquet');np.save(f'{xd}/Y_{m}_{ui}_blank_{FAKE}_{a}.npy',np.array(Y));print(m,ui,'가짜%d'%FAKE,len(d),'조건',d.q.nunique(),'초',round(time.time()-T0),'다 끝남' if done else '시간 끝',flush=True)
+    d=pd.DataFrame(rows,columns=['q','nf','sel','ri','s0','CAGR','BM','MDD','hold','inv','turn','cond']);d.to_parquet(f'{xd}/R_{m}_{ui}_blank_{TAG}{FAKE}_{a}.parquet');np.save(f'{xd}/Y_{m}_{ui}_blank_{TAG}{FAKE}_{a}.npy',np.array(Y));print(m,ui,'가짜%d'%FAKE+TAG,len(d),'조건',d.q.nunique(),'초',round(time.time()-T0),'다 끝남' if done else '시간 끝',flush=True)

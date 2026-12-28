@@ -1,3 +1,4 @@
+# MCAP=파일 이면 같은 금액 대신 시총 비중으로 산다.
 # 팩터 구간 하나 × 투자 기간: 구간 안 종목을 같은 금액으로 전부 사서 1~104주마다 교체. python horizon.py KR|US 범위 P폴더 X폴더 출력parquet
 import sys;m,ui,p_,xd,out=sys.argv[1:6];sys.argv=['',m,ui,'1',p_,xd]
 from blank import *

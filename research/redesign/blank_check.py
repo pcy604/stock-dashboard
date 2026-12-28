@@ -16,8 +16,8 @@ def slow(f,j,s,n,R):
                 if s==1:c=c[-n:]
                 if s==2:c=c[:n]
                 c=[k for k in c if O[u,k]>0];lk={k:v for k,v in h.items() if not O[u,k]>0};tot=cash+sum(h.values());free=tot-sum(lk.values());c=[] if free<1e-9*tot else c;x=free/len(c) if c else 0
-                fee=COST*sum(abs((x if k in c else 0)-h.get(k,0)) for k in set(c)|(set(h)-set(lk)));free-=fee;h=dict(lk)
-                for k in c:h[k]=free/len(c)
+                W_={k:(float(MC[q,k]) if MC is not None else 1.) for k in c};z=sum(W_.values());fee=COST*sum(abs((free*W_[k]/z if k in c else 0)-h.get(k,0)) for k in set(c)|(set(h)-set(lk)));free-=fee;h=dict(lk)
+                for k in c:h[k]=free*W_[k]/z
                 cash=0. if c else free
             for k in h:
                 x=LC[u,k]/(O[u,k] if O[u,k]>0 else LC[u,k]);h[k]*=x if np.isfinite(x) else 1

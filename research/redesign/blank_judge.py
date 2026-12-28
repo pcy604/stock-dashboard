@@ -1,8 +1,8 @@
-# 백지 시험 채점. python blank_judge.py KR|US 범위 P폴더 X폴더 지수(KODEX200 파일|-) 출력json [가짜번호]
+# 백지 시험 채점. python blank_judge.py KR|US 범위 P폴더 X폴더 지수(KODEX200 파일|-) 출력json [자료꼬리표 0=같은 금액, m0=시총 비중, 0,m0=둘 다, 1~3·m1~m3=가짜]
 import sys,glob,json,numpy as np,pandas as pd
 m,ui,pd_,xd,kx,out=sys.argv[1:7];FK=sys.argv[7] if len(sys.argv)>7 else '0';z=np.load(f'{pd_}/P_{m}.npz');t0=int(z['t0']);D=pd.DatetimeIndex(z['D']);W=len(D)-t0-1;Dw=D[t0+1:];ix=z['ix'];b=ix[t0+1:]/ix[t0:-1]-1;yr=np.asarray(Dw.year);ys=np.unique(yr)
 k2=b if kx=='-' else pd.read_parquet(kx)['야후배당'].reindex(Dw).ffill().pct_change().to_numpy();k2=np.where(np.isfinite(k2),k2,b);kl=np.array([np.log1p(k2[yr==y]).sum() for y in ys]);n=np.array([(yr==y).sum() for y in ys]);I=json.load(open(f'{xd}/X_{m}_{ui}.json'))
-fs=sorted(glob.glob(f'{xd}/R_{m}_{ui}_blank_{FK}_*.parquet'));d=pd.concat([pd.read_parquet(f) for f in fs],ignore_index=True);Y=np.concatenate([np.load(f.replace('/R_','/Y_').replace('.parquet','.npy')) for f in fs])
+fs=[f for k in FK.split(',') for f in sorted(glob.glob(f'{xd}/R_{m}_{ui}_blank_{k}_*.parquet'))];d=pd.concat([pd.read_parquet(f) for f in fs],ignore_index=True);Y=np.concatenate([np.load(f.replace('/R_','/Y_').replace('.parquet','.npy')) for f in fs])
 SEL=['다 산다']+[f'{a} {k}' for a in('시총 큰 순','시총 작은 순') for k in(10,20,50)];RR=['매주','4주','12주','26주','52주'];cg=lambda l,w:(np.exp(l*52/w)-1)*100
 d['x']=d.CAGR>d.BM;print(f'■ {m} {I["name"]} · 계산 {len(d):,} · 조건 {d.q.nunique():,} · 투자 비중 {d.inv.mean()*100:.0f}%');J=dict(n=len(d),cond=int(d.q.nunique()),name=I['name'])
 def desc(t):return dict(n=len(t),med=t.CAGR.median(),bm=t.BM.median(),mdd=t.MDD.median(),ret=t.x.mean()*100,c20=int(((t.CAGR>=20)&(t.MDD>=-25)).sum()))
