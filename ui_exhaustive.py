@@ -2302,8 +2302,7 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         fig = go.Figure()
         if bc is not None and bd is not None:
             fig.add_shape(type='rect', x0=bc, x1=xr[1], y0=bd, y1=2, fillcolor=COL[m], opacity=.07, line_width=0, layer='below')
-        rest = v[~hit & (v['market'] == m)] if hit is not None else v[:0]
-        rest = one(rest)
+        rest = one(v.loc[~hit & (v['market'] == m) if hit is not None else slice(0, 0), ['CAGR', 'MDD']])      # 두 열만 — 표를 통째로 복사하면 계산 직후 화면에서 80MB 가 튀었다(2026-12-28)
         if len(rest):                                   # 고르지 않은 전략은 더 옅게 깔아 둔다
             fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers', name='고르지 않은 전략', hoverinfo='skip',
                                        marker=dict(size=3, color='#D5DAE2', opacity=.35)))

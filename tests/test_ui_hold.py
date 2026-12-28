@@ -31,7 +31,7 @@ def test_모든_구간이_보이거나_빠진_이유가_있다():
 def test_동일가중과_시총_비중을_바꿔_볼_수_있다():
     for m in ('KR', 'US'):
         g = D[m]['f']['pbr']['1' if m == 'KR' else '21']
-        assert len(g) == 6 and g[0] != g[2] and len(g[2]) == 8
+        assert len(g) == 12 and g[0] != g[2] and len(g[2]) == 8
         assert abs(D[m]['avg_w'][6] - D[m]['idx'][6]) < 1.5      # 전 종목을 시총 비중으로 사면 지수와 비슷해야 한다
     assert 'm:0,w:0' in H.JS and [x in H.HTML for x in ('동일가중', '시총 비중')] == [True, True]
 
@@ -40,12 +40,18 @@ def test_수익률과_MDD를_바꿔_볼_수_있다():
     for m in ('KR', 'US'):
         for f, bins in D[m]['f'].items():
             for g in bins.values():
-                assert len(g) == 6
-                for v in (g[3], g[5]):                        # 낙폭은 0 이하이고 오래 들수록 깊어진다
+                assert len(g) == 12
+                for v in (g[3], g[5], g[9], g[11]):                        # 낙폭은 0 이하이고 오래 들수록 깊어진다
                     x = [a for a in v if a is not None]
                     assert max(x) <= 0 and x[-1] < x[0], (m, f)
         assert max(D[m]['idx_mdd']) < 0
     assert 'd:0' in H.JS and '>MDD</button>' in H.HTML
+
+
+def test_평균과_중앙값을_바꿔_볼_수_있다():
+    k = D['KR']
+    assert k['idx'][6] > k['idx_med'][0][6] + 3                  # 코스피 1년: 평균이 중앙값보다 크게 높다
+    assert 'a:0' in H.JS and '>중앙값</button>' in H.HTML
 
 
 def test_강조와_부호는_기본이_아니다():

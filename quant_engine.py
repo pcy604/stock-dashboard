@@ -135,6 +135,17 @@ def merged(spec):
 
 # ── 지표 계산 (행 = 주, 열 = 종목) ──────────────────────────────────────
 _MAX_DERIVED = 24        # 파생 행렬 캐시 상한(LRU) — 무한 증가가 배포 앱 메모리 초과 원인(2026-11-01)
+_MAX_DERIVED_MB = 200    # 개수로만 막으면 한국(하나에 17MB)은 400MB 까지 찬다(2026-12-28)
+
+
+def _by_cols(fn, *src, step=400):
+    """시간 방향 계산(이평·RSI·MACD 등)을 종목 400개씩 나눠 한다 — 종목끼리 상관이 없어 결과는 같고 잠깐 쓰는 메모리만 작다(2026-12-28).
+    한꺼번에 하면 float64 중간표가 여럿 겹쳐 한국에서 100~200MB 가 튀었다."""
+    d = src[0]
+    out = np.empty(d.shape, 'float32')
+    for a in range(0, d.shape[1], step):
+        out[:, a:a + step] = np.asarray(fn(*[x.iloc[:, a:a + step] for x in src]))
+    return pd.DataFrame(out, index=d.index, columns=d.columns)
 
 
 class Panel:
@@ -163,8 +174,9 @@ class Panel:
         if 'market' in df.columns:                      # 주마다 소속 시장(이전 상장 반영) — 작은 표만 남긴다
             k = df['market'].isin(['KOSPI', 'KOSDAQ'])
             if k.any():
-                P.sym_market = pd.DataFrame({'sym': df.loc[k, 'sym'], 'date': df.loc[k, 'date'],
-                                             'market': df.loc[k, 'market'].cat.remove_unused_categories()})
+                if not k.all():                         # 전부 해당하면(한국) 골라낸 사본을 만들지 않는다 — 여기서 100MB 가 튀었다(2026-12-28)
+                    df = df.loc[k, ['sym', 'date', 'market']].reset_index(drop=True)
+                P.sym_market = pd.DataFrame({'sym': df['sym'], 'date': df['date'], 'market': df['market'].cat.remove_unused_categories()}, copy=False)
         return P
 
     def __init__(self, df, load=None, columns=None, lazy=False):
@@ -289,39 +301,48 @@ class Panel:
             self._m[key] = v
             return v
         if name == 'ret':
-            v = (c / c.shift(n) - 1) * 100
+            v = _by_cols(lambda c: (c / c.shift(n) - 1) * 100, c)
         elif name == 'ma':
-            v = c.rolling(n, min_periods=n).mean()
+            v = _by_cols(lambda c: c.rolling(n, min_periods=n).mean(), c)
         elif name == 'ma_gap':
-            v = (c / self.get(f'ma:{n}') - 1) * 100
+            v = _by_cols(lambda c, m: (c / m - 1) * 100, c, self.get(f'ma:{n}'))
         elif name == 'dist_hi':
-            v = ((c / self.base('high').rolling(n, min_periods=max(4, n // 2)).max() - 1) * 100).clip(upper=0)
+            v = _by_cols(lambda c, h: ((c / h.rolling(n, min_periods=max(4, n // 2)).max() - 1) * 100).clip(upper=0), c, self.base('high'))
         elif name == 'nh':
-            v = (c >= c.rolling(n, min_periods=max(4, n // 2)).max()).astype(float).where(c.notna())
+            v = _by_cols(lambda c: (c >= c.rolling(n, min_periods=max(4, n // 2)).max()).astype(float).where(c.notna()), c)
         elif name == 'vol_x':
-            vv = self.base('volume')
-            v = vv / vv.shift(1).rolling(n, min_periods=max(2, n // 2)).mean()
+            v = _by_cols(lambda q: q / q.shift(1).rolling(n, min_periods=max(2, n // 2)).mean(), self.base('volume'))
         elif name == 'rsi':
-            d = c.diff()
-            up, dn = d.clip(lower=0), (-d).clip(lower=0)
-            ru, rd = up.ewm(alpha=1 / n, adjust=False).mean(), dn.ewm(alpha=1 / n, adjust=False).mean()
-            v = 100 - 100 / (1 + ru / rd.replace(0, np.nan))
+            def rsi(c):
+                d = c.diff()
+                up, dn = d.clip(lower=0), (-d).clip(lower=0)
+                ru, rd = up.ewm(alpha=1 / n, adjust=False).mean(), dn.ewm(alpha=1 / n, adjust=False).mean()
+                return 100 - 100 / (1 + ru / rd.replace(0, np.nan))
+            v = _by_cols(rsi, c)
         elif name == 'macd_hist':
-            m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
-            v = m - m.ewm(span=9, adjust=False).mean()
+            def macd(c):
+                m = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean()
+                return m - m.ewm(span=9, adjust=False).mean()
+            v = _by_cols(macd, c)
         elif name == 'turnover':
-            v = (c * self.base('volume')).rolling(n, min_periods=max(1, n // 2)).mean()
+            v = _by_cols(lambda c, q: (c * q).rolling(n, min_periods=max(1, n // 2)).mean(), c, self.base('volume'))
         elif name == 'vol':
-            v = (c / c.shift(1) - 1).rolling(n, min_periods=max(4, n // 2)).std() * np.sqrt(52) * 100
+            v = _by_cols(lambda c: (c / c.shift(1) - 1).rolling(n, min_periods=max(4, n // 2)).std() * np.sqrt(52) * 100, c)
         elif name == 'ma_x':
             a_, b_ = (int(x) for x in p.split('-'))
-            v = (self.get(f'ma:{a_}') / self.get(f'ma:{b_}') - 1) * 100
-        elif name == 'rs':
-            r = {k: c / c.shift(k) - 1 for k in (13, 26, 39, 52)}
-            sc = 0.4 * r[13] + 0.2 * r[26] + 0.2 * r[39] + 0.2 * r[52]
-            if self.univ_floor:
-                sc = sc.where(self.base('marcap') >= self.univ_floor)
-            v = sc.rank(axis=1, pct=True) * 99
+            v = _by_cols(lambda x, y: (x / y - 1) * 100, self.get(f'ma:{a_}'), self.get(f'ma:{b_}'))
+        elif name == 'rs':                          # 순위는 그 주 안에서만 매기므로 주를 나눠 계산해도 같다(앞 52주만 덧붙인다)
+            mc = self.base('marcap') if self.univ_floor else None
+            v = np.empty(c.shape, 'float32')
+            for i in range(0, len(c), 200):
+                k0 = max(0, i - 52)
+                x = c.iloc[k0:i + 200]
+                r = {k: x / x.shift(k) - 1 for k in (13, 26, 39, 52)}
+                sc = 0.4 * r[13] + 0.2 * r[26] + 0.2 * r[39] + 0.2 * r[52]
+                if self.univ_floor:
+                    sc = sc.where(mc.iloc[k0:i + 200] >= self.univ_floor)
+                v[i:i + 200] = np.asarray(sc.iloc[i - k0:].rank(axis=1, pct=True) * 99)
+            v = pd.DataFrame(v, index=c.index, columns=c.columns)
         elif name == 'rs_chg':                      # 2026-11-06 차니: RS 의 방향(속도) — 지금 RS − n주 전 RS (백분위 점수 차)
             rs = self.get('rs')
             v = rs - rs.shift(n)
@@ -336,7 +357,7 @@ class Panel:
             raise KeyError(f'모르는 필드: {key}')
         v = v.astype('float32')
         self._m[key] = v
-        while len(self._m) > _MAX_DERIVED:
+        while len(self._m) > _MAX_DERIVED or (len(self._m) > 1 and len(self._m) * v.size * 4 > _MAX_DERIVED_MB * 2 ** 20):
             self._m.pop(next(iter(self._m)))
         return v
 
@@ -371,17 +392,19 @@ def _pct_cond(M, op, val, base):
     base: 다른 조건을 전부 통과한 종목 마스크(시간×종목, bool ndarray).
     모수가 2종목 미만인 주는 **전부 False** — 2종목 중 하위 30% 는 뜻이 없다.
     """
-    X = M.where(pd.DataFrame(base, index=M.index, columns=M.columns))
-    q = X.rank(axis=1, pct=True, na_option='keep')
-    enough = X.notna().sum(axis=1) >= 2
-    if op == 'pct<=':
-        r = q <= float(val)
-    elif op == 'pct>=':
-        r = q >= float(val)
-    else:
-        lo, hi = val
-        r = (q >= float(lo)) & (q <= float(hi))
-    return r.where(enough, False).fillna(False)
+    out = np.zeros(M.shape, bool)
+    for i in range(0, len(M), 200):                      # 순위는 그 주 안에서만 매긴다 → 200주씩 나눠도 같다(2026-12-28 메모리)
+        X = M.iloc[i:i + 200].where(base[i:i + 200])
+        q = X.rank(axis=1, pct=True, na_option='keep')
+        if op == 'pct<=':
+            r = q <= float(val)
+        elif op == 'pct>=':
+            r = q >= float(val)
+        else:
+            lo, hi = val
+            r = (q >= float(lo)) & (q <= float(hi))
+        out[i:i + 200] = r.values & (X.notna().sum(axis=1) >= 2).values[:, None]
+    return pd.DataFrame(out, index=M.index, columns=M.columns)
 
 
 def parse_logic(expr, n):
