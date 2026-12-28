@@ -138,7 +138,7 @@
    "what": "Streamlit 12h 재시작"
   },
   {
-   "cover": "alarm",
+   "cover": "ok",
    "id": "R3",
    "note": "워크플로 state 와 마지막 성공 시각을 본다",
    "watch": "l1:workflows",
@@ -209,10 +209,8 @@
   }
  ],
  "workflows": {
-  "bad": [
-   "research-exhaustive"
-  ],
+  "bad": [],
   "error": "",
-  "total": 65
+  "total": 67
  }
 }
