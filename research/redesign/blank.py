@@ -4,7 +4,7 @@
 import sys;m,ui,sec,p_,xd=sys.argv[1:6];LIM=float(sec);part=sys.argv[6] if len(sys.argv)>6 else '0/1';sys.argv=['',m,ui,'cell','1','0',p_,xd]
 from rules import *
 RR=(1,4,12,26,52);SEL=[(0,0)]+[(s,n) for s in(1,2) for n in(10,20,50)] # 0 전부, 1 큰 순, 2 작은 순
-@nb.njit(cache=True)
+@nb.njit
 def baskets(B,f,j,A22,C22,pk,cn):
     mx=0
     for q in range(len(cn)):
@@ -16,7 +16,7 @@ def baskets(B,f,j,A22,C22,pk,cn):
             if g:pk[q,c]=s;c+=1
         cn[q]=c;mx=max(mx,c)
     return mx
-@nb.njit(cache=True)
+@nb.njit
 def sim(pk,cn,sel,n,R,O,LC,last,t0,W,cost,res,info):
     T=min(R,4);res[:]=0.;N=O.shape[1];w=np.zeros(N);ids=np.empty(N,np.int64);tg=np.zeros(N,np.bool_);hc=0.;inv=0.;tn=0.
     for s in range(T):
@@ -74,7 +74,7 @@ if __name__=='__main__':
     if FAKE:K=fake(K)
     k22=np.where(np.isfinite(K[22]),K[22],9.);A22=np.argsort(k22,axis=1,kind='stable').astype('int32');C22=(k22<9).sum(1);del K
     pk=np.empty((W,A22.shape[1]),'int32');cn=np.zeros(W,'int64');r=np.zeros(W);f3=np.zeros(3);a,n=(int(v) for v in part.split('/'));rows=[];Y=[];T0=0;done=True
-    for q,(f,lo,hi) in enumerate(entries(None)):
+    for q,(f,lo,hi) in enumerate(itertools.islice(entries(None),32597)):
         if q>=32597:break
         if q%n!=a:continue
         mx=baskets(B,np.array(f),np.array(lo),A22,C22,pk,cn);w0=np.flatnonzero(cn>0)
