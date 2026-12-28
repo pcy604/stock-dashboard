@@ -34,6 +34,7 @@ import json
 import math
 import os
 import re
+import sys
 
 import numpy as np
 import pandas as pd
@@ -3887,8 +3888,11 @@ def render(tsrc, market: str | None = None):
     shown = _tops(DP, v, mkts, tsrc, period=_per)
     _exact_block(shown or [], _per)
     st.divider()
-    more = st.pills('자세히 보기', ['팩터별 성적', '팩터 개수별 성적', '수익률 분포', '해석과 한계', '측정 방법', '측정 기록'], key='exh_more')
-    if more == '팩터별 성적':
+    more = st.pills('자세히 보기', ['보유 기간별 수익률', '팩터별 성적', '팩터 개수별 성적', '수익률 분포', '해석과 한계', '측정 방법', '측정 기록'], key='exh_more')
+    if more == '보유 기간별 수익률':
+        import ui_hold
+        ui_hold.render(sys.modules[__name__], mkts, tsrc)
+    elif more == '팩터별 성적':
         _factor(D, F, mkts, int(mins), tsrc)
     elif more == '팩터 개수별 성적':
         _by_count(DP, mkts, int(mins), _per, tsrc)

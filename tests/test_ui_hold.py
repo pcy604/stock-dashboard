@@ -1,0 +1,40 @@
+"""보유 기간별 수익률 지도 — 기본은 전체 표시, 지수 비교는 선택 사항(2026-12-28 차니)."""
+import json
+import re
+
+import ui_exhaustive as U
+import ui_hold as H
+
+D = json.load(open(H.PATH, encoding='utf-8'))
+
+
+def test_두_시장_팩터_22개와_여덟_기간이_모두_있다():
+    for m in ('KR', 'US'):
+        assert len(D[m]['f']) == 22 and len(D[m]['avg']) == len(D[m]['idx']) == len(D['weeks']) == 8
+        assert all(U._fname(f) != f for f in D[m]['f'] if f not in ('per', 'psr', 'pbr', 'roe', 'rs'))
+    assert set(D['weeks']) == set(H.SPAN)
+
+
+def test_모든_구간이_보이거나_빠진_이유가_있다():
+    """PER 0~5 다음 줄이 바로 100 이상이라 사이 구간이 없는 것처럼 보였다."""
+    for m, p in (('KR', 'p3'), ('US', 'p4')):
+        R = H.rows(U, m, D[m])
+        for f in D[m]['f']:
+            r = [x for x in R if x[0] == U._fname(f)]
+            lab = list(U._band_labels(f, plan=p).values())
+            assert sum(x[2] < 2 for x in r) == len(D[m]['f'][f]) and 1 <= sum(x[2] == 1 for x in r) <= 2
+            assert (len(r) == len(lab)) or any(x[2] == 2 for x in r), (m, f)
+    k = [x[1] for x in H.rows(U, 'KR', D['KR']) if x[0] == 'PER']
+    assert k[:3] == ['적자', '0~5', '5~10'] and k[-2:] == ['60~100', '100 이상']
+
+
+def test_강조와_부호는_기본이_아니다():
+    assert 'beat:false' in H.JS and 'checked' not in H.HTML
+    assert 'Math.abs(v).toFixed(1)}</button>' in H.JS
+    assert re.findall(r'</i>(.)</span>', H.HTML) == ['+', '−']
+
+
+def test_비용은_왕복이고_화면에_적힌다():
+    assert H.COST == {'KR': 1.0, 'US': .6}                    # 편도 0.5% · 0.3%
+    p = H.payload(U, ['KR', 'US'], D)
+    assert [m['cost'] for m in p['m']] == [1.0, .6] and [len(H.payload(U, [m], D)['m']) for m in ('KR', 'US')] == [1, 1]
