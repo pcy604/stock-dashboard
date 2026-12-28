@@ -27,13 +27,16 @@ def meas(tag,c,s,**kw):
     r=UQ.run_raw(m,s,P);e=r['equity'];bm=r['bench'].dropna().reindex(e.index).ffill().bfill();t=r['trades'];y=(e.index[-1]-e.index[0]).days/365.25;f=lambda x:(float((x.iloc[-1]/x.iloc[0])**(1/y)-1)*100,float((x/x.cummax()-1).min())*100)
     a,d=f(e);ba,bd=f(bm);yr=e.groupby(e.index.year).last().pct_change().dropna()*100;by=bm.groupby(bm.index.year).last().pct_change().dropna()*100
     return dict(tag=tag,c=c,cagr=a,mdd=d,bm=ba,bmdd=bd,sell=int((t['구분']=='매도').sum()) if len(t) else 0,y0=str(e.index[0])[:10],yr={int(i):round(float(v),1) for i,v in yr.items()},by={int(i):round(float(v),1) for i,v in by.items()},expo=float(np.nanmean(np.asarray(r['exposure'],float))) if 'exposure' in r else None,**kw)
+# 후보·순위 기준을 밖에서 정할 때: CD='[조건…]' MK=1(시장 전체 순위만)
+if os.environ.get('CD'):CD=json.loads(os.environ['CD'])
+MK=(True,) if os.environ.get('MK') else (False,True)
 J=[]
 for c in CD:
-    for mk in(False,True):
+    for mk in MK:
         for tr in(12,17,20,25,0):
             for n,w in((5,.3),(5,.2),(7,.2),(10,.1),(10,.2),(15,.1),(20,.1)):J.append(('base',c,dict(market=mk,trail=tr,n=n,w=w)))
     for x in near(c):
-        for mk in(False,True):J.append(('near:'+x,c,dict(market=mk,x=x)))
+        for mk in MK:J.append(('near:'+x,c,dict(market=mk,x=x)))
 i,k=map(int,sh.split('/'));t=time.time();fo=open(out,'w')
 for j,(tag,c,a) in enumerate(J[i::k]):
     a=dict(a);x=a.pop('x',c)
