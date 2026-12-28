@@ -66,9 +66,16 @@ def test_비용은_왕복이고_화면에_적힌다():
     assert [m['cost'] for m in p['m']] == [1.0, .6] and [len(H.payload(U, [m], D)['m']) for m in ('KR', 'US')] == [1, 1]
 
 
-def test_밸류에이션_펀더멘털_기술적_지표로_묶는다():
+def test_펀더멘털_밸류에이션_기술적_지표로_묶는다():
     for m in ('KR', 'US'):
         g = [H.group(f) for f in D[m]['f']]
-        assert [g.count(x) for x in H.GROUP] == [3, 8, 11]
+        assert [g.count(x) for x in H.GROUP] == [8, 3, 11]
         R = [H.payload(U, [m], D)['m'][0]['group'][x[0]] for x in H.rows(U, m, D[m])]
         assert R == sorted(R, key=list(H.GROUP).index)          # 묶음이 섞이지 않는다
+
+
+def test_MDD는_매일_종가로_재서_한_주도_0이_아니다():
+    """주 첫 거래일 시가만 보면 1주 보유는 산 날과 판 날 두 점뿐이라 중앙값이 0 이었다(2026-12-29 차니)."""
+    for m in ('KR', 'US'):
+        assert max(D[m]['med'][2][0], D[m]['med'][3][0], D[m]['idx_med'][1][0]) < -.5
+        assert all(g[k][0] < -.1 for b in D[m]['f'].values() for g in b.values() for k in (3, 5, 9, 11) if g[k][0] is not None)

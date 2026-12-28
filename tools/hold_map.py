@@ -2,7 +2,7 @@
 """'보유 기간별 수익률' 화면 자료(data/research/hold_map.json)를 만든다.
 
   python tools/hold_map.py KR=동일가중.parquet,시총비중.parquet,낙폭.parquet US=동일가중.parquet,시총비중.parquet,낙폭.parquet 2026-12-07
-입력 = 연구 브랜치 research/redesign/hold_ret.py(팩터·구간·보유 주별 평균 수익률, 같은 주의 지수 평균)와 hold_mdd.py(보유 중 최대 낙폭의 평균)의 출력. 종목별 값은 담지 않는다.
+입력 = 연구 브랜치 research/redesign/hold_ret.py(팩터·구간·보유 주별 평균 수익률, 같은 주의 지수 평균)와 hold_mdd_day.py(매일 종가로 잰 보유 중 최대 낙폭)의 출력. 종목별 값은 담지 않는다.
 """
 import json
 import sys
