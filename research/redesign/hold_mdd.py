@@ -27,18 +27,19 @@ def go(C,nb_,PX,OK,MW,ix,W,H):
             pk=max(pk,ix[q+k]);d=min(d,ix[q+k]/pk-1)
             if h<8 and k==H[h]:X[q,h]=d;h+=1
     return R,X
-rows=[]
+rows=[];IR=np.full((W,8),np.nan)
+for a,h in enumerate(H):IR[:W-h,a]=ix[h:]/ix[:-h]-1
 def add(f,C,n):
     R,X=go(C.astype(np.int64),n,PX,OK,MW,ix,W,H)
     for w in range(2):
         for j in range(n):
             for a,h in enumerate(H):
                 v=np.isfinite(R[w,j,:,a,0])
-                if v.sum()>=260:rows.append((f,j,h,w,R[w,j,v,a,0].mean()*100,R[w,j,v,a,1].mean()*100,X[v,a].mean()*100,R[w,j,v,a,1].min()*100))
+                if v.sum()>=260:rows.append((f,j,h,w,R[w,j,v,a,0].mean()*100,R[w,j,v,a,1].mean()*100,X[v,a].mean()*100,R[w,j,v,a,1].min()*100,np.median(R[w,j,v,a,0])*100,np.median(R[w,j,v,a,1])*100,np.median(IR[v,a])*100,np.median(X[v,a])*100))
     return X
 X=add('전체',np.where(x_['U'][:W],0,-1),1)
-for a,h in enumerate(H):v=np.isfinite(X[:,a]);rows+=[('지수',0,h,w,(ix[h:]/ix[:-h]-1).mean()*100,X[v,a].mean()*100,X[v,a].mean()*100,X[v,a].min()*100) for w in(0,1)]
+for a,h in enumerate(H):v=np.isfinite(X[:,a]);rows+=[('지수',0,h,w,(ix[h:]/ix[:-h]-1).mean()*100,X[v,a].mean()*100,X[v,a].mean()*100,X[v,a].min()*100,np.median(IR[v,a])*100,np.median(X[v,a])*100,np.median(IR[v,a])*100,np.median(X[v,a])*100) for w in(0,1)]
 for i in range(22):add(I['F'][i],B[i][:W],NB[i])
-pd.DataFrame(rows,columns=['f','j','R','w','ret','mdd','dx','mx']).to_parquet(out)
+pd.DataFrame(rows,columns=['f','j','R','w','ret','mdd','dx','mx','ret_m','mdd_m','ix_m','dx_m']).to_parquet(out)
 # 손 검산: PBR 둘째 구간, 한 주를 파이썬으로 직접
 i=I['F'].index('pbr');q=400;s=np.flatnonzero((B[i,q]==1)&OK[q]);p=PX[s,q:q+53]/PX[s,q:q+1];v=p.mean(0);x=(v/np.maximum.accumulate(v)-1).min();R,_=go(B[i][:W].astype(np.int64),NB[i],PX,OK,MW,ix,W,H);print(m,'검산',len(s),round(x*100,4),round(R[0,1,q,6,1]*100,4))
