@@ -30,13 +30,23 @@ GAP_DAYS = 125            # 이웃한 분기 끝 사이 허용 간격. 52주 회
 STALE_DAYS = 200          # 최신 분기가 이보다 오래되면 싣지 않는다(turnaround_run 과 같은 기준)
 
 
+def _regular(ends, k=0):
+    """ends[k]~ends[k+4] 가 이어진 한 해인가. 16~17주 분기(간격 100일 초과)는 나머지가 온전한 분기이고
+    네 간격의 합이 1년(52~53주)일 때만 인정한다 — 결산월을 바꾼 회사(페덱스·에어 테스트)는 그 사이 한 달이
+    비거나 겹쳐 TTM·전년비가 틀린다(12-28)."""
+    g = [(pd.Timestamp(a) - pd.Timestamp(b)).days for a, b in zip(ends[k:k + 4], ends[k + 1:k + 5])]
+    if len(g) < 4 or max(g) > GAP_DAYS:
+        return False
+    return max(g) <= 100 or (min(g) >= 75 and 345 <= sum(g) <= 380)
+
+
 def _row(ends, rev, op, ni):
     """최신 먼저 정렬된 분기 시계열 → 스냅샷 한 줄. 조건이 안 맞으면 None."""
     if len(ends) < 5:
         return None
     if (pd.Timestamp(date.today()) - pd.Timestamp(ends[0])).days > STALE_DAYS:
         return None
-    if any((pd.Timestamp(a) - pd.Timestamp(b)).days > GAP_DAYS for a, b in zip(ends[:5], ends[1:5])):
+    if not _regular(ends):
         return None
 
     def _yoy(x, k=0):
@@ -56,9 +66,9 @@ def _row(ends, rev, op, ni):
     if o0 is not None and o4 is not None and not pd.isna(o0) and not pd.isna(o4):
         turn = '흑자전환' if (o0 > 0 >= o4) else '적자전환' if (o0 <= 0 < o4) else None
     # 2026-11-01 매출 가속(%p) = 이번 분기 매출 YoY − 직전 분기 매출 YoY. 흑자전환 종목은 이익 성장률이 정의되지 않아도
-    #   매출 가속은 잴 수 있다(교집합 표에서 '-'로 비던 것). 직전 분기가 GAP_DAYS 넘게 떨어지면 비운다.
+    #   매출 가속은 잴 수 있다(교집합 표에서 '-'로 비던 것). 직전 한 해가 이어지지 않으면 비운다.
     rv0, rv1 = _yoy(rev), _yoy(rev, 1)
-    ok1 = len(ends) >= 6 and (pd.Timestamp(ends[4]) - pd.Timestamp(ends[5])).days <= GAP_DAYS
+    ok1 = _regular(ends, 1)
     rev_acc = round(rv0 - rv1, 1) if (rv0 is not None and rv1 is not None and ok1) else None
     return dict(q_end=str(pd.Timestamp(ends[0]).date()), rev_yoy=rv0, rev_acc=rev_acc, op_yoy=_yoy(op), op_turn=turn,
                 ttm_rev=_ttm(rev), ttm_op=_ttm(op), ttm_ni=_ttm(ni))

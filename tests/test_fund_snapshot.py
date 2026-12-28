@@ -26,3 +26,13 @@ def test_한_분기가_16주인_회사도_싣는다():
 def test_분기가_빠지면_싣지_않는다():
     assert F._row(_ends([84, 168, 84, 84, 84]), REV, [1.0] * 6, [1.0] * 6) is None
     assert F._row(_ends([91, 183, 91, 91, 91]), REV, [1.0] * 6, [1.0] * 6) is None
+
+
+def test_결산월을_바꾼_회사는_싣지_않는다():
+    assert F._row(_ends([122, 92, 90, 61, 30]), REV, [1.0] * 6, [1.0] * 6) is None      # 페덱스(6월 공백·9월 겹침)
+    assert F._row(_ends([119, 91, 91, 91, 91]), REV, [1.0] * 6, [1.0] * 6) is None      # 에어 테스트(6월 공백)
+
+
+def test_직전_한_해가_이어지지_않으면_가속만_비운다():
+    r = F._row(_ends([91, 91, 91, 92, 122]), REV, [1.0] * 6, [1.0] * 6)
+    assert r['rev_yoy'] is not None and r['rev_acc'] is None
