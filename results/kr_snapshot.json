@@ -1,21 +1,21 @@
 {
  "version": 1,
  "asof": "2026-12-28",
- "sealed": false,
- "built_at": "2026-12-28 12:43 KST",
- "internals_asof": "2026-12-24",
- "internals_stale": true,
+ "sealed": true,
+ "built_at": "2026-12-28 15:47 KST",
+ "internals_asof": "2026-12-28",
+ "internals_stale": false,
  "indices": {
   "코스피": {
    "sym": "^KS11",
    "date": "2026-12-28",
-   "close": 5187.38,
+   "close": 5139.09,
    "prev_close": 5246.43,
    "prev_date": "2026-12-24",
-   "d1": -1.13,
-   "d5": 0.72,
+   "d1": -2.05,
+   "d5": -0.22,
    "d5_from": "2026-12-18",
-   "from_52w_high": -43.09,
+   "from_52w_high": -43.62,
    "high_52w": 9114.55,
    "high_52w_date": "2026-06-22",
    "src": "naver",
@@ -24,13 +24,13 @@
   "코스닥": {
    "sym": "^KQ11",
    "date": "2026-12-28",
-   "close": 741.82,
+   "close": 737.7,
    "prev_close": 737.23,
    "prev_date": "2026-12-24",
-   "d1": 0.62,
-   "d5": -0.68,
+   "d1": 0.06,
+   "d5": -1.23,
    "d5_from": "2026-12-18",
-   "from_52w_high": -39.5,
+   "from_52w_high": -39.84,
    "high_52w": 1226.18,
    "high_52w_date": "2026-04-27",
    "src": "naver",
@@ -40,85 +40,106 @@
  "flow": {
   "KOSPI": {
    "date": "2026-12-28",
-   "개인": -5405.0,
-   "외국인": -742.0,
-   "기관": 5972.0,
-   "prov": true,
-   "기타": 175.0,
+   "개인": -21717.0,
+   "외국인": 5503.0,
+   "기관": 17013.0,
+   "prov": false,
+   "기타": -799.0,
    "src": "naver:live"
   },
   "KOSDAQ": {
    "date": "2026-12-28",
-   "개인": -2117.0,
-   "외국인": 1327.0,
-   "기관": 942.0,
-   "prov": true,
-   "기타": -152.0,
+   "개인": -3502.0,
+   "외국인": 1898.0,
+   "기관": 1735.0,
+   "prov": false,
+   "기타": -131.0,
    "src": "naver:live"
   },
   "합계": {
-   "개인": -7522.0,
-   "외국인": 585.0,
-   "기관": 6914.0,
-   "기타": 23.0,
+   "개인": -25219.0,
+   "외국인": 7401.0,
+   "기관": 18748.0,
+   "기타": -930.0,
    "date": "2026-12-28"
   }
  },
  "breadth": {
-  "up": 548,
-  "down": 694,
-  "flat": 62,
-  "universe": 1304,
-  "up_pct": 42.0,
-  "down_pct": 53.2,
-  "flat_pct": 4.8,
+  "up": 375,
+  "down": 880,
+  "flat": 42,
+  "universe": 1297,
+  "up_pct": 28.9,
+  "down_pct": 67.8,
+  "flat_pct": 3.2,
   "basis": "시총 1,000억+",
-  "asof": "2026-12-24",
-  "since": "2026-12-23",
+  "asof": "2026-12-28",
+  "since": "2026-12-24",
   "denom": "universe",
-  "denom_txt": "1,304종 전체(보합 포함)"
+  "denom_txt": "1,297종 전체(보합 포함)"
  },
  "hilo": {
   "daily": {
-   "n": 5,
+   "n": 10,
    "n_intraday": 15,
-   "n_reversed": 10,
-   "low_n": 5,
-   "universe": 1304,
-   "asof": "2026-12-24",
+   "n_reversed": 5,
+   "low_n": 13,
+   "universe": 1297,
+   "asof": "2026-12-28",
    "top": [
     {
-     "name": "네오오토",
-     "sym": "212560",
-     "ret": 13.9,
+     "name": "안랩",
+     "sym": "053800",
+     "ret": 15.2,
      "young": false,
      "close_high": true
     },
     {
-     "name": "BGF",
-     "sym": "027410",
-     "ret": 5.8,
+     "name": "마크로젠",
+     "sym": "038290",
+     "ret": 28.0,
+     "young": false,
+     "close_high": true
+    },
+    {
+     "name": "이글루",
+     "sym": "067920",
+     "ret": 15.6,
+     "young": false,
+     "close_high": true
+    },
+    {
+     "name": "네오오토",
+     "sym": "212560",
+     "ret": 8.0,
+     "young": false,
+     "close_high": true
+    },
+    {
+     "name": "소마젠",
+     "sym": "950200",
+     "ret": 29.8,
+     "young": false,
+     "close_high": true
+    },
+    {
+     "name": "파이오링크",
+     "sym": "170790",
+     "ret": 14.1,
      "young": false,
      "close_high": true
     },
     {
      "name": "태양금속",
      "sym": "004100",
-     "ret": 7.1,
+     "ret": 10.0,
      "young": false,
      "close_high": true
     },
     {
-     "name": "IPARK현대산업개발",
-     "sym": "294870",
-     "ret": 1.3,
-     "young": false,
-     "close_high": true
-    },
-    {
-     "name": "이엘씨",
-     "sym": "041520",
-     "ret": 1.1,
+     "name": "BGF",
+     "sym": "027410",
+     "ret": 0.9,
      "young": false,
      "close_high": true
     }
@@ -127,35 +148,35 @@
     {
      "name": "지니언스",
      "sym": "263860",
-     "ret": 13.7,
+     "ret": 3.5,
      "young": false,
      "close_high": false
     },
     {
-     "name": "이글루",
-     "sym": "067920",
-     "ret": 10.9,
+     "name": "GC메디아이",
+     "sym": "032620",
+     "ret": 12.4,
      "young": false,
      "close_high": false
     },
     {
-     "name": "SK디스커버리",
-     "sym": "006120",
-     "ret": 4.1,
+     "name": "한미사이언스",
+     "sym": "008930",
+     "ret": -0.3,
      "young": false,
      "close_high": false
     },
     {
-     "name": "MH머트리얼즈",
-     "sym": "001080",
-     "ret": -2.1,
+     "name": "오파스넷",
+     "sym": "173130",
+     "ret": 3.5,
      "young": false,
      "close_high": false
     },
     {
      "name": "슈프리마",
      "sym": "236200",
-     "ret": 5.1,
+     "ret": -2.7,
      "young": false,
      "close_high": false
     }
@@ -315,9 +336,6 @@
   "is_friday": false
  },
  "warnings": [
-  "마감 전(12:43 KST)에 만든 스냅샷 — 잠정치다",
-  "시장 폭·52주 신고가는 2026-12-24 자료다 — 지수(2026-12-28)보다 묵었다. 한국 시황 리포트(market_report.py kr)가 아직 안 돌았다",
-  "수급이 장중 잠정치다 — 마감 뒤 다시 만들어야 확정이 된다",
   "계획표 기준일 2026-12-26(토)이 금요일이 아니다 — 직전 금요일은 2026-12-25"
  ]
 }
