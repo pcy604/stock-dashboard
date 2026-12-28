@@ -1,19 +1,10 @@
 {
- "asof": "2026-12-25",
+ "asof": "2026-12-28",
  "sleeves": {
   "KR": {
-   "n": 9,
+   "n": 8,
    "since": "2026-11-03",
    "positions": [
-    {
-     "sym": "356680",
-     "name": "엑스게이트",
-     "ret_pct": 19.43,
-     "from_peak_pct": -20.0,
-     "opened": "2026-11-09",
-     "adds": 2,
-     "added": true
-    },
     {
      "sym": "035080",
      "name": "그래디언트",
@@ -88,7 +79,7 @@
     }
    ],
    "ytd": {
-    "pct": -1.77,
+    "pct": -1.68,
     "basis": "since",
     "base_date": "2026-12-07",
     "asof": "2026-12-24",
@@ -104,13 +95,13 @@
  },
  "note": "금액은 공개하지 않는다 — 비율과 종목만",
  "ytd": {
-  "pct": -1.77,
+  "pct": -1.68,
   "basis": "since",
   "base_date": "2026-12-07",
   "asof": "2026-12-24",
   "points": 4
  },
  "ytd_note": "",
- "avg_ret_pct": 1.49,
- "win_n": 4
+ "avg_ret_pct": -0.75,
+ "win_n": 3
 }
