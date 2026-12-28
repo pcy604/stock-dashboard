@@ -7,7 +7,7 @@ z=np.load(f'{pd_}/P_{m}.npz');O,LC,t0=z['O'],z['LC'],int(z['t0']);L=np.load(f'{p
 W=LC.shape[0]-t0-1;D=pd.DatetimeIndex(z['D']);b=z['ix'][t0+1:]/z['ix'][t0:-1]-1;yr=np.asarray(D[t0+1:].year);Y0=int(yr[0]);yi=(yr-Y0).astype(np.int64);NY=int(yi.max())+1
 fin=O>0;last=np.array([np.flatnonzero(f).max() if f.any() else -1 for f in fin.T]);px=pd.Series(z['px']);MA=[np.ones(len(px),bool)]+[(px>=px.rolling(w).mean()).to_numpy() for w in(5,20,40)]
 mon=np.append(np.asarray(D[1:].month),12);MO=[np.ones(len(D),bool),~np.isin(np.roll(mon,1),(5,6,7,8,9,10)),np.roll(mon,1)!=9] # 그 주의 달
-COST=(.003 if ui==0 else .005)
+COST=(.003 if ui==0 else .005) # 전체 범위도 0.5%
 import os
 FAKE=int(os.environ.get('FAKE',0))
 def fake(K):  # 신호를 엉뚱한 종목에 붙인다: 매주 구간별 종목 수·빈칸·주간 자기상관은 진짜와 같고 누가 받는지만 천천히 변하는 난수
