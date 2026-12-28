@@ -385,7 +385,7 @@ def _maps(X, mk):
                 st.plotly_chart(X['fit'](fig), use_container_width=True, key=f'exh_pairmap_{a[0]}_{b[0]}')
                 in_ = g[g['i'].between(x0, x1) & g['j'].between(y0, y1)]['CAGR']
                 st.caption(('고른 칸 평균 ' + (f'{in_.mean():.1f}%' if len(in_) else '측정값 없음') + ' · ' if a[2] or b[2] else '') + f"전체 평균 {g['CAGR'].mean():.1f}%")
-    st.caption(('주황 테두리가 지금 고른 구간입니다. ' if any(f[2] for f in F) else '') + f"두 팩터만 조건으로 쓰고 기본 운용 규칙을 붙여 미리 측정한 성적이며, 고른 신호와 운용 규칙은 반영하지 않습니다. 빈칸은 매도 {X['min_sell']}건 미만입니다.")
+    st.caption(('주황 테두리가 지금 고른 구간입니다. ' if any(f[2] for f in F) else '') + f"두 팩터만 조건으로 쓰고 모든 칸에 같은 운용 규칙(최대 10종목, 고점 -20% 매도, RS 70 미만 매도)을 붙여 미리 측정한 성적이며, 고른 신호와 운용 규칙은 반영하지 않습니다. 빈칸은 매도 {X['min_sell']}건 미만입니다.")
 
 
 def _pair(X, mk, rows, titles, key, diff=True):
@@ -408,7 +408,7 @@ def render(X: dict):
     sigs = [(X['SIG'].get(g, g), [[dict(field=D[g][1], op=D[g][2], value=D[g][3])]]) for g in X['sigs'] if g in D]
     if fair(X['rules']) is not X['rules']:
         X = dict(X, rules=fair(X['rules']))
-        st.caption("RS 순이 아닌 순서로 고르면 기본 규칙인 'RS 70 미만 매도'를 빼고 계산합니다. 그대로 두면 담은 종목을 곧바로 팔게 됩니다. 직접 고르면 고른 대로 적용합니다.")
+        st.caption("RS 순이 아닌 순서로 고르면 'RS 70 미만 매도'를 빼고 계산합니다. 그대로 두면 담은 종목을 곧바로 팔게 됩니다. 직접 고르면 고른 대로 적용합니다.")
     many = [k for k, v in X['rules'].items() if len(v) > 1]
     rules = {k: v[0] for k, v in X['rules'].items() if len(v) == 1}
     c = st.columns(2, gap='small')
@@ -489,7 +489,7 @@ def render(X: dict):
         _summary(X, mk, full, drops)
     if three:
         _maps(X, mk)
-    base = '기본 운용 규칙(최대 10종목 · RS 높은 순 · 고점 -20% 매도 · RS 70 미만 매도)'
+    base = '따로 고르지 않은 운용 규칙(최대 10종목 · RS 높은 순 · 고점 -20% 매도 · RS 70 미만 매도)'
     if whole:
         cond = ' + '.join(names + ([rule_name] if rule_name else []) + ([f"{X['rname'](comp)} {X['rlab'](comp, X['rules'][comp][0])}"] if comp else []))
         _vary(X, mk, whole, wide[whole], got, None, 'exh_whole', f'#### {wide[whole]} 구간별' + (f' — {cond}' if cond else ''))

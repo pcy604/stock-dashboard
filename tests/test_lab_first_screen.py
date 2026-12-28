@@ -50,8 +50,9 @@ def test_늦게_시작한_전략은_자기_기간의_지수와_견준다(monkeyp
 
 def test_운용_규칙에_코드_이름이_보이지_않는다():
     t = U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35')
-    assert t == '3종목 · 종목당 50% · 2주마다 교체 · 고점 -35% 매도'
-    assert U._rule_txt('p3|2a|KR|rsi:14:7') == '기본'
+    assert t.startswith('3종목 · 종목당 최대 50% · ') and '2주마다 교체 · 고점 -35% 매도' in t
+    b = U._rule_txt('p3|2a|KR|rsi:14:7')                 # 바꾸지 않은 규칙도 값으로 적는다 — '기본' 이라는 말은 없다
+    assert '기본' not in b and b.startswith('10종목 · 종목당 최대 30%') and '고점 -20% 매도 · RS 70 미만 매도 · 지수 5주선 위에서만 매수' in b
     assert '안 씀' in U._rule_txt('p3|4a|KR|x:1:1~trail=0')
 
 
