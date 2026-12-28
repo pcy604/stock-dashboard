@@ -285,8 +285,11 @@ def cmd_shares(syms, force=False):
 # ───────────────────────── 2) 분할 이력 ─────────────────────────
 def _pull_splits(sym):
     """월봉 + events=split. 페이로드가 작아 전 종목 돌려도 가볍다."""
-    raw = get(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}"
-              f"?period1=946684800&period2=1893456000&interval=1mo&events=split", YUA)
+    try:
+        raw = get(f"https://query2.finance.yahoo.com/v8/finance/chart/{sym}"
+                  f"?period1=946684800&period2=1893456000&interval=1mo&events=split", YUA)
+    except Missing:                     # 2026-12-28 — 야후에 없는 티커 하나(404)가 전 종목 분할 조회를 통째로 죽였다
+        return []
     if not raw:
         return []
     try:
