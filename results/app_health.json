@@ -1,14 +1,14 @@
 {
- "at": "2026-12-27T18:27:04Z",
+ "at": "2026-12-28T02:02:41Z",
  "url": "https://stockstudian.streamlit.app/",
  "checks": [
   {
    "page": "배포 빌드 = main",
    "ok": true,
    "deployed": {
-    "sha": "cd4545cc320d",
-    "ts": 1798380000,
-    "at": "2026-12-27 14:00"
+    "sha": "e0eacfca7042",
+    "ts": 1798420980,
+    "at": "2026-12-28 01:23"
    },
    "why": "최신 main 과 같다",
    "behind": 0,
