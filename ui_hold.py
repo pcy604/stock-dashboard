@@ -76,17 +76,17 @@ input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18p
 :focus-visible{outline:3px solid #2453c8;outline-offset:1px}
 .key{font-weight:700;font-size:14px}.key i{display:inline-block;width:18px;height:12px;border-radius:3px;margin:0 5px 0 0;vertical-align:-1px}.key i+i,.key i:nth-of-type(2){margin-left:12px}
 .say{margin:4px 0 8px;padding:7px 12px;border-radius:8px;background:#f3f4f6;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
-.two{display:flex;gap:28px;align-items:flex-start}.scroll{flex:0 1 602px;overflow-x:auto}
-table{border-collapse:separate;font-variant-numeric:tabular-nums}.map{table-layout:fixed;border-spacing:1px;width:602px}
+.two{display:flex;gap:28px;align-items:flex-start}.scroll{flex:0 1 658px;overflow-x:auto}
+table{border-collapse:separate;font-variant-numeric:tabular-nums}.map{table-layout:fixed;border-spacing:1px;width:658px}
 th{font-weight:600;color:#4b5563;font-size:12.5px;padding:0;text-align:center;white-space:nowrap}
-.f,.b{position:sticky;z-index:1;background:#fff;text-align:left}.f{left:0;width:114px;vertical-align:top;padding-right:6px;white-space:normal;word-break:keep-all;color:#111827;font-size:13px;line-height:1.25}.b{left:115px;width:76px;font-size:12.5px;font-weight:500}
+.f,.b{position:sticky;z-index:1;background:#fff;text-align:left}.f{left:0;width:114px;vertical-align:top;padding-right:6px;white-space:normal;word-break:keep-all;color:#111827;font-size:13px;line-height:1.25}.b{left:115px;width:132px;font-size:12.5px;font-weight:500}
 .f>*{display:block;padding:4px 0}.fx{all:unset;display:block;cursor:pointer;padding:4px 0}.fx em{font-style:normal;color:#2453c8;font-size:12px;white-space:nowrap}
 td{padding:0}.map td button{all:unset;box-sizing:border-box;display:block;width:100%;height:25px;line-height:25px;text-align:center;border-radius:3px;cursor:pointer;font-size:12.5px;font-weight:600}
 .map td button.off{background:#f3f4f6!important;color:#6b7280!important;font-weight:450}.map td button.sel{box-shadow:inset 0 0 0 2px #111827}
 .map button:focus-visible{outline:3px solid #2453c8;outline-offset:0}
 .few{font-size:12px;color:#4b5563;background:#f3f4f6;border-radius:3px;height:25px;padding:0 8px}.gap td{height:2px}.g th{text-align:left;padding:12px 0 4px;border-bottom:2px solid #111827}.g span{position:sticky;left:0;font-size:14px;font-weight:700;color:#111827}
-.map .bw td button{height:37px;line-height:1.2;padding-top:4px;font-size:13px}.bw small{display:block;font-size:11px;font-weight:500;white-space:nowrap}.bw .b{font-weight:700;color:#111827}
-@media(max-width:600px){.card{padding:8px 10px 12px}.map{width:520px}.f{width:74px;font-size:12px}.b{left:75px;width:58px;font-size:12px}.map td button{height:28px;line-height:28px;font-size:12px}}
+.bw .b b{display:inline-block;width:37px;color:#111827}.bw .b i{font-style:normal;color:#6b7280;font-size:11.5px}.w>*{padding-bottom:7px}
+@media(max-width:600px){.card{padding:8px 10px 12px}.map{width:510px}.f{width:74px;font-size:12px}.b{left:75px;width:116px;font-size:12px}.bw .b b{width:34px}.map td button{height:28px;line-height:28px;font-size:12px}}
 '''
 
 JS = r'''
@@ -100,13 +100,14 @@ export default function({data,parentElement:R}){
   const M=D[S.m],ix=esc(M.ix),real=M.rows.filter(r=>r[2]<2),names=[...new Set(M.rows.map(r=>r[0]))],cnt=n=>real.filter(r=>r[0]===n).length,
    pick=(L,d)=>P.map((_,i)=>L.filter(r=>r[3][i]!=null).reduce((a,b)=>!a||d*(b[3][i]-a[3][i])>0?b:a,null));
   const mx=P.map((_,i)=>{const a=real.map(r=>Math.abs(r[3][i]??0)).sort((x,y)=>x-y);return a[Math.floor(a.length*.97)]||1});
-  const cell=(v,i,off,id,t,sub='')=>{if(v==null)return'<td></td>';const[b,k]=hex(v,mx[i]);return`<td><button ${id} class="${off?'off':''}" style="background:${b};color:${k}" aria-label="${t} ${sub} ${P[i]} ${f(v)}">${Math.abs(v).toFixed(1)}${sub?`<small>${sub}</small>`:''}</button></td>`};
+  const main=B=>{const c={};B.forEach(r=>{if(r)c[r[1]]=(c[r[1]]||0)+1});const k=Object.keys(c).sort((x,y)=>c[y]-c[x]);return esc(k[0]||'')+(k.length>1?` <i>외 ${k.length-1}</i>`:'')};      // 여덟 기간에서 가장 자주 나온 구간 · 외 n = 다른 구간이 나온 가짓수
+  const cell=(v,i,off,id,t,sub='')=>{if(v==null)return'<td></td>';const[b,k]=hex(v,mx[i]);return`<td><button ${id} ${sub?`title="${sub}"`:""} class="${off?'off':''}" style="background:${b};color:${k}" aria-label="${t} ${sub} ${P[i]} ${f(v)}">${Math.abs(v).toFixed(1)}</button></td>`};
   $('.map thead').innerHTML='<tr><th class="f"></th><th class="b"></th>'+P.map(p=>`<th>${p}</th>`).join('')+'</tr>';
   let h='';[['전 종목 평균',M.avg],[ix,M.idx]].forEach(([n,a])=>{h+=`<tr><th class="f" colspan="2" scope="row"><span>${n}</span></th>${a.map((v,i)=>cell(v,i,false,'',n)).join('')}</tr>`});h+='<tr class="gap"><td colspan="10"></td></tr>';
   let n=0,w=0,net=0,G='';
   names.forEach(nm=>{const a=esc(nm),o=S.open.has(nm),L=real.filter(r=>r[0]===nm),all=o?M.rows.filter(r=>r[0]===nm):[];
    if(M.group[nm]!==G){G=M.group[nm];h+=`<tr class="g"><th colspan="10" scope="colgroup"><span>${esc(G)}</span></th></tr>`}
-   [['Best',pick(L,1)],['Worst',pick(L,-1)]].forEach(([t,B],k)=>{h+='<tr class="bw">'+(k?'':`<th class="f" scope="rowgroup" rowspan="${2+all.length}"><button class="fx" data-f="${a}" aria-expanded="${o}">${a} <em>${o?'접기 ▴':cnt(nm)+'개 ▾'}</em></button></th>`)+`<th class="b" scope="row">${t}</th>`;
+   [['Best',pick(L,1)],['Worst',pick(L,-1)]].forEach(([t,B],k)=>{h+=`<tr class="bw${k?' w':''}">`+(k?'':`<th class="f" scope="rowgroup" rowspan="${2+all.length}"><button class="fx" data-f="${a}" aria-expanded="${o}">${a} <em>${o?'접기 ▴':cnt(nm)+'개 ▾'}</em></button></th>`)+`<th class="b" scope="row"><b>${t}</b> ${main(B)}</th>`;
     B.forEach((r,i)=>{if(!r){h+='<td></td>';return}const x=win(r,i);n++;w+=x;net+=r[3][i]-M.cost>r[4][i];h+=cell(r[3][i],i,S.beat&&!x,`data-k="${esc(key(r))}" data-t="${t}" data-i="${i}"`,a+' '+t,esc(r[1]))});h+='</tr>'});
    all.forEach(r=>{const l=esc(r[1]);h+=`<tr><th class="b" scope="row">${l}</th>`;
     if(r[2]===2){h+=`<td colspan="8" class="few">해당 종목이 평균 ${data.few}개 미만이라 표시하지 않습니다.</td></tr>`;return}
@@ -115,7 +116,7 @@ export default function({data,parentElement:R}){
   $('.bar .seg').innerHTML=D.length>1?D.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===S.m}">${m.name}</button>`).join(''):'';
   const i=S.sel&&S.sel[1],s=S.sel&&real.find(r=>key(r)===S.sel[0]);
   $('.say').textContent=s&&s[3][i]!=null?`${s[0]} ${s[1]}, ${P[i]} 보유: 평균 ${f(s[3][i])} · 같은 기간 ${M.ix} ${f(s[4][i])} · 지수 ${win(s,i)?'상회':'하회'}`
-   :S.beat?`${M.ix}${M.jo} 이긴 Best·Worst 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:'팩터마다 그 기간의 수익률이 가장 높은 구간(Best)과 가장 낮은 구간(Worst)입니다. 팩터를 누르면 모든 구간이 펼쳐집니다.';
+   :S.beat?`${M.ix}${M.jo} 이긴 Best·Worst 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:'팩터마다 그 기간의 수익률이 가장 높은 구간(Best)과 가장 낮은 구간(Worst)입니다. \'외\'는 기간에 따라 다른 구간이 나온다는 뜻이며, 칸을 누르면 그 구간이 표시됩니다.';
   if(s)$(`[data-k="${CSS.escape(S.sel[0])}"][data-t="${S.sel[2]}"][data-i="${i}"]`)?.classList.add('sel');
  }
  const click=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;let back;
