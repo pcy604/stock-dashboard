@@ -1553,6 +1553,8 @@ def spec_of(uid: str, base: dict):
             cand = [x for x in S.SENS.get(k, []) if str(x) == str(v)]
             fix[k] = cand[0] if cand else v        # 글자로 적힌 값을 원래 자료형으로
         s = QS.apply(s, fix)
+    if any(f['op'] in _uq()[0].Q.PCT_OPS for f in s['filters']):
+        s['pct_base'] = [0]          # 백분율 순위는 시장 전체에서(2026-12-28 차니 승인). 전에는 다른 조건을 통과한 종목 안의 순위였다
     return s
 
 

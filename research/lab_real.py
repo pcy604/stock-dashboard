@@ -13,6 +13,8 @@
   팩터 4개부터는 조각 파일 {시장}_{tag}.parquet 로 나눈다(GitHub 파일 한도 100MB · 늘릴 때 앞 조각을 다시 올리지 않게). 원본 전체는 프리릴리스에 그대로 있다.
 한국 배당 포함(2026-12-27): 저장된 전략 444,850개를 배당을 넣은 주가표와 코스피로 다시 쟀다(research 브랜치 kr_dividend/).
   python research/lab_real.py redo div_KR_all.jsonl.gz KR   (매도 30건이 안 돼 개수만 있던 조합은 다시 재지 않았다 — 그 수를 이어 적는다)
+순위 기준 = 시장 전체(2026-12-28): 백분율 조건과 다른 조건을 섞은 전략만 다시 재서 그 줄을 **바꿔 넣는다**(나머지는 그대로. 옛 값은 깃 기록 18ed7ad 의 results/lab_real 에 그대로 있다).
+  python research/lab_real.py put pctmkt_KR.jsonl.gz KR
 성적 = 자료가 있는 첫 해부터, 같은 기간의 지수와(2026-12-26, lab_start.py). 있던 파일에 적용: python research/lab_real.py fair US
 """
 import gzip
@@ -84,7 +86,7 @@ def fair(df, meta, mk):
     return df
 
 
-def main(full, years, mk='KR', add=False, redo=False):
+def main(full, years, mk='KR', add=False, redo=False, put=False):
     import exhaustive_years as Y
     rd = lambda p: {r['uid']: r for r in map(json.loads, gzip.open(p, 'rt', encoding='utf-8'))}
     A = rd(full)
@@ -113,14 +115,20 @@ def main(full, years, mk='KR', add=False, redo=False):
     bc, bd, _ = Y.period(dict(bb, n=np.zeros((1, len(ys)), int)), ys, ys[0], ys[-1], Y.span_days(meta, ys[0], ys[-1]))
     meta.update(market=mk, made=pd.Timestamp.now('UTC').strftime('%Y-%m-%d %H:%M UTC'), cells=len(uids), start=meta['base'][str(ys[0])],
                 end=meta['last'][str(ys[-1])], BM_CAGR=round(float(bc[0]), 2), BM_MDD=round(float(bd[0]), 2))
-    if add:                                              # 같은 자료·같은 기간으로 잰 것만 이어 붙인다
+    if add or put:                                       # 같은 자료·같은 기간으로 잰 것만 이어 붙인다
         old, m0 = read(mk), json.load(open(os.path.join(OUT, mk + '.json'), encoding='utf-8'))
         w = old[old['uid'] == b0].iloc[0]
         x = df[df['uid'] == b0].iloc[0]
         if any(m0[k] != json.loads(json.dumps(meta))[k] for k in ('years', 'bench', 'base', 'last')) or not all(w[c] == x[c] for c in df.columns if df[c].dtype != float):
             sys.exit('기준 규칙이나 지수의 값이 있던 파일과 다르다 — 자료가 다른 것이니 붙이지 않는다')
+        if put:
+            df = df[df['uid'] != b0]
+            lost = set(df['uid']) - set(old['uid'])
+            if lost:
+                sys.exit(f'있던 파일에 없는 전략 {len(lost)}개 — 바꿔 넣을 수 없다')
+            old = old[~old['uid'].isin(set(df['uid']))]
         df = df[~df['uid'].isin(set(old['uid']))]
-        print(f'덧붙임 {len(df):,}개 (있던 {len(old):,}개)')
+        print(f"{'바꿔 넣음' if put else '덧붙임'} {len(df):,}개 (그대로 {len(old):,}개)")
         df = fair(df, dict(meta), mk)
         df = pd.concat([old, df[old.columns].astype(old.dtypes)], ignore_index=True).sort_values('uid', ignore_index=True)
         uids, has, meta['thin'] = list(df['uid']), df['has_y'].to_numpy(), m0.get('thin') or {}
@@ -142,4 +150,4 @@ if __name__ == '__main__':
     if sys.argv[1] == 'fair':
         sys.exit(refit(sys.argv[2]))
     k = sys.argv[1]
-    main(sys.argv[2], sys.argv[2], sys.argv[3], add=k == 'add', redo=k == 'redo') if k in ('add', 'redo') else main(*sys.argv[1:])
+    main(sys.argv[2], sys.argv[2], sys.argv[3], add=k == 'add', redo=k == 'redo', put=k == 'put') if k in ('add', 'redo', 'put') else main(*sys.argv[1:])

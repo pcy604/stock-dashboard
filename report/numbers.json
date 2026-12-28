@@ -107,9 +107,1241 @@
 "src": "report/data/base.json",
 "v": "2026-12-11"
 },
+"axis.KR.R1.c": {
+"src": "report/data/axis.json",
+"v": -1.5998
+},
+"axis.KR.R1.n": {
+"src": "report/data/axis.json",
+"v": 14692
+},
+"axis.KR.R1.w": {
+"src": "report/data/axis.json",
+"v": 2.1644
+},
+"axis.KR.R2.c": {
+"src": "report/data/axis.json",
+"v": -0.1773
+},
+"axis.KR.R2.n": {
+"src": "report/data/axis.json",
+"v": 23628
+},
+"axis.KR.R2.w": {
+"src": "report/data/axis.json",
+"v": 2.2135
+},
+"axis.KR.R3.c": {
+"src": "report/data/axis.json",
+"v": 0.309
+},
+"axis.KR.R3.n": {
+"src": "report/data/axis.json",
+"v": 34061
+},
+"axis.KR.R3.w": {
+"src": "report/data/axis.json",
+"v": 2.2489
+},
+"axis.KR.R4.c": {
+"src": "report/data/axis.json",
+"v": 0.4674
+},
+"axis.KR.R4.n": {
+"src": "report/data/axis.json",
+"v": 50853
+},
+"axis.KR.R4.w": {
+"src": "report/data/axis.json",
+"v": 1.9389
+},
+"axis.KR.add0.c": {
+"src": "report/data/axis.json",
+"v": 0.1257
+},
+"axis.KR.add0.n": {
+"src": "report/data/axis.json",
+"v": 30786
+},
+"axis.KR.add0.w": {
+"src": "report/data/axis.json",
+"v": 1.9165
+},
+"axis.KR.add1.c": {
+"src": "report/data/axis.json",
+"v": 0.148
+},
+"axis.KR.add1.n": {
+"src": "report/data/axis.json",
+"v": 92448
+},
+"axis.KR.add1.w": {
+"src": "report/data/axis.json",
+"v": 2.1666
+},
+"axis.KR.cond.c": {
+"src": "report/data/axis.json",
+"v": -0.1765
+},
+"axis.KR.cond.n": {
+"src": "report/data/axis.json",
+"v": 22104
+},
+"axis.KR.cond.w": {
+"src": "report/data/axis.json",
+"v": 1.2894
+},
+"axis.KR.d10.c": {
+"src": "report/data/axis.json",
+"v": -7.3796
+},
+"axis.KR.d10.n": {
+"src": "report/data/axis.json",
+"v": 2796
+},
+"axis.KR.d10.w": {
+"src": "report/data/axis.json",
+"v": 0.0
+},
+"axis.KR.d20.c": {
+"src": "report/data/axis.json",
+"v": -4.0646
+},
+"axis.KR.d20.n": {
+"src": "report/data/axis.json",
+"v": 3488
+},
+"axis.KR.d20.w": {
+"src": "report/data/axis.json",
+"v": 0.0
+},
+"axis.KR.d5.c": {
+"src": "report/data/axis.json",
+"v": -11.8227
+},
+"axis.KR.d5.n": {
+"src": "report/data/axis.json",
+"v": 2086
+},
+"axis.KR.d5.w": {
+"src": "report/data/axis.json",
+"v": 0.0
+},
+"axis.KR.d60.c": {
+"src": "report/data/axis.json",
+"v": -1.1478
+},
+"axis.KR.d60.n": {
+"src": "report/data/axis.json",
+"v": 4673
+},
+"axis.KR.d60.w": {
+"src": "report/data/axis.json",
+"v": 0.3638
+},
+"axis.KR.hi.c": {
+"src": "report/data/axis.json",
+"v": -0.4083
+},
+"axis.KR.hi.n": {
+"src": "report/data/axis.json",
+"v": 20355
+},
+"axis.KR.hi.w": {
+"src": "report/data/axis.json",
+"v": 1.6212
+},
+"axis.KR.hold.c": {
+"src": "report/data/axis.json",
+"v": -0.0223
+},
+"axis.KR.hold.n": {
+"src": "report/data/axis.json",
+"v": 22197
+},
+"axis.KR.hold.w": {
+"src": "report/data/axis.json",
+"v": 1.5948
+},
+"axis.KR.macd.c": {
+"src": "report/data/axis.json",
+"v": -2.0494
+},
+"axis.KR.macd.n": {
+"src": "report/data/axis.json",
+"v": 18614
+},
+"axis.KR.macd.w": {
+"src": "report/data/axis.json",
+"v": 0.3707
+},
+"axis.KR.mk0.c": {
+"src": "report/data/axis.json",
+"v": -0.1282
+},
+"axis.KR.mk0.n": {
+"src": "report/data/axis.json",
+"v": 46091
+},
+"axis.KR.mk0.w": {
+"src": "report/data/axis.json",
+"v": 2.903
+},
+"axis.KR.mk_br.c": {
+"src": "report/data/axis.json",
+"v": 0.6184
+},
+"axis.KR.mk_br.n": {
+"src": "report/data/axis.json",
+"v": 18700
+},
+"axis.KR.mk_br.w": {
+"src": "report/data/axis.json",
+"v": 1.9519
+},
+"axis.KR.mk_dd.c": {
+"src": "report/data/axis.json",
+"v": 0.2078
+},
+"axis.KR.mk_dd.n": {
+"src": "report/data/axis.json",
+"v": 24797
+},
+"axis.KR.mk_dd.w": {
+"src": "report/data/axis.json",
+"v": 1.5849
+},
+"axis.KR.mk_ma.c": {
+"src": "report/data/axis.json",
+"v": 0.424
+},
+"axis.KR.mk_ma.n": {
+"src": "report/data/axis.json",
+"v": 22219
+},
+"axis.KR.mk_ma.w": {
+"src": "report/data/axis.json",
+"v": 1.5527
+},
+"axis.KR.mk_mom.c": {
+"src": "report/data/axis.json",
+"v": 0.295
+},
+"axis.KR.mk_mom.n": {
+"src": "report/data/axis.json",
+"v": 22016
+},
+"axis.KR.mk_mom.w": {
+"src": "report/data/axis.json",
+"v": 1.3309
+},
+"axis.KR.mk_vol.c": {
+"src": "report/data/axis.json",
+"v": 0.0029
+},
+"axis.KR.mk_vol.n": {
+"src": "report/data/axis.json",
+"v": 24474
+},
+"axis.KR.mk_vol.w": {
+"src": "report/data/axis.json",
+"v": 1.6426
+},
+"axis.KR.mo12.c": {
+"src": "report/data/axis.json",
+"v": 0.6039
+},
+"axis.KR.mo12.n": {
+"src": "report/data/axis.json",
+"v": 77861
+},
+"axis.KR.mo12.w": {
+"src": "report/data/axis.json",
+"v": 2.9232
+},
+"axis.KR.mo7.c": {
+"src": "report/data/axis.json",
+"v": -0.9296
+},
+"axis.KR.mo7.n": {
+"src": "report/data/axis.json",
+"v": 18297
+},
+"axis.KR.mo7.w": {
+"src": "report/data/axis.json",
+"v": 0.082
+},
+"axis.KR.mo8.c": {
+"src": "report/data/axis.json",
+"v": 0.0168
+},
+"axis.KR.mo8.n": {
+"src": "report/data/axis.json",
+"v": 27076
+},
+"axis.KR.mo8.w": {
+"src": "report/data/axis.json",
+"v": 1.1154
+},
+"axis.KR.n1.c": {
+"src": "report/data/axis.json",
+"v": 0.3356
+},
+"axis.KR.n1.n": {
+"src": "report/data/axis.json",
+"v": 12077
+},
+"axis.KR.n1.w": {
+"src": "report/data/axis.json",
+"v": 1.6312
+},
+"axis.KR.n2.c": {
+"src": "report/data/axis.json",
+"v": 0.1839
+},
+"axis.KR.n2.n": {
+"src": "report/data/axis.json",
+"v": 25191
+},
+"axis.KR.n2.w": {
+"src": "report/data/axis.json",
+"v": 2.0364
+},
+"axis.KR.n3.c": {
+"src": "report/data/axis.json",
+"v": 0.1153
+},
+"axis.KR.n3.n": {
+"src": "report/data/axis.json",
+"v": 42004
+},
+"axis.KR.n3.w": {
+"src": "report/data/axis.json",
+"v": 2.0736
+},
+"axis.KR.n4.c": {
+"src": "report/data/axis.json",
+"v": 0.07
+},
+"axis.KR.n4.n": {
+"src": "report/data/axis.json",
+"v": 43962
+},
+"axis.KR.n4.w": {
+"src": "report/data/axis.json",
+"v": 2.302
+},
+"axis.KR.none.c": {
+"src": "report/data/axis.json",
+"v": 1.1935
+},
+"axis.KR.none.n": {
+"src": "report/data/axis.json",
+"v": 20089
+},
+"axis.KR.none.w": {
+"src": "report/data/axis.json",
+"v": 2.026
+},
+"axis.KR.o0.c": {
+"src": "report/data/axis.json",
+"v": -0.113
+},
+"axis.KR.o0.n": {
+"src": "report/data/axis.json",
+"v": 20416
+},
+"axis.KR.o0.w": {
+"src": "report/data/axis.json",
+"v": 1.3862
+},
+"axis.KR.o1.c": {
+"src": "report/data/axis.json",
+"v": 0.4264
+},
+"axis.KR.o1.n": {
+"src": "report/data/axis.json",
+"v": 20479
+},
+"axis.KR.o1.w": {
+"src": "report/data/axis.json",
+"v": 4.1897
+},
+"axis.KR.o2.c": {
+"src": "report/data/axis.json",
+"v": 0.1716
+},
+"axis.KR.o2.n": {
+"src": "report/data/axis.json",
+"v": 20715
+},
+"axis.KR.o2.w": {
+"src": "report/data/axis.json",
+"v": 1.3469
+},
+"axis.KR.o3.c": {
+"src": "report/data/axis.json",
+"v": 0.1532
+},
+"axis.KR.o3.n": {
+"src": "report/data/axis.json",
+"v": 20711
+},
+"axis.KR.o3.w": {
+"src": "report/data/axis.json",
+"v": 1.9313
+},
+"axis.KR.o4.c": {
+"src": "report/data/axis.json",
+"v": -0.0152
+},
+"axis.KR.o4.n": {
+"src": "report/data/axis.json",
+"v": 20445
+},
+"axis.KR.o4.w": {
+"src": "report/data/axis.json",
+"v": 1.8929
+},
+"axis.KR.o5.c": {
+"src": "report/data/axis.json",
+"v": 0.2257
+},
+"axis.KR.o5.n": {
+"src": "report/data/axis.json",
+"v": 20468
+},
+"axis.KR.o5.w": {
+"src": "report/data/axis.json",
+"v": 1.8859
+},
+"axis.KR.rank.c": {
+"src": "report/data/axis.json",
+"v": -0.261
+},
+"axis.KR.rank.n": {
+"src": "report/data/axis.json",
+"v": 22098
+},
+"axis.KR.rank.w": {
+"src": "report/data/axis.json",
+"v": 1.1992
+},
+"axis.KR.rs.c": {
+"src": "report/data/axis.json",
+"v": -1.8027
+},
+"axis.KR.rs.n": {
+"src": "report/data/axis.json",
+"v": 18605
+},
+"axis.KR.rs.w": {
+"src": "report/data/axis.json",
+"v": 1.6662
+},
+"axis.KR.rsi.c": {
+"src": "report/data/axis.json",
+"v": -0.1801
+},
+"axis.KR.rsi.n": {
+"src": "report/data/axis.json",
+"v": 21768
+},
+"axis.KR.rsi.w": {
+"src": "report/data/axis.json",
+"v": 2.0213
+},
+"axis.KR.stop.c": {
+"src": "report/data/axis.json",
+"v": -0.0801
+},
+"axis.KR.stop.n": {
+"src": "report/data/axis.json",
+"v": 21415
+},
+"axis.KR.stop.w": {
+"src": "report/data/axis.json",
+"v": 1.8912
+},
+"axis.KR.target.c": {
+"src": "report/data/axis.json",
+"v": 0.1793
+},
+"axis.KR.target.n": {
+"src": "report/data/axis.json",
+"v": 22017
+},
+"axis.KR.target.w": {
+"src": "report/data/axis.json",
+"v": 3.0976
+},
+"axis.KR.trail1.c": {
+"src": "report/data/axis.json",
+"v": -1.4005
+},
+"axis.KR.trail1.n": {
+"src": "report/data/axis.json",
+"v": 6089
+},
+"axis.KR.trail1.w": {
+"src": "report/data/axis.json",
+"v": 0.2956
+},
+"axis.KR.trail2.c": {
+"src": "report/data/axis.json",
+"v": 0.0711
+},
+"axis.KR.trail2.n": {
+"src": "report/data/axis.json",
+"v": 15158
+},
+"axis.KR.trail2.w": {
+"src": "report/data/axis.json",
+"v": 2.0583
+},
+"axis.KR.w1.c": {
+"src": "report/data/axis.json",
+"v": 0.1348
+},
+"axis.KR.w1.n": {
+"src": "report/data/axis.json",
+"v": 28975
+},
+"axis.KR.w1.w": {
+"src": "report/data/axis.json",
+"v": 0.9008
+},
+"axis.KR.w10.c": {
+"src": "report/data/axis.json",
+"v": -2.2018
+},
+"axis.KR.w10.n": {
+"src": "report/data/axis.json",
+"v": 4257
+},
+"axis.KR.w10.w": {
+"src": "report/data/axis.json",
+"v": 0.1879
+},
+"axis.KR.w2.c": {
+"src": "report/data/axis.json",
+"v": 0.158
+},
+"axis.KR.w2.n": {
+"src": "report/data/axis.json",
+"v": 34090
+},
+"axis.KR.w2.w": {
+"src": "report/data/axis.json",
+"v": 1.7043
+},
+"axis.KR.w20.c": {
+"src": "report/data/axis.json",
+"v": -1.2702
+},
+"axis.KR.w20.n": {
+"src": "report/data/axis.json",
+"v": 4923
+},
+"axis.KR.w20.w": {
+"src": "report/data/axis.json",
+"v": 0.6094
+},
+"axis.KR.w3.c": {
+"src": "report/data/axis.json",
+"v": 0.1397
+},
+"axis.KR.w3.n": {
+"src": "report/data/axis.json",
+"v": 60169
+},
+"axis.KR.w3.w": {
+"src": "report/data/axis.json",
+"v": 2.9101
+},
+"axis.KR.w40.c": {
+"src": "report/data/axis.json",
+"v": -0.72
+},
+"axis.KR.w40.n": {
+"src": "report/data/axis.json",
+"v": 4982
+},
+"axis.KR.w40.w": {
+"src": "report/data/axis.json",
+"v": 0.8631
+},
+"axis.KR.w5.c": {
+"src": "report/data/axis.json",
+"v": -3.9934
+},
+"axis.KR.w5.n": {
+"src": "report/data/axis.json",
+"v": 3965
+},
+"axis.KR.w5.w": {
+"src": "report/data/axis.json",
+"v": 0.0504
+},
+"axis.US.R1.c": {
+"src": "report/data/axis.json",
+"v": 0.2953
+},
+"axis.US.R1.n": {
+"src": "report/data/axis.json",
+"v": 18355
+},
+"axis.US.R1.w": {
+"src": "report/data/axis.json",
+"v": 0.8989
+},
+"axis.US.R2.c": {
+"src": "report/data/axis.json",
+"v": 0.8809
+},
+"axis.US.R2.n": {
+"src": "report/data/axis.json",
+"v": 31439
+},
+"axis.US.R2.w": {
+"src": "report/data/axis.json",
+"v": 0.6648
+},
+"axis.US.R3.c": {
+"src": "report/data/axis.json",
+"v": 1.0564
+},
+"axis.US.R3.n": {
+"src": "report/data/axis.json",
+"v": 46172
+},
+"axis.US.R3.w": {
+"src": "report/data/axis.json",
+"v": 0.6389
+},
+"axis.US.R4.c": {
+"src": "report/data/axis.json",
+"v": 1.0965
+},
+"axis.US.R4.n": {
+"src": "report/data/axis.json",
+"v": 72283
+},
+"axis.US.R4.w": {
+"src": "report/data/axis.json",
+"v": 0.5091
+},
+"axis.US.add0.c": {
+"src": "report/data/axis.json",
+"v": 0.927
+},
+"axis.US.add0.n": {
+"src": "report/data/axis.json",
+"v": 42172
+},
+"axis.US.add0.w": {
+"src": "report/data/axis.json",
+"v": 0.5952
+},
+"axis.US.add1.c": {
+"src": "report/data/axis.json",
+"v": 0.9899
+},
+"axis.US.add1.n": {
+"src": "report/data/axis.json",
+"v": 126077
+},
+"axis.US.add1.w": {
+"src": "report/data/axis.json",
+"v": 0.6234
+},
+"axis.US.cond.c": {
+"src": "report/data/axis.json",
+"v": 0.7319
+},
+"axis.US.cond.n": {
+"src": "report/data/axis.json",
+"v": 30825
+},
+"axis.US.cond.w": {
+"src": "report/data/axis.json",
+"v": 0.5093
+},
+"axis.US.d10.c": {
+"src": "report/data/axis.json",
+"v": -3.0911
+},
+"axis.US.d10.n": {
+"src": "report/data/axis.json",
+"v": 4242
+},
+"axis.US.d10.w": {
+"src": "report/data/axis.json",
+"v": 0.0
+},
+"axis.US.d20.c": {
+"src": "report/data/axis.json",
+"v": -1.4138
+},
+"axis.US.d20.n": {
+"src": "report/data/axis.json",
+"v": 5195
+},
+"axis.US.d20.w": {
+"src": "report/data/axis.json",
+"v": 0.0192
+},
+"axis.US.d5.c": {
+"src": "report/data/axis.json",
+"v": -6.3319
+},
+"axis.US.d5.n": {
+"src": "report/data/axis.json",
+"v": 3234
+},
+"axis.US.d5.w": {
+"src": "report/data/axis.json",
+"v": 0.0
+},
+"axis.US.d60.c": {
+"src": "report/data/axis.json",
+"v": 0.0082
+},
+"axis.US.d60.n": {
+"src": "report/data/axis.json",
+"v": 6922
+},
+"axis.US.d60.w": {
+"src": "report/data/axis.json",
+"v": 0.0578
+},
+"axis.US.hi.c": {
+"src": "report/data/axis.json",
+"v": 0.8239
+},
+"axis.US.hi.n": {
+"src": "report/data/axis.json",
+"v": 30576
+},
+"axis.US.hi.w": {
+"src": "report/data/axis.json",
+"v": 0.3696
+},
+"axis.US.hold.c": {
+"src": "report/data/axis.json",
+"v": 0.9193
+},
+"axis.US.hold.n": {
+"src": "report/data/axis.json",
+"v": 30945
+},
+"axis.US.hold.w": {
+"src": "report/data/axis.json",
+"v": 0.5138
+},
+"axis.US.macd.c": {
+"src": "report/data/axis.json",
+"v": -0.4503
+},
+"axis.US.macd.n": {
+"src": "report/data/axis.json",
+"v": 26612
+},
+"axis.US.macd.w": {
+"src": "report/data/axis.json",
+"v": 0.0038
+},
+"axis.US.mk0.c": {
+"src": "report/data/axis.json",
+"v": 1.4069
+},
+"axis.US.mk0.n": {
+"src": "report/data/axis.json",
+"v": 55551
+},
+"axis.US.mk0.w": {
+"src": "report/data/axis.json",
+"v": 1.1827
+},
+"axis.US.mk_br.c": {
+"src": "report/data/axis.json",
+"v": 0.6236
+},
+"axis.US.mk_br.n": {
+"src": "report/data/axis.json",
+"v": 33112
+},
+"axis.US.mk_br.w": {
+"src": "report/data/axis.json",
+"v": 0.2597
+},
+"axis.US.mk_dd.c": {
+"src": "report/data/axis.json",
+"v": 1.0181
+},
+"axis.US.mk_dd.n": {
+"src": "report/data/axis.json",
+"v": 34542
+},
+"axis.US.mk_dd.w": {
+"src": "report/data/axis.json",
+"v": 0.4864
+},
+"axis.US.mk_ma.c": {
+"src": "report/data/axis.json",
+"v": 0.6107
+},
+"axis.US.mk_ma.n": {
+"src": "report/data/axis.json",
+"v": 32815
+},
+"axis.US.mk_ma.w": {
+"src": "report/data/axis.json",
+"v": 0.2468
+},
+"axis.US.mk_mom.c": {
+"src": "report/data/axis.json",
+"v": 0.6906
+},
+"axis.US.mk_mom.n": {
+"src": "report/data/axis.json",
+"v": 33423
+},
+"axis.US.mk_mom.w": {
+"src": "report/data/axis.json",
+"v": 0.2783
+},
+"axis.US.mk_vol.c": {
+"src": "report/data/axis.json",
+"v": 0.7866
+},
+"axis.US.mk_vol.n": {
+"src": "report/data/axis.json",
+"v": 34021
+},
+"axis.US.mk_vol.w": {
+"src": "report/data/axis.json",
+"v": 0.3557
+},
+"axis.US.mo12.c": {
+"src": "report/data/axis.json",
+"v": 1.6327
+},
+"axis.US.mo12.n": {
+"src": "report/data/axis.json",
+"v": 101152
+},
+"axis.US.mo12.w": {
+"src": "report/data/axis.json",
+"v": 0.9629
+},
+"axis.US.mo7.c": {
+"src": "report/data/axis.json",
+"v": 0.0032
+},
+"axis.US.mo7.n": {
+"src": "report/data/axis.json",
+"v": 29273
+},
+"axis.US.mo7.w": {
+"src": "report/data/axis.json",
+"v": 0.0
+},
+"axis.US.mo8.c": {
+"src": "report/data/axis.json",
+"v": 0.9519
+},
+"axis.US.mo8.n": {
+"src": "report/data/axis.json",
+"v": 37824
+},
+"axis.US.mo8.w": {
+"src": "report/data/axis.json",
+"v": 0.1666
+},
+"axis.US.n1.c": {
+"src": "report/data/axis.json",
+"v": 1.0052
+},
+"axis.US.n1.n": {
+"src": "report/data/axis.json",
+"v": 18080
+},
+"axis.US.n1.w": {
+"src": "report/data/axis.json",
+"v": 0.5476
+},
+"axis.US.n2.c": {
+"src": "report/data/axis.json",
+"v": 0.9674
+},
+"axis.US.n2.n": {
+"src": "report/data/axis.json",
+"v": 35642
+},
+"axis.US.n2.w": {
+"src": "report/data/axis.json",
+"v": 0.6201
+},
+"axis.US.n3.c": {
+"src": "report/data/axis.json",
+"v": 0.964
+},
+"axis.US.n3.n": {
+"src": "report/data/axis.json",
+"v": 56428
+},
+"axis.US.n3.w": {
+"src": "report/data/axis.json",
+"v": 0.6539
+},
+"axis.US.n4.c": {
+"src": "report/data/axis.json",
+"v": 0.9811
+},
+"axis.US.n4.n": {
+"src": "report/data/axis.json",
+"v": 58099
+},
+"axis.US.n4.w": {
+"src": "report/data/axis.json",
+"v": 0.599
+},
+"axis.US.none.c": {
+"src": "report/data/axis.json",
+"v": 2.17
+},
+"axis.US.none.n": {
+"src": "report/data/axis.json",
+"v": 25607
+},
+"axis.US.none.w": {
+"src": "report/data/axis.json",
+"v": 0.3007
+},
+"axis.US.o0.c": {
+"src": "report/data/axis.json",
+"v": 1.1592
+},
+"axis.US.o0.n": {
+"src": "report/data/axis.json",
+"v": 28239
+},
+"axis.US.o0.w": {
+"src": "report/data/axis.json",
+"v": 1.2359
+},
+"axis.US.o1.c": {
+"src": "report/data/axis.json",
+"v": 0.8538
+},
+"axis.US.o1.n": {
+"src": "report/data/axis.json",
+"v": 28189
+},
+"axis.US.o1.w": {
+"src": "report/data/axis.json",
+"v": 0.3335
+},
+"axis.US.o2.c": {
+"src": "report/data/axis.json",
+"v": 1.0397
+},
+"axis.US.o2.n": {
+"src": "report/data/axis.json",
+"v": 27907
+},
+"axis.US.o2.w": {
+"src": "report/data/axis.json",
+"v": 0.7453
+},
+"axis.US.o3.c": {
+"src": "report/data/axis.json",
+"v": 0.9831
+},
+"axis.US.o3.n": {
+"src": "report/data/axis.json",
+"v": 28138
+},
+"axis.US.o3.w": {
+"src": "report/data/axis.json",
+"v": 0.5793
+},
+"axis.US.o4.c": {
+"src": "report/data/axis.json",
+"v": 0.8625
+},
+"axis.US.o4.n": {
+"src": "report/data/axis.json",
+"v": 27689
+},
+"axis.US.o4.w": {
+"src": "report/data/axis.json",
+"v": 0.4262
+},
+"axis.US.o5.c": {
+"src": "report/data/axis.json",
+"v": 0.964
+},
+"axis.US.o5.n": {
+"src": "report/data/axis.json",
+"v": 28087
+},
+"axis.US.o5.w": {
+"src": "report/data/axis.json",
+"v": 0.3738
+},
+"axis.US.rank.c": {
+"src": "report/data/axis.json",
+"v": 0.75
+},
+"axis.US.rank.n": {
+"src": "report/data/axis.json",
+"v": 30503
+},
+"axis.US.rank.w": {
+"src": "report/data/axis.json",
+"v": 0.4622
+},
+"axis.US.rs.c": {
+"src": "report/data/axis.json",
+"v": -0.4676
+},
+"axis.US.rs.n": {
+"src": "report/data/axis.json",
+"v": 25421
+},
+"axis.US.rs.w": {
+"src": "report/data/axis.json",
+"v": 0.177
+},
+"axis.US.rsi.c": {
+"src": "report/data/axis.json",
+"v": 0.8636
+},
+"axis.US.rsi.n": {
+"src": "report/data/axis.json",
+"v": 29589
+},
+"axis.US.rsi.w": {
+"src": "report/data/axis.json",
+"v": 0.5948
+},
+"axis.US.stop.c": {
+"src": "report/data/axis.json",
+"v": 0.8715
+},
+"axis.US.stop.n": {
+"src": "report/data/axis.json",
+"v": 29819
+},
+"axis.US.stop.w": {
+"src": "report/data/axis.json",
+"v": 0.6338
+},
+"axis.US.target.c": {
+"src": "report/data/axis.json",
+"v": 1.0306
+},
+"axis.US.target.n": {
+"src": "report/data/axis.json",
+"v": 30721
+},
+"axis.US.target.w": {
+"src": "report/data/axis.json",
+"v": 0.8431
+},
+"axis.US.trail1.c": {
+"src": "report/data/axis.json",
+"v": 0.6099
+},
+"axis.US.trail1.n": {
+"src": "report/data/axis.json",
+"v": 9820
+},
+"axis.US.trail1.w": {
+"src": "report/data/axis.json",
+"v": 0.1324
+},
+"axis.US.trail2.c": {
+"src": "report/data/axis.json",
+"v": 1.0318
+},
+"axis.US.trail2.n": {
+"src": "report/data/axis.json",
+"v": 20650
+},
+"axis.US.trail2.w": {
+"src": "report/data/axis.json",
+"v": 0.7167
+},
+"axis.US.w1.c": {
+"src": "report/data/axis.json",
+"v": 0.3619
+},
+"axis.US.w1.n": {
+"src": "report/data/axis.json",
+"v": 37546
+},
+"axis.US.w1.w": {
+"src": "report/data/axis.json",
+"v": 0.1119
+},
+"axis.US.w10.c": {
+"src": "report/data/axis.json",
+"v": -0.3505
+},
+"axis.US.w10.n": {
+"src": "report/data/axis.json",
+"v": 6669
+},
+"axis.US.w10.w": {
+"src": "report/data/axis.json",
+"v": 0.015
+},
+"axis.US.w2.c": {
+"src": "report/data/axis.json",
+"v": 0.9256
+},
+"axis.US.w2.n": {
+"src": "report/data/axis.json",
+"v": 45904
+},
+"axis.US.w2.w": {
+"src": "report/data/axis.json",
+"v": 0.4749
+},
+"axis.US.w20.c": {
+"src": "report/data/axis.json",
+"v": 0.2464
+},
+"axis.US.w20.n": {
+"src": "report/data/axis.json",
+"v": 7223
+},
+"axis.US.w20.w": {
+"src": "report/data/axis.json",
+"v": 0.0415
+},
+"axis.US.w3.c": {
+"src": "report/data/axis.json",
+"v": 1.6119
+},
+"axis.US.w3.n": {
+"src": "report/data/axis.json",
+"v": 84799
+},
+"axis.US.w3.w": {
+"src": "report/data/axis.json",
+"v": 0.9163
+},
+"axis.US.w40.c": {
+"src": "report/data/axis.json",
+"v": 0.7596
+},
+"axis.US.w40.n": {
+"src": "report/data/axis.json",
+"v": 7689
+},
+"axis.US.w40.w": {
+"src": "report/data/axis.json",
+"v": 0.1561
+},
+"axis.US.w5.c": {
+"src": "report/data/axis.json",
+"v": -1.2336
+},
+"axis.US.w5.n": {
+"src": "report/data/axis.json",
+"v": 5772
+},
+"axis.US.w5.w": {
+"src": "report/data/axis.json",
+"v": 0.0
+},
 "base.asof": {
 "src": "report/data/base.json",
 "v": "2026-12-11"
+},
+"bench.K2.y04.c": {
+"src": "report/data/bench.json",
+"v": 9.1918
+},
+"bench.K2.y04.mdd": {
+"src": "report/data/bench.json",
+"v": -47.9445
+},
+"bench.K2.y21.c": {
+"src": "report/data/bench.json",
+"v": 17.0259
+},
+"bench.K2.y21.mdd": {
+"src": "report/data/bench.json",
+"v": -47.9445
+},
+"bench.KS.y04.c": {
+"src": "report/data/bench.json",
+"v": 10.8573
+},
+"bench.KS.y04.mdd": {
+"src": "report/data/bench.json",
+"v": -52.9329
+},
+"bench.KS.y21.c": {
+"src": "report/data/bench.json",
+"v": 13.4015
+},
+"bench.KS.y21.mdd": {
+"src": "report/data/bench.json",
+"v": -45.9706
+},
+"bench.QQQ.y10.c": {
+"src": "report/data/bench.json",
+"v": 17.7537
+},
+"bench.QQQ.y10.mdd": {
+"src": "report/data/bench.json",
+"v": -35.0556
+},
+"bench.QQQ.y14.c": {
+"src": "report/data/bench.json",
+"v": 17.1602
+},
+"bench.QQQ.y14.mdd": {
+"src": "report/data/bench.json",
+"v": -35.0556
+},
+"bench.QQQ.y21.c": {
+"src": "report/data/bench.json",
+"v": 10.7507
+},
+"bench.QQQ.y21.mdd": {
+"src": "report/data/bench.json",
+"v": -34.1374
+},
+"bench.SP.y10.c": {
+"src": "report/data/bench.json",
+"v": 13.4132
+},
+"bench.SP.y10.mdd": {
+"src": "report/data/bench.json",
+"v": -31.6556
+},
+"bench.SP.y14.c": {
+"src": "report/data/bench.json",
+"v": 12.8056
+},
+"bench.SP.y14.mdd": {
+"src": "report/data/bench.json",
+"v": -31.6556
+},
+"bench.SP.y21.c": {
+"src": "report/data/bench.json",
+"v": 9.842
+},
+"bench.SP.y21.mdd": {
+"src": "report/data/bench.json",
+"v": -23.8688
 },
 "blank.KR_0_0.boot": {
 "src": "report/data/blank.json",
@@ -475,6 +1707,242 @@
 "src": "report/data/blank.json",
 "v": 1705045
 },
+"cand.KR.bm": {
+"src": "report/data/cand.json",
+"v": 10.5223
+},
+"cand.KR.bmdd": {
+"src": "report/data/cand.json",
+"v": -52.9329
+},
+"cand.KR.c": {
+"src": "report/data/cand.json",
+"v": 14.1569
+},
+"cand.KR.cost2": {
+"src": "report/data/cand.json",
+"v": 12.5611
+},
+"cand.KR.cost3": {
+"src": "report/data/cand.json",
+"v": 10.9905
+},
+"cand.KR.dhi": {
+"src": "report/data/cand.json",
+"v": 11.2678
+},
+"cand.KR.dlo": {
+"src": "report/data/cand.json",
+"v": 10.3196
+},
+"cand.KR.expo": {
+"src": "report/data/cand.json",
+"v": 43.7767
+},
+"cand.KR.mdd": {
+"src": "report/data/cand.json",
+"v": -20.4336
+},
+"cand.KR.nhi": {
+"src": "report/data/cand.json",
+"v": 13.9601
+},
+"cand.KR.nlo": {
+"src": "report/data/cand.json",
+"v": 5.2759
+},
+"cand.KR.ny": {
+"src": "report/data/cand.json",
+"v": 22
+},
+"cand.KR.rhi": {
+"src": "report/data/cand.json",
+"v": 15.896
+},
+"cand.KR.rlo": {
+"src": "report/data/cand.json",
+"v": 8.8549
+},
+"cand.KR.sell": {
+"src": "report/data/cand.json",
+"v": 935
+},
+"cand.KR.shi": {
+"src": "report/data/cand.json",
+"v": 22.2547
+},
+"cand.KR.slo": {
+"src": "report/data/cand.json",
+"v": 14.3818
+},
+"cand.KR.top10": {
+"src": "report/data/cand.json",
+"v": 7.4601
+},
+"cand.KR.top5": {
+"src": "report/data/cand.json",
+"v": 9.7562
+},
+"cand.KR.w1": {
+"src": "report/data/cand.json",
+"v": 15.7851
+},
+"cand.KR.w2": {
+"src": "report/data/cand.json",
+"v": 15.2962
+},
+"cand.KR.win": {
+"src": "report/data/cand.json",
+"v": 12
+},
+"cand.KR.ysell": {
+"src": "report/data/cand.json",
+"v": 41.9132
+},
+"cand.US.bm": {
+"src": "report/data/cand.json",
+"v": 12.8833
+},
+"cand.US.bmdd": {
+"src": "report/data/cand.json",
+"v": -31.6556
+},
+"cand.US.c": {
+"src": "report/data/cand.json",
+"v": 15.061
+},
+"cand.US.cost2": {
+"src": "report/data/cand.json",
+"v": 12.7449
+},
+"cand.US.cost3": {
+"src": "report/data/cand.json",
+"v": 10.5373
+},
+"cand.US.dhi": {
+"src": "report/data/cand.json",
+"v": 13.65
+},
+"cand.US.dlo": {
+"src": "report/data/cand.json",
+"v": 8.2128
+},
+"cand.US.expo": {
+"src": "report/data/cand.json",
+"v": 54.6963
+},
+"cand.US.mdd": {
+"src": "report/data/cand.json",
+"v": -26.0168
+},
+"cand.US.nhi": {
+"src": "report/data/cand.json",
+"v": 15.7759
+},
+"cand.US.nlo": {
+"src": "report/data/cand.json",
+"v": 8.3254
+},
+"cand.US.ny": {
+"src": "report/data/cand.json",
+"v": 12
+},
+"cand.US.rhi": {
+"src": "report/data/cand.json",
+"v": 17.1203
+},
+"cand.US.rlo": {
+"src": "report/data/cand.json",
+"v": 7.6435
+},
+"cand.US.sell": {
+"src": "report/data/cand.json",
+"v": 696
+},
+"cand.US.shi": {
+"src": "report/data/cand.json",
+"v": 24.6864
+},
+"cand.US.slo": {
+"src": "report/data/cand.json",
+"v": 15.672
+},
+"cand.US.top10": {
+"src": "report/data/cand.json",
+"v": 7.5762
+},
+"cand.US.top5": {
+"src": "report/data/cand.json",
+"v": 11.4061
+},
+"cand.US.w1": {
+"src": "report/data/cand.json",
+"v": 13.4683
+},
+"cand.US.w2": {
+"src": "report/data/cand.json",
+"v": 10.7179
+},
+"cand.US.win": {
+"src": "report/data/cand.json",
+"v": 5
+},
+"cand.US.ysell": {
+"src": "report/data/cand.json",
+"v": 54.529
+},
+"cand.old.base.c": {
+"src": "report/data/cand.json",
+"v": 28.8055
+},
+"cand.old.base.mdd": {
+"src": "report/data/cand.json",
+"v": -22.5272
+},
+"cand.old.mkt.c": {
+"src": "report/data/cand.json",
+"v": 12.9166
+},
+"cand.old.mkt.mdd": {
+"src": "report/data/cand.json",
+"v": -33.8474
+},
+"cand.old.n10.c": {
+"src": "report/data/cand.json",
+"v": 14.4573
+},
+"cand.old.n10.mdd": {
+"src": "report/data/cand.json",
+"v": -23.447
+},
+"cand.old.near": {
+"src": "report/data/cand.json",
+"v": 5.9354
+},
+"cand.old.t12.c": {
+"src": "report/data/cand.json",
+"v": 19.0075
+},
+"cand.old.t12.mdd": {
+"src": "report/data/cand.json",
+"v": -28.7947
+},
+"cand.old.t20.c": {
+"src": "report/data/cand.json",
+"v": 21.2294
+},
+"cand.old.t20.mdd": {
+"src": "report/data/cand.json",
+"v": -30.5926
+},
+"cand.old.y10.c": {
+"src": "report/data/cand.json",
+"v": 16.7937
+},
+"cand.old.y10.mdd": {
+"src": "report/data/cand.json",
+"v": -23.2443
+},
 "check.all": {
 "src": "report/data/check.json",
 "v": 25.6
@@ -494,6 +1962,54 @@
 "check.us": {
 "src": "report/data/check.json",
 "v": 13.9
+},
+"count.KR.all": {
+"src": "report/data/count.json",
+"v": 3973094
+},
+"count.KR.blank": {
+"src": "report/data/count.json",
+"v": 2835520
+},
+"count.KR.ledger": {
+"src": "report/data/count.json",
+"v": 437311
+},
+"count.KR.mix": {
+"src": "report/data/count.json",
+"v": 271339
+},
+"count.KR.rule": {
+"src": "report/data/count.json",
+"v": 428924
+},
+"count.US.all": {
+"src": "report/data/count.json",
+"v": 4379857
+},
+"count.US.blank": {
+"src": "report/data/count.json",
+"v": 3054405
+},
+"count.US.ledger": {
+"src": "report/data/count.json",
+"v": 200363
+},
+"count.US.mix": {
+"src": "report/data/count.json",
+"v": 302997
+},
+"count.US.rule": {
+"src": "report/data/count.json",
+"v": 822092
+},
+"count.all": {
+"src": "report/data/count.json",
+"v": 8352951
+},
+"count.allm": {
+"src": "report/data/count.json",
+"v": 835.2951
 },
 "hold.KR.m3.all": {
 "src": "data/research/hold_map.json",
@@ -1631,6 +3147,5638 @@
 "src": "report/data/ic.json",
 "v": -0.0157
 },
+"ich.KR.debt.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.85
+},
+"ich.KR.debt.w1.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w1.t": {
+"src": "report/data/ich.json",
+"v": -3.97
+},
+"ich.KR.debt.w104.ic": {
+"src": "report/data/ich.json",
+"v": -3.92
+},
+"ich.KR.debt.w104.ny": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.KR.debt.w104.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.KR.debt.w104.t": {
+"src": "report/data/ich.json",
+"v": -1.82
+},
+"ich.KR.debt.w13.ic": {
+"src": "report/data/ich.json",
+"v": -1.76
+},
+"ich.KR.debt.w13.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w13.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.KR.debt.w13.t": {
+"src": "report/data/ich.json",
+"v": -1.94
+},
+"ich.KR.debt.w2.ic": {
+"src": "report/data/ich.json",
+"v": -1.02
+},
+"ich.KR.debt.w2.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w2.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w2.t": {
+"src": "report/data/ich.json",
+"v": -3.21
+},
+"ich.KR.debt.w26.ic": {
+"src": "report/data/ich.json",
+"v": -2.24
+},
+"ich.KR.debt.w26.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w26.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.KR.debt.w26.t": {
+"src": "report/data/ich.json",
+"v": -1.68
+},
+"ich.KR.debt.w4.ic": {
+"src": "report/data/ich.json",
+"v": -1.21
+},
+"ich.KR.debt.w4.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w4.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.KR.debt.w4.t": {
+"src": "report/data/ich.json",
+"v": -2.6
+},
+"ich.KR.debt.w52.ic": {
+"src": "report/data/ich.json",
+"v": -2.85
+},
+"ich.KR.debt.w52.ny": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.KR.debt.w52.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.KR.debt.w52.t": {
+"src": "report/data/ich.json",
+"v": -1.68
+},
+"ich.KR.debt.w8.ic": {
+"src": "report/data/ich.json",
+"v": -1.53
+},
+"ich.KR.debt.w8.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.debt.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.KR.debt.w8.t": {
+"src": "report/data/ich.json",
+"v": -2.19
+},
+"ich.KR.dist_hi:52.w1.ic": {
+"src": "report/data/ich.json",
+"v": 2.44
+},
+"ich.KR.dist_hi:52.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.dist_hi:52.w1.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.dist_hi:52.w1.t": {
+"src": "report/data/ich.json",
+"v": 5.9
+},
+"ich.KR.dist_hi:52.w104.ic": {
+"src": "report/data/ich.json",
+"v": 17.25
+},
+"ich.KR.dist_hi:52.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.dist_hi:52.w104.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.dist_hi:52.w104.t": {
+"src": "report/data/ich.json",
+"v": 4.31
+},
+"ich.KR.dist_hi:52.w13.ic": {
+"src": "report/data/ich.json",
+"v": 8.04
+},
+"ich.KR.dist_hi:52.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.dist_hi:52.w13.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.dist_hi:52.w13.t": {
+"src": "report/data/ich.json",
+"v": 5.5
+},
+"ich.KR.dist_hi:52.w2.ic": {
+"src": "report/data/ich.json",
+"v": 3.43
+},
+"ich.KR.dist_hi:52.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.dist_hi:52.w2.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.dist_hi:52.w2.t": {
+"src": "report/data/ich.json",
+"v": 5.57
+},
+"ich.KR.dist_hi:52.w26.ic": {
+"src": "report/data/ich.json",
+"v": 12.1
+},
+"ich.KR.dist_hi:52.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.dist_hi:52.w26.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.dist_hi:52.w26.t": {
+"src": "report/data/ich.json",
+"v": 6.56
+},
+"ich.KR.dist_hi:52.w4.ic": {
+"src": "report/data/ich.json",
+"v": 4.37
+},
+"ich.KR.dist_hi:52.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.dist_hi:52.w4.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.dist_hi:52.w4.t": {
+"src": "report/data/ich.json",
+"v": 4.98
+},
+"ich.KR.dist_hi:52.w52.ic": {
+"src": "report/data/ich.json",
+"v": 15.66
+},
+"ich.KR.dist_hi:52.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.dist_hi:52.w52.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.dist_hi:52.w52.t": {
+"src": "report/data/ich.json",
+"v": 5.89
+},
+"ich.KR.dist_hi:52.w8.ic": {
+"src": "report/data/ich.json",
+"v": 6.14
+},
+"ich.KR.dist_hi:52.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.dist_hi:52.w8.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.dist_hi:52.w8.t": {
+"src": "report/data/ich.json",
+"v": 5.1
+},
+"ich.KR.ma_gap:20.w1.ic": {
+"src": "report/data/ich.json",
+"v": -2.93
+},
+"ich.KR.ma_gap:20.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:20.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:20.w1.t": {
+"src": "report/data/ich.json",
+"v": -8.2
+},
+"ich.KR.ma_gap:20.w104.ic": {
+"src": "report/data/ich.json",
+"v": 4.31
+},
+"ich.KR.ma_gap:20.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ma_gap:20.w104.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.ma_gap:20.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.45
+},
+"ich.KR.ma_gap:20.w13.ic": {
+"src": "report/data/ich.json",
+"v": -1.94
+},
+"ich.KR.ma_gap:20.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:20.w13.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.ma_gap:20.w13.t": {
+"src": "report/data/ich.json",
+"v": -1.76
+},
+"ich.KR.ma_gap:20.w2.ic": {
+"src": "report/data/ich.json",
+"v": -3.04
+},
+"ich.KR.ma_gap:20.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:20.w2.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ma_gap:20.w2.t": {
+"src": "report/data/ich.json",
+"v": -6.0
+},
+"ich.KR.ma_gap:20.w26.ic": {
+"src": "report/data/ich.json",
+"v": 0.46
+},
+"ich.KR.ma_gap:20.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:20.w26.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.ma_gap:20.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.33
+},
+"ich.KR.ma_gap:20.w4.ic": {
+"src": "report/data/ich.json",
+"v": -3.47
+},
+"ich.KR.ma_gap:20.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:20.w4.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ma_gap:20.w4.t": {
+"src": "report/data/ich.json",
+"v": -4.97
+},
+"ich.KR.ma_gap:20.w52.ic": {
+"src": "report/data/ich.json",
+"v": 4.18
+},
+"ich.KR.ma_gap:20.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ma_gap:20.w52.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.ma_gap:20.w52.t": {
+"src": "report/data/ich.json",
+"v": 2.13
+},
+"ich.KR.ma_gap:20.w8.ic": {
+"src": "report/data/ich.json",
+"v": -2.92
+},
+"ich.KR.ma_gap:20.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:20.w8.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.ma_gap:20.w8.t": {
+"src": "report/data/ich.json",
+"v": -3.16
+},
+"ich.KR.ma_gap:5.w1.ic": {
+"src": "report/data/ich.json",
+"v": -3.9
+},
+"ich.KR.ma_gap:5.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w1.t": {
+"src": "report/data/ich.json",
+"v": -11.76
+},
+"ich.KR.ma_gap:5.w104.ic": {
+"src": "report/data/ich.json",
+"v": 2.85
+},
+"ich.KR.ma_gap:5.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ma_gap:5.w104.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.ma_gap:5.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.18
+},
+"ich.KR.ma_gap:5.w13.ic": {
+"src": "report/data/ich.json",
+"v": -2.01
+},
+"ich.KR.ma_gap:5.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w13.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.ma_gap:5.w13.t": {
+"src": "report/data/ich.json",
+"v": -2.18
+},
+"ich.KR.ma_gap:5.w2.ic": {
+"src": "report/data/ich.json",
+"v": -3.33
+},
+"ich.KR.ma_gap:5.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w2.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ma_gap:5.w2.t": {
+"src": "report/data/ich.json",
+"v": -7.52
+},
+"ich.KR.ma_gap:5.w26.ic": {
+"src": "report/data/ich.json",
+"v": 0.11
+},
+"ich.KR.ma_gap:5.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w26.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.KR.ma_gap:5.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.09
+},
+"ich.KR.ma_gap:5.w4.ic": {
+"src": "report/data/ich.json",
+"v": -3.69
+},
+"ich.KR.ma_gap:5.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w4.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w4.t": {
+"src": "report/data/ich.json",
+"v": -6.22
+},
+"ich.KR.ma_gap:5.w52.ic": {
+"src": "report/data/ich.json",
+"v": 2.6
+},
+"ich.KR.ma_gap:5.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ma_gap:5.w52.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.ma_gap:5.w52.t": {
+"src": "report/data/ich.json",
+"v": 1.52
+},
+"ich.KR.ma_gap:5.w8.ic": {
+"src": "report/data/ich.json",
+"v": -2.85
+},
+"ich.KR.ma_gap:5.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_gap:5.w8.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ma_gap:5.w8.t": {
+"src": "report/data/ich.json",
+"v": -3.71
+},
+"ich.KR.ma_x:10-40.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.27
+},
+"ich.KR.ma_x:10-40.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_x:10-40.w1.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.KR.ma_x:10-40.w1.t": {
+"src": "report/data/ich.json",
+"v": 0.82
+},
+"ich.KR.ma_x:10-40.w104.ic": {
+"src": "report/data/ich.json",
+"v": 5.26
+},
+"ich.KR.ma_x:10-40.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ma_x:10-40.w104.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.ma_x:10-40.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.5
+},
+"ich.KR.ma_x:10-40.w13.ic": {
+"src": "report/data/ich.json",
+"v": 1.18
+},
+"ich.KR.ma_x:10-40.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_x:10-40.w13.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.ma_x:10-40.w13.t": {
+"src": "report/data/ich.json",
+"v": 1.0
+},
+"ich.KR.ma_x:10-40.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.12
+},
+"ich.KR.ma_x:10-40.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_x:10-40.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.KR.ma_x:10-40.w2.t": {
+"src": "report/data/ich.json",
+"v": 0.25
+},
+"ich.KR.ma_x:10-40.w26.ic": {
+"src": "report/data/ich.json",
+"v": 3.52
+},
+"ich.KR.ma_x:10-40.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_x:10-40.w26.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.ma_x:10-40.w26.t": {
+"src": "report/data/ich.json",
+"v": 2.28
+},
+"ich.KR.ma_x:10-40.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.1
+},
+"ich.KR.ma_x:10-40.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_x:10-40.w4.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.KR.ma_x:10-40.w4.t": {
+"src": "report/data/ich.json",
+"v": 0.15
+},
+"ich.KR.ma_x:10-40.w52.ic": {
+"src": "report/data/ich.json",
+"v": 5.04
+},
+"ich.KR.ma_x:10-40.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ma_x:10-40.w52.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.ma_x:10-40.w52.t": {
+"src": "report/data/ich.json",
+"v": 2.33
+},
+"ich.KR.ma_x:10-40.w8.ic": {
+"src": "report/data/ich.json",
+"v": 0.44
+},
+"ich.KR.ma_x:10-40.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ma_x:10-40.w8.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.KR.ma_x:10-40.w8.t": {
+"src": "report/data/ich.json",
+"v": 0.46
+},
+"ich.KR.macd_hist.w1.ic": {
+"src": "report/data/ich.json",
+"v": -2.31
+},
+"ich.KR.macd_hist.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w1.t": {
+"src": "report/data/ich.json",
+"v": -9.69
+},
+"ich.KR.macd_hist.w104.ic": {
+"src": "report/data/ich.json",
+"v": -2.21
+},
+"ich.KR.macd_hist.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.macd_hist.w104.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.macd_hist.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.86
+},
+"ich.KR.macd_hist.w13.ic": {
+"src": "report/data/ich.json",
+"v": -3.31
+},
+"ich.KR.macd_hist.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w13.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.macd_hist.w13.t": {
+"src": "report/data/ich.json",
+"v": -4.77
+},
+"ich.KR.macd_hist.w2.ic": {
+"src": "report/data/ich.json",
+"v": -2.8
+},
+"ich.KR.macd_hist.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w2.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w2.t": {
+"src": "report/data/ich.json",
+"v": -8.75
+},
+"ich.KR.macd_hist.w26.ic": {
+"src": "report/data/ich.json",
+"v": -2.88
+},
+"ich.KR.macd_hist.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w26.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.macd_hist.w26.t": {
+"src": "report/data/ich.json",
+"v": -2.89
+},
+"ich.KR.macd_hist.w4.ic": {
+"src": "report/data/ich.json",
+"v": -3.38
+},
+"ich.KR.macd_hist.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w4.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.macd_hist.w4.t": {
+"src": "report/data/ich.json",
+"v": -7.92
+},
+"ich.KR.macd_hist.w52.ic": {
+"src": "report/data/ich.json",
+"v": -0.99
+},
+"ich.KR.macd_hist.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.macd_hist.w52.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.KR.macd_hist.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.6
+},
+"ich.KR.macd_hist.w8.ic": {
+"src": "report/data/ich.json",
+"v": -3.43
+},
+"ich.KR.macd_hist.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.macd_hist.w8.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.macd_hist.w8.t": {
+"src": "report/data/ich.json",
+"v": -6.07
+},
+"ich.KR.ni_yoy.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.54
+},
+"ich.KR.ni_yoy.w1.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ni_yoy.w1.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.ni_yoy.w1.t": {
+"src": "report/data/ich.json",
+"v": 2.9
+},
+"ich.KR.ni_yoy.w104.ic": {
+"src": "report/data/ich.json",
+"v": -1.6
+},
+"ich.KR.ni_yoy.w104.ny": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.ni_yoy.w104.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.KR.ni_yoy.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.75
+},
+"ich.KR.ni_yoy.w13.ic": {
+"src": "report/data/ich.json",
+"v": 0.81
+},
+"ich.KR.ni_yoy.w13.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ni_yoy.w13.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.ni_yoy.w13.t": {
+"src": "report/data/ich.json",
+"v": 1.25
+},
+"ich.KR.ni_yoy.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.59
+},
+"ich.KR.ni_yoy.w2.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ni_yoy.w2.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.ni_yoy.w2.t": {
+"src": "report/data/ich.json",
+"v": 2.22
+},
+"ich.KR.ni_yoy.w26.ic": {
+"src": "report/data/ich.json",
+"v": 0.93
+},
+"ich.KR.ni_yoy.w26.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ni_yoy.w26.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.ni_yoy.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.99
+},
+"ich.KR.ni_yoy.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.74
+},
+"ich.KR.ni_yoy.w4.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ni_yoy.w4.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.ni_yoy.w4.t": {
+"src": "report/data/ich.json",
+"v": 1.95
+},
+"ich.KR.ni_yoy.w52.ic": {
+"src": "report/data/ich.json",
+"v": 0.29
+},
+"ich.KR.ni_yoy.w52.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ni_yoy.w52.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.ni_yoy.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.19
+},
+"ich.KR.ni_yoy.w8.ic": {
+"src": "report/data/ich.json",
+"v": 0.8
+},
+"ich.KR.ni_yoy.w8.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ni_yoy.w8.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.ni_yoy.w8.t": {
+"src": "report/data/ich.json",
+"v": 1.47
+},
+"ich.KR.oi_g.w1.ic": {
+"src": "report/data/ich.json",
+"v": 1.64
+},
+"ich.KR.oi_g.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.oi_g.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.oi_g.w1.t": {
+"src": "report/data/ich.json",
+"v": 10.94
+},
+"ich.KR.oi_g.w104.ic": {
+"src": "report/data/ich.json",
+"v": 2.29
+},
+"ich.KR.oi_g.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.oi_g.w104.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.oi_g.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.54
+},
+"ich.KR.oi_g.w13.ic": {
+"src": "report/data/ich.json",
+"v": 3.85
+},
+"ich.KR.oi_g.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.oi_g.w13.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.oi_g.w13.t": {
+"src": "report/data/ich.json",
+"v": 6.39
+},
+"ich.KR.oi_g.w2.ic": {
+"src": "report/data/ich.json",
+"v": 2.23
+},
+"ich.KR.oi_g.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.oi_g.w2.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.oi_g.w2.t": {
+"src": "report/data/ich.json",
+"v": 10.12
+},
+"ich.KR.oi_g.w26.ic": {
+"src": "report/data/ich.json",
+"v": 4.49
+},
+"ich.KR.oi_g.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.oi_g.w26.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.oi_g.w26.t": {
+"src": "report/data/ich.json",
+"v": 5.38
+},
+"ich.KR.oi_g.w4.ic": {
+"src": "report/data/ich.json",
+"v": 2.9
+},
+"ich.KR.oi_g.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.oi_g.w4.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.oi_g.w4.t": {
+"src": "report/data/ich.json",
+"v": 8.78
+},
+"ich.KR.oi_g.w52.ic": {
+"src": "report/data/ich.json",
+"v": 2.77
+},
+"ich.KR.oi_g.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.oi_g.w52.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.oi_g.w52.t": {
+"src": "report/data/ich.json",
+"v": 2.42
+},
+"ich.KR.oi_g.w8.ic": {
+"src": "report/data/ich.json",
+"v": 3.56
+},
+"ich.KR.oi_g.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.oi_g.w8.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.oi_g.w8.t": {
+"src": "report/data/ich.json",
+"v": 7.51
+},
+"ich.KR.op_yoy.w1.ic": {
+"src": "report/data/ich.json",
+"v": 2.66
+},
+"ich.KR.op_yoy.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w1.t": {
+"src": "report/data/ich.json",
+"v": 16.0
+},
+"ich.KR.op_yoy.w104.ic": {
+"src": "report/data/ich.json",
+"v": 6.15
+},
+"ich.KR.op_yoy.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.op_yoy.w104.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.op_yoy.w104.t": {
+"src": "report/data/ich.json",
+"v": 2.53
+},
+"ich.KR.op_yoy.w13.ic": {
+"src": "report/data/ich.json",
+"v": 5.77
+},
+"ich.KR.op_yoy.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w13.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w13.t": {
+"src": "report/data/ich.json",
+"v": 8.21
+},
+"ich.KR.op_yoy.w2.ic": {
+"src": "report/data/ich.json",
+"v": 3.46
+},
+"ich.KR.op_yoy.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w2.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w2.t": {
+"src": "report/data/ich.json",
+"v": 14.0
+},
+"ich.KR.op_yoy.w26.ic": {
+"src": "report/data/ich.json",
+"v": 6.84
+},
+"ich.KR.op_yoy.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w26.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.op_yoy.w26.t": {
+"src": "report/data/ich.json",
+"v": 6.54
+},
+"ich.KR.op_yoy.w4.ic": {
+"src": "report/data/ich.json",
+"v": 4.3
+},
+"ich.KR.op_yoy.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w4.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w4.t": {
+"src": "report/data/ich.json",
+"v": 11.53
+},
+"ich.KR.op_yoy.w52.ic": {
+"src": "report/data/ich.json",
+"v": 6.23
+},
+"ich.KR.op_yoy.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.op_yoy.w52.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.op_yoy.w52.t": {
+"src": "report/data/ich.json",
+"v": 3.88
+},
+"ich.KR.op_yoy.w8.ic": {
+"src": "report/data/ich.json",
+"v": 5.2
+},
+"ich.KR.op_yoy.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w8.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.op_yoy.w8.t": {
+"src": "report/data/ich.json",
+"v": 9.53
+},
+"ich.KR.opm.w1.ic": {
+"src": "report/data/ich.json",
+"v": 3.03
+},
+"ich.KR.opm.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.opm.w1.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.opm.w1.t": {
+"src": "report/data/ich.json",
+"v": 14.15
+},
+"ich.KR.opm.w104.ic": {
+"src": "report/data/ich.json",
+"v": 9.53
+},
+"ich.KR.opm.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.opm.w104.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.opm.w104.t": {
+"src": "report/data/ich.json",
+"v": 2.41
+},
+"ich.KR.opm.w13.ic": {
+"src": "report/data/ich.json",
+"v": 5.96
+},
+"ich.KR.opm.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.opm.w13.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.opm.w13.t": {
+"src": "report/data/ich.json",
+"v": 6.11
+},
+"ich.KR.opm.w2.ic": {
+"src": "report/data/ich.json",
+"v": 3.74
+},
+"ich.KR.opm.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.opm.w2.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.opm.w2.t": {
+"src": "report/data/ich.json",
+"v": 11.3
+},
+"ich.KR.opm.w26.ic": {
+"src": "report/data/ich.json",
+"v": 7.29
+},
+"ich.KR.opm.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.opm.w26.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.opm.w26.t": {
+"src": "report/data/ich.json",
+"v": 4.68
+},
+"ich.KR.opm.w4.ic": {
+"src": "report/data/ich.json",
+"v": 4.43
+},
+"ich.KR.opm.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.opm.w4.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.opm.w4.t": {
+"src": "report/data/ich.json",
+"v": 8.98
+},
+"ich.KR.opm.w52.ic": {
+"src": "report/data/ich.json",
+"v": 8.47
+},
+"ich.KR.opm.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.opm.w52.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.opm.w52.t": {
+"src": "report/data/ich.json",
+"v": 3.47
+},
+"ich.KR.opm.w8.ic": {
+"src": "report/data/ich.json",
+"v": 5.23
+},
+"ich.KR.opm.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.opm.w8.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.opm.w8.t": {
+"src": "report/data/ich.json",
+"v": 7.07
+},
+"ich.KR.pbr.w1.ic": {
+"src": "report/data/ich.json",
+"v": -4.16
+},
+"ich.KR.pbr.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w1.t": {
+"src": "report/data/ich.json",
+"v": -12.55
+},
+"ich.KR.pbr.w104.ic": {
+"src": "report/data/ich.json",
+"v": -20.57
+},
+"ich.KR.pbr.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.pbr.w104.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.pbr.w104.t": {
+"src": "report/data/ich.json",
+"v": -6.4
+},
+"ich.KR.pbr.w13.ic": {
+"src": "report/data/ich.json",
+"v": -11.28
+},
+"ich.KR.pbr.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w13.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w13.t": {
+"src": "report/data/ich.json",
+"v": -9.17
+},
+"ich.KR.pbr.w2.ic": {
+"src": "report/data/ich.json",
+"v": -5.47
+},
+"ich.KR.pbr.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w2.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w2.t": {
+"src": "report/data/ich.json",
+"v": -11.68
+},
+"ich.KR.pbr.w26.ic": {
+"src": "report/data/ich.json",
+"v": -14.18
+},
+"ich.KR.pbr.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w26.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.pbr.w26.t": {
+"src": "report/data/ich.json",
+"v": -7.69
+},
+"ich.KR.pbr.w4.ic": {
+"src": "report/data/ich.json",
+"v": -7.24
+},
+"ich.KR.pbr.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w4.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w4.t": {
+"src": "report/data/ich.json",
+"v": -10.82
+},
+"ich.KR.pbr.w52.ic": {
+"src": "report/data/ich.json",
+"v": -17.4
+},
+"ich.KR.pbr.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.pbr.w52.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.pbr.w52.t": {
+"src": "report/data/ich.json",
+"v": -6.42
+},
+"ich.KR.pbr.w8.ic": {
+"src": "report/data/ich.json",
+"v": -9.41
+},
+"ich.KR.pbr.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w8.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.pbr.w8.t": {
+"src": "report/data/ich.json",
+"v": -9.9
+},
+"ich.KR.per.w1.ic": {
+"src": "report/data/ich.json",
+"v": -3.32
+},
+"ich.KR.per.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w1.t": {
+"src": "report/data/ich.json",
+"v": -12.38
+},
+"ich.KR.per.w104.ic": {
+"src": "report/data/ich.json",
+"v": -9.83
+},
+"ich.KR.per.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.per.w104.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.per.w104.t": {
+"src": "report/data/ich.json",
+"v": -3.47
+},
+"ich.KR.per.w13.ic": {
+"src": "report/data/ich.json",
+"v": -7.52
+},
+"ich.KR.per.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w13.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.per.w13.t": {
+"src": "report/data/ich.json",
+"v": -7.65
+},
+"ich.KR.per.w2.ic": {
+"src": "report/data/ich.json",
+"v": -4.18
+},
+"ich.KR.per.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w2.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w2.t": {
+"src": "report/data/ich.json",
+"v": -10.82
+},
+"ich.KR.per.w26.ic": {
+"src": "report/data/ich.json",
+"v": -8.94
+},
+"ich.KR.per.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w26.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.per.w26.t": {
+"src": "report/data/ich.json",
+"v": -6.33
+},
+"ich.KR.per.w4.ic": {
+"src": "report/data/ich.json",
+"v": -5.35
+},
+"ich.KR.per.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w4.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.per.w4.t": {
+"src": "report/data/ich.json",
+"v": -9.69
+},
+"ich.KR.per.w52.ic": {
+"src": "report/data/ich.json",
+"v": -9.39
+},
+"ich.KR.per.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.per.w52.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.per.w52.t": {
+"src": "report/data/ich.json",
+"v": -4.46
+},
+"ich.KR.per.w8.ic": {
+"src": "report/data/ich.json",
+"v": -6.53
+},
+"ich.KR.per.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.per.w8.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.per.w8.t": {
+"src": "report/data/ich.json",
+"v": -8.33
+},
+"ich.KR.psr.w1.ic": {
+"src": "report/data/ich.json",
+"v": -3.81
+},
+"ich.KR.psr.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w1.t": {
+"src": "report/data/ich.json",
+"v": -12.76
+},
+"ich.KR.psr.w104.ic": {
+"src": "report/data/ich.json",
+"v": -19.05
+},
+"ich.KR.psr.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.psr.w104.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.psr.w104.t": {
+"src": "report/data/ich.json",
+"v": -5.32
+},
+"ich.KR.psr.w13.ic": {
+"src": "report/data/ich.json",
+"v": -10.01
+},
+"ich.KR.psr.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w13.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.psr.w13.t": {
+"src": "report/data/ich.json",
+"v": -8.29
+},
+"ich.KR.psr.w2.ic": {
+"src": "report/data/ich.json",
+"v": -4.96
+},
+"ich.KR.psr.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w2.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w2.t": {
+"src": "report/data/ich.json",
+"v": -11.23
+},
+"ich.KR.psr.w26.ic": {
+"src": "report/data/ich.json",
+"v": -12.51
+},
+"ich.KR.psr.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w26.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.psr.w26.t": {
+"src": "report/data/ich.json",
+"v": -7.04
+},
+"ich.KR.psr.w4.ic": {
+"src": "report/data/ich.json",
+"v": -6.58
+},
+"ich.KR.psr.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w4.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w4.t": {
+"src": "report/data/ich.json",
+"v": -10.25
+},
+"ich.KR.psr.w52.ic": {
+"src": "report/data/ich.json",
+"v": -15.77
+},
+"ich.KR.psr.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.psr.w52.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.psr.w52.t": {
+"src": "report/data/ich.json",
+"v": -5.84
+},
+"ich.KR.psr.w8.ic": {
+"src": "report/data/ich.json",
+"v": -8.43
+},
+"ich.KR.psr.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.psr.w8.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.psr.w8.t": {
+"src": "report/data/ich.json",
+"v": -9.22
+},
+"ich.KR.ret:13.w1.ic": {
+"src": "report/data/ich.json",
+"v": -2.48
+},
+"ich.KR.ret:13.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ret:13.w1.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ret:13.w1.t": {
+"src": "report/data/ich.json",
+"v": -7.54
+},
+"ich.KR.ret:13.w104.ic": {
+"src": "report/data/ich.json",
+"v": 3.18
+},
+"ich.KR.ret:13.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ret:13.w104.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.ret:13.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.12
+},
+"ich.KR.ret:13.w13.ic": {
+"src": "report/data/ich.json",
+"v": -2.0
+},
+"ich.KR.ret:13.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ret:13.w13.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.ret:13.w13.t": {
+"src": "report/data/ich.json",
+"v": -1.95
+},
+"ich.KR.ret:13.w2.ic": {
+"src": "report/data/ich.json",
+"v": -2.8
+},
+"ich.KR.ret:13.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ret:13.w2.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.ret:13.w2.t": {
+"src": "report/data/ich.json",
+"v": -5.97
+},
+"ich.KR.ret:13.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.07
+},
+"ich.KR.ret:13.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ret:13.w26.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.ret:13.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.05
+},
+"ich.KR.ret:13.w4.ic": {
+"src": "report/data/ich.json",
+"v": -3.37
+},
+"ich.KR.ret:13.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ret:13.w4.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.ret:13.w4.t": {
+"src": "report/data/ich.json",
+"v": -5.18
+},
+"ich.KR.ret:13.w52.ic": {
+"src": "report/data/ich.json",
+"v": 3.21
+},
+"ich.KR.ret:13.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.ret:13.w52.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.ret:13.w52.t": {
+"src": "report/data/ich.json",
+"v": 1.71
+},
+"ich.KR.ret:13.w8.ic": {
+"src": "report/data/ich.json",
+"v": -2.9
+},
+"ich.KR.ret:13.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.ret:13.w8.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.ret:13.w8.t": {
+"src": "report/data/ich.json",
+"v": -3.37
+},
+"ich.KR.rev_qoq.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.82
+},
+"ich.KR.rev_qoq.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_qoq.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_qoq.w1.t": {
+"src": "report/data/ich.json",
+"v": 6.94
+},
+"ich.KR.rev_qoq.w104.ic": {
+"src": "report/data/ich.json",
+"v": 2.68
+},
+"ich.KR.rev_qoq.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rev_qoq.w104.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.rev_qoq.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.86
+},
+"ich.KR.rev_qoq.w13.ic": {
+"src": "report/data/ich.json",
+"v": 2.23
+},
+"ich.KR.rev_qoq.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_qoq.w13.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.rev_qoq.w13.t": {
+"src": "report/data/ich.json",
+"v": 4.75
+},
+"ich.KR.rev_qoq.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.01
+},
+"ich.KR.rev_qoq.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_qoq.w2.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rev_qoq.w2.t": {
+"src": "report/data/ich.json",
+"v": 6.1
+},
+"ich.KR.rev_qoq.w26.ic": {
+"src": "report/data/ich.json",
+"v": 3.13
+},
+"ich.KR.rev_qoq.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_qoq.w26.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rev_qoq.w26.t": {
+"src": "report/data/ich.json",
+"v": 4.86
+},
+"ich.KR.rev_qoq.w4.ic": {
+"src": "report/data/ich.json",
+"v": 1.13
+},
+"ich.KR.rev_qoq.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_qoq.w4.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rev_qoq.w4.t": {
+"src": "report/data/ich.json",
+"v": 4.65
+},
+"ich.KR.rev_qoq.w52.ic": {
+"src": "report/data/ich.json",
+"v": 2.74
+},
+"ich.KR.rev_qoq.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rev_qoq.w52.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.rev_qoq.w52.t": {
+"src": "report/data/ich.json",
+"v": 2.81
+},
+"ich.KR.rev_qoq.w8.ic": {
+"src": "report/data/ich.json",
+"v": 1.61
+},
+"ich.KR.rev_qoq.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_qoq.w8.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.rev_qoq.w8.t": {
+"src": "report/data/ich.json",
+"v": 4.36
+},
+"ich.KR.rev_yoy.w1.ic": {
+"src": "report/data/ich.json",
+"v": 1.4
+},
+"ich.KR.rev_yoy.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_yoy.w1.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rev_yoy.w1.t": {
+"src": "report/data/ich.json",
+"v": 10.32
+},
+"ich.KR.rev_yoy.w104.ic": {
+"src": "report/data/ich.json",
+"v": 3.09
+},
+"ich.KR.rev_yoy.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rev_yoy.w104.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.rev_yoy.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.95
+},
+"ich.KR.rev_yoy.w13.ic": {
+"src": "report/data/ich.json",
+"v": 3.04
+},
+"ich.KR.rev_yoy.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_yoy.w13.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.rev_yoy.w13.t": {
+"src": "report/data/ich.json",
+"v": 5.22
+},
+"ich.KR.rev_yoy.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.87
+},
+"ich.KR.rev_yoy.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_yoy.w2.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rev_yoy.w2.t": {
+"src": "report/data/ich.json",
+"v": 9.37
+},
+"ich.KR.rev_yoy.w26.ic": {
+"src": "report/data/ich.json",
+"v": 3.35
+},
+"ich.KR.rev_yoy.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_yoy.w26.ok": {
+"src": "report/data/ich.json",
+"v": 19
+},
+"ich.KR.rev_yoy.w26.t": {
+"src": "report/data/ich.json",
+"v": 4.0
+},
+"ich.KR.rev_yoy.w4.ic": {
+"src": "report/data/ich.json",
+"v": 2.3
+},
+"ich.KR.rev_yoy.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_yoy.w4.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rev_yoy.w4.t": {
+"src": "report/data/ich.json",
+"v": 7.68
+},
+"ich.KR.rev_yoy.w52.ic": {
+"src": "report/data/ich.json",
+"v": 2.66
+},
+"ich.KR.rev_yoy.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rev_yoy.w52.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.rev_yoy.w52.t": {
+"src": "report/data/ich.json",
+"v": 2.33
+},
+"ich.KR.rev_yoy.w8.ic": {
+"src": "report/data/ich.json",
+"v": 2.76
+},
+"ich.KR.rev_yoy.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rev_yoy.w8.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rev_yoy.w8.t": {
+"src": "report/data/ich.json",
+"v": 6.12
+},
+"ich.KR.roe.w1.ic": {
+"src": "report/data/ich.json",
+"v": 3.45
+},
+"ich.KR.roe.w1.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w1.t": {
+"src": "report/data/ich.json",
+"v": 11.12
+},
+"ich.KR.roe.w104.ic": {
+"src": "report/data/ich.json",
+"v": 12.97
+},
+"ich.KR.roe.w104.ny": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.KR.roe.w104.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.KR.roe.w104.t": {
+"src": "report/data/ich.json",
+"v": 3.73
+},
+"ich.KR.roe.w13.ic": {
+"src": "report/data/ich.json",
+"v": 7.4
+},
+"ich.KR.roe.w13.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w13.t": {
+"src": "report/data/ich.json",
+"v": 6.41
+},
+"ich.KR.roe.w2.ic": {
+"src": "report/data/ich.json",
+"v": 4.28
+},
+"ich.KR.roe.w2.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w2.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w2.t": {
+"src": "report/data/ich.json",
+"v": 9.43
+},
+"ich.KR.roe.w26.ic": {
+"src": "report/data/ich.json",
+"v": 9.7
+},
+"ich.KR.roe.w26.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w26.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w26.t": {
+"src": "report/data/ich.json",
+"v": 5.79
+},
+"ich.KR.roe.w4.ic": {
+"src": "report/data/ich.json",
+"v": 5.21
+},
+"ich.KR.roe.w4.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w4.t": {
+"src": "report/data/ich.json",
+"v": 7.85
+},
+"ich.KR.roe.w52.ic": {
+"src": "report/data/ich.json",
+"v": 11.48
+},
+"ich.KR.roe.w52.ny": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.KR.roe.w52.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.KR.roe.w52.t": {
+"src": "report/data/ich.json",
+"v": 4.97
+},
+"ich.KR.roe.w8.ic": {
+"src": "report/data/ich.json",
+"v": 6.26
+},
+"ich.KR.roe.w8.ny": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w8.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.roe.w8.t": {
+"src": "report/data/ich.json",
+"v": 6.77
+},
+"ich.KR.rs.w1.ic": {
+"src": "report/data/ich.json",
+"v": -2.21
+},
+"ich.KR.rs.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs.w1.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.rs.w1.t": {
+"src": "report/data/ich.json",
+"v": -5.72
+},
+"ich.KR.rs.w104.ic": {
+"src": "report/data/ich.json",
+"v": -1.29
+},
+"ich.KR.rs.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rs.w104.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.rs.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.36
+},
+"ich.KR.rs.w13.ic": {
+"src": "report/data/ich.json",
+"v": -1.82
+},
+"ich.KR.rs.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs.w13.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.rs.w13.t": {
+"src": "report/data/ich.json",
+"v": -1.27
+},
+"ich.KR.rs.w2.ic": {
+"src": "report/data/ich.json",
+"v": -2.36
+},
+"ich.KR.rs.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs.w2.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.rs.w2.t": {
+"src": "report/data/ich.json",
+"v": -4.2
+},
+"ich.KR.rs.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.7
+},
+"ich.KR.rs.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs.w26.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.rs.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.36
+},
+"ich.KR.rs.w4.ic": {
+"src": "report/data/ich.json",
+"v": -2.73
+},
+"ich.KR.rs.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs.w4.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.rs.w4.t": {
+"src": "report/data/ich.json",
+"v": -3.39
+},
+"ich.KR.rs.w52.ic": {
+"src": "report/data/ich.json",
+"v": -0.24
+},
+"ich.KR.rs.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rs.w52.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.KR.rs.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.1
+},
+"ich.KR.rs.w8.ic": {
+"src": "report/data/ich.json",
+"v": -2.35
+},
+"ich.KR.rs.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs.w8.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.rs.w8.t": {
+"src": "report/data/ich.json",
+"v": -2.08
+},
+"ich.KR.rs_chg:13.w1.ic": {
+"src": "report/data/ich.json",
+"v": -2.29
+},
+"ich.KR.rs_chg:13.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs_chg:13.w1.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rs_chg:13.w1.t": {
+"src": "report/data/ich.json",
+"v": -7.77
+},
+"ich.KR.rs_chg:13.w104.ic": {
+"src": "report/data/ich.json",
+"v": 1.4
+},
+"ich.KR.rs_chg:13.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rs_chg:13.w104.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.KR.rs_chg:13.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.58
+},
+"ich.KR.rs_chg:13.w13.ic": {
+"src": "report/data/ich.json",
+"v": -1.5
+},
+"ich.KR.rs_chg:13.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs_chg:13.w13.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.rs_chg:13.w13.t": {
+"src": "report/data/ich.json",
+"v": -1.63
+},
+"ich.KR.rs_chg:13.w2.ic": {
+"src": "report/data/ich.json",
+"v": -2.49
+},
+"ich.KR.rs_chg:13.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs_chg:13.w2.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rs_chg:13.w2.t": {
+"src": "report/data/ich.json",
+"v": -6.07
+},
+"ich.KR.rs_chg:13.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.58
+},
+"ich.KR.rs_chg:13.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs_chg:13.w26.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.rs_chg:13.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.48
+},
+"ich.KR.rs_chg:13.w4.ic": {
+"src": "report/data/ich.json",
+"v": -2.78
+},
+"ich.KR.rs_chg:13.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs_chg:13.w4.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.rs_chg:13.w4.t": {
+"src": "report/data/ich.json",
+"v": -4.98
+},
+"ich.KR.rs_chg:13.w52.ic": {
+"src": "report/data/ich.json",
+"v": 2.19
+},
+"ich.KR.rs_chg:13.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rs_chg:13.w52.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.rs_chg:13.w52.t": {
+"src": "report/data/ich.json",
+"v": 1.23
+},
+"ich.KR.rs_chg:13.w8.ic": {
+"src": "report/data/ich.json",
+"v": -2.2
+},
+"ich.KR.rs_chg:13.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rs_chg:13.w8.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.rs_chg:13.w8.t": {
+"src": "report/data/ich.json",
+"v": -2.9
+},
+"ich.KR.rsi:14.w1.ic": {
+"src": "report/data/ich.json",
+"v": -1.86
+},
+"ich.KR.rsi:14.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rsi:14.w1.ok": {
+"src": "report/data/ich.json",
+"v": 18
+},
+"ich.KR.rsi:14.w1.t": {
+"src": "report/data/ich.json",
+"v": -6.01
+},
+"ich.KR.rsi:14.w104.ic": {
+"src": "report/data/ich.json",
+"v": 3.87
+},
+"ich.KR.rsi:14.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.rsi:14.w104.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.rsi:14.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.13
+},
+"ich.KR.rsi:14.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.56
+},
+"ich.KR.rsi:14.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rsi:14.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.rsi:14.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.48
+},
+"ich.KR.rsi:14.w2.ic": {
+"src": "report/data/ich.json",
+"v": -1.76
+},
+"ich.KR.rsi:14.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rsi:14.w2.ok": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.KR.rsi:14.w2.t": {
+"src": "report/data/ich.json",
+"v": -3.86
+},
+"ich.KR.rsi:14.w26.ic": {
+"src": "report/data/ich.json",
+"v": 1.67
+},
+"ich.KR.rsi:14.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rsi:14.w26.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.KR.rsi:14.w26.t": {
+"src": "report/data/ich.json",
+"v": 1.09
+},
+"ich.KR.rsi:14.w4.ic": {
+"src": "report/data/ich.json",
+"v": -1.93
+},
+"ich.KR.rsi:14.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rsi:14.w4.ok": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.KR.rsi:14.w4.t": {
+"src": "report/data/ich.json",
+"v": -2.93
+},
+"ich.KR.rsi:14.w52.ic": {
+"src": "report/data/ich.json",
+"v": 4.16
+},
+"ich.KR.rsi:14.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.rsi:14.w52.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.rsi:14.w52.t": {
+"src": "report/data/ich.json",
+"v": 1.85
+},
+"ich.KR.rsi:14.w8.ic": {
+"src": "report/data/ich.json",
+"v": -1.39
+},
+"ich.KR.rsi:14.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.rsi:14.w8.ok": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.KR.rsi:14.w8.t": {
+"src": "report/data/ich.json",
+"v": -1.49
+},
+"ich.KR.vol:26.w1.ic": {
+"src": "report/data/ich.json",
+"v": -6.96
+},
+"ich.KR.vol:26.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w1.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w1.t": {
+"src": "report/data/ich.json",
+"v": -16.04
+},
+"ich.KR.vol:26.w104.ic": {
+"src": "report/data/ich.json",
+"v": -27.31
+},
+"ich.KR.vol:26.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.vol:26.w104.ok": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.vol:26.w104.t": {
+"src": "report/data/ich.json",
+"v": -8.94
+},
+"ich.KR.vol:26.w13.ic": {
+"src": "report/data/ich.json",
+"v": -15.24
+},
+"ich.KR.vol:26.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w13.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w13.t": {
+"src": "report/data/ich.json",
+"v": -11.77
+},
+"ich.KR.vol:26.w2.ic": {
+"src": "report/data/ich.json",
+"v": -8.69
+},
+"ich.KR.vol:26.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w2.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w2.t": {
+"src": "report/data/ich.json",
+"v": -14.43
+},
+"ich.KR.vol:26.w26.ic": {
+"src": "report/data/ich.json",
+"v": -18.9
+},
+"ich.KR.vol:26.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w26.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w26.t": {
+"src": "report/data/ich.json",
+"v": -10.93
+},
+"ich.KR.vol:26.w4.ic": {
+"src": "report/data/ich.json",
+"v": -10.72
+},
+"ich.KR.vol:26.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w4.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w4.t": {
+"src": "report/data/ich.json",
+"v": -12.98
+},
+"ich.KR.vol:26.w52.ic": {
+"src": "report/data/ich.json",
+"v": -23.22
+},
+"ich.KR.vol:26.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.vol:26.w52.ok": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.vol:26.w52.t": {
+"src": "report/data/ich.json",
+"v": -10.27
+},
+"ich.KR.vol:26.w8.ic": {
+"src": "report/data/ich.json",
+"v": -13.14
+},
+"ich.KR.vol:26.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w8.ok": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol:26.w8.t": {
+"src": "report/data/ich.json",
+"v": -11.97
+},
+"ich.KR.vol_x:4.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.33
+},
+"ich.KR.vol_x:4.w1.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol_x:4.w1.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.vol_x:4.w1.t": {
+"src": "report/data/ich.json",
+"v": -1.89
+},
+"ich.KR.vol_x:4.w104.ic": {
+"src": "report/data/ich.json",
+"v": -0.15
+},
+"ich.KR.vol_x:4.w104.ny": {
+"src": "report/data/ich.json",
+"v": 20
+},
+"ich.KR.vol_x:4.w104.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.vol_x:4.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.09
+},
+"ich.KR.vol_x:4.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.14
+},
+"ich.KR.vol_x:4.w13.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol_x:4.w13.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.vol_x:4.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.25
+},
+"ich.KR.vol_x:4.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.02
+},
+"ich.KR.vol_x:4.w2.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol_x:4.w2.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.KR.vol_x:4.w2.t": {
+"src": "report/data/ich.json",
+"v": 0.09
+},
+"ich.KR.vol_x:4.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.02
+},
+"ich.KR.vol_x:4.w26.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol_x:4.w26.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.vol_x:4.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.03
+},
+"ich.KR.vol_x:4.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.45
+},
+"ich.KR.vol_x:4.w4.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol_x:4.w4.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.KR.vol_x:4.w4.t": {
+"src": "report/data/ich.json",
+"v": -1.35
+},
+"ich.KR.vol_x:4.w52.ic": {
+"src": "report/data/ich.json",
+"v": 0.12
+},
+"ich.KR.vol_x:4.w52.ny": {
+"src": "report/data/ich.json",
+"v": 21
+},
+"ich.KR.vol_x:4.w52.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.KR.vol_x:4.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.1
+},
+"ich.KR.vol_x:4.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.14
+},
+"ich.KR.vol_x:4.w8.ny": {
+"src": "report/data/ich.json",
+"v": 22
+},
+"ich.KR.vol_x:4.w8.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.KR.vol_x:4.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.32
+},
+"ich.US.debt.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.64
+},
+"ich.US.debt.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.debt.w1.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.debt.w1.t": {
+"src": "report/data/ich.json",
+"v": 1.88
+},
+"ich.US.debt.w104.ic": {
+"src": "report/data/ich.json",
+"v": 6.06
+},
+"ich.US.debt.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.debt.w104.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.debt.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.74
+},
+"ich.US.debt.w13.ic": {
+"src": "report/data/ich.json",
+"v": 2.25
+},
+"ich.US.debt.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.debt.w13.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.debt.w13.t": {
+"src": "report/data/ich.json",
+"v": 1.92
+},
+"ich.US.debt.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.0
+},
+"ich.US.debt.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.debt.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.debt.w2.t": {
+"src": "report/data/ich.json",
+"v": 2.14
+},
+"ich.US.debt.w26.ic": {
+"src": "report/data/ich.json",
+"v": 3.27
+},
+"ich.US.debt.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.debt.w26.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.debt.w26.t": {
+"src": "report/data/ich.json",
+"v": 1.79
+},
+"ich.US.debt.w4.ic": {
+"src": "report/data/ich.json",
+"v": 1.42
+},
+"ich.US.debt.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.debt.w4.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.debt.w4.t": {
+"src": "report/data/ich.json",
+"v": 2.14
+},
+"ich.US.debt.w52.ic": {
+"src": "report/data/ich.json",
+"v": 4.5
+},
+"ich.US.debt.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.debt.w52.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.debt.w52.t": {
+"src": "report/data/ich.json",
+"v": 1.65
+},
+"ich.US.debt.w8.ic": {
+"src": "report/data/ich.json",
+"v": 1.87
+},
+"ich.US.debt.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.debt.w8.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.debt.w8.t": {
+"src": "report/data/ich.json",
+"v": 2.06
+},
+"ich.US.dist_hi:52.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.27
+},
+"ich.US.dist_hi:52.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.dist_hi:52.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.dist_hi:52.w1.t": {
+"src": "report/data/ich.json",
+"v": 0.4
+},
+"ich.US.dist_hi:52.w104.ic": {
+"src": "report/data/ich.json",
+"v": 3.22
+},
+"ich.US.dist_hi:52.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.dist_hi:52.w104.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.dist_hi:52.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.58
+},
+"ich.US.dist_hi:52.w13.ic": {
+"src": "report/data/ich.json",
+"v": 1.39
+},
+"ich.US.dist_hi:52.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.dist_hi:52.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.dist_hi:52.w13.t": {
+"src": "report/data/ich.json",
+"v": 0.63
+},
+"ich.US.dist_hi:52.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.35
+},
+"ich.US.dist_hi:52.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.dist_hi:52.w2.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.dist_hi:52.w2.t": {
+"src": "report/data/ich.json",
+"v": 0.37
+},
+"ich.US.dist_hi:52.w26.ic": {
+"src": "report/data/ich.json",
+"v": 2.43
+},
+"ich.US.dist_hi:52.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.dist_hi:52.w26.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.dist_hi:52.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.86
+},
+"ich.US.dist_hi:52.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.74
+},
+"ich.US.dist_hi:52.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.dist_hi:52.w4.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.dist_hi:52.w4.t": {
+"src": "report/data/ich.json",
+"v": 0.56
+},
+"ich.US.dist_hi:52.w52.ic": {
+"src": "report/data/ich.json",
+"v": 3.33
+},
+"ich.US.dist_hi:52.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.dist_hi:52.w52.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.dist_hi:52.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.83
+},
+"ich.US.dist_hi:52.w8.ic": {
+"src": "report/data/ich.json",
+"v": 0.97
+},
+"ich.US.dist_hi:52.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.dist_hi:52.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.dist_hi:52.w8.t": {
+"src": "report/data/ich.json",
+"v": 0.54
+},
+"ich.US.ma_gap:20.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.51
+},
+"ich.US.ma_gap:20.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:20.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ma_gap:20.w1.t": {
+"src": "report/data/ich.json",
+"v": -0.88
+},
+"ich.US.ma_gap:20.w104.ic": {
+"src": "report/data/ich.json",
+"v": -0.43
+},
+"ich.US.ma_gap:20.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.ma_gap:20.w104.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ma_gap:20.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.09
+},
+"ich.US.ma_gap:20.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.69
+},
+"ich.US.ma_gap:20.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:20.w13.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.ma_gap:20.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.38
+},
+"ich.US.ma_gap:20.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.48
+},
+"ich.US.ma_gap:20.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:20.w2.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ma_gap:20.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.62
+},
+"ich.US.ma_gap:20.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.04
+},
+"ich.US.ma_gap:20.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:20.w26.ok": {
+"src": "report/data/ich.json",
+"v": 6
+},
+"ich.US.ma_gap:20.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.02
+},
+"ich.US.ma_gap:20.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.51
+},
+"ich.US.ma_gap:20.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:20.w4.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ma_gap:20.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.47
+},
+"ich.US.ma_gap:20.w52.ic": {
+"src": "report/data/ich.json",
+"v": 1.29
+},
+"ich.US.ma_gap:20.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ma_gap:20.w52.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ma_gap:20.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.38
+},
+"ich.US.ma_gap:20.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.72
+},
+"ich.US.ma_gap:20.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:20.w8.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ma_gap:20.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.49
+},
+"ich.US.ma_gap:5.w1.ic": {
+"src": "report/data/ich.json",
+"v": -1.47
+},
+"ich.US.ma_gap:5.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:5.w1.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.ma_gap:5.w1.t": {
+"src": "report/data/ich.json",
+"v": -2.81
+},
+"ich.US.ma_gap:5.w104.ic": {
+"src": "report/data/ich.json",
+"v": -0.28
+},
+"ich.US.ma_gap:5.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.ma_gap:5.w104.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ma_gap:5.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.06
+},
+"ich.US.ma_gap:5.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.76
+},
+"ich.US.ma_gap:5.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:5.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ma_gap:5.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.46
+},
+"ich.US.ma_gap:5.w2.ic": {
+"src": "report/data/ich.json",
+"v": -1.29
+},
+"ich.US.ma_gap:5.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:5.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.ma_gap:5.w2.t": {
+"src": "report/data/ich.json",
+"v": -1.85
+},
+"ich.US.ma_gap:5.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.31
+},
+"ich.US.ma_gap:5.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:5.w26.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.ma_gap:5.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.14
+},
+"ich.US.ma_gap:5.w4.ic": {
+"src": "report/data/ich.json",
+"v": -1.38
+},
+"ich.US.ma_gap:5.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:5.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ma_gap:5.w4.t": {
+"src": "report/data/ich.json",
+"v": -1.44
+},
+"ich.US.ma_gap:5.w52.ic": {
+"src": "report/data/ich.json",
+"v": 0.64
+},
+"ich.US.ma_gap:5.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ma_gap:5.w52.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.ma_gap:5.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.2
+},
+"ich.US.ma_gap:5.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.98
+},
+"ich.US.ma_gap:5.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_gap:5.w8.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ma_gap:5.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.74
+},
+"ich.US.ma_x:10-40.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.49
+},
+"ich.US.ma_x:10-40.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_x:10-40.w1.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.ma_x:10-40.w1.t": {
+"src": "report/data/ich.json",
+"v": 0.74
+},
+"ich.US.ma_x:10-40.w104.ic": {
+"src": "report/data/ich.json",
+"v": -1.09
+},
+"ich.US.ma_x:10-40.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.ma_x:10-40.w104.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ma_x:10-40.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.22
+},
+"ich.US.ma_x:10-40.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.05
+},
+"ich.US.ma_x:10-40.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_x:10-40.w13.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ma_x:10-40.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.02
+},
+"ich.US.ma_x:10-40.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.27
+},
+"ich.US.ma_x:10-40.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_x:10-40.w2.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ma_x:10-40.w2.t": {
+"src": "report/data/ich.json",
+"v": 0.29
+},
+"ich.US.ma_x:10-40.w26.ic": {
+"src": "report/data/ich.json",
+"v": 1.42
+},
+"ich.US.ma_x:10-40.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_x:10-40.w26.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ma_x:10-40.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.6
+},
+"ich.US.ma_x:10-40.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.03
+},
+"ich.US.ma_x:10-40.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_x:10-40.w4.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.ma_x:10-40.w4.t": {
+"src": "report/data/ich.json",
+"v": 0.02
+},
+"ich.US.ma_x:10-40.w52.ic": {
+"src": "report/data/ich.json",
+"v": 1.08
+},
+"ich.US.ma_x:10-40.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ma_x:10-40.w52.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ma_x:10-40.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.3
+},
+"ich.US.ma_x:10-40.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.2
+},
+"ich.US.ma_x:10-40.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ma_x:10-40.w8.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ma_x:10-40.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.13
+},
+"ich.US.macd_hist.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.48
+},
+"ich.US.macd_hist.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.macd_hist.w1.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.macd_hist.w1.t": {
+"src": "report/data/ich.json",
+"v": -1.02
+},
+"ich.US.macd_hist.w104.ic": {
+"src": "report/data/ich.json",
+"v": -0.96
+},
+"ich.US.macd_hist.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.macd_hist.w104.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.macd_hist.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.23
+},
+"ich.US.macd_hist.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.87
+},
+"ich.US.macd_hist.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.macd_hist.w13.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.macd_hist.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.52
+},
+"ich.US.macd_hist.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.52
+},
+"ich.US.macd_hist.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.macd_hist.w2.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.macd_hist.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.83
+},
+"ich.US.macd_hist.w26.ic": {
+"src": "report/data/ich.json",
+"v": -1.4
+},
+"ich.US.macd_hist.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.macd_hist.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.macd_hist.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.66
+},
+"ich.US.macd_hist.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.46
+},
+"ich.US.macd_hist.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.macd_hist.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.macd_hist.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.52
+},
+"ich.US.macd_hist.w52.ic": {
+"src": "report/data/ich.json",
+"v": 0.45
+},
+"ich.US.macd_hist.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.macd_hist.w52.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.macd_hist.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.15
+},
+"ich.US.macd_hist.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.64
+},
+"ich.US.macd_hist.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.macd_hist.w8.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.macd_hist.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.53
+},
+"ich.US.ni_yoy.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.06
+},
+"ich.US.ni_yoy.w1.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ni_yoy.w1.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ni_yoy.w1.t": {
+"src": "report/data/ich.json",
+"v": 0.19
+},
+"ich.US.ni_yoy.w104.ic": {
+"src": "report/data/ich.json",
+"v": -0.6
+},
+"ich.US.ni_yoy.w104.ny": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.US.ni_yoy.w104.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ni_yoy.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.23
+},
+"ich.US.ni_yoy.w13.ic": {
+"src": "report/data/ich.json",
+"v": -1.76
+},
+"ich.US.ni_yoy.w13.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ni_yoy.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ni_yoy.w13.t": {
+"src": "report/data/ich.json",
+"v": -1.53
+},
+"ich.US.ni_yoy.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.2
+},
+"ich.US.ni_yoy.w2.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ni_yoy.w2.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.ni_yoy.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.45
+},
+"ich.US.ni_yoy.w26.ic": {
+"src": "report/data/ich.json",
+"v": -1.91
+},
+"ich.US.ni_yoy.w26.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ni_yoy.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.ni_yoy.w26.t": {
+"src": "report/data/ich.json",
+"v": -1.05
+},
+"ich.US.ni_yoy.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.64
+},
+"ich.US.ni_yoy.w4.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ni_yoy.w4.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.ni_yoy.w4.t": {
+"src": "report/data/ich.json",
+"v": -1.05
+},
+"ich.US.ni_yoy.w52.ic": {
+"src": "report/data/ich.json",
+"v": -1.99
+},
+"ich.US.ni_yoy.w52.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.ni_yoy.w52.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ni_yoy.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.82
+},
+"ich.US.ni_yoy.w8.ic": {
+"src": "report/data/ich.json",
+"v": -1.26
+},
+"ich.US.ni_yoy.w8.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ni_yoy.w8.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ni_yoy.w8.t": {
+"src": "report/data/ich.json",
+"v": -1.42
+},
+"ich.US.oi_g.w1.ic": {
+"src": "report/data/ich.json",
+"v": 1.01
+},
+"ich.US.oi_g.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.oi_g.w1.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.US.oi_g.w1.t": {
+"src": "report/data/ich.json",
+"v": 3.06
+},
+"ich.US.oi_g.w104.ic": {
+"src": "report/data/ich.json",
+"v": 0.29
+},
+"ich.US.oi_g.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.oi_g.w104.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.oi_g.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.1
+},
+"ich.US.oi_g.w13.ic": {
+"src": "report/data/ich.json",
+"v": 1.21
+},
+"ich.US.oi_g.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.oi_g.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.oi_g.w13.t": {
+"src": "report/data/ich.json",
+"v": 1.16
+},
+"ich.US.oi_g.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.05
+},
+"ich.US.oi_g.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.oi_g.w2.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.oi_g.w2.t": {
+"src": "report/data/ich.json",
+"v": 2.31
+},
+"ich.US.oi_g.w26.ic": {
+"src": "report/data/ich.json",
+"v": 0.46
+},
+"ich.US.oi_g.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.oi_g.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.oi_g.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.3
+},
+"ich.US.oi_g.w4.ic": {
+"src": "report/data/ich.json",
+"v": 1.18
+},
+"ich.US.oi_g.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.oi_g.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.oi_g.w4.t": {
+"src": "report/data/ich.json",
+"v": 1.89
+},
+"ich.US.oi_g.w52.ic": {
+"src": "report/data/ich.json",
+"v": -0.87
+},
+"ich.US.oi_g.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.oi_g.w52.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.oi_g.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.41
+},
+"ich.US.oi_g.w8.ic": {
+"src": "report/data/ich.json",
+"v": 1.14
+},
+"ich.US.oi_g.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.oi_g.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.oi_g.w8.t": {
+"src": "report/data/ich.json",
+"v": 1.33
+},
+"ich.US.op_yoy.w1.ic": {
+"src": "report/data/ich.json",
+"v": 1.07
+},
+"ich.US.op_yoy.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.op_yoy.w1.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.op_yoy.w1.t": {
+"src": "report/data/ich.json",
+"v": 2.91
+},
+"ich.US.op_yoy.w104.ic": {
+"src": "report/data/ich.json",
+"v": 0.18
+},
+"ich.US.op_yoy.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.op_yoy.w104.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.op_yoy.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.06
+},
+"ich.US.op_yoy.w13.ic": {
+"src": "report/data/ich.json",
+"v": 1.0
+},
+"ich.US.op_yoy.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.op_yoy.w13.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.op_yoy.w13.t": {
+"src": "report/data/ich.json",
+"v": 0.83
+},
+"ich.US.op_yoy.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.14
+},
+"ich.US.op_yoy.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.op_yoy.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.op_yoy.w2.t": {
+"src": "report/data/ich.json",
+"v": 2.22
+},
+"ich.US.op_yoy.w26.ic": {
+"src": "report/data/ich.json",
+"v": 0.1
+},
+"ich.US.op_yoy.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.op_yoy.w26.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.op_yoy.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.05
+},
+"ich.US.op_yoy.w4.ic": {
+"src": "report/data/ich.json",
+"v": 1.18
+},
+"ich.US.op_yoy.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.op_yoy.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.op_yoy.w4.t": {
+"src": "report/data/ich.json",
+"v": 1.68
+},
+"ich.US.op_yoy.w52.ic": {
+"src": "report/data/ich.json",
+"v": -1.53
+},
+"ich.US.op_yoy.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.op_yoy.w52.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.op_yoy.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.61
+},
+"ich.US.op_yoy.w8.ic": {
+"src": "report/data/ich.json",
+"v": 0.98
+},
+"ich.US.op_yoy.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.op_yoy.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.op_yoy.w8.t": {
+"src": "report/data/ich.json",
+"v": 1.01
+},
+"ich.US.opm.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.72
+},
+"ich.US.opm.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.opm.w1.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.opm.w1.t": {
+"src": "report/data/ich.json",
+"v": 1.97
+},
+"ich.US.opm.w104.ic": {
+"src": "report/data/ich.json",
+"v": 3.84
+},
+"ich.US.opm.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.opm.w104.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.opm.w104.t": {
+"src": "report/data/ich.json",
+"v": 1.06
+},
+"ich.US.opm.w13.ic": {
+"src": "report/data/ich.json",
+"v": 1.31
+},
+"ich.US.opm.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.opm.w13.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.opm.w13.t": {
+"src": "report/data/ich.json",
+"v": 0.95
+},
+"ich.US.opm.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.75
+},
+"ich.US.opm.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.opm.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.opm.w2.t": {
+"src": "report/data/ich.json",
+"v": 1.49
+},
+"ich.US.opm.w26.ic": {
+"src": "report/data/ich.json",
+"v": 1.08
+},
+"ich.US.opm.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.opm.w26.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.opm.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.53
+},
+"ich.US.opm.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.98
+},
+"ich.US.opm.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.opm.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.opm.w4.t": {
+"src": "report/data/ich.json",
+"v": 1.36
+},
+"ich.US.opm.w52.ic": {
+"src": "report/data/ich.json",
+"v": 1.98
+},
+"ich.US.opm.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.opm.w52.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.opm.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.71
+},
+"ich.US.opm.w8.ic": {
+"src": "report/data/ich.json",
+"v": 1.07
+},
+"ich.US.opm.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.opm.w8.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.opm.w8.t": {
+"src": "report/data/ich.json",
+"v": 1.01
+},
+"ich.US.pbr.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.99
+},
+"ich.US.pbr.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.pbr.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.pbr.w1.t": {
+"src": "report/data/ich.json",
+"v": 1.9
+},
+"ich.US.pbr.w104.ic": {
+"src": "report/data/ich.json",
+"v": 3.53
+},
+"ich.US.pbr.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.pbr.w104.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.pbr.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.51
+},
+"ich.US.pbr.w13.ic": {
+"src": "report/data/ich.json",
+"v": 1.73
+},
+"ich.US.pbr.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.pbr.w13.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.pbr.w13.t": {
+"src": "report/data/ich.json",
+"v": 0.9
+},
+"ich.US.pbr.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.2
+},
+"ich.US.pbr.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.pbr.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.pbr.w2.t": {
+"src": "report/data/ich.json",
+"v": 1.64
+},
+"ich.US.pbr.w26.ic": {
+"src": "report/data/ich.json",
+"v": 2.26
+},
+"ich.US.pbr.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.pbr.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.pbr.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.77
+},
+"ich.US.pbr.w4.ic": {
+"src": "report/data/ich.json",
+"v": 1.3
+},
+"ich.US.pbr.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.pbr.w4.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.pbr.w4.t": {
+"src": "report/data/ich.json",
+"v": 1.26
+},
+"ich.US.pbr.w52.ic": {
+"src": "report/data/ich.json",
+"v": 3.05
+},
+"ich.US.pbr.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.pbr.w52.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.pbr.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.65
+},
+"ich.US.pbr.w8.ic": {
+"src": "report/data/ich.json",
+"v": 1.47
+},
+"ich.US.pbr.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.pbr.w8.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.pbr.w8.t": {
+"src": "report/data/ich.json",
+"v": 1.01
+},
+"ich.US.per.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.11
+},
+"ich.US.per.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.per.w1.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.per.w1.t": {
+"src": "report/data/ich.json",
+"v": 0.22
+},
+"ich.US.per.w104.ic": {
+"src": "report/data/ich.json",
+"v": -3.91
+},
+"ich.US.per.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.per.w104.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.per.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.73
+},
+"ich.US.per.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.31
+},
+"ich.US.per.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.per.w13.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.per.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.18
+},
+"ich.US.per.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.09
+},
+"ich.US.per.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.per.w2.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.per.w2.t": {
+"src": "report/data/ich.json",
+"v": 0.12
+},
+"ich.US.per.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.45
+},
+"ich.US.per.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.per.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.per.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.18
+},
+"ich.US.per.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.1
+},
+"ich.US.per.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.per.w4.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.per.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.1
+},
+"ich.US.per.w52.ic": {
+"src": "report/data/ich.json",
+"v": -2.1
+},
+"ich.US.per.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.per.w52.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.per.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.58
+},
+"ich.US.per.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.24
+},
+"ich.US.per.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.per.w8.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.per.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.17
+},
+"ich.US.psr.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.11
+},
+"ich.US.psr.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.psr.w1.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.psr.w1.t": {
+"src": "report/data/ich.json",
+"v": -0.22
+},
+"ich.US.psr.w104.ic": {
+"src": "report/data/ich.json",
+"v": -3.28
+},
+"ich.US.psr.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.psr.w104.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.psr.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.5
+},
+"ich.US.psr.w13.ic": {
+"src": "report/data/ich.json",
+"v": -1.49
+},
+"ich.US.psr.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.psr.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.psr.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.79
+},
+"ich.US.psr.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.37
+},
+"ich.US.psr.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.psr.w2.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.psr.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.5
+},
+"ich.US.psr.w26.ic": {
+"src": "report/data/ich.json",
+"v": -2.03
+},
+"ich.US.psr.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.psr.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.psr.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.72
+},
+"ich.US.psr.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.67
+},
+"ich.US.psr.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.psr.w4.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.psr.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.64
+},
+"ich.US.psr.w52.ic": {
+"src": "report/data/ich.json",
+"v": -2.24
+},
+"ich.US.psr.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.psr.w52.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.psr.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.54
+},
+"ich.US.psr.w8.ic": {
+"src": "report/data/ich.json",
+"v": -1.11
+},
+"ich.US.psr.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.psr.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.psr.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.76
+},
+"ich.US.ret:13.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.38
+},
+"ich.US.ret:13.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ret:13.w1.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.ret:13.w1.t": {
+"src": "report/data/ich.json",
+"v": -0.65
+},
+"ich.US.ret:13.w104.ic": {
+"src": "report/data/ich.json",
+"v": -0.49
+},
+"ich.US.ret:13.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.ret:13.w104.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.ret:13.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.1
+},
+"ich.US.ret:13.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.53
+},
+"ich.US.ret:13.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ret:13.w13.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.ret:13.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.29
+},
+"ich.US.ret:13.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.27
+},
+"ich.US.ret:13.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ret:13.w2.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ret:13.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.35
+},
+"ich.US.ret:13.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.05
+},
+"ich.US.ret:13.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ret:13.w26.ok": {
+"src": "report/data/ich.json",
+"v": 6
+},
+"ich.US.ret:13.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.02
+},
+"ich.US.ret:13.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.13
+},
+"ich.US.ret:13.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ret:13.w4.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ret:13.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.12
+},
+"ich.US.ret:13.w52.ic": {
+"src": "report/data/ich.json",
+"v": 1.34
+},
+"ich.US.ret:13.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.ret:13.w52.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.ret:13.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.39
+},
+"ich.US.ret:13.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.54
+},
+"ich.US.ret:13.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.ret:13.w8.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.ret:13.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.37
+},
+"ich.US.rev_qoq.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.4
+},
+"ich.US.rev_qoq.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_qoq.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rev_qoq.w1.t": {
+"src": "report/data/ich.json",
+"v": 1.38
+},
+"ich.US.rev_qoq.w104.ic": {
+"src": "report/data/ich.json",
+"v": -0.22
+},
+"ich.US.rev_qoq.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.rev_qoq.w104.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rev_qoq.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.09
+},
+"ich.US.rev_qoq.w13.ic": {
+"src": "report/data/ich.json",
+"v": 2.26
+},
+"ich.US.rev_qoq.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_qoq.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rev_qoq.w13.t": {
+"src": "report/data/ich.json",
+"v": 2.28
+},
+"ich.US.rev_qoq.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.54
+},
+"ich.US.rev_qoq.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_qoq.w2.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rev_qoq.w2.t": {
+"src": "report/data/ich.json",
+"v": 1.32
+},
+"ich.US.rev_qoq.w26.ic": {
+"src": "report/data/ich.json",
+"v": 2.0
+},
+"ich.US.rev_qoq.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_qoq.w26.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.rev_qoq.w26.t": {
+"src": "report/data/ich.json",
+"v": 1.43
+},
+"ich.US.rev_qoq.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.89
+},
+"ich.US.rev_qoq.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_qoq.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rev_qoq.w4.t": {
+"src": "report/data/ich.json",
+"v": 1.5
+},
+"ich.US.rev_qoq.w52.ic": {
+"src": "report/data/ich.json",
+"v": 0.14
+},
+"ich.US.rev_qoq.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.rev_qoq.w52.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rev_qoq.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.06
+},
+"ich.US.rev_qoq.w8.ic": {
+"src": "report/data/ich.json",
+"v": 1.46
+},
+"ich.US.rev_qoq.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_qoq.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.rev_qoq.w8.t": {
+"src": "report/data/ich.json",
+"v": 1.76
+},
+"ich.US.rev_yoy.w1.ic": {
+"src": "report/data/ich.json",
+"v": 1.11
+},
+"ich.US.rev_yoy.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_yoy.w1.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.US.rev_yoy.w1.t": {
+"src": "report/data/ich.json",
+"v": 2.57
+},
+"ich.US.rev_yoy.w104.ic": {
+"src": "report/data/ich.json",
+"v": -2.09
+},
+"ich.US.rev_yoy.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.rev_yoy.w104.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rev_yoy.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.55
+},
+"ich.US.rev_yoy.w13.ic": {
+"src": "report/data/ich.json",
+"v": 0.55
+},
+"ich.US.rev_yoy.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_yoy.w13.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.rev_yoy.w13.t": {
+"src": "report/data/ich.json",
+"v": 0.38
+},
+"ich.US.rev_yoy.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.19
+},
+"ich.US.rev_yoy.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_yoy.w2.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.US.rev_yoy.w2.t": {
+"src": "report/data/ich.json",
+"v": 1.97
+},
+"ich.US.rev_yoy.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.25
+},
+"ich.US.rev_yoy.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_yoy.w26.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rev_yoy.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.12
+},
+"ich.US.rev_yoy.w4.ic": {
+"src": "report/data/ich.json",
+"v": 1.07
+},
+"ich.US.rev_yoy.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_yoy.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rev_yoy.w4.t": {
+"src": "report/data/ich.json",
+"v": 1.28
+},
+"ich.US.rev_yoy.w52.ic": {
+"src": "report/data/ich.json",
+"v": -2.31
+},
+"ich.US.rev_yoy.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.rev_yoy.w52.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.rev_yoy.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.81
+},
+"ich.US.rev_yoy.w8.ic": {
+"src": "report/data/ich.json",
+"v": 0.82
+},
+"ich.US.rev_yoy.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rev_yoy.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.rev_yoy.w8.t": {
+"src": "report/data/ich.json",
+"v": 0.71
+},
+"ich.US.roe.w1.ic": {
+"src": "report/data/ich.json",
+"v": 1.2
+},
+"ich.US.roe.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.roe.w1.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.roe.w1.t": {
+"src": "report/data/ich.json",
+"v": 3.36
+},
+"ich.US.roe.w104.ic": {
+"src": "report/data/ich.json",
+"v": 7.29
+},
+"ich.US.roe.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.roe.w104.ok": {
+"src": "report/data/ich.json",
+"v": 14
+},
+"ich.US.roe.w104.t": {
+"src": "report/data/ich.json",
+"v": 2.24
+},
+"ich.US.roe.w13.ic": {
+"src": "report/data/ich.json",
+"v": 2.53
+},
+"ich.US.roe.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.roe.w13.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.roe.w13.t": {
+"src": "report/data/ich.json",
+"v": 1.8
+},
+"ich.US.roe.w2.ic": {
+"src": "report/data/ich.json",
+"v": 1.44
+},
+"ich.US.roe.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.roe.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.roe.w2.t": {
+"src": "report/data/ich.json",
+"v": 2.78
+},
+"ich.US.roe.w26.ic": {
+"src": "report/data/ich.json",
+"v": 3.44
+},
+"ich.US.roe.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.roe.w26.ok": {
+"src": "report/data/ich.json",
+"v": 13
+},
+"ich.US.roe.w26.t": {
+"src": "report/data/ich.json",
+"v": 1.87
+},
+"ich.US.roe.w4.ic": {
+"src": "report/data/ich.json",
+"v": 1.77
+},
+"ich.US.roe.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.roe.w4.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.roe.w4.t": {
+"src": "report/data/ich.json",
+"v": 2.45
+},
+"ich.US.roe.w52.ic": {
+"src": "report/data/ich.json",
+"v": 5.5
+},
+"ich.US.roe.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.roe.w52.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.roe.w52.t": {
+"src": "report/data/ich.json",
+"v": 2.13
+},
+"ich.US.roe.w8.ic": {
+"src": "report/data/ich.json",
+"v": 2.14
+},
+"ich.US.roe.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.roe.w8.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.roe.w8.t": {
+"src": "report/data/ich.json",
+"v": 1.98
+},
+"ich.US.rs.w1.ic": {
+"src": "report/data/ich.json",
+"v": 0.5
+},
+"ich.US.rs.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rs.w1.t": {
+"src": "report/data/ich.json",
+"v": 0.76
+},
+"ich.US.rs.w104.ic": {
+"src": "report/data/ich.json",
+"v": -1.75
+},
+"ich.US.rs.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.rs.w104.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.rs.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.34
+},
+"ich.US.rs.w13.ic": {
+"src": "report/data/ich.json",
+"v": 0.14
+},
+"ich.US.rs.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs.w13.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.rs.w13.t": {
+"src": "report/data/ich.json",
+"v": 0.07
+},
+"ich.US.rs.w2.ic": {
+"src": "report/data/ich.json",
+"v": 0.5
+},
+"ich.US.rs.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs.w2.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.rs.w2.t": {
+"src": "report/data/ich.json",
+"v": 0.56
+},
+"ich.US.rs.w26.ic": {
+"src": "report/data/ich.json",
+"v": 0.92
+},
+"ich.US.rs.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs.w26.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rs.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.38
+},
+"ich.US.rs.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.48
+},
+"ich.US.rs.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs.w4.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rs.w4.t": {
+"src": "report/data/ich.json",
+"v": 0.39
+},
+"ich.US.rs.w52.ic": {
+"src": "report/data/ich.json",
+"v": 1.08
+},
+"ich.US.rs.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.rs.w52.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.rs.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.31
+},
+"ich.US.rs.w8.ic": {
+"src": "report/data/ich.json",
+"v": 0.23
+},
+"ich.US.rs.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs.w8.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.rs.w8.t": {
+"src": "report/data/ich.json",
+"v": 0.14
+},
+"ich.US.rs_chg:13.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.44
+},
+"ich.US.rs_chg:13.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs_chg:13.w1.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rs_chg:13.w1.t": {
+"src": "report/data/ich.json",
+"v": -0.86
+},
+"ich.US.rs_chg:13.w104.ic": {
+"src": "report/data/ich.json",
+"v": 0.06
+},
+"ich.US.rs_chg:13.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.rs_chg:13.w104.ok": {
+"src": "report/data/ich.json",
+"v": 6
+},
+"ich.US.rs_chg:13.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.01
+},
+"ich.US.rs_chg:13.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.4
+},
+"ich.US.rs_chg:13.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs_chg:13.w13.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rs_chg:13.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.24
+},
+"ich.US.rs_chg:13.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.3
+},
+"ich.US.rs_chg:13.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs_chg:13.w2.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.rs_chg:13.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.43
+},
+"ich.US.rs_chg:13.w26.ic": {
+"src": "report/data/ich.json",
+"v": -0.79
+},
+"ich.US.rs_chg:13.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs_chg:13.w26.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rs_chg:13.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.35
+},
+"ich.US.rs_chg:13.w4.ic": {
+"src": "report/data/ich.json",
+"v": 0.03
+},
+"ich.US.rs_chg:13.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs_chg:13.w4.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.rs_chg:13.w4.t": {
+"src": "report/data/ich.json",
+"v": 0.03
+},
+"ich.US.rs_chg:13.w52.ic": {
+"src": "report/data/ich.json",
+"v": 1.09
+},
+"ich.US.rs_chg:13.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.rs_chg:13.w52.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rs_chg:13.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.33
+},
+"ich.US.rs_chg:13.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.33
+},
+"ich.US.rs_chg:13.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rs_chg:13.w8.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rs_chg:13.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.25
+},
+"ich.US.rsi:14.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.03
+},
+"ich.US.rsi:14.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rsi:14.w1.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.rsi:14.w1.t": {
+"src": "report/data/ich.json",
+"v": -0.05
+},
+"ich.US.rsi:14.w104.ic": {
+"src": "report/data/ich.json",
+"v": 0.74
+},
+"ich.US.rsi:14.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.rsi:14.w104.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.rsi:14.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.15
+},
+"ich.US.rsi:14.w13.ic": {
+"src": "report/data/ich.json",
+"v": 0.19
+},
+"ich.US.rsi:14.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rsi:14.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.rsi:14.w13.t": {
+"src": "report/data/ich.json",
+"v": 0.1
+},
+"ich.US.rsi:14.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.05
+},
+"ich.US.rsi:14.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rsi:14.w2.ok": {
+"src": "report/data/ich.json",
+"v": 6
+},
+"ich.US.rsi:14.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.06
+},
+"ich.US.rsi:14.w26.ic": {
+"src": "report/data/ich.json",
+"v": 1.42
+},
+"ich.US.rsi:14.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rsi:14.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.rsi:14.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.63
+},
+"ich.US.rsi:14.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.07
+},
+"ich.US.rsi:14.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rsi:14.w4.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.rsi:14.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.06
+},
+"ich.US.rsi:14.w52.ic": {
+"src": "report/data/ich.json",
+"v": 2.21
+},
+"ich.US.rsi:14.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.rsi:14.w52.ok": {
+"src": "report/data/ich.json",
+"v": 12
+},
+"ich.US.rsi:14.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.67
+},
+"ich.US.rsi:14.w8.ic": {
+"src": "report/data/ich.json",
+"v": -0.08
+},
+"ich.US.rsi:14.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.rsi:14.w8.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.rsi:14.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.05
+},
+"ich.US.vol:26.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.52
+},
+"ich.US.vol:26.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol:26.w1.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.vol:26.w1.t": {
+"src": "report/data/ich.json",
+"v": -0.64
+},
+"ich.US.vol:26.w104.ic": {
+"src": "report/data/ich.json",
+"v": -6.34
+},
+"ich.US.vol:26.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.vol:26.w104.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.vol:26.w104.t": {
+"src": "report/data/ich.json",
+"v": -0.96
+},
+"ich.US.vol:26.w13.ic": {
+"src": "report/data/ich.json",
+"v": -1.54
+},
+"ich.US.vol:26.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol:26.w13.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.vol:26.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.56
+},
+"ich.US.vol:26.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.49
+},
+"ich.US.vol:26.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol:26.w2.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.vol:26.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.45
+},
+"ich.US.vol:26.w26.ic": {
+"src": "report/data/ich.json",
+"v": -2.68
+},
+"ich.US.vol:26.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol:26.w26.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.vol:26.w26.t": {
+"src": "report/data/ich.json",
+"v": -0.74
+},
+"ich.US.vol:26.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.84
+},
+"ich.US.vol:26.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol:26.w4.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.vol:26.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.55
+},
+"ich.US.vol:26.w52.ic": {
+"src": "report/data/ich.json",
+"v": -3.36
+},
+"ich.US.vol:26.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.vol:26.w52.ok": {
+"src": "report/data/ich.json",
+"v": 9
+},
+"ich.US.vol:26.w52.t": {
+"src": "report/data/ich.json",
+"v": -0.66
+},
+"ich.US.vol:26.w8.ic": {
+"src": "report/data/ich.json",
+"v": -1.14
+},
+"ich.US.vol:26.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol:26.w8.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.vol:26.w8.t": {
+"src": "report/data/ich.json",
+"v": -0.53
+},
+"ich.US.vol_x:4.w1.ic": {
+"src": "report/data/ich.json",
+"v": -0.17
+},
+"ich.US.vol_x:4.w1.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol_x:4.w1.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.vol_x:4.w1.t": {
+"src": "report/data/ich.json",
+"v": -0.77
+},
+"ich.US.vol_x:4.w104.ic": {
+"src": "report/data/ich.json",
+"v": 0.22
+},
+"ich.US.vol_x:4.w104.ny": {
+"src": "report/data/ich.json",
+"v": 15
+},
+"ich.US.vol_x:4.w104.ok": {
+"src": "report/data/ich.json",
+"v": 6
+},
+"ich.US.vol_x:4.w104.t": {
+"src": "report/data/ich.json",
+"v": 0.11
+},
+"ich.US.vol_x:4.w13.ic": {
+"src": "report/data/ich.json",
+"v": -0.01
+},
+"ich.US.vol_x:4.w13.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol_x:4.w13.ok": {
+"src": "report/data/ich.json",
+"v": 11
+},
+"ich.US.vol_x:4.w13.t": {
+"src": "report/data/ich.json",
+"v": -0.02
+},
+"ich.US.vol_x:4.w2.ic": {
+"src": "report/data/ich.json",
+"v": -0.13
+},
+"ich.US.vol_x:4.w2.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol_x:4.w2.ok": {
+"src": "report/data/ich.json",
+"v": 10
+},
+"ich.US.vol_x:4.w2.t": {
+"src": "report/data/ich.json",
+"v": -0.43
+},
+"ich.US.vol_x:4.w26.ic": {
+"src": "report/data/ich.json",
+"v": 0.11
+},
+"ich.US.vol_x:4.w26.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol_x:4.w26.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.vol_x:4.w26.t": {
+"src": "report/data/ich.json",
+"v": 0.11
+},
+"ich.US.vol_x:4.w4.ic": {
+"src": "report/data/ich.json",
+"v": -0.17
+},
+"ich.US.vol_x:4.w4.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol_x:4.w4.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.vol_x:4.w4.t": {
+"src": "report/data/ich.json",
+"v": -0.4
+},
+"ich.US.vol_x:4.w52.ic": {
+"src": "report/data/ich.json",
+"v": 0.15
+},
+"ich.US.vol_x:4.w52.ny": {
+"src": "report/data/ich.json",
+"v": 16
+},
+"ich.US.vol_x:4.w52.ok": {
+"src": "report/data/ich.json",
+"v": 8
+},
+"ich.US.vol_x:4.w52.t": {
+"src": "report/data/ich.json",
+"v": 0.1
+},
+"ich.US.vol_x:4.w8.ic": {
+"src": "report/data/ich.json",
+"v": 0.11
+},
+"ich.US.vol_x:4.w8.ny": {
+"src": "report/data/ich.json",
+"v": 17
+},
+"ich.US.vol_x:4.w8.ok": {
+"src": "report/data/ich.json",
+"v": 7
+},
+"ich.US.vol_x:4.w8.t": {
+"src": "report/data/ich.json",
+"v": 0.2
+},
 "idle.KR_0.off.inv": {
 "src": "report/data/idle.json",
 "v": 91
@@ -1685,11 +8833,11 @@
 },
 "ledger.KR.beat": {
 "src": "report/data/ledger.json",
-"v": 4669
+"v": 4071
 },
 "ledger.KR.beatp": {
 "src": "report/data/ledger.json",
-"v": 1.081
+"v": 1.3018
 },
 "ledger.KR.bm": {
 "src": "report/data/ledger.json",
@@ -1701,7 +8849,7 @@
 },
 "ledger.KR.default": {
 "src": "report/data/ledger.json",
-"v": 99.0631
+"v": 98.7128
 },
 "ledger.KR.end": {
 "src": "report/data/ledger.json",
@@ -1709,39 +8857,39 @@
 },
 "ledger.KR.f1": {
 "src": "report/data/ledger.json",
-"v": 2614
+"v": 2601
 },
 "ledger.KR.f2": {
 "src": "report/data/ledger.json",
-"v": 31480
+"v": 31504
 },
 "ledger.KR.f3": {
 "src": "report/data/ledger.json",
-"v": 83958
+"v": 73169
 },
 "ledger.KR.f4": {
 "src": "report/data/ledger.json",
-"v": 204637
+"v": 143304
 },
 "ledger.KR.f5": {
 "src": "report/data/ledger.json",
-"v": 77604
+"v": 46988
 },
 "ledger.KR.f6": {
 "src": "report/data/ledger.json",
-"v": 31621
+"v": 15162
 },
 "ledger.KR.hi": {
 "src": "report/data/ledger.json",
-"v": 18
+"v": 1
 },
 "ledger.KR.hicond": {
 "src": "report/data/ledger.json",
-"v": 14
+"v": 1
 },
 "ledger.KR.med": {
 "src": "report/data/ledger.json",
-"v": 1.2281
+"v": 1.1546
 },
 "ledger.KR.medbm": {
 "src": "report/data/ledger.json",
@@ -1749,7 +8897,7 @@
 },
 "ledger.KR.n": {
 "src": "report/data/ledger.json",
-"v": 431914
+"v": 312728
 },
 "ledger.KR.start": {
 "src": "report/data/ledger.json",
@@ -1757,11 +8905,11 @@
 },
 "ledger.KR.stored": {
 "src": "report/data/ledger.json",
-"v": 437311
+"v": 318288
 },
 "ledger.KR.thin": {
 "src": "report/data/ledger.json",
-"v": 5397
+"v": 5560
 },
 "ledger.US.altcond": {
 "src": "report/data/ledger.json",
@@ -1769,11 +8917,11 @@
 },
 "ledger.US.beat": {
 "src": "report/data/ledger.json",
-"v": 1743
+"v": 1291
 },
 "ledger.US.beatp": {
 "src": "report/data/ledger.json",
-"v": 0.882
+"v": 0.7667
 },
 "ledger.US.bm": {
 "src": "report/data/ledger.json",
@@ -1785,7 +8933,7 @@
 },
 "ledger.US.default": {
 "src": "report/data/ledger.json",
-"v": 97.4506
+"v": 97.0174
 },
 "ledger.US.end": {
 "src": "report/data/ledger.json",
@@ -1793,39 +8941,39 @@
 },
 "ledger.US.f1": {
 "src": "report/data/ledger.json",
-"v": 2700
+"v": 2690
 },
 "ledger.US.f2": {
 "src": "report/data/ledger.json",
-"v": 35092
+"v": 34948
 },
 "ledger.US.f3": {
 "src": "report/data/ledger.json",
-"v": 58454
+"v": 54809
 },
 "ledger.US.f4": {
 "src": "report/data/ledger.json",
-"v": 55545
+"v": 43887
 },
 "ledger.US.f5": {
 "src": "report/data/ledger.json",
-"v": 33202
+"v": 24368
 },
 "ledger.US.f6": {
 "src": "report/data/ledger.json",
-"v": 12637
+"v": 7677
 },
 "ledger.US.hi": {
 "src": "report/data/ledger.json",
-"v": 63
+"v": 3
 },
 "ledger.US.hicond": {
 "src": "report/data/ledger.json",
-"v": 7
+"v": 2
 },
 "ledger.US.med": {
 "src": "report/data/ledger.json",
-"v": 1.69
+"v": 1.5516
 },
 "ledger.US.medbm": {
 "src": "report/data/ledger.json",
@@ -1833,7 +8981,7 @@
 },
 "ledger.US.n": {
 "src": "report/data/ledger.json",
-"v": 197630
+"v": 168379
 },
 "ledger.US.start": {
 "src": "report/data/ledger.json",
@@ -1841,11 +8989,527 @@
 },
 "ledger.US.stored": {
 "src": "report/data/ledger.json",
-"v": 200363
+"v": 171259
 },
 "ledger.US.thin": {
 "src": "report/data/ledger.json",
-"v": 2733
+"v": 2880
+},
+"mix.KR.bm": {
+"src": "report/data/mix.json",
+"v": 10.4939
+},
+"mix.KR.bmdd": {
+"src": "report/data/mix.json",
+"v": -52.9329
+},
+"mix.KR.both": {
+"src": "report/data/mix.json",
+"v": 1579
+},
+"mix.KR.bothp": {
+"src": "report/data/mix.json",
+"v": 1.2813
+},
+"mix.KR.c15": {
+"src": "report/data/mix.json",
+"v": 8
+},
+"mix.KR.c20": {
+"src": "report/data/mix.json",
+"v": 2
+},
+"mix.KR.inv": {
+"src": "report/data/mix.json",
+"v": 35.6451
+},
+"mix.KR.med": {
+"src": "report/data/mix.json",
+"v": 0.1422
+},
+"mix.KR.n": {
+"src": "report/data/mix.json",
+"v": 123234
+},
+"mix.KR.ret": {
+"src": "report/data/mix.json",
+"v": 2593
+},
+"mix.KR.retp": {
+"src": "report/data/mix.json",
+"v": 2.1041
+},
+"mix.KR.total": {
+"src": "report/data/mix.json",
+"v": 271339
+},
+"mix.KR.wf.boot": {
+"src": "report/data/mix.json",
+"v": 94.18
+},
+"mix.KR.wf.cagr": {
+"src": "report/data/mix.json",
+"v": 24.8747
+},
+"mix.KR.wf.k": {
+"src": "report/data/mix.json",
+"v": 10.0937
+},
+"mix.KR.wf.k5": {
+"src": "report/data/mix.json",
+"v": 16.963
+},
+"mix.KR.wf.ny": {
+"src": "report/data/mix.json",
+"v": 15
+},
+"mix.KR.wf.r5": {
+"src": "report/data/mix.json",
+"v": 2.779
+},
+"mix.KR.wf.win": {
+"src": "report/data/mix.json",
+"v": 11
+},
+"mix.KR.wf.y.2012.0": {
+"src": "report/data/mix.json",
+"v": 22.9
+},
+"mix.KR.wf.y.2012.1": {
+"src": "report/data/mix.json",
+"v": 12.3
+},
+"mix.KR.wf.y.2013.0": {
+"src": "report/data/mix.json",
+"v": 10.5
+},
+"mix.KR.wf.y.2013.1": {
+"src": "report/data/mix.json",
+"v": -3.6
+},
+"mix.KR.wf.y.2014.0": {
+"src": "report/data/mix.json",
+"v": 24.1
+},
+"mix.KR.wf.y.2014.1": {
+"src": "report/data/mix.json",
+"v": -2.7
+},
+"mix.KR.wf.y.2015.0": {
+"src": "report/data/mix.json",
+"v": 103.8
+},
+"mix.KR.wf.y.2015.1": {
+"src": "report/data/mix.json",
+"v": -0.3
+},
+"mix.KR.wf.y.2016.0": {
+"src": "report/data/mix.json",
+"v": 42.4
+},
+"mix.KR.wf.y.2016.1": {
+"src": "report/data/mix.json",
+"v": 10.2
+},
+"mix.KR.wf.y.2017.0": {
+"src": "report/data/mix.json",
+"v": -1.6
+},
+"mix.KR.wf.y.2017.1": {
+"src": "report/data/mix.json",
+"v": 27.1
+},
+"mix.KR.wf.y.2018.0": {
+"src": "report/data/mix.json",
+"v": 23.0
+},
+"mix.KR.wf.y.2018.1": {
+"src": "report/data/mix.json",
+"v": -18.4
+},
+"mix.KR.wf.y.2019.0": {
+"src": "report/data/mix.json",
+"v": 50.4
+},
+"mix.KR.wf.y.2019.1": {
+"src": "report/data/mix.json",
+"v": 14.8
+},
+"mix.KR.wf.y.2020.0": {
+"src": "report/data/mix.json",
+"v": 45.1
+},
+"mix.KR.wf.y.2020.1": {
+"src": "report/data/mix.json",
+"v": 37.0
+},
+"mix.KR.wf.y.2021.0": {
+"src": "report/data/mix.json",
+"v": 88.4
+},
+"mix.KR.wf.y.2021.1": {
+"src": "report/data/mix.json",
+"v": 3.0
+},
+"mix.KR.wf.y.2022.0": {
+"src": "report/data/mix.json",
+"v": -6.4
+},
+"mix.KR.wf.y.2022.1": {
+"src": "report/data/mix.json",
+"v": -24.1
+},
+"mix.KR.wf.y.2023.0": {
+"src": "report/data/mix.json",
+"v": 12.6
+},
+"mix.KR.wf.y.2023.1": {
+"src": "report/data/mix.json",
+"v": 24.6
+},
+"mix.KR.wf.y.2024.0": {
+"src": "report/data/mix.json",
+"v": -6.7
+},
+"mix.KR.wf.y.2024.1": {
+"src": "report/data/mix.json",
+"v": -7.8
+},
+"mix.KR.wf.y.2025.0": {
+"src": "report/data/mix.json",
+"v": 20.2
+},
+"mix.KR.wf.y.2025.1": {
+"src": "report/data/mix.json",
+"v": 96.4
+},
+"mix.KR.wf.y.2026.0": {
+"src": "report/data/mix.json",
+"v": -3.0
+},
+"mix.KR.wf.y.2026.1": {
+"src": "report/data/mix.json",
+"v": 27.0
+},
+"mix.KR.wf_big.boot": {
+"src": "report/data/mix.json",
+"v": 18.02
+},
+"mix.KR.wf_big.cagr": {
+"src": "report/data/mix.json",
+"v": 5.9627
+},
+"mix.KR.wf_big.k": {
+"src": "report/data/mix.json",
+"v": 10.0937
+},
+"mix.KR.wf_big.k5": {
+"src": "report/data/mix.json",
+"v": 16.963
+},
+"mix.KR.wf_big.ny": {
+"src": "report/data/mix.json",
+"v": 15
+},
+"mix.KR.wf_big.r5": {
+"src": "report/data/mix.json",
+"v": 5.2015
+},
+"mix.KR.wf_big.win": {
+"src": "report/data/mix.json",
+"v": 7
+},
+"mix.KR.wf_big.y.2012.0": {
+"src": "report/data/mix.json",
+"v": 9.0
+},
+"mix.KR.wf_big.y.2012.1": {
+"src": "report/data/mix.json",
+"v": 12.3
+},
+"mix.KR.wf_big.y.2013.0": {
+"src": "report/data/mix.json",
+"v": 2.5
+},
+"mix.KR.wf_big.y.2013.1": {
+"src": "report/data/mix.json",
+"v": -3.6
+},
+"mix.KR.wf_big.y.2014.0": {
+"src": "report/data/mix.json",
+"v": 8.8
+},
+"mix.KR.wf_big.y.2014.1": {
+"src": "report/data/mix.json",
+"v": -2.7
+},
+"mix.KR.wf_big.y.2015.0": {
+"src": "report/data/mix.json",
+"v": 20.4
+},
+"mix.KR.wf_big.y.2015.1": {
+"src": "report/data/mix.json",
+"v": -0.3
+},
+"mix.KR.wf_big.y.2016.0": {
+"src": "report/data/mix.json",
+"v": -10.4
+},
+"mix.KR.wf_big.y.2016.1": {
+"src": "report/data/mix.json",
+"v": 10.2
+},
+"mix.KR.wf_big.y.2017.0": {
+"src": "report/data/mix.json",
+"v": 12.5
+},
+"mix.KR.wf_big.y.2017.1": {
+"src": "report/data/mix.json",
+"v": 27.1
+},
+"mix.KR.wf_big.y.2018.0": {
+"src": "report/data/mix.json",
+"v": -10.0
+},
+"mix.KR.wf_big.y.2018.1": {
+"src": "report/data/mix.json",
+"v": -18.4
+},
+"mix.KR.wf_big.y.2019.0": {
+"src": "report/data/mix.json",
+"v": 1.3
+},
+"mix.KR.wf_big.y.2019.1": {
+"src": "report/data/mix.json",
+"v": 14.8
+},
+"mix.KR.wf_big.y.2020.0": {
+"src": "report/data/mix.json",
+"v": 18.3
+},
+"mix.KR.wf_big.y.2020.1": {
+"src": "report/data/mix.json",
+"v": 37.0
+},
+"mix.KR.wf_big.y.2021.0": {
+"src": "report/data/mix.json",
+"v": 16.4
+},
+"mix.KR.wf_big.y.2021.1": {
+"src": "report/data/mix.json",
+"v": 3.0
+},
+"mix.KR.wf_big.y.2022.0": {
+"src": "report/data/mix.json",
+"v": -13.3
+},
+"mix.KR.wf_big.y.2022.1": {
+"src": "report/data/mix.json",
+"v": -24.1
+},
+"mix.KR.wf_big.y.2023.0": {
+"src": "report/data/mix.json",
+"v": 14.6
+},
+"mix.KR.wf_big.y.2023.1": {
+"src": "report/data/mix.json",
+"v": 24.6
+},
+"mix.KR.wf_big.y.2024.0": {
+"src": "report/data/mix.json",
+"v": -3.2
+},
+"mix.KR.wf_big.y.2024.1": {
+"src": "report/data/mix.json",
+"v": -7.8
+},
+"mix.KR.wf_big.y.2025.0": {
+"src": "report/data/mix.json",
+"v": 36.2
+},
+"mix.KR.wf_big.y.2025.1": {
+"src": "report/data/mix.json",
+"v": 96.4
+},
+"mix.KR.wf_big.y.2026.0": {
+"src": "report/data/mix.json",
+"v": -1.8
+},
+"mix.KR.wf_big.y.2026.1": {
+"src": "report/data/mix.json",
+"v": 27.0
+},
+"mix.US.bm": {
+"src": "report/data/mix.json",
+"v": 13.3644
+},
+"mix.US.bmdd": {
+"src": "report/data/mix.json",
+"v": -31.6556
+},
+"mix.US.both": {
+"src": "report/data/mix.json",
+"v": 417
+},
+"mix.US.bothp": {
+"src": "report/data/mix.json",
+"v": 0.2478
+},
+"mix.US.c15": {
+"src": "report/data/mix.json",
+"v": 15
+},
+"mix.US.c20": {
+"src": "report/data/mix.json",
+"v": 0
+},
+"mix.US.inv": {
+"src": "report/data/mix.json",
+"v": 41.193
+},
+"mix.US.med": {
+"src": "report/data/mix.json",
+"v": 0.9747
+},
+"mix.US.n": {
+"src": "report/data/mix.json",
+"v": 168249
+},
+"mix.US.ret": {
+"src": "report/data/mix.json",
+"v": 1037
+},
+"mix.US.retp": {
+"src": "report/data/mix.json",
+"v": 0.6163
+},
+"mix.US.total": {
+"src": "report/data/mix.json",
+"v": 302997
+},
+"mix.US.wf.boot": {
+"src": "report/data/mix.json",
+"v": 1.2
+},
+"mix.US.wf.cagr": {
+"src": "report/data/mix.json",
+"v": 9.3948
+},
+"mix.US.wf.k": {
+"src": "report/data/mix.json",
+"v": 12.7591
+},
+"mix.US.wf.k5": {
+"src": "report/data/mix.json",
+"v": 9.8067
+},
+"mix.US.wf.ny": {
+"src": "report/data/mix.json",
+"v": 12
+},
+"mix.US.wf.r5": {
+"src": "report/data/mix.json",
+"v": 6.7363
+},
+"mix.US.wf.win": {
+"src": "report/data/mix.json",
+"v": 4
+},
+"mix.US.wf.y.2015.0": {
+"src": "report/data/mix.json",
+"v": -4.1
+},
+"mix.US.wf.y.2015.1": {
+"src": "report/data/mix.json",
+"v": 1.4
+},
+"mix.US.wf.y.2016.0": {
+"src": "report/data/mix.json",
+"v": 8.0
+},
+"mix.US.wf.y.2016.1": {
+"src": "report/data/mix.json",
+"v": 12.0
+},
+"mix.US.wf.y.2017.0": {
+"src": "report/data/mix.json",
+"v": 23.3
+},
+"mix.US.wf.y.2017.1": {
+"src": "report/data/mix.json",
+"v": 21.8
+},
+"mix.US.wf.y.2018.0": {
+"src": "report/data/mix.json",
+"v": -0.9
+},
+"mix.US.wf.y.2018.1": {
+"src": "report/data/mix.json",
+"v": -3.4
+},
+"mix.US.wf.y.2019.0": {
+"src": "report/data/mix.json",
+"v": 29.8
+},
+"mix.US.wf.y.2019.1": {
+"src": "report/data/mix.json",
+"v": 30.3
+},
+"mix.US.wf.y.2020.0": {
+"src": "report/data/mix.json",
+"v": 9.2
+},
+"mix.US.wf.y.2020.1": {
+"src": "report/data/mix.json",
+"v": 18.2
+},
+"mix.US.wf.y.2021.0": {
+"src": "report/data/mix.json",
+"v": 18.2
+},
+"mix.US.wf.y.2021.1": {
+"src": "report/data/mix.json",
+"v": 28.7
+},
+"mix.US.wf.y.2022.0": {
+"src": "report/data/mix.json",
+"v": -20.8
+},
+"mix.US.wf.y.2022.1": {
+"src": "report/data/mix.json",
+"v": -18.1
+},
+"mix.US.wf.y.2023.0": {
+"src": "report/data/mix.json",
+"v": 19.3
+},
+"mix.US.wf.y.2023.1": {
+"src": "report/data/mix.json",
+"v": 26.3
+},
+"mix.US.wf.y.2024.0": {
+"src": "report/data/mix.json",
+"v": 26.4
+},
+"mix.US.wf.y.2024.1": {
+"src": "report/data/mix.json",
+"v": 26.3
+},
+"mix.US.wf.y.2025.0": {
+"src": "report/data/mix.json",
+"v": 23.0
+},
+"mix.US.wf.y.2025.1": {
+"src": "report/data/mix.json",
+"v": 16.9
+},
+"mix.US.wf.y.2026.0": {
+"src": "report/data/mix.json",
+"v": -6.0
+},
+"mix.US.wf.y.2026.1": {
+"src": "report/data/mix.json",
+"v": 4.1
 },
 "pct_KR.absdiff": {
 "src": "report/data/pct_KR.json",
@@ -1974,5 +9638,189 @@
 "pct_US.sample": {
 "src": "report/data/pct_US.json",
 "v": 120
+},
+"pctfix.KR.b0": {
+"src": "report/data/pctfix.json",
+"v": 1.08
+},
+"pctfix.KR.b1": {
+"src": "report/data/pctfix.json",
+"v": 1.3
+},
+"pctfix.KR.h0": {
+"src": "report/data/pctfix.json",
+"v": 18
+},
+"pctfix.KR.h1": {
+"src": "report/data/pctfix.json",
+"v": 1
+},
+"pctfix.KR.m0": {
+"src": "report/data/pctfix.json",
+"v": 1.23
+},
+"pctfix.KR.m1": {
+"src": "report/data/pctfix.json",
+"v": 1.15
+},
+"pctfix.KR.n0": {
+"src": "report/data/pctfix.json",
+"v": 431914
+},
+"pctfix.KR.n1": {
+"src": "report/data/pctfix.json",
+"v": 312728
+},
+"pctfix.KR.re": {
+"src": "report/data/pctfix.json",
+"v": 331861
+},
+"pctfix.US.b0": {
+"src": "report/data/pctfix.json",
+"v": 0.88
+},
+"pctfix.US.b1": {
+"src": "report/data/pctfix.json",
+"v": 0.77
+},
+"pctfix.US.h0": {
+"src": "report/data/pctfix.json",
+"v": 63
+},
+"pctfix.US.h1": {
+"src": "report/data/pctfix.json",
+"v": 3
+},
+"pctfix.US.m0": {
+"src": "report/data/pctfix.json",
+"v": 1.69
+},
+"pctfix.US.m1": {
+"src": "report/data/pctfix.json",
+"v": 1.55
+},
+"pctfix.US.n0": {
+"src": "report/data/pctfix.json",
+"v": 197630
+},
+"pctfix.US.n1": {
+"src": "report/data/pctfix.json",
+"v": 168379
+},
+"pctfix.US.re": {
+"src": "report/data/pctfix.json",
+"v": 153997
+},
+"win.KR_0.both": {
+"src": "report/data/win.json",
+"v": 8201
+},
+"win.KR_0.bothp": {
+"src": "report/data/win.json",
+"v": 1.6536
+},
+"win.KR_0.c20": {
+"src": "report/data/win.json",
+"v": 3
+},
+"win.KR_0.med": {
+"src": "report/data/win.json",
+"v": 0.1782
+},
+"win.KR_0.n": {
+"src": "report/data/win.json",
+"v": 495945
+},
+"win.KR_0.ret": {
+"src": "report/data/win.json",
+"v": 23055
+},
+"win.KR_0.retp": {
+"src": "report/data/win.json",
+"v": 4.6487
+},
+"win.KR_1.both": {
+"src": "report/data/win.json",
+"v": 12244
+},
+"win.KR_1.bothp": {
+"src": "report/data/win.json",
+"v": 3.3866
+},
+"win.KR_1.c20": {
+"src": "report/data/win.json",
+"v": 4
+},
+"win.KR_1.med": {
+"src": "report/data/win.json",
+"v": 2.0989
+},
+"win.KR_1.n": {
+"src": "report/data/win.json",
+"v": 361540
+},
+"win.KR_1.ret": {
+"src": "report/data/win.json",
+"v": 84992
+},
+"win.KR_1.retp": {
+"src": "report/data/win.json",
+"v": 23.5083
+},
+"win.US_0.both": {
+"src": "report/data/win.json",
+"v": 1138
+},
+"win.US_0.bothp": {
+"src": "report/data/win.json",
+"v": 0.2469
+},
+"win.US_0.c20": {
+"src": "report/data/win.json",
+"v": 1
+},
+"win.US_0.med": {
+"src": "report/data/win.json",
+"v": 7.252
+},
+"win.US_0.n": {
+"src": "report/data/win.json",
+"v": 460980
+},
+"win.US_0.ret": {
+"src": "report/data/win.json",
+"v": 17564
+},
+"win.US_0.retp": {
+"src": "report/data/win.json",
+"v": 3.8101
+},
+"win.US_1.both": {
+"src": "report/data/win.json",
+"v": 313
+},
+"win.US_1.bothp": {
+"src": "report/data/win.json",
+"v": 0.081
+},
+"win.US_1.c20": {
+"src": "report/data/win.json",
+"v": 3
+},
+"win.US_1.med": {
+"src": "report/data/win.json",
+"v": 5.4701
+},
+"win.US_1.n": {
+"src": "report/data/win.json",
+"v": 386580
+},
+"win.US_1.ret": {
+"src": "report/data/win.json",
+"v": 31418
+},
+"win.US_1.retp": {
+"src": "report/data/win.json",
+"v": 8.1272
 }
 }

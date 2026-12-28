@@ -37,7 +37,7 @@ def curve(N):
         o += f'<line x1="{L}" x2="{W - R}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="#e2e5e9"/><text class="lab" x="{L - 7}" y="{Y(v) + 4:.1f}" text-anchor="end">{v}배</text>'
     for y in range(2012, 2027, 2):
         i = next(i for i, x in enumerate(d['d']) if x[:4] == str(y)); o += f'<text class="lab" x="{X(i):.1f}" y="{Hh - 7}" text-anchor="middle">{y}</text>'
-    for k, nm, c in (('s', '소형주 전략', A), ('m25', '네 자산 25%씩', B), ('k', 'KODEX 200', C)):
+    for k, nm, c in (('s', '소형주 전략', A), ('k', 'KODEX 200', C)):
         p = ' '.join(f'{X(i):.1f},{Y(v):.1f}' for i, v in enumerate(d[k])); e = d[k][-1]
         o += f'<polyline points="{p}" fill="none" stroke="{c}" stroke-width="2" stroke-linejoin="round"/><circle cx="{X(n - 1):.1f}" cy="{Y(e):.1f}" r="4" fill="{c}"/><text class="v" x="{W - R + 10}" y="{Y(e) + 4:.1f}">{nm} {e:.0f}배</text>'
     return _svg(W, Hh, o, '2012년에 1을 넣었을 때의 자산 변화')

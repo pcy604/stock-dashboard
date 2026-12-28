@@ -122,20 +122,18 @@ def spec(EX, market: str, groups: list, rules: dict, start: str, end: str, logic
         for k in EXTRA:                                   # 처음 투입 비중과 불타기를 같이 고르면 불타기가 이긴다
             if k in rules:
                 EXTRA[k](s, rules[k])
-    F, n0, words, solid = list(s['filters']), len(s['filters']), [], logic == 'AND'
-    root = list(range(n0))                               # 순위의 모수 = 늘 걸려 있는 조건만
+    F, n0, words = list(s['filters']), len(s['filters']), []
     for g in groups:
         ways = []
         for way in g:
             at = range(len(F), len(F) + len(way))
             F += way
             ways.append(' AND '.join(str(i + 1) for i in at))
-            root += list(at) if solid and len(g) == 1 else []
         words.append(f"({' OR '.join(f'({w})' for w in ways)})")
     s['filters'] = F
     if words and (logic == 'OR' or any(len(g) > 1 for g in groups)):
         s['logic'] = ' AND '.join([str(i + 1) for i in range(n0)] + ['(' + (' AND ' if logic == 'AND' else ' OR ').join(words) + ')'])
-        s['pct_base'] = root
+    s['pct_base'] = list(range(n0))                      # 백분율 순위의 모수 = 시장 전체(늘 걸려 있는 시가총액 조건만). 저장된 성적도 같은 기준(2026-12-28)
     return s
 
 

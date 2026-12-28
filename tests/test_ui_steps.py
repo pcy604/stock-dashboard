@@ -24,7 +24,7 @@ def test_적자_칸과_숫자_칸은_또는으로_묶는다():
     assert X.alts(E, 'per', (0, 0), 'p4') == [flag]
     assert X.alts(E, 'per', (0, 3), 'p4') == [flag] + X.alts(E, 'per', (1, 3), 'p4')
     s = X.spec(E, 'US', [X.alts(E, 'per', (0, 3), 'p4'), X.alts(E, 'psr', (1, 1), 'p4')], {}, '2014-03-01', '2026-12-07')
-    assert s['logic'] == '1 AND (((2) OR (3 AND 4)) AND ((5 AND 6)))' and s['pct_base'] == [0, 4, 5]
+    assert s['logic'] == '1 AND (((2) OR (3 AND 4)) AND ((5 AND 6)))' and s['pct_base'] == [0]          # 백분율 순위는 늘 시장 전체에서
 
 
 def test_하나라도_만족은_갈래끼리_모수를_줄이지_않는다():
@@ -351,3 +351,10 @@ def test_배당_넣은_주가표는_배당_넣은_지수와_견준다(monkeypatc
         seen.clear()
         UQ.run_raw('KR', dict(filters=[], exposure={}, **({'bench': b} if b else {})), P)
         assert seen == [want]
+
+
+def test_백분율_순위는_저장된_전략과_바로_계산이_같은_모수를_쓴다():
+    """2026-12-28: 화면 설명은 시장 전체 순위인데 다른 조건을 통과한 종목 안에서 순위를 매기고 있었다."""
+    b = E.base_spec('US', 'v19', start='2014-03-01', end='2026-12-07')
+    assert E.spec_of('p4|2a|US|per:2+debt:3', b)['pct_base'] == [0] and 'pct_base' not in E.spec_of('p4|1b|US|per:2', b)
+    assert X.spec(E, 'US', [X.alts(E, 'per', (2, 2), 'p4'), X.alts(E, 'debt', (3, 3), 'p4')], {}, '2014-03-01', '2026-12-07')['pct_base'] == [0]
