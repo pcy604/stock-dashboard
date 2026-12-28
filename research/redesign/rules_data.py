@@ -7,7 +7,7 @@ assert len(P.base('close').loc[:END])==len(D) and (cols.astype(str).to_numpy(str
 C,V,M=(P.base(k).loc[:END].to_numpy(float) for k in('close','volume','marcap'));T=len(D);S_=slice(t0,T-1)
 tv=pd.DataFrame(np.nan_to_num(C*V)).rolling(4,min_periods=1).mean().to_numpy();ok=np.isfinite(C)&(C>0)&(V>0)
 com=np.array([s.endswith('0') for s in sym]) if m=='KR' else np.ones(len(sym),bool)
-UN=[('1,000억 이상',(M>=1e11)),('1,000억 미만',(M<1e11)&(tv>=1e8)&com)] if m=='KR' else [('30억$ 이상',(M>=3e9)),('3억~30억$',(M>=3e8)&(M<3e9)&(tv>=1e6)),('3억$ 미만',(M<3e8)&(tv>=1e6))]
+UN=[('1,000억 이상',(M>=1e11)),('1,000억 미만',(M<1e11)&(tv>=1e8)&com)] if m=='KR' else [('30억$ 이상',(M>=3e9)),('3억~30억$',(M>=3e8)&(M<3e9)&(tv>=1e6)),('3억$ 미만',(M<3e8)&(tv>=1e6)),('3억$ 이상',(M>=3e8))]
 n,u=UN[ui];u=(u&ok)[S_]
 F=[f for _,f in E.FIELDS]
 B=np.full((22,)+u.shape,-1,'int8');K=np.full((23,)+u.shape,np.nan,'float32')

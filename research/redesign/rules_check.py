@@ -5,13 +5,13 @@ from rules import *
 Q.A,Q.C=Q.orders();g=np.random.default_rng(9)
 def slow(c,rl):
     f,lo,hi=c;R,n,bf=RW[rl[0]],NN[rl[1]],BF[rl[3]];st,x=ST[rl[4]];rx=RX[rl[5]];p0,pa,ps,pn=PY[rl[6]];mk,ho=MA[rl[7]],MO[rl[8]];fill,eq,cap=rl[9],rl[10],CAP[rl[11]];cc=COST
-    key,rev=((10,1),(22,0),(22,1),(f[rl[12]%len(f)],1),(f[rl[12]%len(f)],0),(23,0))[rl[2]];al=[];T=min(R,4)
+    key,rev=((10,1),(22,0),(22,1),(f[rl[13]%len(f)],1),(f[rl[13]%len(f)],0),(23,0))[rl[2]];al=[];T=min(R,4)
     def cand(q):
         a=Q.A[key,q].tolist();v=Q.C[key,q];a=(a[:v][::-1] if rev else a[:v])+a[v:];ok=np.ones(O.shape[1],bool)
         for i,l,h in zip(f,lo,hi):ok&=(B[i,q]>=l)&(B[i,q]<=h)
         return [j for j in a if ok[j]],ok
     for s in range(T):
-        cash=1.;H=[None]*n;E=[1.];cs=[]
+        cash=1.;H=[None]*n;E=[1.];cs=[];kk=1/n
         for q in range(W):
             u=t0+1+q;P=lambda j:O[u,j] if O[u,j]>0 else (LC[u,j] if np.isfinite(LC[u,j]) else 0);val=lambda h:h['s']*P(h['j']);tot=cash+sum(val(h) for h in H if h);rv=q==0 or q%R==s*(R//T);can=mk[u-1] and ho[u]
             def out(i,px=None):
@@ -22,28 +22,29 @@ def slow(c,rl):
                     if u>last[j] or (O[u,j]>0 and (not ho[u] or (rx and RS[u-1,j]<rx))):out(i)
             if rv:
                 cs,ok=cand(q)
+                if rl[12]:kk=1/min(n,max(len(cs),3))
                 for i in range(n):
                     if bf and H[i] and O[u,H[i]['j']]>0:
                         j=H[i]['j']
                         if not (ok[j] if bf==99 else j in cs[:min(n*bf,150)]):out(i)
                 if eq and pn==1:
                     for h in H:
-                        if h and O[u,h['j']]>0 and val(h)>tot/n:y=val(h)-tot/n;cash+=y*(1-cc);h['s']-=y/P(h['j'])
+                        if h and O[u,h['j']]>0 and val(h)>tot*kk:y=val(h)-tot*kk;cash+=y*(1-cc);h['s']-=y/P(h['j'])
                     for h in H:
-                        if can and h and O[u,h['j']]>0 and val(h)<tot/n:y=min(tot/n-val(h),cash/(1+cc));cash-=y*(1+cc);h['s']+=y/P(h['j'])
+                        if can and h and O[u,h['j']]>0 and val(h)<tot*kk:y=min(tot*kk-val(h),cash/(1+cc));cash-=y*(1+cc);h['s']+=y/P(h['j'])
                 if cap<1:
                     for h in H:
                         if h and O[u,h['j']]>0 and val(h)>cap*tot:y=val(h)-cap*tot;cash+=y*(1-cc);h['s']-=y/P(h['j'])
             if pn>1 and can:
                 for h in H:
                     if h and h['k']<pn and O[u,h['j']]>0 and LC[u-1,h['j']]>=h['e']*(1+ps*h['k']):
-                        y=min(pa*tot/n,cash/(1+cc))
+                        y=min(pa*tot*kk,cash/(1+cc))
                         if y>1e-6*tot:cash-=y*(1+cc);h['s']+=y/O[u,h['j']];h['k']+=1;h['l']=O[u,h['j']]
             if can and (rv or fill):
                 hv={h['j'] for h in H if h};w=[j for j in cs[:n] if O[u,j]>0 and not(rx and RS[u-1,j]<rx) and j not in hv]
                 for i in range(n):
                     if H[i] is None and w:
-                        j=w.pop(0);y=min(p0*tot*min(1/n,cap),cash/(1+cc))
+                        j=w.pop(0);y=min(p0*tot*min(kk,cap),cash/(1+cc))
                         if y>1e-6*tot:cash-=y*(1+cc);H[i]=dict(j=j,s=y/O[u,j],k=1,e=O[u,j],l=O[u,j],p=O[u,j])
             for i in range(n):
                 h=H[i]
@@ -58,6 +59,7 @@ def slow(c,rl):
 e=entries(g);w=0
 for k in range(14):
     c=next(e);rl=rule(g) if k else DEF+(0,);r=go(c,rl);v=slow(c,rl);w=max(w,abs(v-r).max());print(rl,'최대차 %.1e'%abs(v-r).max(),'누적 %.3f / %.3f'%(np.prod(1+v),np.prod(1+r)),flush=True)
+if not glob.glob(f"{x_d}/R_{m}_{ui}_cell_*.parquet"):sys.exit(print("최대",w))
 d=pd.concat([pd.read_parquet(p) for p in glob.glob(f'{x_d}/R_{m}_{ui}_cell_*.parquet')]);d=d[d.h==0].copy();F=I['F']
 l=pd.concat([pd.read_parquet(p,columns=['uid','CAGR','MDD','매도']) for p in glob.glob(f'{led}/{m}.parquet')]);l['k']=l.uid.str.split('|').str[3];l=l[l.uid.str.contains(r'\|(?:1b|2a|2b)\|')].drop_duplicates('k').set_index('k')
 def key(s):

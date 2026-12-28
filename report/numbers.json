@@ -1,0 +1,178 @@
+{
+"asof": {
+"src": "report/data/base.json",
+"v": "2026-12-11"
+},
+"base.asof": {
+"src": "report/data/base.json",
+"v": "2026-12-11"
+},
+"ledger.KR.altcond": {
+"src": "report/data/ledger.json",
+"v": 2
+},
+"ledger.KR.beat": {
+"src": "report/data/ledger.json",
+"v": 4669
+},
+"ledger.KR.beatp": {
+"src": "report/data/ledger.json",
+"v": 1.081
+},
+"ledger.KR.bm": {
+"src": "report/data/ledger.json",
+"v": 10.52
+},
+"ledger.KR.bmd": {
+"src": "report/data/ledger.json",
+"v": -52.93
+},
+"ledger.KR.default": {
+"src": "report/data/ledger.json",
+"v": 99.0631
+},
+"ledger.KR.end": {
+"src": "report/data/ledger.json",
+"v": "2026-12-07"
+},
+"ledger.KR.f1": {
+"src": "report/data/ledger.json",
+"v": 2614
+},
+"ledger.KR.f2": {
+"src": "report/data/ledger.json",
+"v": 31480
+},
+"ledger.KR.f3": {
+"src": "report/data/ledger.json",
+"v": 83958
+},
+"ledger.KR.f4": {
+"src": "report/data/ledger.json",
+"v": 204637
+},
+"ledger.KR.f5": {
+"src": "report/data/ledger.json",
+"v": 77604
+},
+"ledger.KR.f6": {
+"src": "report/data/ledger.json",
+"v": 31621
+},
+"ledger.KR.hi": {
+"src": "report/data/ledger.json",
+"v": 18
+},
+"ledger.KR.hicond": {
+"src": "report/data/ledger.json",
+"v": 14
+},
+"ledger.KR.med": {
+"src": "report/data/ledger.json",
+"v": 1.2281
+},
+"ledger.KR.medbm": {
+"src": "report/data/ledger.json",
+"v": 10.52
+},
+"ledger.KR.n": {
+"src": "report/data/ledger.json",
+"v": 431914
+},
+"ledger.KR.start": {
+"src": "report/data/ledger.json",
+"v": "2004-08-16"
+},
+"ledger.KR.stored": {
+"src": "report/data/ledger.json",
+"v": 437311
+},
+"ledger.KR.thin": {
+"src": "report/data/ledger.json",
+"v": 5397
+},
+"ledger.US.altcond": {
+"src": "report/data/ledger.json",
+"v": 3
+},
+"ledger.US.beat": {
+"src": "report/data/ledger.json",
+"v": 1743
+},
+"ledger.US.beatp": {
+"src": "report/data/ledger.json",
+"v": 0.882
+},
+"ledger.US.bm": {
+"src": "report/data/ledger.json",
+"v": 12.81
+},
+"ledger.US.bmd": {
+"src": "report/data/ledger.json",
+"v": -31.65
+},
+"ledger.US.default": {
+"src": "report/data/ledger.json",
+"v": 97.4506
+},
+"ledger.US.end": {
+"src": "report/data/ledger.json",
+"v": "2026-12-07"
+},
+"ledger.US.f1": {
+"src": "report/data/ledger.json",
+"v": 2700
+},
+"ledger.US.f2": {
+"src": "report/data/ledger.json",
+"v": 35092
+},
+"ledger.US.f3": {
+"src": "report/data/ledger.json",
+"v": 58454
+},
+"ledger.US.f4": {
+"src": "report/data/ledger.json",
+"v": 55545
+},
+"ledger.US.f5": {
+"src": "report/data/ledger.json",
+"v": 33202
+},
+"ledger.US.f6": {
+"src": "report/data/ledger.json",
+"v": 12637
+},
+"ledger.US.hi": {
+"src": "report/data/ledger.json",
+"v": 63
+},
+"ledger.US.hicond": {
+"src": "report/data/ledger.json",
+"v": 7
+},
+"ledger.US.med": {
+"src": "report/data/ledger.json",
+"v": 1.69
+},
+"ledger.US.medbm": {
+"src": "report/data/ledger.json",
+"v": 12.81
+},
+"ledger.US.n": {
+"src": "report/data/ledger.json",
+"v": 197630
+},
+"ledger.US.start": {
+"src": "report/data/ledger.json",
+"v": "2014-12-29"
+},
+"ledger.US.stored": {
+"src": "report/data/ledger.json",
+"v": 200363
+},
+"ledger.US.thin": {
+"src": "report/data/ledger.json",
+"v": 2733
+}
+}

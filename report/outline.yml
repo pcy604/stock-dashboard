@@ -1,0 +1,14 @@
+# 목차. 순서를 바꾸거나 on: false 로 끄면 그대로 반영된다. 글은 sections/<file>.md
+org: Stock Studian 퀀트 리서치
+title: 한국·미국 주식 팩터 전략의 대규모 검증과 운용안
+subtitle: 매수 조건과 매매 규칙을 함께 시험한 결과, 신뢰성 확보 과정, 향후 계획
+notice: 과거 자료로 계산한 연구 결과이며 특정 종목의 매수·매도를 권유하지 않음. 과거 수익률은 미래 수익률을 보장하지 않음.
+chapters:
+  - {file: 00_summary, title: 요약}
+  - {file: 01_scope, title: Ⅰ. 연구 목적과 범위}
+  - {file: 02_design, title: Ⅱ. 시험 설계}
+  - {file: 03_trust, title: Ⅲ. 신뢰성 확보}
+  - {file: 04_tools, title: Ⅳ. 분석 도구}
+  - {file: 05_results, title: Ⅴ. 결과와 운용안}
+  - {file: 06_plan, title: Ⅵ. 향후 계획}
+  - {file: 07_terms, title: 용어와 계산 기준}
