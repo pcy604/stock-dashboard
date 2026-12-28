@@ -2,6 +2,7 @@
 """보유 기간별 수익률 — 팩터 구간 × 보유 기간 색 지도(2026-12-28 차니).
 
 팩터마다 기간별 Best·Worst 구간을 대표로 보여 주고, 누르면 모든 구간을 편다(처음에는 양 끝 구간이었으나 한국은 Best 176칸 중 129칸이 양 끝이 아니었다).
+동일가중 ↔ 시총 비중을 바꿔 볼 수 있다(처음은 동일가중, 2026-12-28 차니).
 기본은 실제 수익률 그대로. '지수를 이긴 칸만 강조'는 원하는 사람만 켜는 선택 사항이다.
 누를 때마다 서버를 다시 돌리지 않도록 강조·펼치기·칸 비교는 브라우저 안에서 끝낸다.
 색은 연구실 다른 그림과 같다(+ 파랑 / − 주황). 글자의 부호는 빼고 색으로만 구분한다.
@@ -42,7 +43,7 @@ def group(f: str) -> str:
 
 
 def rows(EX, mk: str, m: dict) -> list:
-    """[팩터, 구간, 종류(0 측정 · 2 종목이 적어 뺀 구간), 수익률, 같은 주의 지수]. 묶음(밸류에이션 → 펀더멘털 → 기술적 지표) 순서."""
+    """[팩터, 구간, 종류(0 측정 · 2 종목이 적어 뺀 구간), 동일가중 수익률, 같은 주의 지수, 시총 비중 수익률]. 묶음(밸류에이션 → 펀더멘털 → 기술적 지표) 순서."""
     out = []
     for f, got in sorted(m['f'].items(), key=lambda x: list(GROUP).index(group(x[0]))):
         lab = [str(v) for v in EX._band_labels(f, plan={'KR': 'p3', 'US': 'p4'}[mk]).values()]
@@ -59,7 +60,7 @@ def rows(EX, mk: str, m: dict) -> list:
     return out
 
 
-HTML = '''<div class="card"><div class="bar"><div class="seg" role="group" aria-label="시장"></div>
+HTML = '''<div class="card"><div class="bar"><div class="seg" role="group" aria-label="시장"></div><div class="seg wt" role="group" aria-label="비중"><button data-w="0">동일가중</button><button data-w="1">시총 비중</button></div>
 <label><input type="checkbox" role="switch" class="beat">지수를 이긴 칸만 강조</label>
 <span class="key"><i style="background:#4f86e0"></i>+<i style="background:#e08a3c"></i>−</span></div>
 <div class="say" role="status"></div>
@@ -79,25 +80,25 @@ input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18p
 .two{display:flex;gap:28px;align-items:flex-start}.scroll{flex:0 1 658px;overflow-x:auto}
 table{border-collapse:separate;font-variant-numeric:tabular-nums}.map{table-layout:fixed;border-spacing:1px;width:658px}
 th{font-weight:600;color:#4b5563;font-size:12.5px;padding:0;text-align:center;white-space:nowrap}
-.f,.b{position:sticky;z-index:1;background:#fff;text-align:left}.f{left:0;width:114px;vertical-align:top;padding-right:6px;white-space:normal;word-break:keep-all;color:#111827;font-size:13px;line-height:1.25}.b{left:115px;width:132px;font-size:12.5px;font-weight:500}
+.f,.b{position:sticky;z-index:1;background:#fff;text-align:left}.f{left:0;width:114px;vertical-align:top;padding-right:6px;white-space:normal;word-break:keep-all;color:#111827;font-size:13px;line-height:1.25}.b{left:114px;width:132px;font-size:12.5px;font-weight:500}
 .f>*{display:block;padding:4px 0}.fx{all:unset;display:block;cursor:pointer;padding:4px 0}.fx em{font-style:normal;color:#2453c8;font-size:12px;white-space:nowrap}
 td{padding:0}.map td button{all:unset;box-sizing:border-box;display:block;width:100%;height:25px;line-height:25px;text-align:center;border-radius:3px;cursor:pointer;font-size:12.5px;font-weight:600}
 .map td button.off{background:#f3f4f6!important;color:#6b7280!important;font-weight:450}.map td button.sel{box-shadow:inset 0 0 0 2px #111827}
 .map button:focus-visible{outline:3px solid #2453c8;outline-offset:0}
 .few{font-size:12px;color:#4b5563;background:#f3f4f6;border-radius:3px;height:25px;padding:0 8px}.gap td{height:2px}.g th{text-align:left;padding:12px 0 4px;border-bottom:2px solid #111827}.g span{position:sticky;left:0;font-size:14px;font-weight:700;color:#111827}
 .bw .b b{display:inline-block;width:37px;color:#111827}.bw .b i{font-style:normal;color:#6b7280;font-size:11.5px}.w>*{padding-bottom:7px}
-@media(max-width:600px){.card{padding:8px 10px 12px}.map{width:510px}.f{width:74px;font-size:12px}.b{left:75px;width:116px;font-size:12px}.bw .b b{width:34px}.map td button{height:28px;line-height:28px;font-size:12px}}
+@media(max-width:600px){.card{padding:8px 10px 12px}.map{width:510px}.f{width:74px;font-size:12px}.b{left:74px;width:116px;font-size:12px}.bw .b b{width:34px}.map td button{height:28px;line-height:28px;font-size:12px}}
 '''
 
 JS = r'''
 export default function({data,parentElement:R}){
- const D=data.m,P=data.span,$=q=>R.querySelector(q),S=R._hold||(R._hold={m:0,beat:false,open:new Set(),sel:null});
+ const D=data.m,P=data.span,$=q=>R.querySelector(q),S=R._hold||(R._hold={m:0,w:0,beat:false,open:new Set(),sel:null});
  if(S.m>=D.length)S.m=0;
  const hex=(v,mx)=>{const x=Math.max(-1,Math.min(1,v/mx)),a=x<0?[190,88,10]:[28,84,190],k=.1+Math.abs(x)**.9*.78,c=a.map(y=>Math.round(248+(y-248)*k));return[`rgb(${c})`,k>.6?'#fff':'#111827']};
  const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(1)+'%',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const key=r=>r[0]+'|'+r[1],win=(r,i)=>r[3][i]!=null&&r[3][i]>r[4][i];
  function draw(){
-  const M=D[S.m],ix=esc(M.ix),real=M.rows.filter(r=>r[2]<2),names=[...new Set(M.rows.map(r=>r[0]))],cnt=n=>real.filter(r=>r[0]===n).length,
+  const M0=D[S.m],M={...M0,avg:M0.avg[S.w],rows:M0.rows.map(r=>r[2]===2||!S.w?r:[r[0],r[1],r[2],r[5],r[4]])},ix=esc(M.ix),real=M.rows.filter(r=>r[2]<2),names=[...new Set(M.rows.map(r=>r[0]))],cnt=n=>real.filter(r=>r[0]===n).length,
    pick=(L,d)=>P.map((_,i)=>L.filter(r=>r[3][i]!=null).reduce((a,b)=>!a||d*(b[3][i]-a[3][i])>0?b:a,null));
   const mx=P.map((_,i)=>{const a=real.map(r=>Math.abs(r[3][i]??0)).sort((x,y)=>x-y);return a[Math.floor(a.length*.97)]||1});
   const main=B=>{const c={};B.forEach(r=>{if(r)c[r[1]]=(c[r[1]]||0)+1});const k=Object.keys(c).sort((x,y)=>c[y]-c[x]);return esc(k[0]||'')+(k.length>1?` <i>외 ${k.length-1}</i>`:'')};      // 여덟 기간에서 가장 자주 나온 구간 · 외 n = 다른 구간이 나온 가짓수
@@ -112,7 +113,7 @@ export default function({data,parentElement:R}){
    all.forEach(r=>{const l=esc(r[1]);h+=`<tr><th class="b" scope="row">${l}</th>`;
     if(r[2]===2){h+=`<td colspan="8" class="few">해당 종목이 평균 ${data.few}개 미만이라 표시하지 않습니다.</td></tr>`;return}
     P.forEach((_,i)=>{h+=cell(r[3][i],i,S.beat&&!win(r,i),`data-k="${esc(key(r))}" data-t="" data-i="${i}"`,a+' '+l)});h+='</tr>'})});
-  $('.map tbody').innerHTML=h;$('.beat').checked=S.beat;
+  $('.map tbody').innerHTML=h;$('.beat').checked=S.beat;R.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===S.w));
   $('.bar .seg').innerHTML=D.length>1?D.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===S.m}">${m.name}</button>`).join(''):'';
   const i=S.sel&&S.sel[1],s=S.sel&&real.find(r=>key(r)===S.sel[0]);
   $('.say').textContent=s&&s[3][i]!=null?`${s[0]} ${s[1]}, ${P[i]} 보유: 평균 ${f(s[3][i])} · 같은 기간 ${M.ix} ${f(s[4][i])} · 지수 ${win(s,i)?'상회':'하회'}`
@@ -120,7 +121,8 @@ export default function({data,parentElement:R}){
   if(s)$(`[data-k="${CSS.escape(S.sel[0])}"][data-t="${S.sel[2]}"][data-i="${i}"]`)?.classList.add('sel');
  }
  const click=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;let back;
-  if(d.m!=null){S.m=+d.m;S.sel=null;back=`[data-m="${d.m}"]`}
+  if(d.w!=null){S.w=+d.w;S.sel=null;back=`[data-w="${d.w}"]`}
+  else if(d.m!=null){S.m=+d.m;S.sel=null;back=`[data-m="${d.m}"]`}
   else if(d.f!=null){S.open.has(d.f)?S.open.delete(d.f):S.open.add(d.f);back=`[data-f="${CSS.escape(d.f)}"]`}
   else if(d.k!=null){const s=[d.k,+d.i,d.t];S.sel=S.sel&&S.sel+''===s+''?null:s;back=`[data-k="${CSS.escape(d.k)}"][data-t="${d.t}"][data-i="${d.i}"]`}
   else return;draw();$(back)?.focus({preventScroll:true})};
@@ -132,7 +134,7 @@ export default function({data,parentElement:R}){
 
 
 def payload(EX, mkts: list, d: dict) -> dict:
-    M = [dict(name=EX.MK[m], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m], group={EX._fname(f): group(f) for f in d[m]['f']}, avg=d[m]['avg'], idx=d[m]['idx'], rows=rows(EX, m, d[m])) for m in mkts if m in d]
+    M = [dict(name=EX.MK[m], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m], group={EX._fname(f): group(f) for f in d[m]['f']}, avg=[d[m]['avg'], d[m]['avg_w']], idx=d[m]['idx'], rows=rows(EX, m, d[m])) for m in mkts if m in d]
     return dict(m=M, span=[SPAN[w] for w in d['weeks']], few=d['few'])
 
 
@@ -144,7 +146,7 @@ def render(EX, mkts: list, tsrc):
     ms = [m for m in mkts if m in d]
     st.markdown('**보유 기간별 수익률(%)** — 구간에 드는 종목을 주 첫 거래일 시가에 전부 매수하고 해당 기간 뒤에 매도했을 때의 평균입니다.')
     st.components.v2.component('hold_map', html=HTML, css=CSS, js=JS)(data=payload(EX, ms, d), key='exh_hold_' + '_'.join(ms))
-    st.caption('종목마다 같은 금액으로 매주 매수한 결과의 평균이며 배당을 포함합니다. 지수는 같은 주끼리 비교했습니다. 표의 수익률은 매매 비용을 빼기 전이며, 한 번 사고팔 때 비용은 '
+    st.caption('매주 매수한 결과의 평균이며 배당을 포함합니다. 동일가중은 종목마다 같은 금액, 시총 비중은 매수 시점의 시가총액에 비례한 금액입니다. 시총 비중은 구간에서 가장 큰 종목 하나가 보통 한국 26%, 미국 19%를 차지합니다. 지수는 같은 주끼리 비교했습니다. 표의 수익률은 매매 비용을 빼기 전이며, 한 번 사고팔 때 비용은 '
                + ' · '.join(f'{EX.MK[m]} {COST[m]}%' for m in ms) + '로 계산했습니다. ' + ' '.join(ABOUT[m] for m in ms)
                + ' 위에서 고른 기간과 최소 매도 건수는 이 표에 적용되지 않습니다. 과거 성적이며 앞으로의 수익을 뜻하지 않습니다.')
     tsrc('보유 기간별 수익률 측정', asof=d['asof'])

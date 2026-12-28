@@ -28,6 +28,14 @@ def test_모든_구간이_보이거나_빠진_이유가_있다():
     assert k[:3] == ['적자', '0~5', '5~10'] and k[-2:] == ['60~100', '100 이상']
 
 
+def test_동일가중과_시총_비중을_바꿔_볼_수_있다():
+    for m in ('KR', 'US'):
+        g = D[m]['f']['pbr']['1' if m == 'KR' else '21']
+        assert len(g) == 3 and g[0] != g[2] and len(g[2]) == 8
+        assert abs(D[m]['avg_w'][6] - D[m]['idx'][6]) < 1.5      # 전 종목을 시총 비중으로 사면 지수와 비슷해야 한다
+    assert 'm:0,w:0' in H.JS and [x in H.HTML for x in ('동일가중', '시총 비중')] == [True, True]
+
+
 def test_강조와_부호는_기본이_아니다():
     assert 'beat:false' in H.JS and 'checked' not in H.HTML
     assert '>${Math.abs(v).toFixed(1)}</button>' in H.JS          # 칸에는 숫자만
