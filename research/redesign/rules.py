@@ -138,8 +138,8 @@ def entries(g):
         for i in f:w_=int(g.integers(max(1,round(NB[i]*.2)),NB[i]));a=int(g.integers(0,NB[i]-w_+1));lo.append(a);hi.append(a+w_-1)
         yield f,tuple(lo),tuple(hi)
 def rule(g):return tuple(int(g.integers(s)) for s in SZ)+(int(g.integers(6)),)
-def full(x):  # 노는 현금을 만드는 규칙을 전부 끈다: 처음부터 전액 · 빈자리 나눔 · 상한·지수 이평·쉬는 달 없음. 교체·종목 수·순서·매도는 무작위
-    x=list(x);x[6]=x[7]=x[8]=x[11]=0;x[12]=1;return tuple(x)
+def full(x):  # 노는 현금을 만드는 규칙을 전부 끈다: 처음부터 전액 · 빈자리 나눔 · 상한·지수 이평·쉬는 달·RS 조건 없음 · 판 자리는 매주 채움. 교체·종목 수·순서·탈락·손절은 무작위
+    x=list(x);x[5]=x[6]=x[7]=x[8]=x[11]=0;x[9]=x[12]=1;return tuple(x)
 if __name__=='__main__':
     A,C=orders();g=np.random.default_rng([seed,ui,mode=='cell']);T=time.time();rows=[];Y=[];r=np.zeros(W);info=np.zeros(3);nm,k_=(int(v) for v in (sys.argv[8].split('/') if len(sys.argv)>8 else (0,1)));go(((0,),(0,),(0,)),DEF+(0,));T0=time.time();done=True
     for q,c in enumerate(entries(g)):
