@@ -1,0 +1,45 @@
+# 백분율 조건의 순위를 시장 전체에서 매겨 저장 전략을 다시 잰다(2026-12-28 차니 승인). 코드 = research/pct_market/run.py
+name: lab-pct-market
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['research/pct_market/run.env']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        t: ['KR 0 13', 'KR 1 13', 'KR 2 13', 'KR 3 13', 'KR 4 13', 'KR 5 13', 'KR 6 13', 'KR 7 13', 'KR 8 13', 'KR 9 13', 'KR 10 13', 'KR 11 13', 'KR 12 13', 'US 0 5', 'US 1 5', 'US 2 5', 'US 3 5', 'US 4 5']
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 3ab86b77a693235a90090df17b3a3eba4a489e19, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - id: m
+        working-directory: main
+        run: |
+          set -- ${{ matrix.t }}; M=$1; I=$2; K=$(($3*4)); echo "n=$M-$I" >> $GITHUB_OUTPUT
+          if [ $M = KR ]; then gh release download quant-panel -p lab_panel_KR_TR.parquet -p lab_fills_KR_TR.parquet -D results --clobber; else gh release download quant-panel -p lab_panel_US.parquet -D results --clobber; fi
+          for j in 0 1 2 3; do python ../br/research/pct_market/run.py $M $((I*4+j))/$K ../M-$M-$I-$j.jsonl > ../log$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../log$j; done
+          gzip ../M-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'm${{ steps.m.outputs.n }}', path: 'M-*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true, path: g}
+      - run: for M in KR US; do cat g/M-$M-*.jsonl.gz > pctmkt_$M.jsonl.gz; done; ls -la pctmkt_*; gh release upload remeasure-price pctmkt_*.jsonl.gz --clobber
