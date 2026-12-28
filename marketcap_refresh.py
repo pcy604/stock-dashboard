@@ -677,6 +677,50 @@ def _drop_untrustworthy(m):
     return m
 
 
+def _yahoo_bulk(syms):
+    """야후 묶음 일봉 → {티커: (마지막 종가, 날짜)}. 못 받은 종목은 빠진다."""
+    import yfinance as yf
+    d = yf.download(syms, period="5d", interval="1d", progress=False, auto_adjust=False, threads=True)["Close"]
+    if isinstance(d, pd.Series):
+        d = d.to_frame(syms[0])
+    out = {}
+    for c in d.columns:
+        v = d[c].dropna()
+        if len(v) and float(v.iloc[-1]) > 0:
+            out[c] = (float(v.iloc[-1]), v.index[-1].strftime("%Y-%m-%d"))
+    return out
+
+
+def bulk_close(syms, alive, dl, waits=(30, 60, 90), size=100, budget=600):
+    """묶음 시세를 받고, 빠진 종목(alive 만)은 쉬었다가 다시 받는다.
+
+    2026-12-29 — 12-28 실행에서 6,107종 중 2,291종이 빠졌는데(YFRateLimitError 와, 같은 한도 때문에
+      'possibly delisted' 로 찍힌 AES·AVB 같은 멀쩡한 종목) 다시 받지 않아 $3억+ 종목의 32% 가 묵은 주가로
+      시총이 계산됐다. budget(초)을 넘기면 멈춘다 — daily-refresh 의 시간 상한을 먹지 않게."""
+    t0, out = time.time(), {}
+
+    def _pass(todo):
+        for i in range(0, len(todo), size):
+            if time.time() - t0 > budget:
+                print(f"::warning title=미국 묶음 시세 시간 초과::{len(todo) - i}종을 남기고 멈춤", flush=True)
+                return
+            try:
+                out.update(dl(todo[i:i + size]))
+            except Exception as e:
+                print(f"  Yahoo 묶음 실패: {str(e)[:80]}", flush=True)
+
+    _pass(list(syms))
+    for w in waits:
+        miss = [x for x in syms if x in alive and x not in out]
+        if not miss or time.time() - t0 + w > budget:
+            break
+        time.sleep(w)
+        n0 = len(out)
+        _pass(miss)
+        print(f"  묶음 시세 다시 받기: {len(miss)}종 중 {len(out) - n0}종 성공", flush=True)
+    return out
+
+
 def cmd_build(net_price=False):
     sh = load_shares_series()
     import us_capfix
@@ -816,26 +860,23 @@ def cmd_build(net_price=False):
     #   Yahoo 묶음 일봉(100종씩 · market_internals 와 같은 방식)으로 **매일 전부** 최신 종가로 덮는다.
     if net_price and os.environ.get("BULK_PX", "1") == "1":
         try:
-            import yfinance as yf
             _today = pd.Timestamp.today().normalize()
             def _old(x):
                 v = _LC.get(x) or prices.get(x)
                 return not v or not v[1] or (_today - pd.Timestamp(str(v[1])[:10])).days > 1
             stale = [x for x in sh if _old(x)]
-            fresh = 0
-            for i in range(0, len(stale), 100):
-                try:
-                    _d = yf.download(stale[i:i + 100], period="5d", interval="1d", progress=False,
-                                     auto_adjust=False, threads=True)["Close"]
-                    if isinstance(_d, pd.Series):
-                        _d = _d.to_frame(stale[i])
-                    for _c in _d.columns:
-                        _v = _d[_c].dropna()
-                        if len(_v) and float(_v.iloc[-1]) > 0:
-                            _LC[_c] = (float(_v.iloc[-1]), _v.index[-1].strftime("%Y-%m-%d"))
-                            fresh += 1
-                except Exception as _e:
-                    print(f"  Yahoo 묶음 실패: {str(_e)[:80]}", flush=True)
+            # 큰 회사부터 — 야후가 중간에 막아도 유니버스에 걸리는 종목은 이미 받은 뒤다(12-29)
+            def _cap(x):
+                v = _LC.get(x) or prices.get(x)
+                return float(v[0]) * float(sh[x].shares.iloc[-1]) if v and len(sh[x]) else 0.0
+            stale.sort(key=_cap, reverse=True)
+            # 다시 받을 가치가 있는 것 = 최근 한 달 안에 시세가 있던 종목(죽은 티커·워런트 수천 개로 한도를 쓰지 않는다)
+            def _alive(x):
+                v = _LC.get(x) or prices.get(x)
+                return bool(v and v[1]) and (_today - pd.Timestamp(str(v[1])[:10])).days <= 31
+            _got = bulk_close(stale, {x for x in stale if _alive(x)}, _yahoo_bulk)
+            _LC.update(_got)
+            fresh = len(_got)
             print(f"  묶음 시세 갱신 {fresh}/{len(stale)}종 (낡은 시세 → 최신 종가)", flush=True)
             if stale and fresh < len(stale) * 0.5:
                 print(f"::warning title=미국 묶음 시세 부족::{fresh}/{len(stale)}종만 갱신", flush=True)
