@@ -1560,9 +1560,11 @@ with tab_lab:
     st.caption("🔬 **연구실** — 규칙 조합을 기계적으로 돌려 본 **연구 기록**과, 직접 조건을 짜서 돌리는 백테스트. "
                "전부 과거 성적이고, 개별 종목에 대한 매수·매도 권유가 아닙니다.")
     # 안쪽 탭도 on_change='rerun' — 열린 탭만 계산한다(_lazy). 같은 위젯 키를 두 번 만들지 않기 위해서도 필요하다.
-    _SECS = ["📊 백테스트 결과", "🧪 직접 돌리기", "🔬 종목 심층 분석"]
+    # 📄 리포트는 소유자에게만 보인다(일반 공개 여부는 차니가 정한다). 2026-12-28
+    _SECS = ["📊 백테스트 결과", "🧪 직접 돌리기", "🔬 종목 심층 분석"] + (["📄 리포트"] if _IS_LAB else [])
     _rt = st.tabs(key='lab_sec', on_change='rerun', tabs=_SECS)
-    tab_exh, t_lab, t_sym = _rt
+    tab_exh, t_lab, t_sym = _rt[:3]
+    t_doc = _rt[3] if _IS_LAB else None
     _TAB_PARENT.update({id(_x): tab_lab for _x in _rt})
 _TOOL_IDS = set()          # 🧭 종목 발굴 안 재료 목록 핸들 — 지연 계산 기준이 연구실이 아니라 종목 발굴 탭
 
@@ -2420,6 +2422,12 @@ with (t_lead or st.empty()), guard('주도주'):
 # ── 🧪 전략 실험실 (2026-11-01) — 🪜 익절 래칫 + 🎮 매매 실험실 통합(차니: 너무 복잡). 코드 ui_lab.py · 엔진 quant_lab.py ─────
 #   엔진(stock_rules·trade_rules)은 연구 스크립트가 쓰므로 남겨 둔다. 옛 화면 모듈 ui_ratchet·ui_trade 는 참조 0 이라 2026-11-22 삭제(D2).
 # 2026-12-21 — 모드 택1(segmented_control) 두 겹을 **탭 두 개**로 폈다. 한 번 더 누르게 하면 안 보이는 것과 같다.
+if t_doc is not None:
+    with t_doc, guard('연구실 — 리포트'):
+        _lazy(t_doc)
+        import ui_lab_report as _ulr
+        _fresh_module(_ulr).render()
+
 with t_lab, guard('연구실 — 직접 돌리기'):
     _lazy(t_lab)
     _fresh_lab()
