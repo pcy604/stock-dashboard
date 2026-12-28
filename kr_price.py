@@ -8,6 +8,7 @@
   · bulk=True  (전 종목 배치) 우리 KRX 원본 Release `kr-bulk/px-YYYY.parquet` 한 파일 + 아직 없는 날은 거래소 일별 목록
   · bulk=False (화면의 한 종목·ETF) 야후 차트(정규장 가격)
   · 오늘 장중처럼 정규장 값이 아직 없는 날은 네이버 값을 두고 attrs['kr_unfixed'] 에 날짜 수를 남긴다(있는 척하지 않는다).
+    단 배치(bulk=True)는 정규장 원본 마지막 날 뒤의 봉을 뺀다(2026-12-28).
 수정주가: 정규장 원가격은 분할·병합 미반영이다. **시가는 시간외의 영향을 받지 않으므로** 네이버 시가 ÷ 정규장 시가가 곧 수정 계수다.
 """
 import io
@@ -174,7 +175,15 @@ def daily(sym, start=None, end=None, bulk=False) -> pd.DataFrame:
     df.index = pd.to_datetime(df.index).tz_localize(None)
     if df.index[-1] < SINCE:
         return df
-    out = regular(df, _bulk(str(sym)) if bulk else _yahoo(str(sym)))
+    reg = _bulk(str(sym)) if bulk else _yahoo(str(sym))
+    out = regular(df, reg)
+    if bulk and out.attrs['kr_unfixed'] and reg is not None and len(reg):
+        # 2026-12-28 — 배치는 정규장 원본의 마지막 날 **뒤** 봉(장중·마감 직후라 아직 정규장 값이 없는 날)을 뺀다.
+        #   그 봉은 네이버 장중·시간외 값이라 주간 RS(returns.json)가 한 주 내내 그 값으로 남았다(12-28 정규장 0%).
+        #   하루 늦은 정규장 종가가 섞인 값보다 낫다. 중간 결손은 그대로 두고 'kr_unfixed' 로 센다.
+        tail = out.index > reg.index.max()
+        if tail.any():
+            out = regular(df.loc[~tail], reg)
     if bulk:
         with _lock:
             STATS['unfixed' if out.attrs['kr_unfixed'] else 'fixed'] += 1
