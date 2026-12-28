@@ -55,31 +55,32 @@ def rows(EX, mk: str, m: dict) -> list:
 
 
 HTML = '''<div class="card"><div class="bar"><div class="seg" role="group" aria-label="시장"></div>
-<label><input type="checkbox" role="switch" class="beat">지수를 이긴 칸만 강조</label></div>
+<label><input type="checkbox" role="switch" class="beat">지수를 이긴 칸만 강조</label>
+<span class="key"><i style="background:#4f86e0"></i>+<i style="background:#e08a3c"></i>−</span></div>
 <div class="say" role="status"></div>
-<div class="key"><span><i style="background:#4f86e0"></i>+</span><span><i style="background:#e08a3c"></i>−</span></div>
-<div class="scroll"><table><thead></thead><tbody></tbody></table></div></div>'''
+<div class="two"><div class="scroll"><table class="map"><thead></thead><tbody></tbody></table></div></div></div>'''
 
 CSS = '''
-:host{display:block;color:#111827;font-family:inherit}.card{background:#fff;border-radius:12px;padding:12px 14px}*{box-sizing:border-box;min-width:0}
-.bar{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}
-.seg{display:flex;border:1px solid #d1d5db;border-radius:8px;overflow:hidden}.seg:empty{display:none}
-.seg button{font:600 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 18px;border:0;background:none;color:#4b5563;cursor:pointer}.seg button[aria-pressed=true]{background:#2453c8;color:#fff}
-label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:15px}
-input{appearance:none;width:44px;height:26px;border-radius:13px;background:#8b94a1;margin:0;position:relative;cursor:pointer;flex:none}
-input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}input:checked{background:#2453c8}input:checked::after{left:21px}
-:focus-visible{outline:3px solid #2453c8;outline-offset:2px}
-.say{margin:6px 0 10px;padding:11px 14px;border-radius:8px;background:#f3f4f6;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}
-.key{display:flex;gap:16px;font-weight:700;margin:0 0 4px}.key i{display:inline-block;width:24px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-1px}
-.scroll{overflow-x:auto;padding-bottom:4px}table{table-layout:fixed;border-collapse:separate;border-spacing:2px;width:100%;max-width:980px;min-width:560px}
-th{font-size:14px;font-weight:600;color:#4b5563;padding:4px 0;text-align:center;white-space:nowrap}
-.name{text-align:left;padding-right:8px;font-size:14px;line-height:1.3;background:#fff;width:190px;position:sticky;left:0;z-index:1;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-.name b{display:block;font-size:15px;color:#111827}.name span{font-weight:500}
-.fx{all:unset;display:block;cursor:pointer;padding:5px 0 4px}.fx em{font-style:normal;font-size:13px;font-weight:600;color:#2453c8;text-decoration:underline;text-underline-offset:3px}.fx:focus-visible{outline:3px solid #2453c8}
-td{padding:0}td button{all:unset;box-sizing:border-box;display:block;width:100%;height:36px;line-height:36px;text-align:center;border-radius:4px;cursor:pointer;font-size:15px;font-weight:620;font-variant-numeric:tabular-nums}
-td button.off{background:#f3f4f6!important;color:#6b7280!important;font-weight:450}td button.sel{box-shadow:inset 0 0 0 2px #111827}td button:focus-visible{outline:3px solid #2453c8;outline-offset:1px}
-.few{font-size:13px;color:#4b5563;background:#f3f4f6;border-radius:4px;height:32px;padding:0 12px}tr.gap td{height:8px}
-@media(max-width:600px){.card{padding:10px}.name{width:112px}.name b{font-size:14px}table{min-width:530px}}
+:host{display:block;color:#111827;font-family:inherit}.card{background:#fff;border-radius:12px;padding:10px 14px 14px}*{box-sizing:border-box;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:center}
+.seg{display:flex;width:max-content;border:1px solid #d1d5db;border-radius:8px;overflow:hidden}.seg:empty{display:none}
+.seg button{font:600 14px/1 inherit;font-family:inherit;min-height:36px;padding:0 14px;border:0;background:none;color:#4b5563;cursor:pointer}.seg button[aria-pressed=true]{background:#2453c8;color:#fff}
+label{display:flex;gap:8px;align-items:center;min-height:40px;cursor:pointer;font-weight:600;font-size:14px}
+input{appearance:none;width:40px;height:24px;border-radius:12px;background:#8b94a1;margin:0;position:relative;cursor:pointer;flex:none}
+input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}input:checked{background:#2453c8}input:checked::after{left:19px}
+:focus-visible{outline:3px solid #2453c8;outline-offset:1px}
+.key{font-weight:700;font-size:14px}.key i{display:inline-block;width:18px;height:12px;border-radius:3px;margin:0 5px 0 0;vertical-align:-1px}.key i+i,.key i:nth-of-type(2){margin-left:12px}
+.say{margin:4px 0 8px;padding:7px 12px;border-radius:8px;background:#f3f4f6;font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums}
+.two{display:flex;gap:28px;align-items:flex-start}.scroll{flex:0 1 602px;overflow-x:auto}
+table{border-collapse:separate;font-variant-numeric:tabular-nums}.map{table-layout:fixed;border-spacing:1px;width:602px}
+th{font-weight:600;color:#4b5563;font-size:12.5px;padding:0;text-align:center;white-space:nowrap}
+.f,.b{position:sticky;z-index:1;background:#fff;text-align:left}.f{left:0;width:114px;vertical-align:top;padding-right:6px;white-space:normal;word-break:keep-all;color:#111827;font-size:13px;line-height:1.25}.b{left:115px;width:76px;font-size:12.5px;font-weight:500}
+.f>*{display:block;padding:4px 0}.fx{all:unset;display:block;cursor:pointer;padding:4px 0}.fx em{font-style:normal;color:#2453c8;font-size:12px;white-space:nowrap}
+td{padding:0}.map td button{all:unset;box-sizing:border-box;display:block;width:100%;height:25px;line-height:25px;text-align:center;border-radius:3px;cursor:pointer;font-size:12.5px;font-weight:600}
+.map td button.off{background:#f3f4f6!important;color:#6b7280!important;font-weight:450}.map td button.sel{box-shadow:inset 0 0 0 2px #111827}
+.map button:focus-visible{outline:3px solid #2453c8;outline-offset:0}
+.few{font-size:12px;color:#4b5563;background:#f3f4f6;border-radius:3px;height:25px;padding:0 8px}.gap td{height:5px}
+@media(max-width:600px){.card{padding:8px 10px 12px}.map{width:440px}.f{width:74px;font-size:12px}.b{left:75px;width:58px;font-size:12px}.map td button{height:28px;line-height:28px;font-size:12px}}
 '''
 
 JS = r'''
@@ -88,28 +89,30 @@ export default function({data,parentElement:R}){
  if(S.m>=D.length)S.m=0;
  const hex=(v,mx)=>{const x=Math.max(-1,Math.min(1,v/mx)),a=x<0?[190,88,10]:[28,84,190],k=.1+Math.abs(x)**.9*.78,c=a.map(y=>Math.round(248+(y-248)*k));return[`rgb(${c})`,k>.6?'#fff':'#111827']};
  const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(1)+'%',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const key=r=>r[0]+'|'+r[1],win=(r,i)=>r[3][i]!=null&&r[3][i]>r[4][i];
  function draw(){
-  const M=D[S.m],ix=esc(M.ix),rows=M.rows.filter(r=>r[2]===1||S.open.has(r[0])),cnt=n=>M.rows.filter(r=>r[0]===n&&r[2]<2).length,real=M.rows.filter(r=>r[2]<2),win=(r,i)=>r[3][i]!=null&&r[3][i]>r[4][i];
+  const M=D[S.m],ix=esc(M.ix),real=M.rows.filter(r=>r[2]<2),rows=M.rows.filter(r=>r[2]===1||S.open.has(r[0])),cnt=n=>real.filter(r=>r[0]===n).length;
   const mx=P.map((_,i)=>{const a=real.map(r=>Math.abs(r[3][i]??0)).sort((x,y)=>x-y);return a[Math.floor(a.length*.97)]||1});
   const cell=(v,i,off,id,t)=>{if(v==null)return'<td></td>';const[b,k]=hex(v,mx[i]);return`<td><button ${id} class="${off?'off':''}" style="background:${b};color:${k}" aria-label="${t} ${P[i]} ${f(v)}">${Math.abs(v).toFixed(1)}</button></td>`};
-  $('thead').innerHTML='<tr><th class="name"></th>'+P.map(p=>`<th>${p}</th>`).join('')+'</tr>';
-  let h='';[['전 종목 평균',M.avg],[ix,M.idx]].forEach(([n,a])=>{h+=`<tr><th class="name" scope="row"><b>${n}</b></th>${a.map((v,i)=>cell(v,i,false,'',n)).join('')}</tr>`});h+='<tr class="gap"><td colspan="9"></td></tr>';
+  $('.map thead').innerHTML='<tr><th class="f"></th><th class="b"></th>'+P.map(p=>`<th>${p}</th>`).join('')+'</tr>';
+  let h='';[['전 종목 평균',M.avg],[ix,M.idx]].forEach(([n,a])=>{h+=`<tr><th class="f" colspan="2" scope="row"><span>${n}</span></th>${a.map((v,i)=>cell(v,i,false,'',n)).join('')}</tr>`});h+='<tr class="gap"><td colspan="10"></td></tr>';
   let n=0,w=0,net=0,prev='';
-  rows.forEach((r,q)=>{const a=esc(r[0]),l=esc(r[1]),o=S.open.has(r[0]);
-   h+=`<tr><th class="name" scope="row">${r[0]===prev?'':cnt(r[0])>2?`<button class="fx" data-f="${a}" aria-expanded="${o}"><b>${a}</b><em>${o?'접기':cnt(r[0])+'개 구간 펼치기'}</em></button>`:`<b>${a}</b>`}<span>${l}</span></th>`;prev=r[0];
+  rows.forEach(r=>{const a=esc(r[0]),l=esc(r[1]),o=S.open.has(r[0]),c=cnt(r[0]);h+='<tr>';
+   if(r[0]!==prev)h+=`<th class="f" scope="rowgroup" rowspan="${rows.filter(x=>x[0]===r[0]).length}">${c>2?`<button class="fx" data-f="${a}" aria-expanded="${o}">${a} <em>${o?'접기 ▴':c+'개 ▾'}</em></button>`:`<span>${a}</span>`}</th>`;prev=r[0];
+   h+=`<th class="b" scope="row">${l}</th>`;
    if(r[2]===2){h+=`<td colspan="8" class="few">해당 종목이 평균 ${data.few}개 미만이라 표시하지 않습니다.</td></tr>`;return}
-   for(let i=0;i<P.length;i++){const v=r[3][i],x=win(r,i);if(v!=null){n++;w+=x;net+=v-M.cost>r[4][i]}h+=cell(v,i,S.beat&&!x,`data-q="${q}" data-i="${i}"`,a+' '+l)}h+='</tr>'});
-  $('tbody').innerHTML=h;$('.beat').checked=S.beat;
-  $('.seg').innerHTML=D.length>1?D.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===S.m}">${m.name}</button>`).join(''):'';
-  const s=S.sel&&rows[S.sel[0]],i=S.sel&&S.sel[1];
-  $('.say').textContent=s&&s[2]<2&&s[3][i]!=null?`${s[0]} ${s[1]}, ${P[i]} 보유: 평균 ${f(s[3][i])} · 같은 기간 ${M.ix} ${f(s[4][i])} · 지수 ${win(s,i)?'상회':'하회'}`
-   :S.beat?`${M.ix}${M.jo} 이긴 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:'가장 낮은 구간과 높은 구간만 표시했습니다. 팩터를 누르면 사이 구간이 펼쳐지고, 칸을 누르면 지수와 비교됩니다.';
-  if(s)$(`[data-q="${S.sel[0]}"][data-i="${i}"]`)?.classList.add('sel');
+   for(let i=0;i<P.length;i++){const v=r[3][i],x=win(r,i);if(v!=null){n++;w+=x;net+=v-M.cost>r[4][i]}h+=cell(v,i,S.beat&&!x,`data-k="${esc(key(r))}" data-i="${i}"`,a+' '+l)}h+='</tr>'});
+  $('.map tbody').innerHTML=h;$('.beat').checked=S.beat;
+  $('.bar .seg').innerHTML=D.length>1?D.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===S.m}">${m.name}</button>`).join(''):'';
+  const i=S.sel&&S.sel[1],s=S.sel&&real.find(r=>key(r)===S.sel[0]);
+  $('.say').textContent=s&&s[3][i]!=null?`${s[0]} ${s[1]}, ${P[i]} 보유: 평균 ${f(s[3][i])} · 같은 기간 ${M.ix} ${f(s[4][i])} · 지수 ${win(s,i)?'상회':'하회'}`
+   :S.beat?`${M.ix}${M.jo} 이긴 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:'양 끝 구간만 표시했습니다. 팩터를 누르면 사이 구간이 펼쳐지고, 칸을 누르면 지수와 비교됩니다.';
+  if(s)$(`[data-k="${CSS.escape(S.sel[0])}"][data-i="${i}"]`)?.classList.add('sel');
  }
  const click=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;let back;
   if(d.m!=null){S.m=+d.m;S.sel=null;back=`[data-m="${d.m}"]`}
-  else if(d.f!=null){S.open.has(d.f)?S.open.delete(d.f):S.open.add(d.f);S.sel=null;back=`[data-f="${CSS.escape(d.f)}"]`}
-  else if(d.q!=null){const s=[+d.q,+d.i];S.sel=S.sel&&S.sel+''===s+''?null:s;back=`[data-q="${d.q}"][data-i="${d.i}"]`}
+  else if(d.f!=null){S.open.has(d.f)?S.open.delete(d.f):S.open.add(d.f);back=`[data-f="${CSS.escape(d.f)}"]`}
+  else if(d.k!=null){const s=[d.k,+d.i];S.sel=S.sel&&S.sel+''===s+''?null:s;back=`[data-k="${CSS.escape(d.k)}"][data-i="${d.i}"]`}
   else return;draw();$(back)?.focus({preventScroll:true})};
  const flip=e=>{if(!e.target.matches('.beat'))return;S.beat=e.target.checked;S.sel=null;draw()};
  R.addEventListener('click',click);R.addEventListener('change',flip);draw();

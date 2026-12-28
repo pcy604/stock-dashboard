@@ -31,7 +31,7 @@ def test_모든_구간이_보이거나_빠진_이유가_있다():
 def test_강조와_부호는_기본이_아니다():
     assert 'beat:false' in H.JS and 'checked' not in H.HTML
     assert 'Math.abs(v).toFixed(1)}</button>' in H.JS
-    assert re.findall(r'</i>(.)</span>', H.HTML) == ['+', '−']
+    assert re.findall(r'</i>(.)', H.HTML) == ['+', '−']
 
 
 def test_비용은_왕복이고_화면에_적힌다():
