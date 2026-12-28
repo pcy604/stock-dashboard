@@ -5,7 +5,7 @@
 수익률 ↔ MDD(보유하는 동안 고점 대비 가장 많이 떨어진 폭의 평균), 동일가중 ↔ 시총 비중, 평균 ↔ 중앙값을 바꿔 볼 수 있다(처음은 수익률 · 동일가중 · 평균, 2026-12-28 차니).
 기본은 실제 수익률 그대로. '지수를 이긴 칸만 강조'는 원하는 사람만 켜는 선택 사항이다.
 누를 때마다 서버를 다시 돌리지 않도록 강조·펼치기·칸 비교는 브라우저 안에서 끝낸다.
-색은 연구실 다른 그림과 같다(+ 파랑 / − 주황). 글자의 부호는 빼고 색으로만 구분한다.
+색은 연구실 다른 그림과 같다(한국 + 빨강 / − 파랑 · 미국 + 초록 / − 빨강, ui_exhaustive.COL · NEG). 글자의 부호는 빼고 색으로만 구분한다.
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def rows(EX, mk: str, m: dict) -> list:
 
 HTML = '''<div class="card"><div class="bar"><div class="seg" role="group" aria-label="시장"></div><div class="seg" role="group" aria-label="표시할 값"><button data-d="0">수익률</button><button data-d="1">MDD</button></div><div class="seg wt" role="group" aria-label="비중"><button data-w="0">동일가중</button><button data-w="1">시총 비중</button></div><div class="seg" role="group" aria-label="대푯값"><button data-a="0">평균</button><button data-a="1">중앙값</button></div>
 <label><input type="checkbox" role="switch" class="beat"><span class="bt"></span></label>
-<span class="key"><span class="up"><i style="background:#4f86e0"></i>+</span><i style="background:#e08a3c"></i>−</span></div>
+<span class="key"><span class="up"><i></i>+</span><i class="dn"></i>−</span></div>
 <div class="say" role="status"></div>
 <div class="two"><div class="scroll"><table class="map"><thead></thead><tbody></tbody></table></div></div></div>'''
 
@@ -92,9 +92,10 @@ td{padding:0}.map td button{all:unset;box-sizing:border-box;display:block;width:
 
 JS = r'''
 export default function({data,parentElement:R}){
- const D=data.m,P=data.span,$=q=>R.querySelector(q),S=R._hold||(R._hold={m:0,w:0,d:0,a:0,beat:false,open:new Set(),sel:null});
+ const D=data.m,P=data.span,$=q=>R.querySelector(q),S=R._hold||(R._hold={m:0,w:0,d:0,a:0,beat:false,open:new Set(data.open||[]),sel:null});
  if(S.m>=D.length)S.m=0;
- const hex=(v,mx)=>{const x=Math.max(-1,Math.min(1,S.d?-Math.max(0,(-v-mx[0])/(mx[1]-mx[0]||1)):v/mx[1])),a=x<0||S.d?[190,88,10]:[28,84,190],k=.1+Math.abs(x)**.9*.78,c=a.map(y=>Math.round(248+(y-248)*k));return[`rgb(${c})`,k>(a[0]>99?.72:.6)?'#fff':'#111827']};
+ const hex=(v,mx)=>{const x=Math.max(-1,Math.min(1,S.d?-Math.max(0,(-v-mx[0])/(mx[1]-mx[0]||1)):v/mx[1])),a=D[S.m].hue[x<0||S.d?1:0],k=.1+Math.abs(x)**.9*.78,c=a.map(y=>Math.round(250+(y-250)*k));return[`rgb(${c})`,lum(c)<.2?'#fff':'#111827']};      // 부호 색 — 한국 +빨강 −파랑 · 미국 +초록 −빨강
+ const lum=c=>c.reduce((s,v,i)=>{v/=255;return s+[.2126,.7152,.0722][i]*(v<=.03928?v/12.92:((v+.055)/1.055)**2.4)},0);
  const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(1)+'%',esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const key=r=>r[0]+'|'+r[1],win=(r,i)=>r[3][i]!=null&&r[3][i]>r[4][i];
  function draw(){
@@ -113,7 +114,7 @@ export default function({data,parentElement:R}){
    all.forEach(r=>{const l=esc(r[1]);h+=`<tr><th class="b" scope="row">${l}</th>`;
     if(r[2]===2){h+=`<td colspan="8" class="few">해당 종목이 평균 ${data.few}개 미만이라 표시하지 않습니다.</td></tr>`;return}
     P.forEach((_,i)=>{h+=cell(r[3][i],i,S.beat&&!win(r,i),`data-k="${esc(key(r))}" data-t="" data-i="${i}"`,a+' '+l)});h+='</tr>'})});
-  $('.map tbody').innerHTML=h;$('.beat').checked=S.beat;R.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===S.w));R.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===S.d));R.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===S.a));$('.up').hidden=dd;$('.bt').textContent=dd?'지수보다 덜 떨어진 칸만 강조':'지수를 이긴 칸만 강조';
+  $('.map tbody').innerHTML=h;$('.beat').checked=S.beat;R.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===S.w));R.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===S.d));R.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===S.a));$('.up').hidden=dd;[['.up i',0],['.dn',1]].forEach(([q,k])=>{$(q).style.background=`rgb(${M0.hue[k]})`});$('.bt').textContent=dd?'지수보다 덜 떨어진 칸만 강조':'지수를 이긴 칸만 강조';
   $('.bar .seg').innerHTML=D.length>1?D.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===S.m}">${m.name}</button>`).join(''):'';
   const i=S.sel&&S.sel[1],s=S.sel&&real.find(r=>key(r)===S.sel[0]);
   $('.say').textContent=s&&s[3][i]!=null?`${s[0]} ${s[1]}, ${P[i]} 보유: ${S.a?'중앙값':'평균'} ${dd?'MDD ':''}${f(s[3][i])} · 같은 기간 ${M.ix} ${f(s[4][i])} · ${dd?(win(s,i)?'지수보다 덜 떨어짐':'지수보다 더 떨어짐'):'지수 '+(win(s,i)?'상회':'하회')}`
@@ -135,19 +136,24 @@ export default function({data,parentElement:R}){
 '''
 
 
-def payload(EX, mkts: list, d: dict) -> dict:
-    M = [dict(name=EX.MK[m], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m], group={EX._fname(f): group(f) for f in d[m]['f']}, avg=[[[d[m]['avg'], d[m]['avg_w']], [d[m]['mdd'], d[m]['mdd_w']]], [d[m]['med'][:2], d[m]['med'][2:]]], idx=[[d[m]['idx'], d[m]['idx_mdd']], d[m]['idx_med']], rows=rows(EX, m, d[m])) for m in mkts if m in d]
-    return dict(m=M, span=[SPAN[w] for w in d['weeks']], few=d['few'])
+def payload(EX, mkts: list, d: dict, only: str = '') -> dict:
+    d = dict(d, **{m: dict(d[m], f={only: d[m]['f'][only]}) for m in mkts if m in d and only in d[m]['f']})
+    M = [dict(name=EX.MK[m], hue=[[int(c[m][i:i + 2], 16) for i in (1, 3, 5)] for c in (EX.COL, EX.NEG)], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m], group={EX._fname(f): group(f) for f in d[m]['f']}, avg=[[[d[m]['avg'], d[m]['avg_w']], [d[m]['mdd'], d[m]['mdd_w']]], [d[m]['med'][:2], d[m]['med'][2:]]], idx=[[d[m]['idx'], d[m]['idx_mdd']], d[m]['idx_med']], rows=rows(EX, m, d[m])) for m in mkts if m in d]
+    return dict(m=M, span=[SPAN[w] for w in d['weeks']], few=d['few'], open=[EX._fname(only)] if only else [])
 
 
-def render(EX, mkts: list, tsrc):
+def render(EX, mkts: list, tsrc, only: str = ''):
+    """only = 팩터 하나만, 모든 구간을 펼쳐서."""
     if not os.path.exists(PATH):
         st.info('보유 기간별 수익률 자료가 없습니다.')
         return
     d = _load(os.path.getmtime(PATH))
-    ms = [m for m in mkts if m in d]
+    ms = [m for m in mkts if m in d and (not only or only in d[m]['f'])]
+    if not ms:
+        st.info('이 팩터는 보유 기간별로 측정한 자료가 없습니다.')
+        return
     st.markdown('**보유 기간별 수익률·MDD(%)** — 구간에 드는 종목을 주 첫 거래일 시가에 전부 매수하고 해당 기간 뒤에 매도한 결과입니다. 매주 매수한 결과들의 평균이나 중앙값으로 볼 수 있습니다.')
-    st.components.v2.component('hold_map', html=HTML, css=CSS, js=JS)(data=payload(EX, ms, d), key='exh_hold_' + '_'.join(ms))
+    st.components.v2.component('hold_map', html=HTML, css=CSS, js=JS)(data=payload(EX, ms, d, only), key='exh_hold_' + '_'.join(ms + [only] * bool(only)))
     st.caption('배당을 포함합니다. 동일가중은 종목마다 같은 금액, 시총 비중은 매수 시점의 시가총액에 비례한 금액입니다. 시총 비중은 구간에서 가장 큰 종목 하나가 보통 한국 26%, 미국 19%를 차지합니다. 지수는 같은 주끼리 비교했습니다. MDD는 매주 첫 거래일 시가로 재어 주중에 더 떨어진 폭은 빠져 있고, 가장 심했던 한 번이 아니라 매주 매수한 결과의 평균 또는 중앙값입니다. 1주의 MDD 중앙값이 0인 구간은 절반이 넘는 주에 떨어지지 않았다는 뜻입니다. 표의 수익률은 매매 비용을 빼기 전이며, 한 번 사고팔 때 비용은 '
                + ' · '.join(f'{EX.MK[m]} {COST[m]}%' for m in ms) + '로 계산했습니다. ' + ' '.join(ABOUT[m] for m in ms)
                + ' 위에서 고른 기간과 최소 매도 건수는 이 표에 적용되지 않습니다. 과거 성적이며 앞으로의 수익을 뜻하지 않습니다.')

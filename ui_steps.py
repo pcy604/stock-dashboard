@@ -339,12 +339,12 @@ def _summary(X, mk, full, drops):
     for box, t, i in zip(st.columns(2, gap='small'), ('수익률', '낙폭'), (1, 2)):
         v = [r[i] for r in R1]
         m = max([abs(x) for x in v] + [1]) * 1.55
-        fig = go.Figure(go.Bar(y=[r[0] for r in R1], x=v, orientation='h', width=.5, marker=dict(color=['#2F6FDE' if x > 0 else '#E08A3C' for x in v], cornerradius=4),
+        fig = go.Figure(go.Bar(y=[r[0] for r in R1], x=v, orientation='h', width=.5, marker=dict(color=[X['COL'][mk] if x > 0 else X['neg'][mk] for x in v], cornerradius=4),
                                text=[f'<b>{x:+.1f}%p</b>' for x in v], textposition='outside', cliponaxis=False, hovertemplate='%{y}<br>%{x:+.1f}%p<extra></extra>'))
         fig.update_layout(height=70 + 44 * len(R1), margin=dict(l=8, r=8, t=8, b=8), showlegend=False,
                           xaxis=dict(range=[-m, m], title='← 나빠짐 · 좋아짐 →', zeroline=True, zerolinecolor='#9AA2AE'), yaxis=dict(autorange='reversed', automargin=True))
         with box:
-            st.markdown(f'**이 조건을 넣어서 달라진 {t}**')
+            st.markdown(f"**이 조건을 넣어서 달라진 {t}**{X['sign_key'](mk)}", unsafe_allow_html=True)
             st.plotly_chart(X['fit'](fig), use_container_width=True, key=f'exh_role_{i}')
     pill = lambda w: f"<span style='background:{ROLE.get(w, ROLE['영향 작음'])[1]};color:{ROLE.get(w, ROLE['영향 작음'])[0]};border-radius:999px;padding:3px 10px;font-weight:700;font-size:.85rem'>{w}</span>"
     st.markdown("<div style='display:flex;flex-wrap:wrap;gap:8px 18px;margin:.1rem 0 .4rem'>" + ''.join(f'<span>{html.escape(n)} {pill(w)}</span>' for n, _, _, w in R) + '</div>', unsafe_allow_html=True)
@@ -357,6 +357,7 @@ def _maps(X, mk):
     F, plan = X['facs'], X['plan']
     P = [(a, b) for i, a in enumerate(F) for b in F[i + 1:]]
     st.markdown('#### ② 둘씩 짝지은 색 지도')
+    st.markdown(X['sign_key'](mk), unsafe_allow_html=True)
     if len(F) > MAX:                                       # 6개면 15장이라 한 팩터를 축으로 고른 것만 그린다
         ks = {f[0]: f[1] for f in F}
         k = st.pills('기준 팩터 — 나머지와 하나씩 짝짓습니다', list(ks), default=F[0][0], format_func=ks.get, key='exh_pairbase') or F[0][0]
@@ -376,8 +377,8 @@ def _maps(X, mk):
                     continue
                 Z = g.pivot(index='j', columns='i', values='CAGR').reindex(index=range(nb), columns=range(na))
                 lab = [[X['short'](f[0], i, plan) for i in range(n)] for f, n in ((a, na), (b, nb))]
-                fig = go.Figure(go.Heatmap(z=Z.to_numpy(), x=list(range(na)), y=list(range(nb)), xgap=1, ygap=1, hoverongaps=False, colorscale=X['high'], showscale=False,
-                                           zmin=float(g['CAGR'].quantile(.02)), zmax=float(g['CAGR'].quantile(.98)),
+                fig = go.Figure(go.Heatmap(z=Z.to_numpy(), x=list(range(na)), y=list(range(nb)), xgap=1, ygap=1, hoverongaps=False, colorscale=X['high'](mk), showscale=False,
+                                           zmin=-X['lim'](g['CAGR']), zmax=X['lim'](g['CAGR']),
                                            customdata=[[[p, q] for p in lab[0]] for q in lab[1]], hovertemplate=f'{a[1]} %{{customdata[0]}}<br>{b[1]} %{{customdata[1]}}<br>%{{z:.1f}}%<extra></extra>'))
                 (x0, x1), (y0, y1) = a[2] or (0, na - 1), b[2] or (0, nb - 1)
                 if a[2] or b[2]:
@@ -386,7 +387,7 @@ def _maps(X, mk):
                 st.plotly_chart(X['fit'](fig), use_container_width=True, key=f'exh_pairmap_{a[0]}_{b[0]}')
                 in_ = g[g['i'].between(x0, x1) & g['j'].between(y0, y1)]['CAGR']
                 st.caption(('고른 칸 평균 ' + (f'{in_.mean():.1f}%' if len(in_) else '측정값 없음') + ' · ' if a[2] or b[2] else '') + f"전체 평균 {g['CAGR'].mean():.1f}%")
-    st.caption(('주황 테두리가 지금 고른 구간입니다. ' if any(f[2] for f in F) else '') + f"두 팩터만 조건으로 쓰고 기본 운용 규칙을 붙여 미리 측정한 성적이며, 고른 신호와 운용 규칙은 반영하지 않습니다. 짙을수록 수익률이 높고, 빈칸은 매도 {X['min_sell']}건 미만입니다.")
+    st.caption(('주황 테두리가 지금 고른 구간입니다. ' if any(f[2] for f in F) else '') + f"두 팩터만 조건으로 쓰고 기본 운용 규칙을 붙여 미리 측정한 성적이며, 고른 신호와 운용 규칙은 반영하지 않습니다. 빈칸은 매도 {X['min_sell']}건 미만입니다.")
 
 
 def _pair(X, mk, rows, titles, key, diff=True):
