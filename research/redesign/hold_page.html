@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>팩터별 보유 기간 수익률</title>
+<meta name="claude:search" content="한국과 미국 주식의 팩터 구간별로, 샀다가 1주에서 2년 뒤에 팔았을 때의 평균 수익률을 보여 주는 색 지도. 스위치를 켜면 지수를 이긴 칸만 강조됨. 칸을 누르면 같은 기간 지수와 비교한 결과가 나옴. 팩터 히트맵, 보유 기간 수익률 표.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14171c);--ink:light-dark(#1b212b,#edf0f4);--sub:light-dark(#4c5563,#aab3c0);--line:light-dark(#d9dde3,#333a44);--none:light-dark(#f3f4f6,#1e2329);--dim:light-dark(#8b94a1,#7c8593);--on:light-dark(#1b212b,#edf0f4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.15;margin:0}h1+p{margin:6px 0 18px;color:var(--sub)}
+.bar{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 20px;border:0;background:none;color:var(--sub);cursor:pointer}.seg button[aria-pressed=true]{background:var(--on);color:var(--bg)}
+label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer;font-weight:550}
+input{appearance:none;width:44px;height:26px;border-radius:13px;background:var(--dim);margin:0;position:relative;cursor:pointer;flex:none;transition:background .15s}
+input::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}input:checked{background:#c94210}input:checked::after{left:21px}
+:focus-visible{outline:3px solid #2453c8;outline-offset:2px}
+#say{min-height:50px;margin:12px 0 10px;padding:12px 14px;border-radius:10px;background:var(--none);font-variant-numeric:tabular-nums}
+.key{display:flex;gap:16px;font-weight:700;margin:0 0 6px}.key i{display:inline-block;width:24px;height:14px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+.scroll{overflow-x:auto}table{table-layout:fixed;border-collapse:separate;border-spacing:2px;width:100%;min-width:560px}
+th{font-size:14px;font-weight:600;color:var(--sub);padding:4px 0;text-align:center;white-space:nowrap}
+.name{text-align:left;padding-right:8px;font-size:14px;line-height:1.25;background:var(--bg);width:176px}.name b{display:block;font-size:15px;color:var(--ink)}.name span{color:var(--sub);font-weight:500}
+td{padding:0}td button{all:unset;box-sizing:border-box;display:block;width:100%;height:36px;line-height:36px;text-align:center;border-radius:4px;cursor:pointer;font-size:15px;font-weight:620;font-variant-numeric:tabular-nums}
+td button.off{background:var(--none)!important;color:var(--dim)!important;font-weight:450}td button.sel{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}td button:focus-visible{outline:3px solid #2453c8;outline-offset:1px}
+tr.gap td{height:8px}footer{margin-top:16px;color:var(--sub);font-size:14px;max-width:70ch}
+@media(max-width:600px){.name{position:sticky;left:0;width:112px;min-width:112px;z-index:1;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}.name b{font-size:14px}table{min-width:530px}label{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>팩터별 보유 기간 수익률</h1><p>월요일에 사서 그 기간 뒤에 팔았을 때의 평균 수익률, %</p>
+<div class="bar"><div class="seg" role="group" aria-label="시장"><button id="m0">한국</button><button id="m1">미국</button></div>
+<label><input type="checkbox" role="switch" id="beat">지수를 이긴 칸만 강조</label></div>
+<div id="say" role="status"></div>
+<div class="key"><span><i style="background:#d9683c"></i>+</span><span><i style="background:#5b7fd9"></i>−</span></div>
+<div class="scroll"><table><thead><tr><th class="name"></th><th>1주</th><th>2주</th><th>1개월</th><th>2개월</th><th>3개월</th><th>6개월</th><th>1년</th><th>2년</th></tr></thead><tbody id="tb"></tbody></table></div>
+<footer id="ft"></footer></main>
+<script>{
+const D=/*DATA*/,$=i=>document.getElementById(i),P=['1주','2주','1개월','2개월','3개월','6개월','1년','2년'],S={m:0,beat:false};
+const hex=(v,mx)=>{const x=Math.max(-1,Math.min(1,v/mx)),a=x<0?[36,83,200]:[201,66,16],k=.12+Math.abs(x)**.9*.8,c=a.map(y=>Math.round(246+(y-246)*k));return[`rgb(${c})`,k>.6?'#fff':'#1b212b']};
+const f=v=>(v<0?'−':'')+Math.abs(v).toFixed(1)+'%';
+let sel=null;
+function draw(){
+ const M=D[S.m],rows=M.rows.filter(r=>r[2]),val=(r,i)=>r[3][i],win=(r,i)=>val(r,i)!=null&&val(r,i)>r[4][i];
+ const mx=P.map((_,i)=>{const a=M.rows.map(r=>Math.abs(r[3][i]??0)).sort((x,y)=>x-y);return a[Math.floor(a.length*.97)]});
+ const cell=(v,i,off,id,t)=>{if(v==null)return'<td></td>';const[b,k]=hex(v,mx[i]);return`<td><button ${id} class="${off?'off':''}" style="background:${b};color:${k}" aria-label="${t} ${P[i]} ${f(v)}">${Math.abs(v).toFixed(1)}</button></td>`};
+ let h='';[['전 종목 평균',M.avg],[M.ix,M.idx]].forEach(([n,a])=>{h+=`<tr><th class="name" scope="row"><b>${n}</b></th>${a.map((v,i)=>cell(v,i,false,'data-b="1"',n)).join('')}</tr>`});h+='<tr class="gap"><td colspan="9"></td></tr>';
+ let n=0,w=0,net=0,prev='';rows.forEach((r,q)=>{h+=`<tr><th class="name" scope="row">${r[0]!==prev?`<b>${r[0]}</b>`:''}<span>${r[1]}</span></th>`;prev=r[0];for(let i=0;i<8;i++){const v=val(r,i),x=win(r,i);if(v!=null){n++;w+=x;net+=v-M.c>r[4][i]}h+=cell(v,i,S.beat&&!x,`data-q="${q}" data-i="${i}"`,r[0]+' '+r[1])}h+='</tr>'});
+ $('tb').innerHTML=h;$('m0').setAttribute('aria-pressed',S.m===0);$('m1').setAttribute('aria-pressed',S.m===1);$('beat').checked=S.beat;
+ const J=M.ix+(S.m?'을':'를');$('say').textContent=sel&&rows[sel[0]]?say(rows[sel[0]],sel[1]):S.beat?`${J} 이긴 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:'칸을 누르면 같은 기간의 지수와 비교한 결과가 나옴';
+ if(sel){const b=document.querySelector(`[data-q="${sel[0]}"][data-i="${sel[1]}"]`);b&&b.classList.add('sel')}
+ function say(r,i){const v=val(r,i);return`${r[0]} ${r[1]}, ${P[i]} 보유: 평균 ${f(v)} · 같은 기간 ${M.ix} ${f(r[4][i])} · ${v>r[4][i]?'이김':'짐'}`}
+ $('ft').textContent=`구간 안 종목을 매주 첫 거래일 시가에 같은 금액으로 전부 사 본 결과의 평균. 지수와는 같은 주끼리 비교함. 배당 포함. 매매 비용은 한 번 사고팔 때 ${M.c}%이며 지수에서는 빼지 않음. ${S.m?'미국은 시가총액 30억 달러 이상, 2010년부터이며 상장폐지된 종목이 빠져 있어 실제보다 좋게 나올 수 있음.':'한국은 전체 종목, 2004년부터(ROE와 부채비율은 2016년부터). 상장폐지 종목 포함.'} 2026-12-07까지. 과거 성적이며 앞으로의 수익을 뜻하지 않음.`;
+}
+$('beat').addEventListener('change',e=>{S.beat=e.target.checked;sel=null;draw()});
+[0,1].forEach(i=>$('m'+i).addEventListener('click',()=>{S.m=i;sel=null;draw()}));
+$('tb').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const s=[+b.dataset.q,+b.dataset.i];sel=sel&&sel[0]===s[0]&&sel[1]===s[1]?null:s;draw();document.querySelector(`[data-q="${s[0]}"][data-i="${s[1]}"]`)?.focus({preventScroll:true})});
+draw();
+}</script></body></html>
