@@ -7986,6 +7986,77 @@
   },
   "claims": [],
   "text": "2eab11815648",
+  "numbers": null
+ },
+ {
+  "ver": 3,
+  "date": "2026-12-28",
+  "asof": "2026-12-11",
+  "status": "확정",
+  "changed": {
+   "hold.KR.m3.imdd": [
+    -7.54,
+    -9.24
+   ],
+   "hold.KR.m3.mdd": [
+    -8.65,
+    -10.6
+   ],
+   "hold.KR.pbr.mdd": [
+    -17.23,
+    -19.4
+   ],
+   "hold.KR.vol.mdd": [
+    -12.3,
+    -13.84
+   ],
+   "hold.KR.y1.imdd": [
+    -15.52,
+    -17.51
+   ],
+   "hold.KR.y1.mdd": [
+    -18.96,
+    -21.09
+   ],
+   "hold.KR.y2.imdd": [
+    -22.02,
+    -24.17
+   ],
+   "hold.KR.y2.mdd": [
+    -27.0,
+    -28.9
+   ],
+   "hold.US.m3.imdd": [
+    -5.6,
+    -6.73
+   ],
+   "hold.US.m3.mdd": [
+    -6.21,
+    -7.68
+   ],
+   "hold.US.vol.mdd": [
+    -9.11,
+    -10.71
+   ],
+   "hold.US.y1.imdd": [
+    -11.74,
+    -13.09
+   ],
+   "hold.US.y1.mdd": [
+    -13.41,
+    -14.88
+   ],
+   "hold.US.y2.imdd": [
+    -16.42,
+    -17.9
+   ],
+   "hold.US.y2.mdd": [
+    -19.02,
+    -20.52
+   ]
+  },
+  "claims": [],
+  "text": "a3d806b0665d",
   "numbers": {
    "alloc.idx.cagr": {
     "src": "report/data/alloc.json",
@@ -10017,11 +10088,11 @@
    },
    "hold.KR.m3.imdd": {
     "src": "data/research/hold_map.json",
-    "v": -7.54
+    "v": -9.24
    },
    "hold.KR.m3.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -8.65
+    "v": -10.6
    },
    "hold.KR.m3.n": {
     "src": "data/research/hold_map.json",
@@ -10041,7 +10112,7 @@
    },
    "hold.KR.pbr.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -17.23
+    "v": -19.4
    },
    "hold.KR.pbr.med": {
     "src": "data/research/hold_map.json",
@@ -10053,7 +10124,7 @@
    },
    "hold.KR.vol.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -12.3
+    "v": -13.84
    },
    "hold.KR.vol.med": {
     "src": "data/research/hold_map.json",
@@ -10077,11 +10148,11 @@
    },
    "hold.KR.y1.imdd": {
     "src": "data/research/hold_map.json",
-    "v": -15.52
+    "v": -17.51
    },
    "hold.KR.y1.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -18.96
+    "v": -21.09
    },
    "hold.KR.y1.n": {
     "src": "data/research/hold_map.json",
@@ -10113,11 +10184,11 @@
    },
    "hold.KR.y2.imdd": {
     "src": "data/research/hold_map.json",
-    "v": -22.02
+    "v": -24.17
    },
    "hold.KR.y2.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -27.0
+    "v": -28.9
    },
    "hold.KR.y2.n": {
     "src": "data/research/hold_map.json",
@@ -10149,11 +10220,11 @@
    },
    "hold.US.m3.imdd": {
     "src": "data/research/hold_map.json",
-    "v": -5.6
+    "v": -6.73
    },
    "hold.US.m3.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -6.21
+    "v": -7.68
    },
    "hold.US.m3.n": {
     "src": "data/research/hold_map.json",
@@ -10173,7 +10244,7 @@
    },
    "hold.US.vol.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -9.11
+    "v": -10.71
    },
    "hold.US.vol.med": {
     "src": "data/research/hold_map.json",
@@ -10197,11 +10268,11 @@
    },
    "hold.US.y1.imdd": {
     "src": "data/research/hold_map.json",
-    "v": -11.74
+    "v": -13.09
    },
    "hold.US.y1.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -13.41
+    "v": -14.88
    },
    "hold.US.y1.n": {
     "src": "data/research/hold_map.json",
@@ -10233,11 +10304,11 @@
    },
    "hold.US.y2.imdd": {
     "src": "data/research/hold_map.json",
-    "v": -16.42
+    "v": -17.9
    },
    "hold.US.y2.mdd": {
     "src": "data/research/hold_map.json",
-    "v": -19.02
+    "v": -20.52
    },
    "hold.US.y2.n": {
     "src": "data/research/hold_map.json",

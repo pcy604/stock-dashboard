@@ -190,12 +190,15 @@ def _lab(m):
             shutil.copyfileobj(r, t, 1 << 20)
         t.seek(0)
         return t
-    _ver = '2026-12-27 한국 배당 포함'                   # 표를 새로 만들면 바꾼다
+    _ver = '2026-12-29 미국 상장 거래소'                 # 표를 새로 만들면 바꾼다
     k = {'KR': 'KR_TR'}.get(m, m)                       # 한국 = 배당 포함(2026-12-27). 미국 표는 원래 배당 포함
     P = Q.Panel.from_parquet(src(f'lab_panel_{k}.parquet'))
     P.tr = True
     P.univ_floor = {'KR': 5e10, 'US': 2e8}[m]
     P.sym_market = getattr(P, 'sym_market', None)
+    if m == 'US':                                       # 미국은 과거 소속 기록이 없어 지금 상장된 거래소로 나눈다(2026-12-29)
+        x = pd.read_csv('data/us_exchange.csv', keep_default_na=False)
+        P.sym_market = pd.DataFrame({'sym': x['sym'], 'date': P.dates[0], 'market': x['exchange']})
     P.whole = True                                      # 전 기간이 실려 있다 — 화면에서도 시작을 옮기지 않는다
     if m == 'KR':
         P.attach_fills(src('lab_fills_KR_TR.parquet'))

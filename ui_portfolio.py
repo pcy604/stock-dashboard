@@ -3,10 +3,12 @@
 
 숫자의 정의 (화면 문구와 같아야 한다)
   총자산        보유 평가금액 + 현금
-  투자 원금     사용자가 적은 '입금 합계 − 출금 합계'
-  원금 대비     총자산 ÷ 투자 원금 − 1
-  평가손익      평균단가가 있는 종목만: 평가금액 − 매입금액
-  실현·기타     총손익 − 평가손익 (이미 판 종목의 손익·배당·수수료·환차 — 따로 받지 않으므로 나머지로 낸다)
+  ⭐ 대표 수익률은 증권사 앱과 같은 기준이다 (2026-12-25 차니): 평가금액 ÷ 투자원금(보유 종목 매입금액) − 1.
+  투자원금      지금 보유한 종목을 산 금액(평균단가 × 수량). 평균단가가 있는 종목만
+  평가손익·수익률 평가금액 − 투자원금 · 그 비율. 현금과 이미 판 종목은 들어가지 않는다
+  계좌에 넣은 돈 입금 − 출금 (+ 옮겨 온 주식)
+  계좌 전체 손익 총자산(평가금액 + 현금) − 계좌에 넣은 돈. 판 종목까지 포함 — 대표 숫자는 아니지만 지우지 않는다
+  판 종목 손익 등 계좌 전체 손익 − 평가손익 (이미 판 종목의 손익·배당·수수료·환차 — 따로 받지 않으므로 나머지로 낸다)
   MDD(보유 종목) 지금 보유한 종목을 매수일에 평균단가로 샀다고 보고 일별 종가로 이은 곡선의 최대 낙폭.
                 판 종목·현금은 들어가지 않는다. 매수일이나 평균단가가 없는 종목은 빠지고 몇 종목이 들어갔는지 표시한다.
   MDD(계좌 기록) 이 화면을 연 날마다 남긴 총자산에서 입출금을 뺀 곡선. 과거는 알 수 없어 기록 시작일부터만.
@@ -167,20 +169,21 @@ def head_html(s: dict, dd: dict | None, n_dd: int, hist_dd: dict | None, hist_fr
     else:
         mdd, now = ('-', '매수일·평균단가 입력 시 계산', ''), None
     cells = [
-        _cell('투자 원금', won(s['principal']), f"가격 없는 {s['n_miss']}종목 때문에 손익 보류" if s['n_miss'] else s.get('prin_note') or '입금 − 출금' if s['principal'] else '아래 입력란에 적으면 계산'),
-        _cell('총손익', won(s['pnl'], True), '총자산 − 원금', _tone(s['pnl'])),
-        _cell('원금 대비 수익률', pct(s['pnl_pct']), '현금 포함', _tone(s['pnl_pct'])),
+        _cell('투자원금', won(s['cost']), f"평균단가 없는 {miss}종목 제외" if miss else f"보유 {s['n']}종목을 산 금액"),
+        _cell('평가손익', won(s['unreal'], True), '평가금액 − 투자원금', _tone(s['unreal'])),
+        _cell('수익률', pct(s['unreal_pct']), '투자원금 대비', _tone(s['unreal_pct'])),
         _cell('MDD', *mdd),
         _cell('현재 낙폭', pct(now, nd=1), '고점에서 지금까지', _tone(now)),
-        _cell('매입금액', won(s['cost']), f"평균단가 없는 {miss}종목 제외" if miss else f"{s['n']}종목"),
-        _cell('평가손익', won(s['unreal'], True), pct(s['unreal_pct']) + ' · 보유 종목', _tone(s['unreal'])),
-        _cell('실현·기타 손익', won(s['other'], True), '총손익 − 평가손익', _tone(s['other'])),
+        _cell('계좌에 넣은 돈', won(s['principal']), f"가격 없는 {s['n_miss']}종목 때문에 손익 보류" if s['n_miss'] else s.get('prin_note') or '입금 − 출금' if s['principal'] else '아래 입력란에 적으면 계산'),
+        _cell('계좌 전체 손익', won(s['pnl'], True), (pct(s['pnl_pct']) + ' · ' if s['pnl'] is not None else '') + '판 종목·현금 포함', _tone(s['pnl'])),
+        _cell('판 종목 손익 등', won(s['other'], True), '수수료·세금 포함', _tone(s['other'])),
         _cell('포트폴리오 PER', *per),
         _cell('원칙 점검', *rule),
     ]
     day = f"전일 대비 {won(s['day'], True)} ({pct(s['day_pct'])})" if s['day'] is not None else '전일 대비 -'
     return (CSS + f'<div class="pf-w"><div class="pf-h"><div class="l">{"총자산" if not s["n_miss"] else "총자산 (가격 없는 종목 제외)"}</div><div class="v">{won(s["total"])}</div>'
             f'<div class="s {_tone(s["day"])}">{day}</div>'
+            f'<div class="s {_tone(s["unreal"])}">평가손익 {won(s["unreal"], True)} ({pct(s["unreal_pct"])})</div>'
             f'<div class="l">평가금액 {won(s["ev"])}</div><div class="l">현금 {won(s["cash"])} ({pct(s["cash_pct"], False, 1)})</div></div>'
             f'<div class="pf-g">{"".join(cells)}</div></div>')
 

@@ -53,9 +53,16 @@ def draw(rng, U, X, mk, plan):
     if rng.random() < .2:
         s['exh_logic'] = '하나라도 만족'
         d.append('[하나라도]')
+    if rng.random() < .3:                                            # 산점도를 팩터 개수로 나눠 보기
+        s['exh_nf'] = f'{rng.randint(1, 6)}개'
+        d.append(f"[팩터 {s['exh_nf']}]")
     if rng.random() < .2:
-        s['exh_per'] = rng.choice(['최근 10년', '최근 5년', '최근 3년'])
-        d.append(s['exh_per'])
+        ys = U._year_span()[mk]
+        s['exh_per'] = tuple(sorted(rng.sample(ys, 2)))
+        d.append('%d~%d년' % s['exh_per'])
+    if s['exh_mkt'] != '전체' and rng.random() < .5:                # 상장 시장 하나로 좁혀 계산
+        s[f'exh_board_{mk}'] = b = rng.choice(list(U.BOARDS[mk]))
+        d.append(f'({U.BOARDS[mk][b]}만)')
     return s, ' + '.join(d)
 
 

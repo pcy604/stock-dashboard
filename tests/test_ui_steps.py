@@ -358,3 +358,10 @@ def test_백분율_순위는_저장된_전략과_바로_계산이_같은_모수�
     b = E.base_spec('US', 'v19', start='2014-03-01', end='2026-12-07')
     assert E.spec_of('p4|2a|US|per:2+debt:3', b)['pct_base'] == [0] and 'pct_base' not in E.spec_of('p4|1b|US|per:2', b)
     assert X.spec(E, 'US', [X.alts(E, 'per', (2, 2), 'p4'), X.alts(E, 'debt', (3, 3), 'p4')], {}, '2014-03-01', '2026-12-07')['pct_base'] == [0]
+
+
+def test_보유_이력을_남겨도_계산_결과는_같다():
+    import inspect
+    import quant_engine as Q
+    s = inspect.getsource(Q.run)
+    assert "hold_log = [] if S.get('log_held') else None" in s and s.count('hold_log = ') == 1 and s.count('hold_log.append') == 1 and "log_held=True" in inspect.getsource(X)

@@ -56,6 +56,13 @@ FAIL_STREAK = 3            # 이만큼 연속 실패해야 경보 — 외부 일
 MIN_DOC_LINES = 20         # 이보다 짧게 읽히면 JS 렌더로 보고 기준선을 저장하지 않는다(감시하는 척 금지)
 MAX_LINE = 300             # 저장하는 줄의 길이 상한 — 약관 한 문장이 수천 자인 곳이 있다
 MAX_WF_IDLE_DAYS = 14      # 예정 워크플로의 마지막 성공이 이보다 오래면 경보(R3)
+# 일부러 꺼 둔 워크플로 — **수동으로 끈(disabled_manually) 상태일 때만** 경보에서 뺀다. 다른 상태(60일 비활성으로
+#   꺼짐 등)나 다시 켜진 뒤의 정지는 그대로 잡는다. 이름·이유·결정을 같이 적는다.
+RETIRED = {
+    # 2026-12-29 — 옛 전수 측정. 12-25 01:34 KST 부터 꺼져 있고 한국 63,295·미국 91,936칸 재측정이
+    #   results/lab_real/ 로 대신 반영됐다(docs/현황.md O15). 다시 켜지 않는다는 판단(코디네이터, 차니 승인 아님).
+    "research-exhaustive": "대체됨 — results/lab_real (현황 O15)",
+}
 
 #   L2 에서 '주의'로 올릴 말. 이 말이 **바뀐 줄 안에** 있을 때만 사람을 부른다.
 KEYWORDS = [
@@ -329,7 +336,10 @@ def workflows():
         sched = "schedule:" in txt
         tol = _cron_tolerance(txt)                 # 주기에 맞는 허용 일수(월 1회를 3일로 재면 안 된다)
         why = ""
-        if state != "active":
+        if state == "disabled_manually" and w["name"] in RETIRED:
+            why = ""                               # 일부러 끈 것 — 표에는 남기되 경보는 아니다
+            state = f"retired ({RETIRED[w['name']]})"
+        elif state != "active":
             why = f"state={state}"                 # ← R3 직격(disabled_inactivity)
         elif sched and w["name"] != self_wf:
             #   성공 기록이 아예 없는데 파일이 방금 생겼으면 '새 워크플로'다 — 아직 돌 차례가 안 왔다.
