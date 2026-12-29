@@ -969,7 +969,6 @@ def _run_dt(stamp) -> pd.Timestamp | None:
 #   12-22 판은 후보(cand.jsonl) 월간 곡선을 썼다 — 전체 칸의 4% 뿐이고 전체 기간 성적순으로 남긴 것이라 '최근에만 좋은' 칸이
 #   안 보였고, MDD 도 월말이라 최대 13.5%p 얕았다. 그래서 바꿨다.
 YDIR = os.path.join(ROOT, 'results', 'exhaustive_years')
-P_QUICK = {'전체 기간': 0, '최근 10년': 10, '최근 5년': 5, '최근 3년': 3, '직접': -1}
 
 
 def _yr_mod():
@@ -1045,17 +1044,17 @@ def _period_pick(ysp: dict, mkts: list) -> tuple:
     if len(ys) < 3:
         st.caption(f"기간 필터 — {' · '.join(MK[m] for m in mkts)}은(는) 연도별 자료가 아직 없어 전체 기간만 봅니다.")
         return None, None
-    q = st.segmented_control('기간', list(P_QUICK), default='전체 기간', key='exh_per', width='content',
-                             help='전체 기간을 계속 돌리던 중 고른 기간만 떼어 낸 성적입니다. 표·그래프·목록이 모두 바뀝니다. '
-                                  '연도는 달력 기준이고 올해도 한 해로 셉니다.') or '전체 기간'
-    n = P_QUICK[q]
-    if n == 0:
-        return None, None
-    if n > 0:
-        return max(ys[0], ys[-1] - n + 1), ys[-1]
-    y0 = st.selectbox('시작 연도', ys, index=max(0, len(ys) - 5), key='exh_per_y0', width=110)
-    e = [y for y in ys if y >= y0]
-    return y0, st.selectbox('끝 연도', e, index=len(e) - 1, key='exh_per_y1', width=110)
+    #   2026-12-29 차니 — 버튼(전체·10년·5년·3년)을 없애고 가로 게이지의 양 끝을 끌어 연도를 고른다. 양 끝까지 벌리면 전체 기간.
+    #   시장마다 자료가 있는 해가 달라 게이지도 따로 둔다(key 에 범위) — 같은 key 로 범위만 바꾸면 고른 해가 범위 밖이 되어 멈춘다.
+    k = f'exh_per_{ys[0]}_{ys[-1]}'
+    a, b = st.session_state.get('exh_per') or (ys[0], ys[-1])          # 시장을 바꿔도 고른 해를 이어 쓴다(자료가 있는 해까지만)
+    a, b = (max(a, ys[0]), min(b, ys[-1])) if a <= ys[-1] and b >= ys[0] else (ys[0], ys[-1])
+    y0, y1 = st.slider('기간', ys[0], ys[-1], (a, b), 1, format='%d년', key=k, width=360,
+                       help='양쪽 끝을 끌어 시작 연도와 끝 연도를 정합니다. 전체 기간을 계속 돌리던 중 고른 기간만 떼어 낸 성적이며, 표·그래프·목록이 모두 바뀝니다. '
+                            '연도는 달력 기준이고 올해도 한 해로 셉니다.')
+    whole = (y0, y1) == (ys[0], ys[-1])
+    st.session_state['exh_per'] = None if whole else (y0, y1)
+    return (None, None) if whole else (y0, y1)
 
 
 def _apply_period(D: dict, Y: dict, y0: int, y1: int) -> tuple:
@@ -1845,7 +1844,7 @@ def _headline(D: dict, mkts: list, min_sell: int, info: list, tsrc):
     known = [x for x in X if x['win'] is not None and x['n']]
     if known:
         k, w = sum(x['n'] for x in known), sum(x['win'] for x in known)
-        st.markdown(f'### 지수보다 많이 벌고 덜 잃은 전략 — {w:,}개 ({w / k * 100:.1f}%)')
+        st.markdown(f'### 전략 {k:,}개를 측정해 지수보다 많이 벌고 덜 잃은 {w:,}개를 찾았습니다')
     else:
         st.markdown(f'### 전략 {n:,}개 측정 — 지수 비교값 확인 불가')
     st.markdown('팩터 22개의 모든 구간, 팩터 2개의 모든 조합, 그중 지수보다 수익이 높은 조합에 팩터를 더한 3개 이상의 조합, 신호와 운용 규칙을 바꾼 조합을 과거 주가로 측정했습니다. '
@@ -1968,10 +1967,7 @@ def _picked(ev, D: dict, EX, tsrc, period: tuple = (None, None)):
 
 # ── 구역 3. 성과 분포 (차트) ────────────────────────────────────────
 def _period_name(period: tuple) -> str:
-    """고른 기간의 이름 — '최근 5년' 단추면 그 말 그대로, 직접 고르면 '2018~2022년'."""
-    q = st.session_state.get('exh_per')
-    if P_QUICK.get(q, -1) > 0:
-        return q
+    """고른 기간의 이름 — '2018~2022년'."""
     return f'{period[0]}~{period[1]}년' if period[0] != period[1] else f'{period[0]}년'
 
 
@@ -3775,10 +3771,8 @@ def render(tsrc, market: str | None = None):
     if ACTIVE == DIR:    # 기간 — 비교표·산점도·목록이 모두 따른다
         with bar:
             _per = _period_pick(_year_span(), mkts)
-    # 택1 = segmented_control (사이트 공통 컨트롤 표준 — selectbox 는 항목 10개+ 일 때만)
-    mins = bar.segmented_control('최소 매도 건수', [MIN_SELL, 50, 100, 200, 500], default=MIN_SELL, width='content',
-                                 key='exh_minsell', format_func=lambda v: f'{v:,}',
-                                 help=f'매도 {MIN_SELL}건 미만은 성적으로 세지 않습니다(우연입니다). 더 올리면 표본이 두꺼운 전략만 남습니다.') or MIN_SELL
+    mins = bar.slider('최소 매도 건수', MIN_SELL, 500, MIN_SELL, 10, format='%d건', key='exh_minsell', width=360,
+                      help=f'매도 {MIN_SELL}건 미만은 성적으로 세지 않습니다(우연입니다). 더 올리면 표본이 두꺼운 전략만 남습니다.')
     if _per[0]:
         DP, _info = _apply_period(D, _years(_ykey(), *_per), *_per)
         _period_note([x for x in _info if x['market'] in mkts], mkts)

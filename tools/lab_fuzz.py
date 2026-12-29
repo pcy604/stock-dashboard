@@ -54,8 +54,9 @@ def draw(rng, U, X, mk, plan):
         s['exh_logic'] = '하나라도 만족'
         d.append('[하나라도]')
     if rng.random() < .2:
-        s['exh_per'] = rng.choice(['최근 10년', '최근 5년', '최근 3년'])
-        d.append(s['exh_per'])
+        ys = U._year_span()[mk]
+        s['exh_per'] = tuple(sorted(rng.sample(ys, 2)))
+        d.append('%d~%d년' % s['exh_per'])
     return s, ' + '.join(d)
 
 

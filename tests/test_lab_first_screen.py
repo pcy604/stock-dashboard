@@ -109,11 +109,26 @@ def test_구간별_경향은_팩터_하나_둘만_쓴_칸으로_그린다():
     assert not len(U._grid(T, ['per'], 'US'))
 
 
-def test_기간을_고르면_열_이름에_그_기간이_적힌다(monkeypatch):
-    monkeypatch.setattr(U.st, 'session_state', {'exh_per': '최근 5년'})
-    assert U._period_name((2022, 2026)) == '최근 5년'
-    monkeypatch.setattr(U.st, 'session_state', {'exh_per': '직접'})
+def test_기간을_고르면_열_이름에_그_기간이_적힌다():
     assert U._period_name((2018, 2022)) == '2018~2022년' and U._period_name((2020, 2020)) == '2020년'
+
+
+def test_기간_게이지는_양_끝이면_전체이고_시장을_바꿔도_고른_해를_잇는다():
+    from streamlit.testing.v1 import AppTest
+
+    def page():
+        import streamlit as st
+        import ui_exhaustive as U
+        m = st.radio('m', ['KR', 'US'])
+        st.text(str(U._period_pick({'KR': list(range(2004, 2027)), 'US': list(range(2014, 2027))}, [m])))
+    at = AppTest.from_function(page, default_timeout=60).run()
+    assert at.text[0].value == '(None, None)'
+    at.slider[0].set_range(2010, 2020).run()
+    assert at.text[0].value == '(2010, 2020)'
+    at.radio[0].set_value('US').run()
+    assert at.text[0].value == '(2014, 2020)' and at.slider[0].min == 2014
+    at.slider[0].set_range(2014, 2026).run()
+    assert at.text[0].value == '(None, None)' and not at.exception
 
 
 def test_구간_축은_경계값을_한_번씩만_적는다():
