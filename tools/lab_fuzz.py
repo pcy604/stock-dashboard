@@ -80,6 +80,7 @@ def main(mk, n, seed):
     from streamlit.testing.v1 import AppTest
     import ui_exhaustive as U
     import ui_steps as X
+    U.WAY_URL = os.environ.get('LAB_ZIP', U.WAY_URL)           # 배포 전에 이 컴퓨터의 묶음으로 볼 때: file:///…/lab_way_{tag}_{way}.zip
     rng, bad, kind, t0 = random.Random(seed), [], {}, time.time()
     for i in range(n):
         s, d = draw(rng, U, X, mk, {'KR': 'p3', 'US': 'p4'}[mk])

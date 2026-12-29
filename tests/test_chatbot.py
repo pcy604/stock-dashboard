@@ -31,22 +31,15 @@ def test_every_main_tab_is_in_the_tab_guide():
 
 
 def test_exhaustive_context_counts_match_the_screen():
-    """챗봇이 말하는 전수 탐색 칸 수 = 화면이 말하는 칸 수.
-
-    '남은칸' 키는 {'KR': {'이번단계': 320, '확정': 0}} 꼴이라 values() 를 더하면 0 이 된다.
-    화면(ui_exhaustive)은 '진행'의 left 를 더한다 — 둘이 어긋나면 사용자가 다른 수를 듣는다.
-    """
+    """챗봇이 말하는 연구실 숫자 = 화면이 읽는 방법별 요약(data/research/lab_ways.json)."""
     import json
     import os
-    p = os.path.join(C.BASE, 'results', 'exhaustive', 'summary.json')
-    if not os.path.exists(p):
-        return                                   # 장부가 없는 체크아웃에서는 건너뛴다
-    S = json.load(open(p, encoding='utf-8'))
-    prog = S.get('진행') or {}
-    screen_left = sum(int(v.get('left') or 0) for v in prog.values() if isinstance(v, dict))
-    got = json.loads(C._exhaustive_ctx())['🔬 연구실(연구 기록)']   # a5fbcaa 에서 탭 이름이 바뀌었다(2026-12-22 발견 — summary.json 이 없어 줄곧 건너뛰고 있었다)
-    assert got['실행 칸(누적)'] == int(S.get('끝낸칸') or 0)
-    assert got['남은 칸'] == screen_left
+    W = json.load(open(os.path.join(C.BASE, 'data', 'research', 'lab_ways.json'), encoding='utf-8'))
+    got = json.loads(C._exhaustive_ctx())['🔬 연구실(규칙을 미리 걸지 않은 측정)']
+    for m in ('KR', 'US'):
+        R = [r for r in W if r['tag'] == m]
+        assert len(R) == got[m]['방법 수'] == 105 and got[m]['방법마다 전략 수'] == R[0]['all']
+        assert got[m]['지수보다 수익이 높은 전략 비율(%) 가장 높은 방법'][1] == round(max(r['up'] / r['n'] for r in R) * 100, 1)
 
 
 def test_다시_재는_시장을_없는_것처럼_말하지_않는다(tmp_path, monkeypatch):

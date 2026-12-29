@@ -83,29 +83,6 @@ def test_every_factor_has_its_own_full_grid():
     assert not bad, '팩터가 자기 격자를 못 채웠다: ' + ' · '.join(bad[:8])
 
 
-def test_factor_index_matches_a_plain_scan():
-    """② ui_exhaustive 의 팩터 색인 = 장부를 직접 훑은 결과."""
-    import ui_exhaustive as U
-    uids = []
-    with open(TRIED, encoding='utf-8') as fh:
-        for ln in fh:
-            try:
-                uids.append(str(json.loads(ln)['uid']))
-            except Exception:
-                continue
-    idx = U._fx_index(('t',), tuple(uids))
-    raw: dict[str, set] = {}
-    for i, u in enumerate(uids):
-        p = u.split('|')
-        if len(p) < 4:
-            continue
-        for k in set(_keys(p[3])):
-            raw.setdefault(k, set()).add(i)
-    for k, pos in idx.items():
-        assert len(pos) == len(set(pos)), f'{k}: 같은 칸이 두 번 들어갔다'
-        assert set(pos) == raw.get(k, set()), f'{k}: 색인이 장부와 다르다'
-
-
 def test_two_and_three_factor_cells_have_right_layers():
     """③ 2a 는 두 겹, 2b 는 세 겹 인지."""
     n2 = n3 = 0
@@ -119,21 +96,3 @@ def test_two_and_three_factor_cells_have_right_layers():
     #   2026-12-25 — 2·3팩터 탭은 '조건 조합' 으로 합쳤다. 장부의 겹 수만 지킨다.
     if not (n2 or n3):
         pytest.skip('2a·2b 칸이 아직 없다')
-
-
-def test_shape_words_are_short_and_fixed():
-    """④ 표에 들어가는 말은 정해진 짧은 말뿐 — 길면 열에서 잘린다."""
-    import ui_exhaustive as U
-    sides, steps = {'큰 쪽', '작은 쪽', '없음', '확인 불가'}, {'한 방향', '들쭉날쭉', '-'}
-    cases = [
-        ([1, 2, 3, 4, 5], ('큰 쪽', '한 방향')),
-        ([5, 4, 3, 2, 1], ('작은 쪽', '한 방향')),
-        ([10, 1, 9, 1, -1], ('작은 쪽', '들쭉날쭉')),
-        ([1, 5, 0, 6, 1.2], ('없음', '들쭉날쭉')),
-        ([1, 2], ('확인 불가', '-')),
-    ]
-    for vals, want in cases:
-        got = U._shape([{'CAGR': v} for v in vals])
-        assert got == want, f'{vals} → {got} (기대 {want})'
-        assert got[0] in sides and got[1] in steps
-        assert all(len(x) <= 7 for x in got)

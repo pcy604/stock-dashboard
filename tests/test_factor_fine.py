@@ -65,21 +65,6 @@ def test_grid_is_factor_generic_not_per_only():
     assert FF.NBS == (10, 20), f'분위 해상도가 {FF.NBS} 다'
 
 
-def test_quantile_cells_are_not_derived_from_five():
-    """① 10·20분위는 f1 장부에서만 온다 — 장부가 없으면 '미실행'이지 추정이 아니다."""
-    import pandas as pd
-    import ui_exhaustive as U
-    empty = dict(fine=pd.DataFrame(), fsum={}, fbins={}, bad=0, have=False)
-    D = dict(tried=pd.DataFrame({c: pd.Series(dtype='object' if c in ('uid', 'market', 'tag') else 'float64')
-                                 for c in ('uid', 'market', 'tag', 'stage', 'CAGR', 'MDD', 'Sharpe',
-                                           '승률', '매도', 'BM_CAGR')}))
-    for nb in (10, 20):
-        assert U._qbins(D, empty, 'per', 'KR', nb) == [], f'{nb}분위를 장부 없이 만들어 냈다'
-    src = open(os.path.join(ROOT, 'ui_exhaustive.py'), encoding='utf-8').read()
-    blk = src[src.index('def _qbins('):src.index('def _abs_rows(')]
-    assert "_fsel(F, f'q{nb}'" in blk, '10·20분위가 f1 장부(_fsel)에서 오지 않는다'
-
-
 @pytest.mark.skipif(not os.path.exists(FINE), reason='정밀 격자 장부가 없으면 볼 것이 없다')
 def test_ledger_is_consistent_and_separate_from_p2():
     """f1 장부는 p2 와 **다른 판**이다 — uid 앞머리가 섞이면 같은 몸통이 두 뜻이 된다."""
@@ -119,21 +104,6 @@ def test_per_has_no_negative_or_zero_bins():
             st = (v or {}).get('PER상태') or {}
             if st:
                 assert int(st.get('음수/0 PER', 0)) == 0, f'{mk}: 음수·0 PER 칸이 생겼다 — 패널 규칙이 바뀌었다'
-
-
-def test_pattern_words_are_fixed_and_not_a_significance_claim():
-    """⑤ 패턴 이름은 정해진 말뿐이고, 화면은 '유의성 판정이 아니다'라고 적는다."""
-    import ui_exhaustive as U
-    cases = [([1, 2, 3, 4], '단조 증가'), ([4, 3, 2, 1], '단조 감소'),
-             ([1, 1.1, 1.2, 1.05], '평탄'), ([1, 2, 30, 2, 1], '구간 집중'),
-             ([10, 2, 1, 2, 10], 'U자형'), ([1, 9, 10, 9, 1], '역U자형'),
-             ([1, 2], '판정 불가')]
-    for vals, want in cases:
-        got = U._pattern(vals)
-        assert got['패턴'] == want, f'{vals} → {got["패턴"]} (기대 {want})'
-        assert got['패턴'] in U.PATTERNS
-    src = open(os.path.join(ROOT, 'ui_exhaustive.py'), encoding='utf-8').read()
-    assert '유의성 판정이 아닙니다' in src, '패턴 분류를 통계적 판정처럼 보이게 두면 안 된다'
 
 
 def test_descriptive_columns_are_not_coloured():

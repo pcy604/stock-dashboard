@@ -12,12 +12,10 @@ SRC = (Path(__file__).resolve().parents[1] / 'ui_exhaustive.py').read_text(encod
 RENDER = SRC[SRC.index('\ndef render('):]
 
 
-def test_작업_기록은_고를_때만_보인다():
-    head = RENDER[:RENDER.rindex('_conditions_banner()')]
-    assert "more == '측정 기록'" in head.rstrip().splitlines()[-1], head[-200:]
-    i = RENDER.index('_headline(')
-    assert i < RENDER.index('_charts(DP') < RENDER.index('_tops(DP') < RENDER.index('_kpi(D')
+def test_결론_그래프_목록_자세히_순서로_보인다():
+    assert RENDER.index('_headline(') < RENDER.index('_charts(DP') < RENDER.index('_tops(DP') < RENDER.index('자세히 보기') < RENDER.index('_limits(D')
     assert 'st.expander' not in RENDER.split('_tops(DP')[1], '목록 아래에 접는 상자가 다시 쌓였다(2026-12-25 차니 "보기 안 좋아")'
+    assert '_conditions_banner' not in RENDER and '출발 규칙' not in open(U.__file__, encoding='utf-8').read().split('def _factor_view')[1]
 
 
 def test_합본에_지수가_비어도_시장별_파일에서_채운다(monkeypatch, tmp_path):
@@ -50,7 +48,7 @@ def test_늦게_시작한_전략은_자기_기간의_지수와_견준다(monkeyp
 
 def test_운용_규칙에_코드_이름이_보이지_않는다():
     t = U._rule_txt('p3|2a|KR|rsi:14:7+per:2~~hold=big20,wt=score,every=13')
-    assert t == '시총 큰 순 20 · 시가총액 × 모멘텀 점수 · 13주마다 교체' and '기본' not in t       # 적용하지 않은 규칙(손절·상대강도·지수 조건)은 적지 않는다
+    assert t == '시총 큰 순 20종목 · 시가총액 × 모멘텀 점수 · 13주마다 교체' and '기본' not in t       # 적용하지 않은 규칙(손절·상대강도·지수 조건)은 적지 않는다
     assert U._rule_txt('p3|0|KR|base~~hold=all,wt=equal,every=1') == '조건에 맞는 종목 전부 · 같은 금액 · 매주 교체'
 
 
@@ -183,7 +181,7 @@ def test_나눠_둔_조각을_빠짐없이_읽는다(monkeypatch, tmp_path):
     import pyarrow.parquet as pq
     os.makedirs(tmp_path / 'all-equal-1')
     for m in ('KR', 'US'):
-        os.symlink(U.REAL, tmp_path / 'all-equal-1' / m)
+        os.symlink(os.path.join(U.ROOT, 'results', 'lab_real'), tmp_path / 'all-equal-1' / m)
     monkeypatch.setattr(U, 'WAYS', str(tmp_path))
     monkeypatch.setattr(U, '_way', lambda: 'all-equal-1')
     for m in ('KR', 'US'):
@@ -201,7 +199,7 @@ def test_목록은_조건을_종류별로_나누고_개수를_적는다():
     assert list(c) == list(U._SPLIT_W) and c['조건'] == 5
     assert c['밸류에이션'].startswith('PER') and c['펀더멘털'].startswith('ROE') and c['시장 지표'].startswith('RSI') and c['신호'] == '흑자 전환 + 20주선 위'
     a = U._split_cols('p3|3|KR|rsi:14:7~20주선 위~hold=small10,wt=equal,every=4')
-    assert a['매수 규칙'] == '시총 작은 순 10 · 같은 금액 · 4주마다 교체' and a['매도 규칙'] == '-' and a['밸류에이션'] == '-' and a['규칙'] == 3
+    assert a['매수 규칙'] == '시총 작은 순 10종목 · 같은 금액 · 4주마다 교체' and a['매도 규칙'] == '-' and a['밸류에이션'] == '-' and a['규칙'] == 3
 
 
 def test_자산_그래프는_고른_기간의_바로_앞_주를_100으로_맞춘다():
@@ -269,7 +267,7 @@ def test_공개_화면에_파일_이름과_내부_이름과_옛_구간_설명이
     doc = {id(n.value) for n in ast.walk(t) if isinstance(n, ast.Expr)}
     txt = [n.value for n in ast.walk(t) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc]
     assert not [x for x in txt if '5×5' in x or '같은 결과(개)' in x or ('차니' in x and '*' not in x)]
-    assert '.py' not in U.SRC + U.SRC_PUB + U.SRC_F and U._nbins()[0].isdigit()
+    assert '.py' not in U.SRC_PUB and U._nbins()[0].isdigit()
 
 
 def test_표의_칸_폭은_내용에_맞춰_좁고_긴_글은_상한에서_멈춘다():
