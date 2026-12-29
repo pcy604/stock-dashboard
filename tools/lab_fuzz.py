@@ -57,6 +57,9 @@ def draw(rng, U, X, mk, plan):
         ys = U._year_span()[mk]
         s['exh_per'] = tuple(sorted(rng.sample(ys, 2)))
         d.append('%d~%d년' % s['exh_per'])
+    if s['exh_mkt'] != '전체' and rng.random() < .5:                # 상장 시장 하나로 좁혀 계산
+        s[f'exh_board_{mk}'] = b = rng.choice(list(U.BOARDS[mk]))
+        d.append(f'({U.BOARDS[mk][b]}만)')
     return s, ' + '.join(d)
 
 

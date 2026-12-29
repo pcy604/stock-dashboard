@@ -82,7 +82,8 @@ def _mon(s, v):
 
 def _brd(s, v):
     s['filters'] = s['filters'] + [dict(field=f'board:{v}', op='>=', value=1)]
-    s['bench'] = v
+    if v in ('KOSPI', 'KOSDAQ'):                      # 미국은 거래소를 나눠도 S&P 500 과 견준다
+        s['bench'] = v
 
 
 #   조건에 맞는 종목이 담을 자리보다 많을 때 무엇부터 담나(2026-12-27 차니 "RS 로만 거는 게 아니라 시총 상위·하위로도"). 그 값이 없는 종목(적자의 PER 등)은 담지 않는다.
@@ -134,6 +135,22 @@ def spec(EX, market: str, groups: list, rules: dict, start: str, end: str, logic
     if words and (logic == 'OR' or any(len(g) > 1 for g in groups)):
         s['logic'] = ' AND '.join([str(i + 1) for i in range(n0)] + ['(' + (' AND ' if logic == 'AND' else ' OR ').join(words) + ')'])
     s['pct_base'] = list(range(n0))                      # 백분율 순위의 모수 = 시장 전체(늘 걸려 있는 시가총액 조건만). 저장된 성적도 같은 기준(2026-12-28)
+    return s
+
+
+def boarded(s: dict, b: str) -> dict:
+    """저장된 전략의 명세를 상장 시장 하나로 좁힌다 — 시장별 장부를 잰 것(research 브랜치 by_board/run.py)과 같은 자리·같은 순위 기준."""
+    if not b:
+        return s
+    s = copy.deepcopy(s)
+    f = list(s['filters'])
+    if s.get('logic') or not f or f[0]['field'] != 'marcap':
+        raise ValueError('이 전략은 상장 시장별로 다시 계산할 수 없습니다')
+    s['filters'] = f[:1] + [dict(field=f'board:{b}', op='>=', value=1)] + f[1:]
+    if s.get('pct_base'):
+        s['pct_base'] = [0, 1]
+    if b in ('KOSPI', 'KOSDAQ'):
+        s['bench'] = b
     return s
 
 
@@ -218,7 +235,7 @@ def _years():
     return m
 
 
-DATA = '|2026-12-27 한국 배당 포함'                       # 주가표를 바꾸면 고친다 — 저장해 둔 계산값(6시간)이 배포 뒤에도 옛 자료로 나오지 않게
+DATA = '|2026-12-29 미국 상장 거래소'                       # 주가표를 바꾸면 고친다 — 저장해 둔 계산값(6시간)이 배포 뒤에도 옛 자료로 나오지 않게
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=400)
@@ -256,12 +273,13 @@ def _log(market: str, sj: str, ver: str) -> tuple:
     return r['trades'], r['equity'], r['stats']
 
 
-def trades(EX, uid: str, market: str) -> tuple:
+def trades(EX, uid: str, market: str, board: str = '') -> tuple:
     """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 요약). 자료가 있는 해부터만 보인다 — 목록의 성적과 같은 기간."""
     end = str(EX._manifest_end())
     s = EX.spec_of(uid, EX.base_spec(market, 'v19', start=START[market], end=end))
     if not s:
         raise ValueError('이 전략의 조건을 되살리지 못했습니다')
+    s = boarded(s, board)
     T, eq, q = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end + DATA)
     y = LS.of_uid(uid)
     return (T[pd.to_datetime(T['날짜']).dt.year >= y] if len(T) else T), eq[eq.index.year >= y], q
@@ -436,7 +454,7 @@ def render(X: dict):
     three = len(F) > 2 and logic == 'AND'                      # 팩터 3개부터 ①②③ 을 붙인다(조건이 둘 이상이어야 '하나를 뺀 성적' 이 있다)
     alone = names if three and len(names) > 1 else []
     runs = len(alone) + len(steps) + (len(X['rules'][comp]) if comp else 0) + (len(EX.bins_of(whole, plan)) if whole else 0)
-    sig = json.dumps([mk, whole, names, X['rules'], logic, win, end], ensure_ascii=False)
+    sig = json.dumps([mk, X.get('board'), whole, names, X['rules'], logic, win, end], ensure_ascii=False)
     slot = st.empty()
     if st.session_state.get('exh_step_on') != sig:
         with slot.container():
@@ -449,11 +467,12 @@ def render(X: dict):
             return
         st.session_state['exh_step_on'] = sig
         slot.empty()
+    bd = {'board': X['board']} if X.get('board') else {}          # 위에서 고른 상장 시장 — 모든 단계에 똑같이 건다
     rows, cmp_, got, drops, B = [], [], [], [], EX.bins_of(whole, plan) if whole else []
     bar = st.progress(0.0, '계산하는 중…')
 
     def one(g, r):
-        q = run(EX, mk, g, r, win, end, logic)
+        q = run(EX, mk, g, dict(r, **bd), win, end, logic)
         one.n += 1
         bar.progress(min(one.n / runs, 1.0), f'계산하는 중… {one.n}/{runs}')
         return q
@@ -511,7 +530,7 @@ def render(X: dict):
     if win[0] > max(LS.BASE[mk], X['period'][0] or 0):
         note += f'고른 팩터 가운데 {win[0]}년 전에는 자료가 없는 것이 있어 모든 단계를 {win[0]}년부터 비교합니다. '
     note += '미리 측정한 결과와 같은 주가와 방식으로 계산합니다. '
-    note += {'KOSPI': '', 'KOSDAQ': '비교 지수는 코스닥(배당 포함)입니다. ', None: '비교 지수는 코스피(배당 포함)입니다. ' if comp == 'board' else ''}[fixed.get('board')]
+    note += {'KOSPI': '', 'KOSDAQ': '비교 지수는 코스닥(배당 포함)입니다. ', None: '비교 지수는 코스피(배당 포함)입니다. ' if comp == 'board' else ''}[X.get('board') if mk == 'KR' and X.get('board') else fixed.get('board')]
     note += '하한가에 잠겨 팔지 못하는 경우도 반영했습니다. ' if mk == 'KR' else '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. '
     note += f"색 막대는 지수보다 나은 단계, 흐린 막대는 매도 {X['min_sell']}건 미만입니다."
     st.caption(note + (f" 값을 여러 개 고른 규칙이 둘 이상이면 {X['rname'](comp)}만 비교하고 나머지는 첫 값을 씁니다." if len(many) > 1 else ''))
@@ -535,7 +554,7 @@ def render(X: dict):
             rest = [g for k, *_, g in facs if k != f] + [g for _, g in sigs]
             res[f] = []
             for i in range(size[f]):
-                res[f].append(run(EX, mk, [[EX._cond_of(f, i, plan)]] + rest, fixed, win, end))
+                res[f].append(run(EX, mk, [[EX._cond_of(f, i, plan)]] + rest, dict(fixed, **bd), win, end))
                 done += 1
                 bar.progress(done / tot, f'계산하는 중… {done}/{tot}')
     bar.empty()
