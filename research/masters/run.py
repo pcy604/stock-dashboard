@@ -2,12 +2,12 @@
 import sys,json,numpy as np,pandas as pd,numba as nb
 m,S,out=sys.argv[1:4]
 class Book:                                    # 일봉 장부: 신호 다음 날 시가에 매매, 거래 없는 종목은 미룸
-    def __init__(s,O,C,V,cost):s.O,s.C,s.V,s.c=O,C,V,cost;s.CF=pd.DataFrame(C).ffill().to_numpy();s.last=len(C)-1-np.argmax(np.isfinite(C[::-1]),0);s.h={};s.cash=1.;s.turn=0.;s.fees=0.
+    def __init__(s,O,C,V,cost):s.O,s.C,s.V,s.c=O,C,V,cost;s.CF=pd.DataFrame(C).ffill().to_numpy();s.last=len(C)-1-np.argmax(np.isfinite(C[::-1]),0);s.h={};s.nav=1.;s.cash=1.;s.turn=0.;s.fees=0.
     def val(s,t):return s.cash+sum(n*s.CF[t,j] for j,n in s.h.items())
     def opx(s,t,j):return s.O[t,j] if s.V[t,j] and np.isfinite(s.O[t,j]) else s.CF[t-1,j]
     def ok(s,t,j):return s.V[t,j] and s.O[t,j]>0
     def trade(s,t,j,n):                          # n = 목표 주식 수
-        d=n-s.h.get(j,0.);x=d*s.O[t,j];s.cash-=x+abs(x)*s.c;s.turn+=abs(x)/2;s.fees+=abs(x)*s.c
+        d=n-s.h.get(j,0.);x=d*s.O[t,j];s.cash-=x+abs(x)*s.c;s.turn+=abs(x)/2/s.nav;s.fees+=abs(x)*s.c
         if n>0:s.h[j]=n
         else:s.h.pop(j,None)
     def dead(s,t):
@@ -25,8 +25,8 @@ def weights(D,O,C,V,cost,plan,t0,dl=0):               # plan[t] = {종목: 비�
                 if d>0 and d*(1+cost)>B.cash:n=B.h.get(j,0)+max(B.cash,0)/(1+cost)/B.O[t,j]
                 B.trade(t,j,n);late.discard(j)
             if t-1 not in plan and len(late) and min(plan,key=lambda k:abs(k-t+21))<t-20:late=set()   # 한 달 넘게 못 산 것은 포기
-        B.dead(t);eq[t]=B.val(t)
-    yrs=(D[-1]-D[t0]).days/365.25;return eq,B.turn/yrs/np.nanmean(eq)
+        B.dead(t);eq[t]=B.nav=B.val(t)
+    yrs=(D[-1]-D[t0]).days/365.25;return eq,B.turn/yrs
 if m!='BAA':
     z=np.load(f'{S}/{m}.npz');D=pd.DatetimeIndex(z['D']);O,H,L,C,V,M,DY,P=(z[k] for k in('O','H','L','C','V','M','DY','P'));IX,IP=z['IX'],z['IP'];M=np.where(np.isfinite(C),M,np.nan);sym=z['sym'];T,N=C.shape;CF=pd.DataFrame(C).ffill().to_numpy()
     t0=int(np.searchsorted(D,pd.Timestamp('2004-06-30' if m=='KR' else '2012-03-30')));t0=int(np.flatnonzero((D.month[:-1]!=D.month[1:])&(np.arange(T-1)>=t0-3))[0])
@@ -64,12 +64,12 @@ if m!='BAA':
                     if B.ok(t,j) and n_>B.h.get(j,0) and (j in B.h)==(j in resize):
                         if (n_-B.h.get(j,0))*B.O[t,j]*(1+cost)<=B.cash:B.trade(t,j,n_)
                         elif j not in resize:break                                 # 순위대로 사다 현금이 모자라면 멈춘다
-            B.dead(t);eq[t]=B.val(t);nh.append(len(B.h));inv.append(1-B.cash/eq[t])
+            B.dead(t);eq[t]=B.nav=B.val(t);nh.append(len(B.h));inv.append(1-B.cash/eq[t])
             if D[t].weekday()==2 or (D[t].weekday()>2 and D[t-1].weekday()<2) or (D[t].weekday()<2 and D[t-1].weekday()<2 and (D[t]-D[t-1]).days>=6):
                 wk+=1;ok=np.flatnonzero(np.isfinite(M[t])&V[t]&(M[t]>0));u=ok[np.argsort(-M[t,ok])[:top]];y=lc[t-n+1:t+1][:,u];y=y-y.mean(0);b=(x[:,None]*y).sum(0)/sx;r2=(b*b*sx)/np.maximum((y*y).sum(0),1e-12);s=np.where(np.isfinite(b),(np.exp(b*250)-1)*r2,-9);o=u[np.argsort(-s,kind='stable')];q=[int(j) for j in o[:top//5] if CF[t,j]>ma[t,j] and G[t,j]==0];Q=set(q);E=eq[t]
                 f=lambda j:E*.001/AT[t,j];sell=[j for j in B.h if j not in Q];rs={j:f(j) for j in B.h if j in Q} if wk%2==0 else {};buy=[(j,f(j)) for j in q if j not in B.h and AT[t,j]>0] if (not use_ix or IP[t]>im[t]) else []
                 order=(sell,buy,rs,E)
-        yrs=(D[-1]-D[t0]).days/365.25;return eq,B.turn/yrs/np.nanmean(eq),np.mean(inv),np.mean(nh)
+        yrs=(D[-1]-D[t0]).days/365.25;return eq,B.turn/yrs,np.mean(inv),np.mean(nh)
     for c in costs:
         e,tn,iv,nh=clenow(c);ST[f'clenow|{c}']=e;TURN[f'clenow|{c}']=round(tn*100);HOLD[f'clenow|{c}']=(round(iv*100),round(nh,1))
     ix=IX/IX[t0];ix[:t0]=np.nan;ST['index']=ix;pub={'c':'2018-09-01','k':'2015-09-01'}
