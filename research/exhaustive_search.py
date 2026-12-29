@@ -1245,12 +1245,12 @@ def _uid_meta(uid: str) -> dict:
     tag, mk, body = p[1], p[2], '|'.join(p[3:])
     st = {'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '2d': 2, '2e': 2, '2f': 2, '3': 3, '4a': 4, '4b': 4, '4c': 4}.get(tag)
     out = dict(uid=uid, market=mk, stage=st, tag=tag, 몸통=body)
-    if tag == '0':
+    if tag == '0' and '~' not in body:
         return dict(out, 종류='자리표', 이름='출발 v1.9')
     plan = p[0]                      # ⚠️ 판마다 눈금이 다르다 — 보관본에 p3 눈금을 씌우지 않는다
     layers = body.split('~')
     fs, bins, nm = [], [], []
-    for x in layers[0].split('+'):
+    for x in layers[0].split('+') if layers[0] not in ('', 'base') else []:      # 팩터 없이 신호만 쓰거나 조건이 아예 없는 전략(2026-12-30)
         f, _, v = x.rpartition(':')
         fs.append(f)
         if v.isdigit():
@@ -1264,7 +1264,7 @@ def _uid_meta(uid: str) -> dict:
             out.update(방향=op, 임계=c)
     # 조건 = spec_of 가 쓰는 **원값**(띠는 int, 임계는 'pct<=0.1' 꼴). 구간은 보고서용이라
     # 1c 에서 None 으로 덮인다 — 둘을 한 열쇠로 쓰면 임계 칸의 명세가 깨진다(12-10 실측 396칸 전멸).
-    out.update(필드=fs[0], 팩터=fs, 조건=bins, 구간=bins, 이름='+'.join(nm))
+    out.update(필드=fs[0] if fs else '', 팩터=fs, 조건=bins, 구간=bins, 이름='+'.join(nm))
     if tag == '1b':
         _bs = bins_of(fs[0], plan)
         _b = _bs[bins[0]] if 0 <= bins[0] < len(_bs) else ('pct', None, None)
@@ -1279,8 +1279,8 @@ def _uid_meta(uid: str) -> dict:
     elif tag in ('2b', '2d', '2e', '2f'):
         out['종류'] = f'{len(fs)}팩터'
     if len(layers) > 1:
-        out.update(종류='이산', 필터=layers[1].split('+'), 바탕=layers[0],
-                   이름=out['이름'] + ' + ' + layers[1])
+        out.update(종류='이산', 필터=[x for x in layers[1].split('+') if x], 바탕=layers[0],
+                   이름=' + '.join(x for x in (out['이름'], layers[1]) if x) or '조건 없음')
     if len(layers) > 2:
         out.update(종류='규칙', 바탕='~'.join(layers[:2]), 이름=out['이름'] + ' · ' + layers[2])
         if tag == '4a':
@@ -1528,12 +1528,33 @@ def _cond_of(f: str, v, plan: str | None = None) -> list[dict]:
     return [dict(field=f, op=op, value=float(str(v)[len(op):]))]
 
 
+HOLD = {'all': (100000, True), **{f'{k}{n}': (n, k == 'big') for k in ('big', 'small') for n in (10, 20, 50)}}      # 담을 종목: 전부 · 시총 큰 순 n · 작은 순 n
+WT = ('equal', 'mcap', 'score')                  # 비중: 같은 금액 · 시가총액 · 시가총액 × 모멘텀 점수
+EVERY = (1, 4, 13, 26, 52)                       # 교체 주기(주)
+FREE_COST = {'KR': 0.005, 'US': 0.003}           # 편도 비용 — 보유 기간별 수익률 표와 같은 값(왕복 1.0% · 0.6%)
+
+
+def free_spec(s: dict, market: str, hold: str, wt: str, every) -> dict:
+    """조건을 깔지 않은 운용(2026-12-30 차니 "디폴트로 조건 단 하나도 두지 말고") — 교체하는 주마다 조건에 맞는 종목으로 다시 짜고 비중을 맞춘다.
+    손절·상대강도 매도·지수 조건·불타기·종목당 상한은 없다. 직접 고르면 그 위에 얹는다."""
+    n, big = HOLD[hold]
+    return dict(s, full=True, max_pos=n, max_w=1.0, trim='none', weight=wt, rebalance=int(every), cost=FREE_COST[market], rank=dict(field='marcap', desc=big),
+                entry=dict(init=1.0, pyramid=[]), exposure=dict(index=''), exit=dict(stop=0, trail=[], cooldown=0, signals=[]))
+
+
+def way_of(uid: str) -> dict:
+    """uid 끝의 `hold=big20,wt=mcap,every=13` → {'hold': …}. 조건 없이 잰 전략이 아니면 빈 dict."""
+    x = uid.split('~')[2] if uid.count('~') >= 2 else ''
+    d = dict(kv.split('=', 1) for kv in x.split(',') if '=' in kv)
+    return {k: d[k] for k in ('hold', 'wt', 'every')} if {'hold', 'wt', 'every'} <= set(d) else {}
+
+
 def spec_of(uid: str, base: dict):
     """uid → 명세. 파일에 명세를 적지 않는 대신 **언제든 다시 만든다**(겹을 차례로 쌓는다)."""
     m = _uid_meta(uid)
     if not m:
         return None
-    if m['tag'] == '0':
+    if m['tag'] == '0' and not way_of(uid):
         return copy.deepcopy(base)
     FS = _mod('factor_search')
     s = copy.deepcopy(base)
@@ -1553,7 +1574,10 @@ def spec_of(uid: str, base: dict):
         for k, v in combo.items():
             cand = [x for x in S.SENS.get(k, []) if str(x) == str(v)]
             fix[k] = cand[0] if cand else v        # 글자로 적힌 값을 원래 자료형으로
-        s = QS.apply(s, fix)
+        w = way_of(uid)
+        if w:                                      # 규칙을 하나도 깔지 않은 자리에서 시작해, 적힌 규칙만 얹는다
+            s = free_spec(s, m['market'], w['hold'], w['wt'], w['every'])
+        s = QS.apply(s, {k: v for k, v in fix.items() if k not in ('hold', 'wt', 'every')})
     if any(f['op'] in _uq()[0].Q.PCT_OPS for f in s['filters']):
         s['pct_base'] = [0]          # 백분율 순위는 시장 전체에서(2026-12-28 차니 승인). 전에는 다른 조건을 통과한 종목 안의 순위였다
     return s

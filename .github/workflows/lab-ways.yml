@@ -1,0 +1,39 @@
+# 연구실 전략을 조건 없이 다시 재기 — 담는 종목 7 × 비중 3 × 교체 주기 5 = 105가지 방법(2026-12-30).
+# 코드 research/lab_ways/. 결과는 프리릴리스 lab-ways-<판>. 판을 바꾸려면 아래 VER 와 ui_exhaustive.WAY_VER 를 함께 고친다.
+name: lab-ways
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/lab-ways-run]
+permissions:
+  contents: write
+env:
+  VER: lab-ways-20261230
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: [KR, US, KR_KOSPI, KR_KOSDAQ, US_NYSE, US_NASDAQ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: pip install -q -r requirements.txt numba && df -h . && free -g
+      - name: 재기
+        run: |
+          T=${{ matrix.tag }}; M=${T%%_*}; B=""; [ "$T" != "$M" ] && B=${T#*_}
+          mkdir -p /mnt/w || sudo mkdir -p /mnt/w; sudo chown $USER /mnt/w; W=/mnt/w
+          python -W ignore research/lab_ways/data.py $M $W $B
+          python research/lab_ways/mine.py $T $W
+          python research/lab_ways/run.py $T $W | tail -5
+          rm -rf results/lab_panel_* ; mkdir -p $W/out
+          for i in 0 1 2; do python -W ignore research/lab_ways/pack.py $T $W $W/out $i/3 & done; wait
+          test $(ls $W/out/lab_way_${T}_*.zip | wc -l) = 105
+      - name: 올리기
+        run: |
+          gh release view $VER >/dev/null 2>&1 || gh release create $VER --prerelease --title "$VER" --notes "연구실 — 조건 없이 잰 방법별 성적" || true
+          cd /mnt/w/out; ls -lh | head -3; for f in lab_way_*.zip S_*.json; do echo "$f"; done | xargs -n 15 sh -c 'for i in 1 2 3 4 5; do gh release upload '$VER' "$@" --clobber && exit 0; sleep 30; done; exit 1' _

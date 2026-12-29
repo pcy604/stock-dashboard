@@ -565,7 +565,8 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     t0 = int(np.searchsorted(dates, pd.Timestamp(S['start'])))
     t1 = len(dates) if not S.get('end') else int(np.searchsorted(dates, pd.Timestamp(S['end']), side='right'))
     O, H, L, C = (P.base(k).values for k in ('open', 'high', 'low', 'close'))
-    O = np.where(np.isfinite(O), O, C)
+    if not S.get('full'):                                # 2026-12-30 — 조건 없는 측정은 거래정지 주에 사고팔지 않는다(못 판 것은 거래가 풀린 주의 시가에)
+        O = np.where(np.isfinite(O), O, C)
     # 분위 조건은 **다른 조건을 통과한 종목들**을 모수로 쓴다 → 값 조건을 먼저 푼다.
     plain = [f for f in S['filters'] if f['op'] not in PCT_OPS]
     conds = [None] * len(S['filters'])
@@ -593,6 +594,11 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     rank_out = [s for s in S['exit']['signals'] if s.get('type') == 'rank_out']
     vol = P.get('ret:1').rolling(26, min_periods=8).std().values if S['weight'] == 'inv_vol' else None
     mc = P.base('marcap').values
+    score = None
+    if S['weight'] == 'score':                               # 시총 × 모멘텀 점수(2026-12-30) — 점수의 모수 = 시총 하한을 넘는 종목
+        _ms = mom_score(P).values
+        _un = np.isfinite(C) & np.logical_and.reduce([conds[i] for i, f in enumerate(S['filters']) if f['field'] == 'marcap' and f['op'] == '>='] or [np.ones(C.shape, bool)])
+        score = lambda t: _score_row(_ms[t], _un[t])
 
     # ── 일봉으로 보는 것 2026-11-06(사용자 요청: "5일선이랑 고점대비 하락폭만") ──
     #   ① 보유 종목의 고점·래칫·손절 — 주봉 종가 1번/주 대신 그 주 날짜별로 고점을 갱신하고
@@ -758,9 +764,12 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                     cool[j] = t + int(S['exit'].get('cooldown', 0))
                     pend = [x for x in pend if x[1] != j]
         # ① 시가 체결 — 지난주 결정
+        scale, wait = None, []
         for kind, j, w, why in pend:
             px = O[t, j]
             if not np.isfinite(px) or px <= 0:
+                if kind == 'sell' and S.get('full'):
+                    wait.append((kind, j, w, why))
                 continue
             if kind == 'sell' and j in pos:
                 p = pos.pop(j); amt = p['u'] * px
@@ -772,7 +781,10 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                     p['u'] -= cut / px; cash += cut * (1 - cost)
                     log(t, j, '덜기', px, cut / E, why, px / p['avg'] - 1)
             elif kind in ('buy', 'add'):
-                amt = _lot(min(w * E, cash / (1 + cost)), px)
+                if S.get('full') and scale is None:                 # 현금이 모자라면(수수료·갭) 살 종목 모두 같은 비율로 줄인다 — 순서에 따라 뒤 종목만 덜 사지 않게
+                    need = sum(x[2] for x in pend if x[0] in ('buy', 'add') and np.isfinite(O[t, x[1]]) and O[t, x[1]] > 0) * E * (1 + cost)
+                    scale = min(1.0, cash / need) if need > 0 else 1.0
+                amt = _lot(min(w * E * (scale if scale is not None else 1.0), cash / (1 + cost)), px)
                 if amt <= E * 1e-4:
                     continue
                 cash -= amt * (1 + cost)
@@ -951,7 +963,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 _gate = bool(pyr_mam is not None and np.isfinite(pyr_mam[t, j]) and pyr_mam[t, j] > 0)
             if p['adds'] < len(pyr) and g * 100 >= pyr[p['adds']][0] and _gate and tgt_e > 0 and not (entry_block is not None and entry_block[t, j]):
                 unit = ecap if ecap is not None else p.get('tw', max_w)      # 불타기 단위의 기준
-                ceil = min(ecap, max_w) if ecap is not None else max_w        # 불타기가 넘을 수 없는 선
+                ceil = min(ecap, max_w) if ecap is not None else (min(p.get('tw', max_w), max_w) if S.get('full') else max_w)        # 불타기가 넘을 수 없는 선
                 add = min(pyr[p['adds']][1] * unit, ceil - w_now)
                 if add > 0.001:
                     pend.append(('add', j, add, f"불타기 +{pyr[p['adds']][0]:.0f}%")); continue
@@ -962,6 +974,8 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
             if w_now > max_w * 1.05 and S.get('trim', 'cap') != 'none':   # 상한 초과 → 덜기(익절)
                 to = p.get('tw', max_w) if S.get('trim') == 'target' else max_w
                 pend.append(('trim', j, to, f'상한 {max_w * 100:.0f}% 초과 → {to * 100:.0f}% 익절'))
+        if wait and ((t - t0) % int(S['rebalance']) != 0 or tgt_e <= 0):       # 거래정지로 못 판 종목 — 다음 주에 다시 판다
+            pend += wait
         if (t - t0) % int(S['rebalance']) == 0 and tgt_e > 0:        # 리밸런싱: 신규 편입
             cand = np.where(ok[t] & np.isfinite(rk[t]) & np.isfinite(C[t]))[0]
             # 2026-12-20 정합: 동점 순서를 고정한다 — 기본 quicksort 는 동점(RS 0~99 백분위라 칸마다 평균 24종)을
@@ -992,6 +1006,9 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                         pend.append(('add', j, want - cur, f'재배치 {i + 1}번 칸 → {want * 100:.1f}%'))
                     elif cur - want > tier_band * want:
                         pend.append(('trim', j, want, f'재배치 {i + 1}번 칸 → {want * 100:.1f}%'))
+            if S.get('full'):                                        # 2026-12-30 조건 없는 측정 — 때마다 조건에 맞는 종목으로 다시 짜고 목표 비중에 맞춘다
+                pend += _full_orders(S, P, t, order, pos, sold, cool, None if entry_block is None else entry_block[t], C, E, tgt_e, max_pos, max_w, mc, score, pyr, init, tws)
+                continue
             _rebal = {x[1] for x in pend if x[0] in ('add', 'trim')}
             for j, p in pos.items():                                 # 노출이 돌아오면 줄였던 종목을 의도 비중까지 복원
                 if j in sold or j in _rebal or not np.isfinite(C[t, j]):
@@ -1051,6 +1068,52 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
                 holdings=_holdings(P, pos, C, len(eq_s) + t0 - 1, val(len(eq_s) + t0 - 1)),
                 stats=stats(eq, bench, T))
 
+
+
+def mom_score(P):
+    """종목마다 모멘텀 점수(주 × 종목) — S&P 모멘텀 지수의 식. 최근 한 달을 뺀 1년 수익률 ÷ 1년 변동성을 그 주 표준점수(±3)로 바꾸고,
+    0 보다 크면 1+z, 작으면 1/(1−z). 견줄 1년치가 없는 종목은 1. 모수 = 값이 있는 종목 전부(부르는 쪽이 대상 종목으로 좁힌다)."""
+    c = P.base('close')
+    f = c.ffill(limit=4)
+    return (f.shift(4) / f.shift(52) - 1) / f.pct_change(fill_method=None).rolling(52, min_periods=45).std()
+
+
+def _score_row(x, base):
+    v = np.where(base, x, np.nan)
+    k = np.isfinite(v)
+    if k.sum() < 2:
+        return np.ones(len(v))
+    q = np.clip((v - v[k].mean()) / max(v[k].std(), 1e-12), -3, 3)
+    return np.where(np.isfinite(q), np.where(q > 0, 1 + q, 1 / (1 - np.minimum(q, 0))), 1.0)
+
+
+def _full_orders(S, P, t, order, pos, sold, cool, block, C, E, tgt_e, max_pos, max_w, mc, score, pyr=(), init=1.0, tws=None):
+    """다시 짜는 주의 주문 — 빠진 종목은 팔고, 남은 종목은 목표 비중으로 맞추고, 새 종목은 산다. 다음 주 시가에 판다 → 덜기 → 더 사기 → 새로 사기 순."""
+    ok_ = lambda j: (j in pos and j not in sold) or (j not in pos and cool.get(j, -1) <= t and not (block is not None and block[j]))
+    pick = [int(j) for j in order if ok_(int(j))][:max_pos]
+    keep = set(pick)
+    out = [('sell', j, None, '조건 이탈') for j in pos if j not in sold and int(j) not in keep]
+    if not pick:
+        return out
+    raw = np.ones(len(pick))
+    if S['weight'] in ('mcap', 'score'):
+        raw = np.array([mc[t, j] if np.isfinite(mc[t, j]) else 0.0 for j in pick], float)
+        if S['weight'] == 'score':
+            raw = raw * score(t)[pick]
+    w = np.minimum(raw / raw.sum() * tgt_e, max_w)
+    trim, add, new = [], [], []
+    for j, x in zip(pick, w):
+        if j not in pos:
+            tws[j] = float(x)
+            new.append(('buy', j, float(x) * init, '편입'))
+            continue
+        cur = pos[j]['u'] * C[t, j] / E
+        if cur > x:
+            trim.append(('trim', j, float(x), '비중 맞춤'))
+        elif not pyr and not (block is not None and block[j]):     # 불타기를 골랐으면 더 사는 것은 불타기가 정한다 · 지수 조건이 막은 종목은 더 사지 않는다
+            add.append(('add', j, float(x - cur), '비중 맞춤(재배치)'))
+        pos[j]['iw'] = float(x) / max(tgt_e, 1e-9)
+    return out + trim + add + new
 
 
 def _held_df(P, held):
