@@ -1,0 +1,8 @@
+# 장면 1 기록: 시도 장부와 조건별 판정. python record1.py 결과폴더 저장폴더
+import sys,pandas as pd,numpy as np
+S,o=sys.argv[1:3];d=pd.concat([pd.read_json(f'{S}/s1_{m}_{p}.jsonl',lines=True) for p in('dev','val') for m in('KR','US')]);d.to_json(f'{o}/trials_log.jsonl',orient='records',lines=True,force_ascii=False);print('N_total',int((d.period=='dev').sum()),'장부 줄',len(d),'겹치는 해시',int(d.params_hash.duplicated().sum()))
+k=['market','factor','bin','rebalance'];x=d[d.axis_value==10].set_index(k);a,b=x[x.period=='dev'],x[x.period=='val'];c=['cagr','cagr_ex','mdd','calmar','worst5','win','n_trades','hold_wk','avg_pos','status'];t=a[c].join(b[c],rsuffix='_검증');ok=(t.status=='실행')&(t['status_검증']=='실행');t['판정']=np.select([~ok,(t.cagr_ex>0)&(t['cagr_ex_검증']>0),(t.cagr_ex<=0)&(t['cagr_ex_검증']<=0)],['보류','둘 다 지수 이김','둘 다 짐'],'엇갈림');t.reset_index().to_csv(f'{o}/scene1_conditions_N10.csv',index=False,encoding='utf-8-sig')
+for m in('KR','US'):
+    q=t.loc[m];print(m,q['판정'].value_counts().to_dict());g=q[q['판정']!='보류'].groupby(['factor','bin']).agg(n=('판정','size'),win=('판정',lambda s:(s=='둘 다 지수 이김').sum()),lose=('판정',lambda s:(s=='둘 다 짐').sum()),dev=('cagr_ex','median'),val=('cagr_ex_검증','median'),mdd=('mdd','median'),cal=('calmar','median'));g=g[g.n==4]
+    print(' 네 주기 모두 둘 다 이김',int((g.win==4).sum()),'모두 짐',int((g.lose==4).sum()));print(g[g.win==4].sort_values('cal',ascending=False).head(12).round(3).to_string());print(g[g.lose==4].sort_values('dev').head(10).round(3).to_string())
+    w=q[q['판정']!='보류'].groupby('rebalance').agg(n=('판정','size'),win=('판정',lambda s:round((s=='둘 다 지수 이김').mean()*100,1)),dev=('cagr_ex','median'),val=('cagr_ex_검증','median'));print(w.round(3).to_string())

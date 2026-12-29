@@ -1,0 +1,7 @@
+import json,sys,numpy as np,pandas as pd
+S,per=sys.argv[1:3]
+for m in('KR','US'):
+    d=pd.read_json(f'{S}/s1_{m}_{per}.jsonl',lines=True);c=json.load(open(f'{S}/s1c_{m}_{per}.json'));n=len(d);g=d[d.status=='실행'];print(m,per,'시도',n,d.status.value_counts().to_dict())
+    q=g.groupby('max_pos' if 'max_pos' in g else 'axis_value');t=pd.DataFrame({'초과':q.cagr_ex.median()*100,'비용후':q.cagr.median()*100,'비용전':q.cagr_gross.median()*100,'MDD':q.mdd.median()*100,'Calmar':q.calmar.median(),'중앙값':q['median'].median()*100,'상위5':q.top5.median()*100,'최악5':q.worst5.median()*100,'승률':q.win.median()*100,'거래수':q.n_trades.median(),'보유주':q.hold_wk.median(),'회전':q.turnover.median()*100,'담은수':q.avg_pos.median(),'지수이긴%':q.cagr_ex.apply(lambda x:(x>0).mean()*100),'조건':q.size()});print(t.round(2).to_string());print('Calmar/최대',(t.Calmar/t.Calmar.max()).round(3).to_dict())
+    F=[i for i,x in g.groupby(['factor','bin','rebalance']) if len(x)==8];h=g.set_index(['factor','bin','rebalance']).loc[F] if F else g;print('8개 N 모두 실행된 조건',len(F),h.groupby('axis_value').agg(ex=('cagr_ex','median'),mdd=('mdd','median'),cal=('calmar','median')).round(3).T.to_string())
+    print('교체 주기별',g.groupby(['rebalance','axis_value']).calmar.median().unstack().round(2).to_string());i=c['index'];print('지수',[round(x*100,1) for x in i],'Calmar',round(-i[0]/i[1],2));[print('동일가중',R,[None if x is None else round(x,3) for x in v],'Calmar',round(-v[0]/v[1],2)) for R,v in c['ew'].items()]
