@@ -1,28 +1,28 @@
 {
  "note": "첫 발행 전 — ops-report 가 채운다",
  "daily": {
-  "date": "2026-12-28",
-  "generated": "2026-12-28 19:06",
+  "date": "2026-12-29",
+  "generated": "2026-12-29 19:08",
   "depts": [
    {
     "name": "운용본부",
     "state": "주의",
-    "text": "주문 봇 12-28 정상 실행 · 보유 8종 · 기록 이후 -1.68%(12-24 종가)"
+    "text": "주문 봇 12-29 정상 실행 · 보유 8종 · 기록 이후 -2.02%(12-28 종가) · 손절선 5%p 이내 아이씨티케이"
    },
    {
     "name": "미디어본부",
     "state": "주의",
-    "text": "시황 한국 12-28 · 미국 12-24 · SNS 7일 발행 2건 · 승인 대기 초안 26건"
+    "text": "시황 한국 12-29 · 미국 12-28 · SNS 7일 발행 2건 · 승인 대기 초안 22건"
    },
    {
     "name": "제품본부",
     "state": "정상",
-    "text": "화면 숫자 대조 22/22(12-28 12:18) · 고객 의견 미처리 0건"
+    "text": "화면 숫자 대조 22/22(12-29 13:57) · 고객 의견 미처리 0건"
    },
    {
     "name": "데이터센터",
     "state": "주의",
-    "text": "기준값 점검 82/86(12-28) · 신선도 47/48 · 전 종목 대조 불일치 68건 · 자동 작업 실패 2개"
+    "text": "기준값 점검 78/86(12-29) · 신선도 45/48 · 전 종목 대조 불일치 66건 · 자동 작업 실패 2개"
    },
    {
     "name": "리스크실",
@@ -40,8 +40,8 @@
     "detail": "12-26 19:13 · 실패 단계: 일봉 표본(🎮 매매 실험실)",
     "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51932944567",
     "first": "2026-12-22",
-    "last": "2026-12-28",
-    "days": 7
+    "last": "2026-12-29",
+    "days": 8
    },
    {
     "src": "posts",
@@ -49,11 +49,11 @@
     "dept": "미디어본부",
     "level": "주의",
     "title": "SNS 발행 최근 7일 2건(기준 5건)",
-    "detail": "승인 대기 초안 26건",
+    "detail": "승인 대기 초안 22건",
     "link": "",
     "first": "2026-12-22",
-    "last": "2026-12-28",
-    "days": 7
+    "last": "2026-12-29",
+    "days": 8
    },
    {
     "src": "posts",
@@ -64,8 +64,8 @@
     "detail": "",
     "link": "",
     "first": "2026-12-24",
-    "last": "2026-12-28",
-    "days": 5
+    "last": "2026-12-29",
+    "days": 6
    },
    {
     "src": "data",
@@ -76,20 +76,20 @@
     "detail": "주문 봇이 마지막 거래일에 실제로 돌았는가",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
     "first": "2026-12-22",
-    "last": "2026-12-28",
-    "days": 7
+    "last": "2026-12-29",
+    "days": 8
    },
    {
     "src": "verify",
     "key": "verify:new",
     "dept": "데이터센터",
     "level": "주의",
-    "title": "데이터 불일치 새로 발생 7건",
-    "detail": "Quince Therapeutics, Inc.(묵은 값) / Aterian, Inc., Eos Energy Enterprises, Inc., Eve Holding, Inc., Fold Holdings, Inc. 외 2(따로 받은 같은 값)",
+    "title": "데이터 불일치 새로 발생 24건",
+    "detail": "Indaptus Therapeutics, Inc., JETBLUE AIRWAYS CORP, LESAKA TECHNOLOGIES INC, Lucky Strike Entertainment Corp 외 11(묵은 값) / Indaptus Therapeutics, Inc., Strategy Inc, NETLIST INC, Ondas Inc. 외 4(따로 받은 같은 값) / 두산밥캣(따로 받은 같은 ",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
     "first": "2026-12-26",
-    "last": "2026-12-28",
-    "days": 3
+    "last": "2026-12-29",
+    "days": 4
    },
    {
     "src": "verify",
@@ -97,11 +97,11 @@
     "dept": "데이터센터",
     "level": "주의",
     "title": "데이터 불일치 미해결",
-    "detail": "미국 시총에 쓴 주가가 화면 현재가와 다르다 16 / 시총 상위 300위 안인데 최근 재무가 비어 있다 16 / 한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 6 / 한국 분기 매출이 음수다 5 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다르다 4 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 ",
+    "detail": "미국 시총에 쓴 주가가 화면 현재가와 다르다 18 / 한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 시총 상위 300위 안인데 최근 재무가 비어 있다 10 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 8 / 한국 분기 매출이 음수다 5 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다르다 3 ",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
     "first": "2026-12-26",
-    "last": "2026-12-28",
-    "days": 3
+    "last": "2026-12-29",
+    "days": 4
    },
    {
     "src": "data",
@@ -112,8 +112,8 @@
     "detail": "",
     "link": "",
     "first": "2026-12-28",
-    "last": "2026-12-28",
-    "days": 1
+    "last": "2026-12-29",
+    "days": 2
    },
    {
     "src": "data",
@@ -124,8 +124,8 @@
     "detail": "한국 종목 가격이 거래소 정규장 종가와 같은가",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
     "first": "2026-12-28",
-    "last": "2026-12-28",
-    "days": 1
+    "last": "2026-12-29",
+    "days": 2
    },
    {
     "src": "data",
@@ -136,8 +136,8 @@
     "detail": "미국·한국 각각 승자100·대조100 표본이 있고, 승자 중앙 상승이 2배 이상인가",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
     "first": "2026-12-28",
-    "last": "2026-12-28",
-    "days": 1
+    "last": "2026-12-29",
+    "days": 2
    },
    {
     "src": "data",
@@ -148,20 +148,104 @@
     "detail": "market.db 백업이 Release 에 있는가",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
     "first": "2026-12-28",
-    "last": "2026-12-28",
-    "days": 1
+    "last": "2026-12-29",
+    "days": 2
    },
    {
     "src": "ci",
-    "key": "ci:platform-watch",
-    "dept": "리스크실",
+    "key": "ci:weekly-profile",
+    "dept": "데이터센터",
     "level": "주의",
-    "title": "자동 작업 실패: platform-watch",
-    "detail": "12-28 10:23 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
-    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52201762308",
-    "first": "2026-12-25",
-    "last": "2026-12-28",
-    "days": 4
+    "title": "자동 작업 실패: weekly-profile",
+    "detail": "12-29 18:29 · 실패 단계: KR 분기재무 실패 보고 · KR 분기재무 갱신 실패 — 위 'KR 분기재무 갱신' 로그 확인(네이버 구조 변경·차단·DART 대비 불일치)",
+    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52474834130",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
+   },
+   {
+    "src": "data",
+    "key": "fresh:results/index_valuation_long.json",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "자료 갱신 정지: results/index_valuation_long.json",
+    "detail": "",
+    "link": "",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
+   },
+   {
+    "src": "data",
+    "key": "fresh:results/krx_extra.json",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "자료 갱신 정지: results/krx_extra.json",
+    "detail": "",
+    "link": "",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
+   },
+   {
+    "src": "data",
+    "key": "heal:index-valuation-long",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "자동 복구 반복 실패: index-valuation-long",
+    "detail": "2회 재실행",
+    "link": "",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
+   },
+   {
+    "src": "data",
+    "key": "known:가격 곡선",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "기준값 점검 실패: 가격 곡선 1건",
+    "detail": "TSLA·NVDA·AAPL 곡선이 있고 마지막 날짜가 14일 이내인가",
+    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
+   },
+   {
+    "src": "data",
+    "key": "known:미국 시총",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "기준값 점검 실패: 미국 시총 1건",
+    "detail": "시총 $3억+ 종목의 90% 이상이 최근 3일 안의 종가로 시총이 계산됐는가",
+    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
+   },
+   {
+    "src": "data",
+    "key": "known:주도주",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "기준값 점검 실패: 주도주 1건",
+    "detail": "신호 주차가 14일 이내인가",
+    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
+   },
+   {
+    "src": "data",
+    "key": "known:지수 밸류에이션(나스닥)",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "기준값 점검 실패: 지수 밸류에이션(나스닥) 1건",
+    "detail": "나스닥 우리 합산 PER 이 10~80배이고 최근 2주 안 값인가",
+    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+    "first": "2026-12-29",
+    "last": "2026-12-29",
+    "days": 1
    },
    {
     "src": "diary",
@@ -172,22 +256,22 @@
     "detail": "변경 이력은 있으나 쉬운 말 기록이 없음 — docs/diary 에 작성",
     "link": "",
     "first": "2026-12-28",
-    "last": "2026-12-28",
-    "days": 1
+    "last": "2026-12-29",
+    "days": 2
    }
   ],
   "new": [
-   "known:기간 수익률",
-   "known:익절 래칫",
-   "known:퀀트 패널",
-   "fresh:data/krx_stock_flow.parquet",
-   "diary:2026-12-25"
+   "known:주도주",
+   "known:가격 곡선",
+   "known:미국 시총",
+   "known:지수 밸류에이션(나스닥)",
+   "fresh:results/krx_extra.json",
+   "fresh:results/index_valuation_long.json",
+   "heal:index-valuation-long",
+   "ci:weekly-profile"
   ],
   "solved": [
-   "휴장일 주문 거절 1건",
-   "자동 작업 실패: swing-stations",
-   "기준값 점검 실패: 전수 백테스트 1건",
-   "자동 작업 실패: daily-refresh"
+   "자동 작업 실패: platform-watch"
   ],
   "unread": {},
   "owner": [
@@ -205,7 +289,7 @@
     "link": "https://github.com/pcy604/stock-dashboard/issues/new?template=ext-audit.md"
    }
   ],
-  "headline": "미해결 지적 12건(중대 없음) · 신규 5 · 해소 4"
+  "headline": "미해결 지적 19건(중대 없음) · 신규 8 · 해소 1"
  },
  "issues": {
   "ci:research-ratchet": {
@@ -217,8 +301,8 @@
    "detail": "12-26 19:13 · 실패 단계: 일봉 표본(🎮 매매 실험실)",
    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/51932944567",
    "first": "2026-12-22",
-   "last": "2026-12-28",
-   "days": 7
+   "last": "2026-12-29",
+   "days": 8
   },
   "sns:few": {
    "src": "posts",
@@ -226,11 +310,11 @@
    "dept": "미디어본부",
    "level": "주의",
    "title": "SNS 발행 최근 7일 2건(기준 5건)",
-   "detail": "승인 대기 초안 26건",
+   "detail": "승인 대기 초안 22건",
    "link": "",
    "first": "2026-12-22",
-   "last": "2026-12-28",
-   "days": 7
+   "last": "2026-12-29",
+   "days": 8
   },
   "sns:failed": {
    "src": "posts",
@@ -241,8 +325,8 @@
    "detail": "",
    "link": "",
    "first": "2026-12-24",
-   "last": "2026-12-28",
-   "days": 5
+   "last": "2026-12-29",
+   "days": 6
   },
   "known:실전 봇": {
    "src": "data",
@@ -253,20 +337,20 @@
    "detail": "주문 봇이 마지막 거래일에 실제로 돌았는가",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
    "first": "2026-12-22",
-   "last": "2026-12-28",
-   "days": 7
+   "last": "2026-12-29",
+   "days": 8
   },
   "verify:new": {
    "src": "verify",
    "key": "verify:new",
    "dept": "데이터센터",
    "level": "주의",
-   "title": "데이터 불일치 새로 발생 7건",
-   "detail": "Quince Therapeutics, Inc.(묵은 값) / Aterian, Inc., Eos Energy Enterprises, Inc., Eve Holding, Inc., Fold Holdings, Inc. 외 2(따로 받은 같은 값)",
+   "title": "데이터 불일치 새로 발생 24건",
+   "detail": "Indaptus Therapeutics, Inc., JETBLUE AIRWAYS CORP, LESAKA TECHNOLOGIES INC, Lucky Strike Entertainment Corp 외 11(묵은 값) / Indaptus Therapeutics, Inc., Strategy Inc, NETLIST INC, Ondas Inc. 외 4(따로 받은 같은 값) / 두산밥캣(따로 받은 같은 ",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
    "first": "2026-12-26",
-   "last": "2026-12-28",
-   "days": 3
+   "last": "2026-12-29",
+   "days": 4
   },
   "verify:open": {
    "src": "verify",
@@ -274,11 +358,11 @@
    "dept": "데이터센터",
    "level": "주의",
    "title": "데이터 불일치 미해결",
-   "detail": "미국 시총에 쓴 주가가 화면 현재가와 다르다 16 / 시총 상위 300위 안인데 최근 재무가 비어 있다 16 / 한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 6 / 한국 분기 매출이 음수다 5 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다르다 4 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 ",
+   "detail": "미국 시총에 쓴 주가가 화면 현재가와 다르다 18 / 한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 시총 상위 300위 안인데 최근 재무가 비어 있다 10 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 8 / 한국 분기 매출이 음수다 5 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다르다 3 ",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
    "first": "2026-12-26",
-   "last": "2026-12-28",
-   "days": 3
+   "last": "2026-12-29",
+   "days": 4
   },
   "fresh:data/krx_stock_flow.parquet": {
    "src": "data",
@@ -289,8 +373,8 @@
    "detail": "",
    "link": "",
    "first": "2026-12-28",
-   "last": "2026-12-28",
-   "days": 1
+   "last": "2026-12-29",
+   "days": 2
   },
   "known:기간 수익률": {
    "src": "data",
@@ -301,8 +385,8 @@
    "detail": "한국 종목 가격이 거래소 정규장 종가와 같은가",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
    "first": "2026-12-28",
-   "last": "2026-12-28",
-   "days": 1
+   "last": "2026-12-29",
+   "days": 2
   },
   "known:익절 래칫": {
    "src": "data",
@@ -313,8 +397,8 @@
    "detail": "미국·한국 각각 승자100·대조100 표본이 있고, 승자 중앙 상승이 2배 이상인가",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
    "first": "2026-12-28",
-   "last": "2026-12-28",
-   "days": 1
+   "last": "2026-12-29",
+   "days": 2
   },
   "known:퀀트 패널": {
    "src": "data",
@@ -325,20 +409,104 @@
    "detail": "market.db 백업이 Release 에 있는가",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
    "first": "2026-12-28",
-   "last": "2026-12-28",
+   "last": "2026-12-29",
+   "days": 2
+  },
+  "ci:weekly-profile": {
+   "src": "ci",
+   "key": "ci:weekly-profile",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "자동 작업 실패: weekly-profile",
+   "detail": "12-29 18:29 · 실패 단계: KR 분기재무 실패 보고 · KR 분기재무 갱신 실패 — 위 'KR 분기재무 갱신' 로그 확인(네이버 구조 변경·차단·DART 대비 불일치)",
+   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52474834130",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
    "days": 1
   },
-  "ci:platform-watch": {
-   "src": "ci",
-   "key": "ci:platform-watch",
-   "dept": "리스크실",
+  "fresh:results/index_valuation_long.json": {
+   "src": "data",
+   "key": "fresh:results/index_valuation_long.json",
+   "dept": "데이터센터",
    "level": "주의",
-   "title": "자동 작업 실패: platform-watch",
-   "detail": "12-28 10:23 · 실패 단계: L1 — 플랫폼 상태 · 워크플로 research-exhaustive 실행되지 않음 (state=disabled_manually) — 멈추는 것: 그 워크플로의 산출물 전부 / 대체: 없음 — 직접 켜거나 수동 실행",
-   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52201762308",
-   "first": "2026-12-25",
-   "last": "2026-12-28",
-   "days": 4
+   "title": "자료 갱신 정지: results/index_valuation_long.json",
+   "detail": "",
+   "link": "",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
+   "days": 1
+  },
+  "fresh:results/krx_extra.json": {
+   "src": "data",
+   "key": "fresh:results/krx_extra.json",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "자료 갱신 정지: results/krx_extra.json",
+   "detail": "",
+   "link": "",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
+   "days": 1
+  },
+  "heal:index-valuation-long": {
+   "src": "data",
+   "key": "heal:index-valuation-long",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "자동 복구 반복 실패: index-valuation-long",
+   "detail": "2회 재실행",
+   "link": "",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
+   "days": 1
+  },
+  "known:가격 곡선": {
+   "src": "data",
+   "key": "known:가격 곡선",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "기준값 점검 실패: 가격 곡선 1건",
+   "detail": "TSLA·NVDA·AAPL 곡선이 있고 마지막 날짜가 14일 이내인가",
+   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
+   "days": 1
+  },
+  "known:미국 시총": {
+   "src": "data",
+   "key": "known:미국 시총",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "기준값 점검 실패: 미국 시총 1건",
+   "detail": "시총 $3억+ 종목의 90% 이상이 최근 3일 안의 종가로 시총이 계산됐는가",
+   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
+   "days": 1
+  },
+  "known:주도주": {
+   "src": "data",
+   "key": "known:주도주",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "기준값 점검 실패: 주도주 1건",
+   "detail": "신호 주차가 14일 이내인가",
+   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
+   "days": 1
+  },
+  "known:지수 밸류에이션(나스닥)": {
+   "src": "data",
+   "key": "known:지수 밸류에이션(나스닥)",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "기준값 점검 실패: 지수 밸류에이션(나스닥) 1건",
+   "detail": "나스닥 우리 합산 PER 이 10~80배이고 최근 2주 안 값인가",
+   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
+   "first": "2026-12-29",
+   "last": "2026-12-29",
+   "days": 1
   },
   "diary:2026-12-25": {
    "src": "diary",
@@ -349,8 +517,8 @@
    "detail": "변경 이력은 있으나 쉬운 말 기록이 없음 — docs/diary 에 작성",
    "link": "",
    "first": "2026-12-28",
-   "last": "2026-12-28",
-   "days": 1
+   "last": "2026-12-29",
+   "days": 2
   }
  },
  "history": [
@@ -466,9 +634,25 @@
     "자동 작업 실패: daily-refresh"
    ],
    "incidents": []
+  },
+  {
+   "date": "2026-12-29",
+   "states": {
+    "운용본부": "주의",
+    "미디어본부": "주의",
+    "제품본부": "정상",
+    "데이터센터": "주의",
+    "리스크실": "주의"
+   },
+   "n": 19,
+   "grave": 0,
+   "solved": [
+    "자동 작업 실패: platform-watch"
+   ],
+   "incidents": []
   }
  ],
- "asof": "2026-12-28",
+ "asof": "2026-12-29",
  "weekly": {
   "week": "2026-12-21",
   "end": "2026-12-27",
