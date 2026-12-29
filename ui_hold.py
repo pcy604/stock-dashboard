@@ -4,6 +4,7 @@
 팩터마다 기간별 Best·Worst 구간을 대표로 보여 주고, 누르면 모든 구간을 편다(처음에는 양 끝 구간이었으나 한국은 Best 176칸 중 129칸이 양 끝이 아니었다).
 수익률 ↔ MDD(보유하는 동안 고점 대비 가장 많이 떨어진 폭의 평균), 동일가중 ↔ 시총 비중, 평균 ↔ 중앙값을 바꿔 볼 수 있다(처음은 수익률 · 동일가중 · 평균, 2026-12-28 차니).
 기본은 실제 수익률 그대로. '지수를 이긴 칸만 강조'는 원하는 사람만 켜는 선택 사항이다.
+신호(52주 신고가·흑자 전환 등 8개)는 Best·Worst 대신 해당·해당 안 함 두 줄로 보여 준다(2026-12-29 차니).
 배치(2026-12-29 차니): 펀더멘털은 위에서 좌우 반씩, 굵은 줄 아래 왼쪽은 밸류에이션 · 오른쪽은 기술적 지표. 좁은 화면은 한 줄로.
 누를 때마다 서버를 다시 돌리지 않도록 강조·펼치기·칸 비교는 브라우저 안에서 끝낸다.
 색은 연구실 다른 그림과 같다(한국 + 빨강 / − 파랑 · 미국 + 초록 / − 빨강, ui_exhaustive.COL · NEG). 글자의 부호는 빼고 색으로만 구분한다.
@@ -23,6 +24,7 @@ ABOUT = {'KR': '한국은 전체 종목(상장폐지 포함), 2004년부터이�
          'US': '미국은 시가총액 30억 달러 이상, 2010년부터이며 상장폐지 종목이 빠져 있어 실제보다 높게 나올 수 있습니다.'}
 
 GROUP = {'펀더멘털': ('rev_yoy', 'op_yoy', 'ni_yoy', 'rev_qoq', 'opm', 'roe', 'oi_g', 'debt'), '밸류에이션': ('per', 'psr', 'pbr'), '기술적 지표': ()}     # 앞의 둘에 없으면 기술적 지표
+YN = ('해당', '해당 안 함')                                   # 신호는 구간이 아니라 둘로 나뉜다(2026-12-29 차니)
 
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=1)
@@ -58,6 +60,7 @@ def rows(EX, mk: str, m: dict) -> list:
                 few = []
             if j < len(lab):
                 out.append([nm, lab[j], 0, *got[str(j)]])
+    out += [[EX.SIG[s], YN[int(j)], 0, *g] for s, got in m.get('s', {}).items() for j, g in got.items()]
     return out
 
 
@@ -111,22 +114,23 @@ export default function({data,parentElement:R}){
   const cell=(v,i,off,id,t,sub='')=>{if(v==null)return'<td></td>';const[b,k]=hex(v,mx[i]);return`<td><button ${id} ${sub?`title="${sub}"`:""} class="${off?'off':''}" style="background:${b};color:${k}" aria-label="${t} ${sub} ${P[i]} ${f(v)}">${Math.abs(v).toFixed(1)}</button></td>`};
   const head='<thead><tr><th class="f"></th><th class="b"></th>'+P.map(p=>`<th>${p}</th>`).join('')+'</tr></thead>',tbl=(b,c='')=>`<table class="map ${c}">${head}<tbody>${b}</tbody></table>`;
   const top=[['전 종목',M.avg],[ix,M.idx]].map(([n,a])=>`<tr><th class="f" colspan="2" scope="row"><span>${n}</span></th>${a.map((v,i)=>cell(v,i,false,'',n)).join('')}</tr>`),H={};
-  let n=0,w=0,net=0;
+  let n=[0,0],w=[0,0],net=[0,0];const sg=nm=>M.group[nm]==='신호',add=(k,r,i)=>{const x=win(r,i);n[k]++;w[k]+=x;net[k]+=r[3][i]-M.cost>r[4][i];return x};
   names.forEach(nm=>{const a=esc(nm),o=S.open.has(nm),L=real.filter(r=>r[0]===nm),all=o?M.rows.filter(r=>r[0]===nm):[];
    let h='';
+   if(sg(nm)){L.forEach((r,z)=>{h+=`<tr class="${z===L.length-1?'w':''}">`+(z?'':`<th class="f" scope="rowgroup" rowspan="${L.length}"><span>${a}</span></th>`)+`<th class="b" scope="row">${esc(r[1])}</th>`+P.map((_,i)=>r[3][i]==null?'<td></td>':cell(r[3][i],i,S.beat&&!add(1,r,i),`data-k="${esc(key(r))}" data-t="" data-i="${i}"`,a+' '+esc(r[1]))).join('')+'</tr>'});H[nm]=h;return}
    [['Best',pick(L,1)],['Worst',pick(L,-1)]].forEach(([t,B],k)=>{h+=`<tr class="bw${k?' w':''}">`+(k?'':`<th class="f" scope="rowgroup" rowspan="${2+all.length}"><button class="fx" data-f="${a}" aria-expanded="${o}">${a} <em>${o?'접기 ▴':cnt(nm)+'개 ▾'}</em></button></th>`)+`<th class="b" scope="row"><b>${t}</b> ${main(B)}</th>`;
-    B.forEach((r,i)=>{if(!r){h+='<td></td>';return}const x=win(r,i);n++;w+=x;net+=r[3][i]-M.cost>r[4][i];h+=cell(r[3][i],i,S.beat&&!x,`data-k="${esc(key(r))}" data-t="${t}" data-i="${i}"`,a+' '+t,esc(r[1]))});h+='</tr>'});
+    B.forEach((r,i)=>{if(!r){h+='<td></td>';return}const x=add(0,r,i);h+=cell(r[3][i],i,S.beat&&!x,`data-k="${esc(key(r))}" data-t="${t}" data-i="${i}"`,a+' '+t,esc(r[1]))});h+='</tr>'});
    all.forEach((r,z)=>{const l=esc(r[1]);h+=`<tr class="${z===all.length-1?'w':''}"><th class="b" scope="row">${l}</th>`;
     if(r[2]===2){h+=`<td colspan="8" class="few">해당 종목이 평균 ${data.few}개 미만이라 표시하지 않습니다.</td></tr>`;return}
     P.forEach((_,i)=>{h+=cell(r[3][i],i,S.beat&&!win(r,i),`data-k="${esc(key(r))}" data-t="" data-i="${i}"`,a+' '+l)});h+='</tr>'});H[nm]=h});
-  const by=g=>names.filter(n=>M.group[n]===g).map(n=>H[n]),A=by('펀더멘털'),k2=Math.ceil(A.length/2),one=names.length===1,G=t=>`<p class="g">${t}</p>`,half=g=>`<div class="half">${G(g)}${tbl(by(g).join(''))}</div>`;
+  const by=g=>names.filter(n=>M.group[n]===g).map(n=>H[n]),A=by('펀더멘털'),Z=by('신호'),k2=Math.ceil(A.length/2),one=data.one,G=t=>`<p class="g">${t}</p>`,half=g=>`<div class="half">${G(g)}${tbl(by(g).join(''))}</div>`;
   $('.card').classList.toggle('one',one);
-  $('.grid').innerHTML=one?tbl(top.join('')+H[names[0]]):tbl(top[0])+tbl(top[1],'c2')+G('펀더멘털')+tbl(A.slice(0,k2).join(''))+tbl(A.slice(k2).join(''),'c2')+'<div class="line"></div>'+half('밸류에이션')+half('기술적 지표');
+  $('.grid').innerHTML=one?tbl(top.join('')+names.map(n=>H[n]).join('')):tbl(top[0])+tbl(top[1],'c2')+G('펀더멘털')+tbl(A.slice(0,k2).join(''))+tbl(A.slice(k2).join(''),'c2')+'<div class="line"></div>'+half('밸류에이션')+half('기술적 지표')+(Z.length?'<div class="line"></div>'+G('신호')+tbl(Z.slice(0,Math.ceil(Z.length/2)).join(''))+tbl(Z.slice(Math.ceil(Z.length/2)).join(''),'c2'):'');
   $('.beat').checked=S.beat;R.querySelectorAll('[data-w]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.w===S.w));R.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===S.d));R.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===S.a));$('.up').hidden=dd;[['.up i',0],['.dn',1]].forEach(([q,k])=>{$(q).style.background=`rgb(${M0.hue[k]})`});$('.bt').textContent=dd?'지수보다 덜 떨어진 칸만 강조':'지수를 이긴 칸만 강조';
   $('.bar .seg').innerHTML=D.length>1?D.map((m,i)=>`<button data-m="${i}" aria-pressed="${i===S.m}">${m.name}</button>`).join(''):'';
   const i=S.sel&&S.sel[1],s=S.sel&&real.find(r=>key(r)===S.sel[0]);
   $('.say').textContent=s&&s[3][i]!=null?`${s[0]} ${s[1]}, ${P[i]} 보유: ${S.a?'중앙값':'평균'} ${dd?'MDD ':''}${f(s[3][i])} · 같은 기간 ${M.ix} ${f(s[4][i])} · ${dd?(win(s,i)?'지수보다 덜 떨어짐':'지수보다 더 떨어짐'):'지수 '+(win(s,i)?'상회':'하회')}`
-   :S.beat&&dd?`${M.ix}보다 덜 떨어진 Best·Worst 칸 ${n}개 중 ${w}개`:S.beat?`${M.ix}${M.jo} 이긴 Best·Worst 칸 ${n}개 중 ${w}개 · 매매 비용까지 빼면 ${net}개`:(S.a?'중앙값은 매주 매수한 결과를 줄 세웠을 때 가운데 값입니다. ':'')+(dd?`MDD는 보유하는 동안 고점에서 가장 많이 떨어진 폭의 ${S.a?'중앙값':'평균'}입니다. 가장 덜 떨어진 구간이 Best, 가장 많이 떨어진 구간이 Worst입니다. `:'팩터마다 그 기간의 수익률이 가장 높은 구간(Best)과 가장 낮은 구간(Worst)입니다. ')+'\'외\'는 기간에 따라 다른 구간이 나온다는 뜻이며, 칸을 누르면 그 구간이 표시됩니다.';
+   :S.beat?(dd?`${M.ix}보다 덜 떨어진 `:`${M.ix}${M.jo} 이긴 `)+[['Best·Worst 칸',0],['신호 칸',1]].filter(([,k])=>n[k]).map(([t,k])=>`${t} ${n[k]}개 중 ${w[k]}개`+(dd?'':`(매매 비용까지 빼면 ${net[k]}개)`)).join(' · '):(S.a?'중앙값은 매주 매수한 결과를 줄 세웠을 때 가운데 값입니다. ':'')+(dd?`MDD는 보유하는 동안 고점에서 가장 많이 떨어진 폭의 ${S.a?'중앙값':'평균'}입니다. `:'')+(names.some(n=>!sg(n))?(dd?'가장 덜 떨어진 구간이 Best, 가장 많이 떨어진 구간이 Worst입니다. ':'팩터마다 그 기간의 수익률이 가장 높은 구간(Best)과 가장 낮은 구간(Worst)입니다. ')+'\'외\'는 기간에 따라 다른 구간이 나온다는 뜻이며, 칸을 누르면 그 구간이 표시됩니다.':'')+(names.some(sg)?' 신호는 해당하는 종목과 해당하지 않는 종목으로 나눴습니다.':'');
   if(s)$(`[data-k="${CSS.escape(S.sel[0])}"][data-t="${S.sel[2]}"][data-i="${i}"]`)?.classList.add('sel');
  }
  const click=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;let back;
@@ -144,25 +148,35 @@ export default function({data,parentElement:R}){
 '''
 
 
-def payload(EX, mkts: list, d: dict, only: str = '') -> dict:
-    d = dict(d, **{m: dict(d[m], f={only: d[m]['f'][only]}) for m in mkts if m in d and only in d[m]['f']})
-    M = [dict(name=EX.MK[m], hue=[[int(c[m][i:i + 2], 16) for i in (1, 3, 5)] for c in (EX.COL, EX.NEG)], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m], group={EX._fname(f): group(f) for f in d[m]['f']}, avg=[[[d[m]['avg'], d[m]['avg_w']], [d[m]['mdd'], d[m]['mdd_w']]], [d[m]['med'][:2], d[m]['med'][2:]]], idx=[[d[m]['idx'], d[m]['idx_mdd']], d[m]['idx_med']], rows=rows(EX, m, d[m])) for m in mkts if m in d]
-    return dict(m=M, span=[SPAN[w] for w in d['weeks']], few=d['few'], open=[EX._fname(only)] if only else [])
+def _only(m: dict, only: list) -> dict:
+    """고른 팩터·신호만 남긴다."""
+    return dict(m, f={k: v for k, v in m['f'].items() if k in only}, s={k: v for k, v in m.get('s', {}).items() if k in only})
 
 
-def render(EX, mkts: list, tsrc, only: str = ''):
-    """only = 팩터 하나만, 모든 구간을 펼쳐서."""
+def payload(EX, mkts: list, d: dict, only: list = ()) -> dict:
+    d = {m: _only(d[m], only) if only else d[m] for m in mkts if m in d} | {k: d[k] for k in ('weeks', 'few')}
+    M = [dict(name=EX.MK[m], hue=[[int(c[m][i:i + 2], 16) for i in (1, 3, 5)] for c in (EX.COL, EX.NEG)], ix=INDEX[m][0], jo=INDEX[m][1], cost=COST[m],
+              group={EX._fname(f): group(f) for f in d[m]['f']} | {EX.SIG[s]: '신호' for s in d[m].get('s', {})},
+              avg=[[[d[m]['avg'], d[m]['avg_w']], [d[m]['mdd'], d[m]['mdd_w']]], [d[m]['med'][:2], d[m]['med'][2:]]], idx=[[d[m]['idx'], d[m]['idx_mdd']], d[m]['idx_med']], rows=rows(EX, m, d[m])) for m in mkts if m in d]
+    return dict(m=M, span=[SPAN[w] for w in d['weeks']], few=d['few'], one=bool(only), open=[EX._fname(f) for f in only if f not in EX.SIG])
+
+
+def render(EX, mkts: list, tsrc, only: list = ()):
+    """only = 고른 팩터·신호만. 팩터는 모든 구간을 펼쳐서."""
     if not os.path.exists(PATH):
         st.info('보유 기간별 수익률 자료가 없습니다.')
         return
     d = _load(os.path.getmtime(PATH))
-    ms = [m for m in mkts if m in d and (not only or only in d[m]['f'])]
+    has = lambda m: [x for x in only if x in d[m]['f'] or x in d[m].get('s', {})]
+    ms = [m for m in mkts if m in d and (not only or has(m))]
     if not ms:
-        st.info('이 팩터는 보유 기간별로 측정한 자료가 없습니다.')
+        st.info('고른 항목은 보유 기간별로 측정한 자료가 없습니다.')
         return
-    st.markdown('**보유 기간별 수익률·MDD(%)** — 구간에 드는 종목을 주 첫 거래일 시가에 전부 매수하고 해당 기간 뒤에 매도한 결과입니다. 매주 매수한 결과들의 평균이나 중앙값으로 볼 수 있습니다.')
-    st.components.v2.component('hold_map', html=HTML, css=CSS, js=JS)(data=payload(EX, ms, d, only), key='exh_hold_' + '_'.join(ms + [only] * bool(only)))
+    st.markdown('**보유 기간별 수익률·MDD(%)** — 구간에 드는 종목을 주 첫 거래일 시가에 전부 매수하고 해당 기간 뒤에 매도한 결과입니다. 매주 매수한 결과들의 평균이나 중앙값으로 볼 수 있습니다.'
+                + (' 고른 항목을 함께 적용한 결과가 아니라 하나씩 따로 측정한 결과입니다.' if len(only) > 1 else ''))
+    st.components.v2.component('hold_map', html=HTML, css=CSS, js=JS)(data=payload(EX, ms, d, only), key='exh_hold_' + '_'.join([*ms, *only]))
     st.caption('배당을 포함합니다. 동일가중은 종목마다 같은 금액, 시총 비중은 매수 시점의 시가총액에 비례한 금액입니다. 시총 비중은 구간에서 가장 큰 종목 하나가 보통 한국 26%, 미국 19%를 차지합니다. 지수는 같은 주끼리 비교했습니다. MDD는 매수한 날 시가부터 매도하는 날까지 매일 종가로 잰 값이며, 가장 심했던 한 번이 아니라 매주 매수한 결과의 평균 또는 중앙값입니다. 표의 수익률은 매매 비용을 빼기 전이며, 한 번 사고팔 때 비용은 '
                + ' · '.join(f'{EX.MK[m]} {COST[m]}%' for m in ms) + '로 계산했습니다. ' + ' '.join(ABOUT[m] for m in ms)
+               + (' 흑자 전환과 이익 가속의 \'해당 안 함\'은 전년과 비교할 실적이 있는 종목만 셌습니다.' if not only or {'흑자전환', '이익가속'} & set(only) else '')
                + ' 위에서 고른 기간과 최소 매도 건수는 이 표에 적용되지 않습니다. 과거 성적이며 앞으로의 수익을 뜻하지 않습니다.')
     tsrc('보유 기간별 수익률 측정', asof=d['asof'])

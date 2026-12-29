@@ -71,7 +71,7 @@ def test_펀더멘털_밸류에이션_기술적_지표로_묶는다():
         g = [H.group(f) for f in D[m]['f']]
         assert [g.count(x) for x in H.GROUP] == [8, 3, 11]
         R = [H.payload(U, [m], D)['m'][0]['group'][x[0]] for x in H.rows(U, m, D[m])]
-        assert R == sorted(R, key=list(H.GROUP).index)          # 묶음이 섞이지 않는다
+        assert R == sorted(R, key=[*H.GROUP, '신호'].index)          # 묶음이 섞이지 않는다
 
 
 def test_MDD는_매일_종가로_재서_한_주도_0이_아니다():
@@ -79,3 +79,21 @@ def test_MDD는_매일_종가로_재서_한_주도_0이_아니다():
     for m in ('KR', 'US'):
         assert max(D[m]['med'][2][0], D[m]['med'][3][0], D[m]['idx_med'][1][0]) < -.5
         assert all(g[k][0] < -.1 for b in D[m]['f'].values() for g in b.values() for k in (3, 5, 9, 11) if g[k][0] is not None)
+
+
+def test_이분법_신호_8개도_해당과_해당_안_함으로_나온다():
+    """52주 신고가를 골라도 보유 기간별 수익률이 없었다(2026-12-29 차니)."""
+    for m in ('KR', 'US'):
+        assert list(D[m]['s']) == list(U.SIG)
+        R = [r for r in H.rows(U, m, D[m]) if r[0] in U.SIG.values()]
+        assert [r[1] for r in R] == list(H.YN) * 8 and all(len(r) == 15 and None not in r[3] for r in R)
+        for g in D[m]['s'].values():                              # 비교 지수는 전체와 거의 같다(해당 종목이 0개인 주만 빠진다)
+            assert all(abs(x - y) < .5 for b in '01' for x, y in zip(g[b][1], D[m]['idx'])) and all(max(g[b][k]) <= 0 for b in '01' for k in (3, 5, 9, 11))
+
+
+def test_고른_팩터와_신호만_표에_남는다():
+    p = H.payload(U, ['KR', 'US'], D, ['pbr', '52주신고가'])
+    assert [{r[0] for r in x['rows']} for x in p['m']] == [{'PBR', '52주 신고가'}] * 2 and p['one'] and p['open'] == ['PBR']
+    p = H.payload(U, ['KR'], D, ['거래량 1.5배'])
+    assert [r[:2] for r in p['m'][0]['rows']] == [['거래량 1.5배', '해당'], ['거래량 1.5배', '해당 안 함']] and p['open'] == []
+    assert not H.payload(U, ['KR'], D)['one']

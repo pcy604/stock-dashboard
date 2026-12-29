@@ -267,3 +267,11 @@ def test_표의_칸_폭은_내용에_맞춰_좁고_긴_글은_상한에서_멈�
     d = pd.DataFrame({'시장': ['KR'], '조건': [4], '밸류에이션': ['-'], '매수 규칙': ['가' * 200], 'CAGR(%)': [25.7]})
     w = {c: U._colw(d, c) for c in d}
     assert w['시장'] < 60 and w['조건'] < 60 and w['밸류에이션'] < 100 and w['CAGR(%)'] < 90 and w['매수 규칙'] == U._SPLIT_W['매수 규칙']
+
+
+def test_팩터_개수는_신호와_규칙을_빼고_센다():
+    import inspect
+    v = pd.DataFrame({'facs': [U._uid_facs(x) for x in ('p3|0|KR|base', 'p3|1b|KR|pbr:1', 'p3|3|KR|pbr:1~52주신고가', 'p3|2a|KR|pbr:1+ma_x:10-40:3', 'p3|2f|KR|dist_hi:52:9+ma_gap:20:8+pbr:1+psr:0+roe:1+rsi:14:6')] + [None]})
+    assert U._n_facs(v).tolist() == [0, 1, 1, 2, 6, 0]
+    s = inspect.getsource(U._charts)
+    assert "key='exh_nf'" in s and s.index("key='exh_nf'") < s.index('front = _pareto_mk(pick)')      # 최상위와 목록도 고른 개수 안에서

@@ -53,6 +53,9 @@ def draw(rng, U, X, mk, plan):
     if rng.random() < .2:
         s['exh_logic'] = '하나라도 만족'
         d.append('[하나라도]')
+    if rng.random() < .3:                                            # 산점도를 팩터 개수로 나눠 보기
+        s['exh_nf'] = f'{rng.randint(1, 6)}개'
+        d.append(f"[팩터 {s['exh_nf']}]")
     if rng.random() < .2:
         ys = U._year_span()[mk]
         s['exh_per'] = tuple(sorted(rng.sample(ys, 2)))

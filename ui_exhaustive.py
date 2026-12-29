@@ -947,6 +947,11 @@ def _canon(uid: str) -> str:
     return '|'.join(p[:3] + ['+'.join(sorted(head.split('+'))) + ('~' + tail if tail else '')])
 
 
+def _n_facs(v: pd.DataFrame) -> pd.Series:
+    """전략마다 쓴 팩터 개수(신호와 운용 규칙은 세지 않는다)."""
+    return v['facs'].map(lambda t: len(t or ()))
+
+
 def _uid_facs(uid: str) -> tuple:
     """그 칸이 **어떤 팩터를 썼나** 만 뽑는다. `p2|2a|KR|per:0+psr:3~흑자전환` → `('per','psr')`.
 
@@ -2332,11 +2337,11 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     on = lambda kind: [str(k).split('|', 2)[2] for k in st.session_state if str(k).startswith(f'exh_v|{kind}|') and st.session_state[k]]
     fs, gs = sorted(fs, key=lambda f: (f.split(':')[0] not in _F_FIRST, _fname(f))), on('s')
     ruled = bool(_rules_on(on('r')))
-    if len(fs) == 1:
+    if len(fs) == 1 or gs:                       # 신호(52주 신고가 등)도 팩터처럼 보유 기간별로(2026-12-29 차니)
         import ui_hold
         _whole_note(mkts)
-        ui_hold.render(sys.modules[__name__], mkts, tsrc, fs[0])
-    elif len(fs) == 2:
+        ui_hold.render(sys.modules[__name__], mkts, tsrc, (fs if len(fs) == 1 else []) + gs)
+    if len(fs) == 2:
         _trend(D, fs, mkts, min_sell, tsrc, period)
     none = hit is not None and not hit.any()
     #   구간을 좁히면 칸마다 잰 값만으로는 '그 구간을 합친 성적' 을 알 수 없다 — 역시 그 자리에서 계산하게 한다(2026-12-26)
@@ -2348,6 +2353,19 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         #   0개는 성적이 나쁘다는 뜻이 아니라 미리 재 두지 않았다는 뜻이다. 지어내지 않는다.
         st.caption('미리 측정해 둔 결과에는 이 조합이 없어 아래 산점도와 전략 목록은 표시되지 않습니다. 위의 계산 결과를 보면 됩니다.')
         return v[hit]
+    #   팩터 개수별로 나눠 보기(2026-12-29 차니) — 고르면 산점도와 아래 목록이 함께 따른다
+    st.markdown(f'#### 수익과 낙폭{_ptxt(period)}')
+    nf = st.segmented_control('전략에 쓴 팩터 개수', ['전체', *(f'{i}개' for i in range(1, 7))], default='전체', key='exh_nf', width='content') or '전체'
+    byn = hit is None and nf != '전체'             # 개수만 골랐으면 색은 전체를 볼 때와 같게, 눈금은 전체에 맞춰 고정한다 — 개수를 바꿔 가며 견줄 수 있다
+    if nf != '전체':
+        k = _n_facs(v) == int(nf[0])
+        hit = k if hit is None else hit & k
+        cond = ' + '.join(x for x in (cond, f'**팩터 {nf}**') if x)
+        if not hit.any():
+            st.info(f'{cond}에 맞는 전략이 미리 측정한 결과에 없습니다.')
+            return v[hit]
+        if int(nf[0]) >= 3:
+            st.caption('팩터 3개부터는 한 단계 앞에서 지수보다 수익률이 높았던 조합에만 하나씩 붙여 측정했습니다. 우수한 전략의 비율을 1개·2개와 그대로 비교할 수 없습니다.')
     pick = v if hit is None else v[hit]
     front = _pareto_mk(pick)                     # 최상위는 **고른 전략 안에서** 다시 센다
 
@@ -2363,12 +2381,11 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
     #   시장별로 한 장씩 나누고, 색은 **지수보다 많이 벌고 덜 잃은 전략**에만 쓴다. 나머지는 회색으로 남긴다(빼지 않는다).
     bms = {m: _baseline(D, m) for m in mkts}
     num = lambda x: float(x) if x is not None and np.isfinite(float(x)) else None
-    show = pd.concat([pick, front]) if len(front) else pick
+    show = v if byn else pd.concat([pick, front]) if len(front) else pick
     xr = [min(float(show['CAGR'].quantile(.002)), -2.0) - 1, max([float(show['CAGR'].max())] + [num(b.get('BM_CAGR')) or 0 for b in bms.values()]) + 2]
     #   세로축은 **보이는 점까지만**(2026-12-26 차니) — 늘 -100 까지 그리면 아래 절반이 비고 점이 뭉친다. 두 시장은 같은 눈금.
-    lows = [show.loc[show['CAGR'] >= xr[0], 'MDD'].min()] + [num(b.get(k)) for b in bms.values() for k in ('BM_MDD', 'MDD')]
+    lows = [show.loc[show['CAGR'] >= xr[0], 'MDD'].min()] + [num(b.get(q)) for b in bms.values() for q in ('BM_MDD', 'MDD')]
     ylo = max(-103., np.floor(min([float(q) for q in lows if q is not None and np.isfinite(q)] or [-100.]) / 10) * 10 - 3)
-    st.markdown(f'#### 수익과 낙폭{_ptxt(period)}')
     st.markdown((f'{cond} · ' if cond else '') + f'전략 {len(pick):,}개 · 점 하나가 전략 하나이며, 색칠한 영역이 지수보다 많이 벌고 덜 잃은 자리입니다.')
     #   고른 팩터가 있으면 점의 진하기 = 그 팩터의 구간(2026-12-26 차니 — 고른 전략이 어디 있는지, 값이 커질수록 어떤지 안 보였다)
     cf = None
@@ -2385,7 +2402,7 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         fig = go.Figure()
         if bc is not None and bd is not None:
             fig.add_shape(type='rect', x0=bc, x1=xr[1], y0=bd, y1=2, fillcolor=COL[m], opacity=.07, line_width=0, layer='below')
-        rest = one(v.loc[~hit & (v['market'] == m) if hit is not None else slice(0, 0), ['CAGR', 'MDD']])      # 두 열만 — 표를 통째로 복사하면 계산 직후 화면에서 80MB 가 튀었다(2026-12-28)
+        rest = one(v.loc[~hit & (v['market'] == m) if hit is not None and not byn else slice(0, 0), ['CAGR', 'MDD']])      # 두 열만 — 표를 통째로 복사하면 계산 직후 화면에서 80MB 가 튀었다(2026-12-28)
         if len(rest):                                   # 고르지 않은 전략은 더 옅게 깔아 둔다
             fig.add_trace(go.Scattergl(x=rest['CAGR'], y=rest['MDD'], mode='markers', name='고르지 않은 전략', hoverinfo='skip',
                                        marker=dict(size=3, color='#D5DAE2', opacity=.35)))
@@ -2398,7 +2415,7 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
                 fig.add_trace(go.Scattergl(x=d['CAGR'], y=d['MDD'], mode='markers', name=f'고른 전략 {len(s):,}개', customdata=d['uid'], text=_txt(d), hovertemplate='%{text}<extra></extra>',
                                            marker=dict(size=5, opacity=.8, color=d['_b'], cmin=used[0], cmax=max(used[-1], used[0] + 1), colorscale=_SHADE[m],
                                                        colorbar=dict(title=dict(text=_fname(cf), font=dict(size=11)), thickness=10, len=.8, x=1.01, tickvals=tk, ticktext=[_short(cf, i, pl) for i in tk], tickfont=dict(size=10)))))
-        for d, nm, mk in () if cf else ((s[~win], '그 외', dict(size=4, color=_SHADE[m][1][1] if hit is not None else '#A3ABB8', opacity=.7 if hit is not None else .45)),
+        for d, nm, mk in () if cf else ((s[~win], '그 외', dict(size=4, color=_SHADE[m][1][1] if hit is not None and not byn else '#A3ABB8', opacity=.7 if hit is not None and not byn else .45)),
                                         (s[win], '지수보다 우수', dict(size=6, color=COL[m], opacity=.75))):
             if len(d):
                 nm, d = f'{nm} {len(d):,}개', one(d) if nm == '그 외' else d
