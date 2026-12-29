@@ -87,6 +87,17 @@ def settled(c, now=None):
     return c.iloc[:-1] if len(c) and c.index[-1].date() == now.date() and (now.hour, now.minute) < (16, 10) else c
 
 
+def sparse_tail(c, frac=0.5):
+    """마지막 줄들 중 종가가 있는 종목이 전 종목의 frac 미만이면 뺀다(2026-12-29).
+    미국 야후가 12-28 봉을 일부 종목에만 줘서 '오늘·전날 종가가 다 있는 종목'이 50종 아래로 떨어지고
+    최신 보기가 통째로 비어 일봉 표가 세 번 연속 실패했다. 반쪽짜리 날을 '오늘'로 쓰지 않는다."""
+    n = c.shape[1]
+    while len(c) and n and c.iloc[-1].notna().sum() < frac * n:
+        print(f"::warning::{c.index[-1].date()} 종가가 {int(c.iloc[-1].notna().sum())}/{n}종뿐 — 그날은 빼고 만든다", flush=True)
+        c = c.iloc[:-1]
+    return c
+
+
 def classes(market: str, hist: dict, syms) -> dict:
     """{종목: [[날짜, 업종, 히트맵 묶음, 테마], ...]} — 분류가 한 번이라도 바뀐 종목과 테마. None = 지금 값을 그대로 쓴다."""
     out = {}
@@ -111,6 +122,7 @@ def build(market: str, prev: dict | None = None) -> dict:
     if not g or len(g['c']) < WARM + 60:
         raise RuntimeError(f"{market} 일봉 {0 if not g else len(g['c'])}일 — 저장하지 않음")
     c = g['c'] = settled(g['c']) if market == 'KR' else g['c']
+    c = g['c'] = sparse_tail(c)
     syms = [s for s in c.columns if s in g['meta']]
     if len(syms) < (800 if market == 'KR' else 1800):
         raise RuntimeError(f'{market} {len(syms)}종 — 저장하지 않음')
