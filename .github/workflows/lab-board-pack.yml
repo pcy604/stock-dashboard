@@ -1,0 +1,25 @@
+# 상장 시장별로 다시 잰 결과를 화면이 읽는 파일로 바꿔 quant-panel 에 올린다(2026-12-29). 같은 이름이 있으면 덮어쓰지 않고 멈춘다.
+name: lab-board-pack
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['research/by_board/pack.env']
+permissions:
+  contents: write
+env: {GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      matrix: {b: [KOSPI, KOSDAQ, NYSE, NASDAQ]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: claude/hold-map-bestworst}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r requirements.txt
+      - run: |
+          gh release download remeasure-price -p board_${{ matrix.b }}.jsonl.gz -D ..
+          python research/lab_board.py ${{ matrix.b }} ../board_${{ matrix.b }}.jsonl.gz ../out
+          gh release upload quant-panel ../out/lab_board_${{ matrix.b }}_*.zip
