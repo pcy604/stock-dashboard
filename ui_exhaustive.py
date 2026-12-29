@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import collections
 import importlib.util
+import glob
 import json
 import math
 import os
@@ -56,10 +57,16 @@ CAND = os.path.join(DIR, 'cand.jsonl')
 REPORT = os.path.join(DIR, 'REPORT.md')
 REAL = os.path.join(ROOT, 'results', 'lab_real')  # 실제로 팔 수 있던 값으로 다시 잰 결과(2026-12-25 한국)
 #   상장 시장별 성적(2026-12-29 차니 "한국 누르면 코스피 코스닥 나눠서 … 미국도 마찬가지") — 전 전략을 그 시장 종목만으로 다시 쟀다(research 브랜치 by_board/).
-#   저장소에 두면 100MB 가 늘어 프리릴리스에 두고, 처음 고를 때 내려받는다. 자료를 바꾸면 BOARD_VER 를 고친다.
-BOARD_VER = '2026-12-29'
-BOARD = os.path.join(ROOT, 'results', 'lab_board', BOARD_VER)
-BOARD_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/lab_board_{b}_' + BOARD_VER + '.zip'
+#   저장소에 두면 100MB 가 늘어 프리릴리스에 두고, 처음 고를 때 내려받는다.
+#   2026-12-30 차니 "RS 순 없이 다시 재서 교체하자" — 담는 종목 7 × 비중 3 × 교체 주기 5 = 105가지 방법마다 따로 잰 결과(research/lab_ways, 워크플로 lab-ways).
+#   정해 둔 방법은 없다. 화면에서 고른 방법의 결과만 읽는다. 옛 결과(최대 10종목 · RS 높은 순 · 손절 …)는 results/lab_real 에 그대로 보관하고 화면에서는 쓰지 않는다.
+WAY_VER = 'lab-ways-20261230'
+WAYS = os.path.join(ROOT, 'results', 'lab_ways', WAY_VER)
+WAY_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/' + WAY_VER + '/lab_way_{tag}_{way}.zip'
+WAY_SUM = os.path.join(ROOT, 'data', 'research', 'lab_ways.json')
+HOLD = {'all': '조건에 맞는 종목 전부', 'big10': '시총 큰 순 10', 'big20': '시총 큰 순 20', 'big50': '시총 큰 순 50', 'small10': '시총 작은 순 10', 'small20': '시총 작은 순 20', 'small50': '시총 작은 순 50'}
+WT = {'equal': '같은 금액', 'mcap': '시가총액 비중', 'score': '시가총액 × 모멘텀 점수'}
+EVERY = {'1': '매주', '4': '4주', '13': '13주', '26': '26주', '52': '52주'}
 BOARDS = {'KR': {'KOSPI': '코스피', 'KOSDAQ': '코스닥'}, 'US': {'NYSE': 'NYSE', 'NASDAQ': '나스닥'}}
 
 
@@ -206,7 +213,7 @@ def _mtimes() -> tuple:
     ps = [SUMMARY, TRIED, CAND] + [p for m in MK for p in _real_files(m)]
     for m in MK:
         ps += [_shard_sum(m), _shard_of(TRIED, m), _shard_of(CAND, m)]
-    return tuple(round(os.path.getmtime(p), 3) if os.path.exists(p) else 0.0 for p in ps)
+    return (_way(), *(round(os.path.getmtime(p), 3) if os.path.exists(p) else 0.0 for p in ps))
 
 
 def _shard_of(path: str, market: str) -> str:
@@ -456,8 +463,8 @@ def _merge_prog(S: dict) -> dict:
 
 
 def _real_key() -> tuple:
-    return tuple(round(os.path.getmtime(q), 3) if os.path.exists(q) else 0.0
-                 for q in (os.path.join(REAL, m + x) for m in ('KR', 'US') for x in ('.parquet', '.json')))
+    return (_way(),) + tuple(round(os.path.getmtime(q), 3) if os.path.exists(q) else 0.0
+                 for q in (os.path.join(_rdir(m), m + x) for m in ('KR', 'US') for x in ('.parquet', '.json')))
 
 
 def _bd(m: str) -> str:
@@ -469,32 +476,108 @@ def _bd(m: str) -> str:
     return x[1] if x and x[0] == m else ''
 
 
+def _way_txt(w: str = '') -> str:
+    d = _way_dict(w)
+    return f"{HOLD[d['hold']]} · {WT[d['wt']]} · {EVERY[d['every']]}{' 교체' if d['every'] == '1' else '마다 교체'}" if d else '아직 고르지 않음'
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _way_rows(at: float) -> list:
+    """방법 105가지 × 시장마다 요약 한 줄(research/lab_ways/pack.py 가 센 것)."""
+    try:
+        return json.load(open(WAY_SUM, encoding='utf-8'))
+    except Exception:
+        return []
+
+
+_WAYV = {'지수보다 수익이 높은 전략의 비율': lambda q: q['up'] / max(q['n'], 1) * 100, '전략 수익률 중앙값과 지수의 차이': lambda q: q['gap'], '낙폭 중앙값': lambda q: q['mdd']}
+
+
+def _ways_view(mkts: list, tsrc):
+    """방법끼리 견주는 표 — 어느 방법도 미리 고르지 않는다. 숫자는 그 방법으로 잰 전략 전체를 센 값이다."""
+    R = _way_rows(os.path.getmtime(WAY_SUM) if os.path.exists(WAY_SUM) else 0.0)
+    if not R:
+        return st.info('방법별 요약 자료를 읽지 못했습니다.')
+    what = st.segmented_control('보는 값', list(_WAYV), default=list(_WAYV)[0], key='exh_way_what', label_visibility='collapsed') or list(_WAYV)[0]
+    fn, now = _WAYV[what], _way_dict()
+    hs, es = list(HOLD)[::-1], list(EVERY)
+    for m in mkts:
+        tag = m + (f'_{_bd(m)}' if _bd(m) else '')
+        G = {(q['hold'], q['wt'], str(q['every'])): q for q in R if q['tag'] == tag}
+        if not G:
+            continue
+        Z = {k: fn(q) for k, q in G.items()}
+        one = next(iter(G.values()))
+        top = max(abs(x) for x in Z.values())
+        st.markdown(f"**{_mn(m)}** {what} ({'%p' if '차이' in what else '%'}) · 방법마다 전략 약 {round(one['all'], -3):,}개 · 지수 수익률 {one['base'][2]:.1f}%, 낙폭 {one['base'][3]:.1f}%"
+                    + (_sign_key(m) if '차이' in what else ''), unsafe_allow_html=True)
+        for box, w in zip(st.columns(3, gap='small'), WT):
+            z = [[Z.get((h, w, e), np.nan) for e in es] for h in hs]
+            cd = [[[HOLD[h], EVERY[e], q['n'], q['up'] / max(q['n'], 1) * 100, q['win'] / max(q['n'], 1) * 100, q['med'], q['mdd']] if (q := G.get((h, w, e))) else [''] * 7 for e in es] for h in hs]
+            sc = dict(colorscale=_sign_scale(m), zmin=-top, zmax=top) if '차이' in what else dict(colorscale=[[i / 3, c] for i, c in enumerate(_RAMP[COL[m]] if '비율' in what else _RAMP[NEG[m]][::-1])], zmin=min(Z.values()), zmax=max(Z.values()))
+            fig = go.Figure(go.Heatmap(z=z, x=[EVERY[e] for e in es], y=[HOLD[h].replace('조건에 맞는 종목 ', '') for h in hs], xgap=2, ygap=2, showscale=False, customdata=cd,
+                                       text=[[f'{abs(x):.1f}' if '차이' in what else f'{x:.0f}' for x in q] for q in z], texttemplate='%{text}', textfont=dict(size=12),
+                                       hovertemplate='%{customdata[0]} · %{customdata[1]}<br>지수보다 수익이 높은 전략 %{customdata[3]:.1f}%<br>낙폭까지 얕은 전략 %{customdata[4]:.1f}%'
+                                                     '<br>수익률 중앙값 %{customdata[5]:.1f}% · 낙폭 중앙값 %{customdata[6]:.1f}%<br>매도 30건 이상 %{customdata[2]:,}개<extra></extra>', **sc))
+            if now.get('wt') == w:
+                i, j = es.index(now['every']), hs.index(now['hold'])
+                fig.add_shape(type='rect', x0=i - .5, x1=i + .5, y0=j - .5, y1=j + .5, line=dict(color='#F59E0B', width=3))
+            fig.update_layout(height=290, margin=dict(l=8, r=8, t=8, b=8), plot_bgcolor='#F6F7F9', xaxis=dict(type='category'), yaxis=dict(type='category'))
+            with box:
+                st.markdown(WT[w])
+                st.plotly_chart(_axfit(fig), use_container_width=True, key=f'exh_way_{m}_{w}')
+    st.caption('가로는 교체 주기, 세로는 담을 종목입니다. 조건에 맞는 종목이 정한 수보다 적으면 있는 만큼만 담습니다. 교체하는 주마다 조건에 맞는 종목으로 다시 짜고 비중을 맞춥니다. '
+               '모멘텀 점수는 최근 1년에서 마지막 한 달을 뺀 수익률을 변동성으로 나눈 값이며, S&P 모멘텀 지수의 계산식을 따릅니다. '
+               + ('주황 테두리가 지금 고른 방법입니다. ' if now else '') + '과거 성적이며 앞으로의 수익을 보장하지 않습니다.')
+    tsrc(SRC_PUB + ' · 매도 30건 이상인 전략', asof=max(q.get('made', '') for q in R) or '미상')
+
+
 def _mn(m: str) -> str:
     """화면에 적는 시장 이름 — 코스피만 골랐으면 '🇰🇷 코스피'."""
     b = _bd(m)
     return f'{MK[m].split()[0]} {BOARDS[m][b]}' if b else MK.get(m, m)
 
 
+def _way() -> str:
+    """지금 화면에서 고른 방법('big20-mcap-13'). 셋 중 하나라도 고르지 않았으면 ''."""
+    try:
+        x = [st.session_state.get(k) for k in ('exh_way_hold', 'exh_way_wt', 'exh_way_every')]
+    except Exception:
+        return ''
+    return '-'.join(x) if x[0] in HOLD and x[1] in WT and x[2] in EVERY else ''
+
+
+def _way_dict(w: str = '') -> dict:
+    """{'hold': 'big20', 'wt': 'mcap', 'every': '13'} — 바로 계산도 같은 방법으로 한다."""
+    return dict(zip(('hold', 'wt', 'every'), (w or _way()).split('-'))) if (w or _way()) else {}
+
+
 _BLOCK = threading.Lock()
 
 
-def _fetch_board(b: str) -> bool:
-    """상장 시장별 결과를 내려받아 둔다(서버를 새로 띄운 뒤 한 번). 다 받은 뒤에만 제자리에 놓는다 — 끊겨도 반쪽 파일이 남지 않는다."""
-    d = os.path.join(BOARD, b)
+def _fetch(market: str, b: str = '', w: str = '') -> bool:
+    """고른 방법의 결과를 내려받아 둔다(서버를 새로 띄운 뒤 방법마다 한 번). 다 받은 뒤에만 제자리에 놓는다 — 끊겨도 반쪽 파일이 남지 않는다."""
+    w = w or _way()
+    d = os.path.join(WAYS, w, b or market)
+    if not w:
+        return False
     if os.path.isdir(d):
         return True
     with _BLOCK:
         if os.path.isdir(d):
             return True
         import shutil
+        old = sorted((q for q in glob.glob(os.path.join(WAYS, '*')) if os.path.basename(q) != w), key=os.path.getmtime)
+        for q in old[:-15]:                              # 방법 하나가 약 40MB — 먼저 받은 것부터 지워 서버 디스크를 아낀다(다시 고르면 다시 받는다)
+            shutil.rmtree(q, ignore_errors=True)
         import tempfile
         import urllib.request
         import zipfile
-        os.makedirs(BOARD, exist_ok=True)
-        t = tempfile.mkdtemp(dir=BOARD, prefix='.part_')
+        os.makedirs(os.path.dirname(d), exist_ok=True)
+        t = tempfile.mkdtemp(dir=os.path.dirname(d), prefix='.part_')
         try:
             z = os.path.join(t, 'z')
-            with urllib.request.urlopen(BOARD_URL.format(b=b), timeout=60) as r, open(z, 'wb') as f:
+            with urllib.request.urlopen(WAY_URL.format(tag=market + (f'_{b}' if b else ''), way=w), timeout=60) as r, open(z, 'wb') as f:
                 shutil.copyfileobj(r, f, 1 << 20)
             with zipfile.ZipFile(z) as q:
                 for n in q.namelist():
@@ -508,20 +591,20 @@ def _fetch_board(b: str) -> bool:
             return False
 
 
-def _rdir(b: str = '') -> str:
-    return os.path.join(BOARD, b) if b else REAL
+def _rdir(market: str, b: str = '') -> str:
+    return os.path.join(WAYS, _way() or '-', b or market)
 
 
 def _real_files(market: str, b: str = '') -> list:
     """본 파일 + 팩터 4·5·6개 조각(research/lab_real.py 가 나눠 둔 것)."""
-    ps = [os.path.join(_rdir(b), market + x + '.parquet') for x in ('', '_2d', '_2e', '_2f')]
+    ps = [os.path.join(_rdir(market, b), market + x + '.parquet') for x in ('', '_2d', '_2e', '_2f')]
     return ps[:1] + [p for p in ps[1:] if os.path.exists(p)]
 
 
 def _real(market: str, columns: list | None = None, b: str = '') -> tuple:
     """(표, 메타) — 실제로 팔 수 있던 값으로 다시 잰 결과(research/lab_real.py). 없거나 깨졌으면 (None, {}) = 옛 장부를 쓴다."""
     try:
-        meta = json.load(open(os.path.join(_rdir(b), market + '.json'), encoding='utf-8'))
+        meta = json.load(open(os.path.join(_rdir(market, b), market + '.json'), encoding='utf-8'))
         return pd.concat([pd.read_parquet(p, columns=columns) for p in _real_files(market, b)], ignore_index=True), meta
     except Exception:
         return None, {}
@@ -529,7 +612,7 @@ def _real(market: str, columns: list | None = None, b: str = '') -> tuple:
 
 def _has_real(market: str) -> bool:
     """새 결과가 있나 — 표를 읽지 않고 파일만 본다(표는 시장당 10MB 라 물어볼 때마다 읽으면 메모리가 튄다)."""
-    return all(os.path.exists(os.path.join(REAL, market + x)) for x in ('.parquet', '.json'))
+    return all(os.path.exists(os.path.join(_rdir(market), market + x)) for x in ('.parquet', '.json'))
 
 
 def _key(u) -> np.ndarray:
@@ -1061,7 +1144,7 @@ def _ykey() -> tuple:
 
 def _real_years(market: str) -> list:
     try:
-        return json.load(open(os.path.join(REAL, market + '.json'), encoding='utf-8'))['years']
+        return json.load(open(os.path.join(_rdir(market), market + '.json'), encoding='utf-8'))['years']
     except Exception:
         return []
 
@@ -1090,7 +1173,7 @@ def _years(key: tuple, y0=None, y1=None, only: tuple = ()) -> dict:             
         try:
             ys = pick(_real_years(m) or []) if _has_real(m) else []
             if ys:
-                meta, us, As = json.load(open(os.path.join(_rdir(b), m + '.json'), encoding='utf-8')), [], []
+                meta, us, As = json.load(open(os.path.join(_rdir(m, b), m + '.json'), encoding='utf-8')), [], []
                 for p in _real_files(m, b):                      # 조각씩 읽고 바로 정수로 — 50만 줄을 한 번에 펴면 300MB 가 튄다(2026-12-26)
                     d = pd.read_parquet(p, columns=['uid', 'has_y'] + cols(ys))
                     d = d[d['has_y']]
@@ -1185,7 +1268,7 @@ def _period_note(info: list, mkts: list):
 AXES = {
     'max_pos':   ('📦 담기', '최대 보유 종목 수', '%s종목', ''),
     'order':     ('📦 담기', '고르는 순서', None, '조건에 맞는 종목이 최대 보유 종목 수보다 많을 때 무엇부터 담을지 정합니다. 그 값이 없는 종목(적자 기업의 PER 등)은 담지 않습니다'),
-    'max_w':     ('📦 담기', '종목당 최대 비중', None, ''),
+    'max_w':     ('📦 담기', '종목당 최대 비중', None, '넘치는 몫은 현금으로 둡니다'),
     'weight':    ('📦 담기', '비중 정하는 법', None, ''),
     'max_new':   ('📦 담기', '한 주에 새로 담는 최대 종목', '%s종목', '0 = 제한 없음'),
     'init':      ('📦 담기', '처음 투입 비중', None, ''),
@@ -1199,7 +1282,7 @@ AXES = {
     'min_hold':  ('🚪 내보내기', '최소 보유', '%s주', '0 = 제한 없음'),
     'cooldown':  ('🚪 내보내기', '판 뒤 재매수 금지', '%s주', '0 = 바로 가능'),
     'rank_out':  ('🚪 내보내기', '순위 밖이면 매도', '%s위 밖', '0 = 안 씀'),
-    'index_ma':  ('🚪 내보내기', '지수 n주선 아래면 비우기', '%s주선', '0 = 안 씀'),
+    'index_ma':  ('🚪 내보내기', '지수 n주선 아래면 새로 사지 않기', '%s주선', '0 = 안 씀'),
     'ma_entry':  ('🚪 내보내기', 'n주선 위에서만 진입', '%s주선', '0 = 안 씀'),
     'board':     ('📦 담기', '코스피·코스닥만', None, '그 시장에 상장된 종목만 담습니다. 둘 다 고르면 나란히 비교합니다'),
     'months':    ('📦 담기', '운용월', None, '고르지 않은 달에는 전부 팔고 현금으로 쉽니다 · 주 단위'),
@@ -1211,32 +1294,23 @@ AXV = {'order': {'RS': 'RS 높은 순', '시총 큰': '시가총액 큰 순', '�
        'trim': {'target': '목표 비중까지 줄임', 'cap': '상한까지 줄임', 'none': '그대로 둠'}}
 
 
-#   운용 규칙을 바꾸지 않은 전략이 실제로 쓴 값 — 이걸 알아야 '10종목' 을 골랐을 때 기본값 전략도 함께 나온다.
-#   종목 수~지수 이평은 출발 규칙(exhaustive_search.base_spec)에서 읽고, 거기 없는 것은 엔진 기본값이다.
-AX0 = {'weight': 'equal', 'trim': 'cap', 'max_new': '0', 'min_hold': '0', 'rank_out': '0', 'ma_entry': '0', 'max_hold': '0', 'stop': '0', 'pyramid': '+10·20%', 'rs_exit': '70', 'months': '전체', 'board': '전체', 'order': 'RS'}
+#   아무것도 고르지 않으면 이 규칙들은 하나도 적용되지 않는다(2026-12-30 차니 "디폴트로 조건 단 하나도 두지 말고"). 값 = '안 씀'.
+AX0 = {'max_w': '1.0', 'trail': '0', 'cooldown': '0', 'index_ma': '0', 'ma_entry': '0', 'max_hold': '0', 'stop': '0', 'pyramid': '없음', 'rs_exit': '0', 'months': '전체', 'board': '전체'}
 #   앞의 네 개가 촘촘히 측정한 규칙이고 나머지는 일부 조합에서만 바꿔 봤다 — 그 순서로 보인다.
 _AX_ORDER = ('board', 'order', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'max_hold', 'stop', 'trail', 'rs_exit', 'rebalance', 'min_hold', 'cooldown', 'rank_out', 'index_ma', 'ma_entry', 'months')
-_AX_BUY = ('board', 'order', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'ma_entry', 'index_ma', 'months')      # 화면에서 '매수 규칙' 줄. 나머지는 '매도 규칙'
+_AX_BUY = ('board', 'order', 'max_pos', 'max_w', 'weight', 'rebalance', 'pyramid', 'init', 'trim', 'max_new', 'ma_entry', 'index_ma', 'months')      # 화면에서 '매수 규칙' 줄. 나머지는 '매도 규칙'
 _F_FIRST = ('per', 'pbr', 'psr', 'opm', 'roe', 'rs', 'rsi', 'vol')
 SIG = {'흑자전환': '흑자 전환', '이익가속': '이익 가속', '흑자전환QoQ': '흑자 전환 QoQ', '이익가속QoQ': '이익 가속 QoQ', '52주신고가': '52주 신고가', '정배열10-40': '이평 정배열(10·40주)',
        '5주선 위': '5주선 위', '20주선 위': '20주선 위', '거래량 1.5배': '거래량 1.5배', '13주 양수': '13주 수익률 플러스'}
 
 
-@st.cache_data(ttl=3600, show_spinner=False)
 def _ax_base(market: str) -> dict:
-    out = dict(AX0)
-    try:
-        b = _ex_mod().base_spec(market, 'v19')
-        out.update(max_pos=str(b['max_pos']), max_w=str(b['max_w']), rebalance=str(b['rebalance']), init=str(b['entry']['init']),
-                   trail=str(b['exit']['trail'][0][1]), cooldown=str(b['exit']['cooldown']), index_ma=str(b['exposure']['ma']))
-    except Exception:
-        pass                                     # 못 읽은 규칙은 '바꿔 돌린 전략' 만 센다
-    return out
+    return dict(AX0)
 
 
 def _uid_sigs(uid: str) -> set:
     """uid 의 예·아니오 신호. `…~20주선 위+13주 양수~trail=20` → {'20주선 위', '13주 양수'}."""
-    return {x for seg in str(uid).split('~')[1:] if '=' not in seg for x in seg.split('+')}
+    return {x for seg in str(uid).split('~')[1:] if '=' not in seg for x in seg.split('+') if x}
 
 
 def _rule_values(T: pd.DataFrame) -> dict:
@@ -1250,9 +1324,6 @@ def _rule_values(T: pd.DataFrame) -> dict:
         for tail in {u.split('~', 1)[1] for u in g['uid']}:
             sig |= _uid_sigs('~' + tail)
             for k, v in _uid_axes('a|b|c|~' + tail).items():
-                ax[k].add(v)
-        for k, v in _ax_base(m).items():
-            if k in ax:
                 ax[k].add(v)
         out[m] = dict(sig=sorted(sig), ax={k: sorted(v, key=lambda x, _k=k: _ax_sort(_k, x)) for k, v in ax.items()})
     return out
@@ -1268,9 +1339,6 @@ def _match(v: pd.DataFrame, facs: dict, sigs: list, rules: dict, logic: str = 'A
         S = [_uid_sigs(u) for u in v['uid']] if sigs else []
         parts += [np.array([g in x for x in S], bool) for g in sigs]
         A = [_uid_axes(u) for u in v['uid']] if any(rules.values()) else []
-        for a in A:                                      # 처음부터 100% 사는 전략은 불타기가 없다 · 나눠 사는 비중을 바꾼 것도 기본 불타기와 다르다
-            if 'init' in a and 'pyramid' not in a:
-                a['pyramid'] = '없음' if float(a['init']) >= 1 else '+10·20%' if float(a['init']) == .5 else '다른 비중'
         base = {m: _ax_base(m) for m in set(v['market'])}
         for k, xs in rules.items():
             if xs:
@@ -1298,11 +1366,9 @@ def _combo_ui(D: dict, v: pd.DataFrame, mkts: list) -> tuple:
     fields = sorted(cnt, key=lambda f: (f.split(':')[0] not in _F_FIRST, _fname(f)))
     vals = [D.get('vals', {}).get(m) or {} for m in mkts]
     sigs = [x for x in SIG if any(x in (d.get('sig') or []) for d in vals)]
-    rules = {k: sorted({x for d in vals for x in (d.get('ax') or {}).get(k, [])}, key=lambda x, _k=k: _ax_sort(_k, x)) for k in _AX_ORDER}
-    import ui_steps
-    for k, x in ui_steps.VALUES.items():                 # 미리 재지 않은 규칙 값도 고를 수 있다 — 고르면 그 자리에서 계산한다(2026-12-26)
-        rules[k] = [v for v in x] + [v for v in rules[k] if v not in x]
-    rules = {k: x for k, x in rules.items() if x and not (k == 'board' and ('KR' not in mkts or _bd('KR')))}
+    import ui_steps                                      # 규칙은 미리 재지 않았다 — 고르면 고른 방법 위에 얹어 그 자리에서 계산한다
+    rules = {k: list(ui_steps.VALUES[k]) for k in _AX_ORDER if k in ui_steps.VALUES}
+    rules = {k: x for k, x in rules.items() if x and not (k == 'board' and ('KR' not in mkts or _bd('KR'))) and not (k in ('order', 'max_pos') and _way().startswith('all'))}
     ck = lambda kind, k: f'exh_v|{kind}|{k}'
     on = lambda kind, ks: [k for k in ks if st.session_state.get(ck(kind, k))]
     fsel, gsel, rsel = on('f', fields), on('s', sigs), on('r', rules)
@@ -1351,7 +1417,7 @@ def _combo_ui(D: dict, v: pd.DataFrame, mkts: list) -> tuple:
                                              label_visibility='collapsed', width='content') or '모두 만족']
                 st.button('전체 해제', key='exh_clear', type='tertiary', on_click=_clear)
         st.caption('고른 변수를 쓴 전략만 그래프와 목록에 남습니다. 백분율 눈금은 시장 안 순위(0~10% = 값이 낮은 쪽), 나머지는 실제 값입니다. '
-                   '규칙은 값을 골라야 적용되며, 고르지 않은 규칙은 최대 10종목, RS 높은 순, 고점 -20% 매도, RS 70 미만 매도, 지수 5주선 위에서만 매수로 계산합니다. 미리 측정하지 않은 조합도 그 자리에서 계산할 수 있습니다.')
+                   '신호와 규칙을 하나도 고르지 않으면 아무것도 적용하지 않습니다. 미리 측정하지 않은 조합도 그 자리에서 계산합니다.')
     rules_on = {k: x for k, x in picks.items() if x}
     if not (fsel or gsel or rules_on):
         return None, ''
@@ -1404,7 +1470,7 @@ def _steps(D: dict, fs: list, v: pd.DataFrame, mkts: list, min_sell: int, tsrc, 
     rs = _rules_on(on('r'))
     if 'KR' not in mkts or _bd('KR'):                   # 위에서 코스피·코스닥을 골랐으면 그것이 이긴다
         rs.pop('board', None)
-    ui_steps.render(dict(EX=_ex_mod(), mkts=['KR'] if 'board' in rs else mkts, facs=out, sigs=[g for g in SIG if g in on('s')], rules=rs, rname=lambda k: AXES[k][1], rlab=_ax_label,
+    ui_steps.render(dict(way=_way(), way_txt=_way_txt(), EX=_ex_mod(), mkts=['KR'] if 'board' in rs else mkts, facs=out, sigs=[g for g in SIG if g in on('s')], rules=rs, rname=lambda k: AXES[k][1], rlab=_ax_label,
                          logic='OR' if S.get('exh_logic') == '하나라도 만족' else 'AND', period=period, min_sell=min_sell, plan=plan, MK={m: _mn(m) for m in MK}, board=_bd(mkts[0]) if len(mkts) == 1 else '', COL=COL, SIG=SIG,
                          short=_short, axis=_edge_axis, fit=_axfit, tsrc=tsrc, src=SRC_PUB, asof=_asof(D), high=_sign_scale, lim=_lim, neg=NEG, sign_key=_sign_key, grid=lambda ab, m: _grid(D['tried'], ab, m)))
 
@@ -1460,9 +1526,6 @@ def _ax_label(k: str, val: str) -> str:
     return (fmt % val) if fmt else val
 
 
-_RULE_ALL = ('max_pos', 'max_w', 'init', 'pyramid', 'order', 'rebalance', 'trail', 'rs_exit', 'index_ma')     # 바꾸지 않았어도 늘 적는 규칙
-
-
 def _rule_txt(uid: str) -> str:
     return ' · '.join(t for _, t in _rule_parts(uid))
 
@@ -1479,22 +1542,11 @@ def _cond_groups(uid: str) -> dict:
 
 
 def _rule_parts(uid: str) -> list:
-    """운용 규칙을 그 전략이 실제로 쓴 값 그대로 적는다. 바꾸지 않은 규칙도 '기본' 이라 부르지 않고 값으로 적는다(2026-12-29 차니 "우리는 기본 없는데")."""
-    short = {'max_pos': '%s', 'max_w': '종목당 최대 %s', 'rebalance': '%s마다 교체', 'trail': '고점 %s 매도', 'rs_exit': '%s 매도', 'order': '%s',
-             'init': '처음 %s 매수', 'pyramid': '%s 매수', 'index_ma': '지수 %s 위에서만 매수'}
-    got = _uid_axes(uid)
-    if 'init' in got and 'pyramid' not in got:           # 처음에 전부 사면 추가 매수가 없다
-        got['pyramid'] = '없음' if float(got['init']) >= 1 else ''
-    base = _ax_base(str(uid).split('|')[2] if str(uid).count('|') > 2 else 'KR')
-    out = []
-    for k in _RULE_ALL + tuple(x for x in got if x not in _RULE_ALL):
-        val = got.get(k, base.get(k))
-        if val in (None, '') or (k == 'pyramid' and val == '없음'):
-            continue
-        lab = _ax_label(k, val)
-        off = val == '0' and AXES[k][3].startswith('0 = ')
-        out.append((k, short[k] % lab if k in short and not off else f'{AXES[k][1]} {lab}'))
-    return out
+    """운용 방법을 그 전략이 실제로 쓴 값 그대로 적는다. 적용하지 않은 규칙은 적지 않는다."""
+    EX = _ex_mod()
+    w = EX.way_of(uid) if EX is not None else {}
+    out = [('order', HOLD[w['hold']]), ('weight', WT[w['wt']]), ('rebalance', EVERY[w['every']] + (' 교체' if w['every'] == '1' else '마다 교체'))] if w else []
+    return out + [(k, f'{AXES[k][1]} {_ax_label(k, v)}') for k, v in _uid_axes(uid).items()]
 
 
 def _ax_sort(k: str, val: str):
@@ -1577,7 +1629,7 @@ def _index_of(D: dict, m: str, parts: list, period: tuple = (None, None)) -> dic
     """이 팩터들의 자료가 있는 해부터의 지수 {BM_CAGR, BM_MDD, y0}. 새 결과가 없으면 시장 기준값."""
     y = max(LS.year(m, parts), period[0] or 0)
     try:
-        meta = json.load(open(os.path.join(_rdir(_bd(m)), m + '.json'), encoding='utf-8'))
+        meta = json.load(open(os.path.join(_rdir(m, _bd(m)), m + '.json'), encoding='utf-8'))
         c, d = LS.index(_yr_mod(), meta, y, period[1])
         if np.isfinite(c) and m in (D.get('real') or {}):
             return dict(BM_CAGR=c, BM_MDD=d, y0=y)
@@ -1656,9 +1708,9 @@ def _brief(D: dict, F: dict, tsrc):
     st.markdown('전 조건의 전 조합을 측정한 것은 아닙니다. 다만 **설정한 범위 내에서는 누락 없이** 측정했습니다.')
     rows = []
     _T = {'1b': '단일 팩터 · 구간별', '1c': '단일 팩터 · 단측 임계',
-          '2a': '2팩터 · 전 쌍 × 구간별', '2b': '3팩터 · 지수보다 수익이 높은 쌍 × 나머지 팩터', '2d': '4팩터 · 지수보다 수익이 높은 3팩터 × 나머지 팩터',
-          '2e': '5팩터', '2f': '6팩터',
-          '3': '이산 필터', '4a': '운용 규칙 · 단일 축', '4b': '운용 규칙 · 복합(표본)',
+          '2a': '2팩터 · 전 쌍 × 구간별', '2b': '3팩터 · 평균 5종목 이상 전부', '2d': '4팩터 · 평균 5종목 이상 전부',
+          '2e': '5팩터 · 평균 5종목 이상 전부', '2f': '6팩터 · 평균 5종목 이상 전부',
+          '3': '신호가 든 조합 · 조건 3개까지', '4a': '운용 규칙 · 단일 축', '4b': '운용 규칙 · 복합(표본)',
           '4c': '운용 규칙 · 4축 전수'}
     for tg, nm in _T.items():
         v = {m: by.get(m, {}).get(tg, 0) for m in ('KR', 'US')}
@@ -1944,7 +1996,7 @@ def _headline(D: dict, mkts: list, min_sell: int, info: list, tsrc):
         st.markdown(f'### 전략 {k:,}개를 측정해 지수보다 많이 벌고 덜 잃은 {w:,}개를 찾았습니다')
     else:
         st.markdown(f'### 전략 {n:,}개 측정 — 지수 비교값 확인 불가')
-    st.markdown('팩터 22개의 모든 구간, 팩터 2개의 모든 조합, 그중 지수보다 수익이 높은 조합에 팩터를 더한 3개 이상의 조합, 신호와 운용 규칙을 바꾼 조합을 과거 주가로 측정했습니다. '
+    st.markdown(f'고른 방법은 **{_way_txt()}**입니다. 손절, 상대강도 매도, 지수 조건은 적용하지 않았습니다. 평균 5종목 이상 담기는 조합을 성적과 상관없이 전부 측정했습니다(팩터 1\\~6개, 신호를 섞으면 조건 3개까지). '
                 '**측정하지 않은 조합도 아래에서 고르면 바로 계산됩니다.** '
                 '**지수 초과는 검증 통과가 아닙니다** — 수만 개를 측정하면 우연히 넘는 전략도 나옵니다.')
     gap = sum(max(0, x['전체'] - x['있음'] - x['얇음']) for x in info)
@@ -1969,14 +2021,10 @@ def _headline(D: dict, mkts: list, min_sell: int, info: list, tsrc):
             "<table style='width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums'>"
             f"<tr>{''.join(td(h, i, 'th') for i, h in enumerate(head))}</tr>"
             + ''.join(f"<tr>{''.join(td(v, i, 'td') for i, v in enumerate(r))}</tr>" for r in rows) + '</table></div>')
-    opt = [_mn(x['m']) for x in X if x['m'] == 'KR' and 'KR' not in real]
-    st.caption('수익률은 연평균, 낙폭은 고점 대비 최대 하락폭입니다. 우수 = 수익률이 지수보다 높고 낙폭도 얕은 전략 · 종목 조건 없이 = 팩터와 신호를 고르지 않고 목록에 적힌 운용 규칙(10종목, 고점 -20% 매도 등)만 쓴 성적. '
-               + '자료가 늦게 시작하는 팩터를 쓴 전략(한국 ROE·부채비율 2016년, 순이익 증가율 2009년 등)은 그해부터 계산해 **같은 기간의 지수**와 비교합니다. '
-               + ('한국은 하한가에 잠긴 주식을 팔지 못하는 조건까지 반영했습니다. ' if 'KR' in real and 'KR' in mkts else '')
-               + (f"{' · '.join(opt)}은 손절가에 바로 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. " if opt else '')
-               + ('미국은 매출 자료를 고치기 전 결과라 매출을 쓰는 전략(매출 YoY·QoQ, PSR, 영업이익률)의 성적이 바뀔 수 있습니다. ' if 'US' in mkts and 'US' not in real else '')
-               + ('미국은 주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. ' if 'US' in mkts and 'US' in real else '')
-               + '과거 성적이며 앞으로의 수익을 보장하지 않습니다.')
+    st.caption('수익률은 연평균, 낙폭은 고점 대비 최대 하락폭입니다. 우수 = 수익률이 지수보다 높고 낙폭도 얕은 전략 · 종목 조건 없이 = 팩터와 신호를 고르지 않고 시장 전체에서 같은 방법으로 담은 성적. '
+               '자료가 늦게 시작하는 팩터를 쓴 전략(한국 ROE·부채비율 2016년, 순이익 증가율 2009년 등)은 그해부터 계산해 **같은 기간의 지수**와 비교합니다. '
+               '금요일 종가로 정하고 다음 주 첫 시가에 사고팝니다. 사고팔 때마다 한국 0.5%, 미국 0.3%를 비용으로 뺐습니다. 거래가 정지된 종목은 거래가 풀린 주의 시가에 팝니다. '
+               '과거 성적이며 앞으로의 수익을 보장하지 않습니다.')
     tsrc(SRC_PUB, asof=_asof(D))
 
 
@@ -2100,8 +2148,8 @@ def _sign_key(m: str, up: bool = True) -> str:
 
 
 def _grid(T: pd.DataFrame, fs: list, market: str, sig: str = '') -> pd.DataFrame:
-    """팩터 1개(1b) 또는 2개(2a)만 조건으로 쓴 칸 — 운용 규칙은 전부 기본값. 돌려주는 열 = i(, j), CAGR, MDD, 매도."""
-    t = T[(T['market'] == market) & (T['tag'] == ('1b' if len(fs) == 1 else '2a'))] if not sig else T[(T['market'] == market) & (T['tag'] == '3') & T['uid'].str.endswith('~' + sig)]
+    """팩터 1개(1b) 또는 2개(2a)만 조건으로 쓴 칸. 돌려주는 열 = i(, j), CAGR, MDD, 매도."""
+    t = T[(T['market'] == market) & (T['tag'] == ('1b' if len(fs) == 1 else '2a'))] if not sig else T[(T['market'] == market) & (T['tag'] == '3') & (T['uid'].str.split('~').str[1] == sig)]
     out = []
     for u, c, d, n, *b in zip(t['uid'], t['CAGR'], t['MDD'], t['매도'], *(t[c] if c in t else [np.nan] * len(t) for c in ('BM_CAGR', 'BM_MDD'))):
         k = dict((x.rpartition(':')[0], x.rpartition(':')[2]) for x in str(u).split('|')[-1].split('~')[0].split('+'))
@@ -2182,8 +2230,8 @@ def _trend(D: dict, fs: list, mkts: list, min_sell: int, tsrc, period: tuple = (
         st.markdown(f"- **{_mn(m)}** 수익률 최고 **{nm[0]} {lab[0][int(a['i'])]} · {nm[1]} {lab[1][int(a['j'])]}** ({a['CAGR']:.1f}% · 낙폭 {a['MDD']:.1f}%)".replace('~', '\\~')
                     + (f" · 바로 옆 칸들의 평균 수익률 {near.mean():.1f}%" if len(near) else '')
                     + f" · 지수 초과 {int((h['CAGR'] > mid).sum()):,}칸 / {len(h):,}칸")
-    st.caption(f'두 팩터만 조건으로 쓰고 운용 규칙은 모든 칸에 똑같이 적용한 성적입니다(최대 10종목, RS 높은 순, 고점 -20% 매도, RS 70 미만 매도, 지수 5주선 위에서만 매수). 같은 색의 짙은 칸이 **여러 개 붙어 있는 자리**가 경향이고, 홀로 짙은 칸은 우연일 수 있습니다. '
-               f'빈칸은 매도 {min_sell}건 미만이거나 측정하지 않은 조합입니다.')
+    st.caption(f'두 팩터만 조건으로 쓰고 모든 칸을 위에서 고른 방법({_way_txt()})으로 계산한 성적입니다. 같은 색의 짙은 칸이 여러 개 붙어 있어야 경향이고, 한 칸만 홀로 짙으면 우연일 수 있습니다. '
+               f'빈칸은 매도 {min_sell}건 미만이거나 평균 5종목이 되지 않아 측정하지 않은 조합입니다.')
     tsrc(SRC_PUB + ' · 단위 %', asof=_asof(D))
 
 
@@ -2370,8 +2418,6 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         if not hit.any():
             st.info(f'{cond}에 맞는 전략이 미리 측정한 결과에 없습니다.')
             return v[hit]
-        if int(nf[0]) >= 3:
-            st.caption('팩터 3개부터는 한 단계 앞에서 지수보다 수익률이 높았던 조합에만 하나씩 붙여 측정했습니다. 우수한 전략의 비율을 1개·2개와 그대로 비교할 수 없습니다.')
     pick = v if hit is None else v[hit]
     front = _pareto_mk(pick)                     # 최상위는 **고른 전략 안에서** 다시 센다
 
@@ -2466,7 +2512,7 @@ _NF = {'1b': 1, '2a': 2, '2b': 3, '2d': 4, '2e': 5, '2f': 6}
 
 
 def _by_count(D: dict, mkts: list, min_sell: int, period: tuple, tsrc):
-    """팩터를 늘리면 나아지나 — 개수별로 잰 수와 지수를 넘은 비율(2026-12-26). 3개부터는 고른 조합에만 붙여 쟀으므로 비율을 그대로 견주지 못하게 적는다."""
+    """팩터를 늘리면 나아지나 — 개수별로 잰 수와 지수를 넘은 비율(2026-12-26). 2026-12-30 부터는 모든 개수를 성적과 상관없이 전부 잰다(평균 5종목 이상)."""
     T, rows = D['tried'], []
     v = _valid(T[T['tag'].isin(list(_NF))], min_sell)
     for m in mkts:
@@ -2481,10 +2527,10 @@ def _by_count(D: dict, mkts: list, min_sell: int, period: tuple, tsrc):
     st.markdown(f'#### 팩터 개수별 성적{_ptxt(period)}')
     if not rows:
         return st.info('팩터만으로 고른 전략의 측정값이 없습니다.')
-    tsrc(SRC_PUB + ' · 모든 전략에 같은 운용 규칙', asof=_asof(D))
+    tsrc(SRC_PUB + ' · 모든 전략에 같은 방법', asof=_asof(D))
     st.dataframe(pd.DataFrame(rows), hide_index=True, filters=False, column_config={'수익률 중앙값(%)': _num('수익률 중앙값(%)', '%.1f'), '비율(%)': _num('비율(%)', '%.1f')})
-    st.caption('1개와 2개는 모든 구간의 모든 조합을 측정했습니다. 3개부터는 **한 단계 앞에서 같은 기간의 지수보다 수익률이 높았던 조합 전부**에 나머지 팩터를 하나씩 붙여 측정했습니다. '
-               '이미 지수를 넘은 조합에서 출발하므로 3개부터의 비율은 그만큼 높게 나옵니다. 팩터를 늘리면 성적이 오른다는 뜻이 아닙니다. 팩터가 많을수록 과거에만 우연히 맞았을 가능성이 커집니다.')
+    st.caption('개수마다 평균 5종목 이상 담기는 조합을 성적과 상관없이 전부 측정했습니다. 팩터가 많을수록 담는 종목이 줄어 결과가 크게 흔들립니다. '
+               '팩터가 많을수록 과거에만 우연히 맞았을 가능성이 커집니다.')
 
 
 def _spread(v, D, mkts, min_sell, period, tsrc):
@@ -3963,75 +4009,55 @@ def render(tsrc, market: str | None = None):
     # ⚠️ 2026-12-21 — '연구 기록 · 과거 성적 · 권유 아님' 캡션은 **바깥 🔬 연구실 탭이 한 번** 적는다.
     #   여기서 또 적으면 같은 문장이 두 줄 연속으로 나온다(차니: 중복되는 내용 모두 합칠 것).
 
-    _bind()                                      # p2 장부가 치워졌으면 보관본(archive_p2)으로
-    old_run = (ACTIVE == ARCH)
-    if old_run:
-        # ⚠️ 보관본을 띄우는 이유와 그 한계를 **화면 맨 위에, 숫자보다 먼저** 적는다.
-        #    12-20 차니 — "일단 띄워두자". 백지보다 낫지만, 이 숫자들은 서로 비교할 수 없다.
-        #   2026-12-24 — 문구에 '12-26 빌드 이후'라는 **지난 날짜 약속**이 남아 있었다.
-        #   언제 시작할지를 화면이 약속하지 않는다. 지금 상태만 적는다.
-        st.warning('🗄️ **보관 장부(p2·f1 · ~12-19) 표시 중.** 해당 측정은 조합마다 백테스트 '
-                   '**종료일이 상이하여**(측정 실행일이 곧 종료일) 상호 비교가 불가능합니다. '
-                   '파레토 최전선·지수 초과·순위는 **유효하지 않습니다.** '
-                   '동일 구간·동일 데이터 기준의 재측정(p3)이 한 건이라도 기록되면 '
-                   '본 화면은 **자동으로 재측정 장부로 전환됩니다.**')
-    if not os.path.exists(TRIED) and not os.path.exists(SUMMARY):
-        st.info('🔁 **재측정 대기.** 이전 측정(p2·f1)은 조합마다 측정 종료일이 상이하여 상호 비교가 '
-                '불가능하므로 보관 처리했습니다(`results/exhaustive/archive_p2/`). '
-                '동일 구간·동일 데이터 기준으로 전 구간을 재측정합니다. 측정 조건은 과거 데이터 정비가 '
-                '패널에 반영된 뒤 고정됩니다 — 측정 도중 데이터가 변경되면 전량 재측정이 필요하기 때문입니다.'
-                + (f' 개시 후 {_cron_every("research-exhaustive")} 누적됩니다.'
-                   if _cron_every('research-exhaustive') else ''))
-        return
-    try:
-        D = _shared()
-    except Exception as e:                       # 장부가 통째로 깨져도 화면 전체가 죽지 않게
-        st.error(f'장부를 읽지 못했습니다 — {type(e).__name__}: {e}')
-        return
-    if not len(D['tried']) and not (D['summary'] or {}):
-        st.info('읽을 수 있는 기록이 없습니다(빈 파일이거나 모든 줄이 손상).')
-        return
-
+    _bind()
     EX = _ex()
     MIN_SELL = int(getattr(EX, 'MIN_SELL', 30)) if EX else 30
-    # 정밀 격자(f1)는 **다른 장부**다 — 없거나 깨져도 빈 틀을 받아 화면이 돌아간다.
-    try:
-        F = _load_fine(_fmtimes())
-    except Exception:
-        F = dict(fine=pd.DataFrame(), fsum={}, fbins={}, bad=0, have=False)
+    F = dict(fine=pd.DataFrame(), fsum={}, fbins={}, bad=0, have=False)        # 정밀 격자(f1)는 옛 규칙(10종목 · RS 순 · 손절)으로 잰 것이라 쓰지 않는다(2026-12-30)
 
+    #   ① 시장 → ② 방법. 어느 방법도 미리 골라 두지 않는다(차니 "디폴트로 조건 단 하나도 두지 말고"). 셋을 다 고르면 그 방법의 결과가 열린다.
+    have_m = ['KR', 'US']
     top = st.container()                         # 결론과 비교표 — 아래 필터가 정해진 뒤 채운다
-
-    # 컨트롤 — 차트는 표 안 필터가 닿지 않으므로 **구역 전체에 한 줄만** 둔다(CLAUDE.md: 표마다 위젯 금지)
-    T = D['tried']
-    have_m = [m for m in ('KR', 'US') if len(T) and (T['market'] == m).any()]
     bar = st.container(horizontal=True, vertical_alignment='bottom', gap='medium')
-    # 기본값은 사이트 상단 시장 선택(_GMKT)을 따른다 — 탭을 옮길 때 보던 시장이 바뀌지 않게.
-    #   (CLAUDE.md '시장 선택은 _GMKT 하나'. 이 탭은 그 줄이 보이지 않는 자리라 칩을 두되 씨앗은 _GMKT 다.)
     _opt = ['전체'] + [MK[m] for m in have_m]
     _dflt = MK.get(market, '전체') if market in MK else '전체'
-    msel = bar.segmented_control('시장', _opt, default=_dflt if _dflt in _opt else '전체', key='exh_mkt', width='content') or '전체'
+    msel = bar.segmented_control('시장', _opt, default=_dflt, key='exh_mkt', width='content') or '전체'
     mkts = have_m if msel == '전체' else [m for m in have_m if MK[m] == msel]
     st.session_state['exh_bd'] = None
-    D0 = D                                       # 나라 전체 — 팩터별 성적·해석·측정 방법은 늘 이것으로
-    if len(mkts) == 1 and ACTIVE == DIR and _has_real(mkts[0]):
+    b = ''
+    if len(mkts) == 1:
         m = mkts[0]
-        b = bar.segmented_control('상장 시장', ['', *BOARDS[m]], default='', key=f'exh_board_{m}', width='content',
-                                  format_func=lambda x: BOARDS[m].get(x, '전체')) or ''
-        if b:
-            try:
-                with st.spinner(f'{BOARDS[m][b]} 성적을 불러오는 중입니다'):
-                    if not _fetch_board(b):
-                        raise OSError
-                    D = _own(_load_board(tuple(os.path.getmtime(p) for p in _real_files(m, b)), m, b))
-                    if not len(D['tried']):
-                        raise OSError
-                st.session_state['exh_bd'] = (m, b)
-            except Exception:
-                D = D0
-                st.warning(f'{BOARDS[m][b]} 성적을 불러오지 못해 {MK[m]} 전체를 표시합니다. 잠시 뒤 다시 고르면 됩니다.')
+        b = bar.segmented_control('상장 시장', ['', *BOARDS[m]], default='', key=f'exh_board_{m}', width='content', format_func=lambda x: BOARDS[m].get(x, '전체')) or ''
+        st.session_state['exh_bd'] = (m, b) if b else None
+    pick = st.container(horizontal=True, vertical_alignment='bottom', gap='medium', key='exh_ways')
+    for t, k, o in (('담을 종목', 'hold', HOLD), ('비중', 'wt', WT), ('교체 주기', 'every', EVERY)):
+        pick.pills(t, list(o), key=f'exh_way_{k}', format_func=lambda x, _o=o: _o[x].replace('조건에 맞는 종목 ', ''), width='content')
+    if not _way():
+        with top:
+            R = [q for q in _way_rows(os.path.getmtime(WAY_SUM) if os.path.exists(WAY_SUM) else 0.0) if q['tag'] in ('KR', 'US')]
+            if R:
+                n = sum(q['all'] for q in R)
+                st.markdown(f"### 전략 {n // 10000:,}만 개를 다시 측정했습니다")
+                st.markdown(f"종목을 고르는 조합 {sum({q['tag']: q['all'] for q in R}.values()):,}개를 담는 종목, 비중, 교체 주기를 바꾼 105가지 방법으로 각각 측정했습니다. "
+                            '손절, 상대강도 순서, 지수 조건처럼 미리 정해 둔 규칙은 없습니다. **담을 종목, 비중, 교체 주기를 하나씩 고르면 그 방법의 전략이 모두 열립니다.** '
+                            '지수 초과는 검증 통과가 아닙니다. 많이 측정하면 우연히 넘는 전략도 나옵니다.')
+        _ways_view(mkts, tsrc)
+        return
+    try:
+        with st.spinner(f'{_way_txt()} 성적을 불러오는 중입니다'):
+            if not all([_fetch(m) for m in have_m]) or (b and not _fetch(mkts[0], b)):
+                raise OSError('결과 파일을 내려받지 못했습니다')
+            D = _shared()
+    except Exception as e:                       # 화면 전체가 죽지 않게
+        st.error(f'이 방법의 성적을 불러오지 못했습니다 — {type(e).__name__}: {e}. 잠시 뒤 다시 고르면 됩니다.')
+        return _ways_view(mkts, tsrc)
+    D0 = D                                       # 나라 전체 — 팩터별 성적·해석·측정 방법은 늘 이것으로
+    if b:
+        m = mkts[0]
+        D = _own(_load_board((_way(), *(os.path.getmtime(p) for p in _real_files(m, b))), m, b))
+    with st.expander('**방법 105가지 비교**', key='exh_way_all'):
+        _ways_view(mkts, tsrc)
     _per, DP, _info = (None, None), D, []
-    if ACTIVE == DIR:    # 기간 — 비교표·산점도·목록이 모두 따른다
+    if True:    # 기간 — 비교표·산점도·목록이 모두 따른다
         with bar:
             _per = _period_pick(_year_span(), mkts)
     mins = bar.slider('최소 매도 건수', MIN_SELL, 500, MIN_SELL, 10, format='%d건', key='exh_minsell', width=360,

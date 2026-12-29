@@ -14,6 +14,9 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+WAY = os.environ.get('LAB_WAY', '')                        # 'big20-mcap-13' 처럼 적으면 그 방법만 본다
+
+
 def app():
     import os
     import sys
@@ -24,12 +27,13 @@ def app():
 
 def draw(rng, U, X, mk, plan):
     """한 사람이 고를 만한 조합 하나 → (세션 값, 읽을 수 있는 설명)."""
-    T = U._shared()['tried']
-    T = T[T['market'] == mk]
-    facs = sorted({x.rpartition(':')[0] for u in T.loc[T['tag'] == '1b', 'uid'] for x in [u.split('|')[-1]]})
+    facs = sorted({f for _, f in U._ex_mod().FIELDS})
     s, d = {'exh_mkt': U.MK[mk] if rng.random() < .8 else '전체'}, []
     if s['exh_mkt'] == '전체':
         d.append('(시장 전체)')
+    for k, o in (('hold', U.HOLD), ('wt', U.WT), ('every', U.EVERY)):        # 방법 — 화면에서 꼭 골라야 하는 셋
+        s[f'exh_way_{k}'] = x = rng.choice(list(o)) if not WAY else dict(zip(('hold', 'wt', 'every'), WAY.split('-')))[k]
+        d.append(o[x])
     n = rng.choice([0, 1, 1, 2, 2, 2, 2, 3, 3, 4, 6])
     for f in rng.sample(facs, n):
         s[f'exh_v|f|{f}'] = True
@@ -43,7 +47,9 @@ def draw(rng, U, X, mk, plan):
     for g in rng.sample(list(U.SIG), rng.choice([0, 0, 0, 1, 1, 2])):
         s[f'exh_v|s|{g}'] = True
         d.append(g)
-    V = dict(D_AX(U, mk), **X.VALUES)
+    V = dict(X.VALUES)
+    if s['exh_way_hold'] == 'all':
+        V.pop('order'), V.pop('max_pos')
     if mk != 'KR':
         V.pop('board', None)
     for k in rng.sample(sorted(V), rng.choice([0, 0, 1, 1, 2, 3]) if n else rng.choice([1, 2])):
@@ -57,18 +63,13 @@ def draw(rng, U, X, mk, plan):
         s['exh_nf'] = f'{rng.randint(1, 6)}개'
         d.append(f"[팩터 {s['exh_nf']}]")
     if rng.random() < .2:
-        ys = U._year_span()[mk]
+        ys = list(range(U.LS.BASE[mk], 2027))
         s['exh_per'] = tuple(sorted(rng.sample(ys, 2)))
         d.append('%d~%d년' % s['exh_per'])
     if s['exh_mkt'] != '전체' and rng.random() < .5:                # 상장 시장 하나로 좁혀 계산
         s[f'exh_board_{mk}'] = b = rng.choice(list(U.BOARDS[mk]))
         d.append(f'({U.BOARDS[mk][b]}만)')
     return s, ' + '.join(d)
-
-
-def D_AX(U, mk):
-    v = (U._shared().get('vals') or {}).get(mk) or {}
-    return {k: sorted(x) for k, x in (v.get('ax') or {}).items() if k in U.AXES}
 
 
 def main(mk, n, seed):

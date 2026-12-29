@@ -134,3 +134,4 @@ data/hist/us_actions.parquet
 data/sec_fsds/
 results/prev/
 data/kr_fund_unified.parquet
+results/lab_ways/

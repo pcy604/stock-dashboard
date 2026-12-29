@@ -36,15 +36,18 @@ def test_미국_거래소_목록은_두_거래소뿐이고_겹치지_않는다()
 
 def test_내려받다_끊기면_아무것도_남기지_않는다(monkeypatch, tmp_path):
     import urllib.request
-    monkeypatch.setattr(U, 'BOARD', str(tmp_path / 'b'))
+    monkeypatch.setattr(U, 'WAYS', str(tmp_path / 'b'))
+    monkeypatch.setattr(U, '_way', lambda: 'big20-mcap-13')
+    d = tmp_path / 'b' / 'big20-mcap-13'
     monkeypatch.setattr(urllib.request, 'urlopen', lambda *a, **k: io.BytesIO(b'broken'))
-    assert U._fetch_board('KOSPI') is False and os.listdir(U.BOARD) == []
-    z = io.BytesIO()
+    assert U._fetch('KR', 'KOSPI') is False and os.listdir(d) == []
+    z, got = io.BytesIO(), []
     with zipfile.ZipFile(z, 'w') as q:
         q.writestr('KR.json', '{}')
         q.writestr('../x', 'no')
-    monkeypatch.setattr(urllib.request, 'urlopen', lambda *a, **k: io.BytesIO(z.getvalue()))
-    assert U._fetch_board('KOSPI') is True and os.listdir(U.BOARD) == ['KOSPI'] and os.listdir(U._rdir('KOSPI')) == ['KR.json']
+    monkeypatch.setattr(urllib.request, 'urlopen', lambda u, **k: got.append(u) or io.BytesIO(z.getvalue()))
+    assert U._fetch('KR', 'KOSPI') and U._fetch('US') and sorted(os.listdir(d)) == ['KOSPI', 'US'] and os.listdir(U._rdir('KR', 'KOSPI')) == ['KR.json']
+    assert [u.rsplit('/', 1)[1] for u in got] == ['lab_way_KR_KOSPI_big20-mcap-13.zip', 'lab_way_US_big20-mcap-13.zip']
 
 
 def test_고른_시장은_이름과_폴더에_함께_반영된다(monkeypatch):

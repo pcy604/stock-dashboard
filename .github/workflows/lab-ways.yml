@@ -10,6 +10,7 @@ permissions:
 env:
   VER: lab-ways-20261230
   GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
 jobs:
   measure:
     runs-on: ubuntu-latest
@@ -36,4 +37,4 @@ jobs:
       - name: 올리기
         run: |
           gh release view $VER >/dev/null 2>&1 || gh release create $VER --prerelease --title "$VER" --notes "연구실 — 조건 없이 잰 방법별 성적" || true
-          cd /mnt/w/out; ls -lh | head -3; for f in lab_way_*.zip S_*.json; do echo "$f"; done | xargs -n 15 sh -c 'for i in 1 2 3 4 5; do gh release upload '$VER' "$@" --clobber && exit 0; sleep 30; done; exit 1' _
+          cd /mnt/w/out; ls -lh | head -3; for f in lab_way_*.zip S_*.json; do echo "$f"; done | xargs -P 3 -n 15 sh -c 'for i in 1 2 3 4 5; do gh release upload '$VER' "$@" --clobber && exit 0; sleep 30; done; exit 1' _
