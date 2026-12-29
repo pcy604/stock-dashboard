@@ -3,7 +3,7 @@
 import sys,os,json;sys.path[:0]=['research','.']
 import numpy as np,pandas as pd,exhaustive_search as E
 m,panel,pz,xz,out,ui=sys.argv[1:7];UQ=E._uq()[0];o=UQ.Q.Panel.from_parquet;UQ.Q.Panel.from_parquet=classmethod(lambda c,s,*a,**w:o(panel,*a,**w))
-P=UQ._lab(m);END='2026-12-07';z=np.load(pz);D=pd.DatetimeIndex(z['D']);t0=int(z['t0']);cols=P.base('close').columns
+P=UQ._lab(m);P.attach_flags(os.environ['QOQ']+f'/runs_{m}.parquet');END='2026-12-07';z=np.load(pz);D=pd.DatetimeIndex(z['D']);t0=int(z['t0']);cols=P.base('close').columns
 assert len(P.base('close').loc[:END])==len(D) and (cols.astype(str).to_numpy(str)==z['sym']).all()
 S_=slice(t0,len(D)-1);x=np.load(xz);U=x['U'];g=lambda f:P.get(f).loc[:END].to_numpy(float)[S_]
 F=json.load(open(xz.replace('.npz','.json')))['F'];v=np.where(U,g('ma_x:10-40'),np.nan);r=pd.DataFrame(v).rank(axis=1,pct=True).to_numpy();k=x['B'][F.index('ma_x:10-40')];c=np.full(U.shape,-1,'int8')
@@ -11,9 +11,11 @@ for j in range(10):c[(r>j/10)&(r<=(j+1)/10+(j==9))]=j
 print(m,'기존 구간과 같은 비율',round(float((c==k)[U].mean()),6))
 OP={'==':np.equal,'>':np.greater,'>=':np.greater_equal};B=np.full((len(E.DIGITAL),)+U.shape,-1,'int8')
 # 흑자 전환·이익 가속은 재무 자료가 없는 종목도 0 으로 적혀 있다 → 전년과 견줄 이익이 있는(이익 개선폭 값이 있는) 종목만 '해당 안 함' 으로 센다
-NEED={'op_turn':'oi_g','acc':'oi_g'}
+QOK={'op_turn_q':'ok_t','acc_q':'ok_a'};NEED={'op_turn':'oi_g','acc':'oi_g'}
 for i,(n,f,op,val) in enumerate(E.DIGITAL):
     v=g(f);ok=U&np.isfinite(v)
+    if f in QOK:                                      # 직전 분기와 비교하는 신호 — 비교할 분기가 있는 칸만(op_turn/qoq.py 의 ok 열)
+        w=pd.read_parquet(os.environ['QOQ']+f'/{m}.parquet',columns=['sym','date',QOK[f]]);w=w[w[QOK[f]]==1];e=np.zeros((len(D),len(cols)),bool);r_=D.get_indexer(w.date);c_=pd.Index(cols.astype(str)).get_indexer(w.sym);k_=(r_>=0)&(c_>=0);e[r_[k_],c_[k_]]=True;ok&=e[S_]
     h=ok&OP[op](np.nan_to_num(v),val)
     if f in NEED:
         e=np.isfinite(g(NEED[f]));print(n,'해당 중 재무 비교값이 있는 비율',round(float((h&e).sum()/h.sum()),4));ok&=e|h
