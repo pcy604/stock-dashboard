@@ -45,7 +45,10 @@ def tmpl(t):
 def mina(t):return eq(np.flatnonzero(tmpl(t)))
 def cans(t):
     g=ix[t]>=ix[max(0,t-40):t+1].mean();k=np.flatnonzero(U[t]&(L[t]>0)&(RS[t]>=80)&(cv[t]>=.85*hi[t])&(F['rev_yoy'][t]>=25)&(F['acc'][t]==1));return eq(k) if g else eq(k[:0])
-def small(t):k=al(t,F['pbr'],F['psr']);k=k[(F['per'][t,k]>0)];k=k[MC[t,k]<=np.quantile(MC[t,k],.2)];return eq(hd(k,vc(t,k),20))
+def small(t):
+    k=al(t,F['pbr'],F['psr']);k=k[(F['per'][t,k]>0)]
+    if len(k)<100:return eq(k[:0])
+    k=k[MC[t,k]<=np.quantile(MC[t,k],.2)];return eq(hd(k,vc(t,k),20))
 ALL=[('S&P식 대형 모멘텀(시총×점수)',spm,26),('제가디시·티트먼 12-1 모멘텀',jt,4),('웨스 그레이 퀀트 모멘텀',gray,13),('조지·황 52주 고점 근접',gh,26),('애즈니스 가치+모멘텀(대형)',vme,4),('그린블랫 마법공식(근사)',magic,52),('오쇼너시 추세가치',tv,52),('대형 퀄리티(시총)',qual,26),('S&P식 저변동 대형',lowv,13),('미너비니 추세 템플릿',mina,4),('오닐 CANSLIM(근사)',cans,4),('소형 저평가 20종목',small,13),('대조: 대상 전부 같은 금액',lambda t:eq(np.flatnonzero(U[t]&(L[t]>0))),13),('대조: 대형 시총 비중',lambda t:(top(t),MC[t][top(t)]/MC[t][top(t)].sum()),13)]
 def run(fn,R):
     n=min(4,R//1);res=np.zeros(W);turn=0;hold=[]
@@ -61,8 +64,10 @@ def run(fn,R):
     return res,turn/W*52,np.median(hold)
 b=ix[t0+1:t0+1+W]/ix[t0:t0+W]-1;dt=D[t0+1:t0+1+W];yr=dt.year.to_numpy();rg=np.random.default_rng(0);out=[];X={}
 i40=np.array([ix[t]>=ix[max(0,t-39):t+1].mean() for t in range(t0,t0+W)]);
+NEED={'애즈니스':'pbr','그린블랫':'roe','오쇼너시':'psr','대형 퀄':'roe','오닐':'acc','소형 저':'per'}
+cnt={k:np.array([(np.isfinite(F[k][t])&U[t]).sum() for t in range(t0,t0+W)]) for k in set(NEED.values())}
 def st(nm,r,tu,h):
-    g=r!=0;s=int(np.argmax(g)) if nm.startswith(('그린','대형 퀄','오닐')) else 0;r,B,y=r[s:],b[s:],yr[s:];f=lambda v:(np.prod(1+v)**(52/len(v))-1)*100;d=lambda v:(np.cumprod(1+v)/np.maximum.accumulate(np.cumprod(1+v))-1).min()*100;ys=np.unique(y);l=np.array([np.log1p(r[y==k]).sum()-np.log1p(B[y==k]).sum() for k in ys]);c=lambda v,k:(np.prod(1+v[y>=k])-1)*100
+    s=next((int(np.argmax(cnt[v]>=100)) for k,v in NEED.items() if nm.startswith(k)),0);r,B,y=r[s:],b[s:],yr[s:];f=lambda v:(np.prod(1+v)**(52/len(v))-1)*100;d=lambda v:(np.cumprod(1+v)/np.maximum.accumulate(np.cumprod(1+v))-1).min()*100;ys=np.unique(y);l=np.array([np.log1p(r[y==k]).sum()-np.log1p(B[y==k]).sum() for k in ys]);c=lambda v,k:(np.prod(1+v[y>=k])-1)*100
     out.append((nm,dt[s].year,f(r),f(B),d(r),d(B),f'{(l>0).sum()}/{len(l)}',(rg.choice(l,(2000,len(l))).sum(1)>0).mean()*100,c(r,2017),c(B,2017),c(r,2022),c(B,2022),tu,h));X[nm]=r
 for nm,fn,R in ALL:st(nm,*run(fn,R))
 sw=np.abs(np.diff(i40.astype(int),prepend=1));st('메브 파버 40주선(지수↔현금)',np.where(i40,b,0)-sw*.001,sw.sum()/W*52/2,1)
