@@ -182,3 +182,32 @@ def test_나눠_둔_조각을_빠짐없이_읽는다():
         assert sum(pq.read_metadata(f).num_rows for f in fs) + sum(meta['thin'].values()) == meta['cells']
         y = U._years(U._ykey(), 2024, 2025)[m]
         assert y['uid'].is_unique and len(y['uid']) == len(y['A']['r'])
+
+
+def test_목록은_조건을_종류별로_나누고_개수를_적는다():
+    """2026-12-29 차니 — 조건을 한 줄로 늘어놓으면 몇 개인지, 어떤 종류인지 안 보인다."""
+    c = U._split_cols('p3|3|KR|rsi:14:7+per:2+roe:2~20주선 위+흑자전환')
+    assert list(c) == list(U._SPLIT_W) and c['종목 조건(개)'] == 5
+    assert c['밸류에이션'].startswith('PER') and c['펀더멘털'].startswith('ROE') and c['시장 지표'].startswith('RSI') and c['신호'] == '흑자 전환 + 20주선 위'
+    a = U._split_cols('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35')
+    assert '3종목' in a['매수 규칙'] and '고점 -35% 매도' in a['매도 규칙'] and a['밸류에이션'] == '-'
+    n = sum(len(a[k].split(' · ')) for k in ('매수 규칙', '매도 규칙'))
+    assert a['운용 규칙(개)'] == n == len(U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35').split(' · '))
+
+
+def test_자산_그래프는_고른_기간의_바로_앞_주를_100으로_맞춘다():
+    d = pd.date_range('2019-12-02', '2022-12-26', freq='W-MON')
+    eq = pd.Series([1.01 ** i for i in range(len(d))], index=d)
+    f = U._curve(eq, eq * 3, 'KR', (2021, 2021))
+    k = [x for x in d if x.year == 2021]
+    assert f.layout.yaxis.type == 'log' and [t.name.split()[0] for t in f.data] == ['지수', '이']
+    for t in f.data:
+        assert pd.Timestamp(t.x[0]) == d[d.year < 2021][-1] and pd.Timestamp(t.x[-1]) == k[-1] and abs(t.y[0] - 100) < 1e-9
+        assert abs(t.y[-1] - 100 * 1.01 ** len(k)) < 1e-6
+    assert U._curve(eq, None, 'US').data[0].x[0] == d[0] and U._curve(None, None, 'KR') is None
+
+
+def test_점_위의_더블클릭과_폰의_탭이_고른_점을_취소하지_않는다():
+    import inspect
+    assert '_DOT_JS' in inspect.getsource(U._charts) and 'st-key-exh_scatter_' in U._DOT_JS
+    assert 'mousedown' in U._DOT_JS and 'touchstart' in U._DOT_JS and 'customdata' in U._DOT_JS      # 빈 곳의 더블클릭은 막지 않는다

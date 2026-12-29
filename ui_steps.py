@@ -253,18 +253,20 @@ def _log(market: str, sj: str, ver: str) -> tuple:
     import ui_quant as UQ
     with _LOCK:
         r = UQ.run_raw(market, json.loads(sj), _open(UQ, market))
-    return r['trades'], r['equity'], r['stats']
+    b, e = r.get('bench'), r['equity']
+    return r['trades'], e, b.dropna().reindex(e.index).ffill().bfill() if b is not None and e is not None else None
 
 
 def trades(EX, uid: str, market: str) -> tuple:
-    """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 요약). 자료가 있는 해부터만 보인다 — 목록의 성적과 같은 기간."""
+    """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 같은 날짜의 지수). 두 곡선은 첫 해 바로 앞 주(성적을 재는 출발점)부터 담는다. 자료가 있는 해부터만 보인다 — 목록의 성적과 같은 기간."""
     end = str(EX._manifest_end())
     s = EX.spec_of(uid, EX.base_spec(market, 'v19', start=START[market], end=end))
     if not s:
         raise ValueError('이 전략의 조건을 되살리지 못했습니다')
-    T, eq, q = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end + DATA)
+    T, eq, bm = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end + DATA)
     y = LS.of_uid(uid)
-    return (T[pd.to_datetime(T['날짜']).dt.year >= y] if len(T) else T), eq[eq.index.year >= y], q
+    at = max(int((eq.index.year < y).sum()) - 1, 0)
+    return (T[pd.to_datetime(T['날짜']).dt.year >= y] if len(T) else T), eq.iloc[at:], bm.iloc[at:] if bm is not None else None
 
 
 def run(EX, market, groups, rules, win, end, logic='AND') -> dict:
