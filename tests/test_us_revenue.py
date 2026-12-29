@@ -98,3 +98,27 @@ def test_과거_행을_고치고_다른_칸은_그대로(tmp_path, monkeypatch):
     assert r[0] == 1100 and round(r[1], 6) == 10 and round(r[2], 4) == round(42000 / 4400, 4) and r[3:] == (77, 42000, 90)
     assert c.execute("SELECT revenue FROM factor_weekly WHERE sym='ETC'").fetchone()[0] == 9
     assert B.fix_revenue(c, 'v1') == (0, 0), '두 번 돌려도 같다'
+
+
+def test_부문_주석의_총매출은_매출이_아니다():
+    """RSG 2026Q3 — 손익계산서 45.59억, 부문 주석(내부거래 제거 전) 52.05억. 주석을 읽으면 전년비가 +8% 대신 +24% 가 된다."""
+    f = _facts()
+    f['cik'] = 1060391
+    assert [v for _, (v, _f) in sorted(B.rev_series(f).items())] == [49, 60, 60, 222 - 49 - 60 - 60]
+    assert T not in U.tags_for('0001060391') and T in U.tags_for('0001051470') and T in U.tags_for(None)
+
+
+def test_화면_재무표도_같은_회사를_뺀다(monkeypatch):
+    monkeypatch.setattr(E, 'cik_map', lambda *a, **k: {'RSG': '0001060391', 'CCI': '0001051470'})
+    monkeypatch.setattr(E, '_companyfacts', lambda cik: _facts())
+    assert E.statements('RSG', 'annual', 1)[0]['revenue'] == 222
+    assert E.statements('CCI', 'annual', 1)[0]['revenue'] == 4264
+
+
+def test_정답_점검은_두_방향을_다_잡는다():
+    import known_answers as KA
+    ok = {k: float(v) for k, v in KA.US_REV_2025.items()}
+    assert KA.judge_us_rev(ok)[0]
+    assert not KA.judge_us_rev({**ok, 'CCI': 222.0})[0], '일부 매출을 집은 경우'
+    assert not KA.judge_us_rev({**ok, 'RSG': 19027.0})[0], '부문 주석을 집은 경우'
+    assert '확인 불가' in KA.judge_us_rev({k: None for k in ok})[1]

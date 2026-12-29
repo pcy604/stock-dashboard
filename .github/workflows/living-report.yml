@@ -1,0 +1,61 @@
+name: living-report
+# 프로젝트 리포트(report/) 자동 갱신 — 결과 파일이나 글이 바뀌면 숫자를 다시 뽑아 웹·PDF 를 새 판으로 만든다. 리포트는 이 한 건뿐이다.
+#   결론의 근거 조건이 깨지면 build.py 가 2 로 끝난다: 새 판은 '재검토 필요'로 저장되고 실행이 빨간불이 되어 알림이 간다.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'results/lab_real/**'
+      - 'data/research/hold_map.json'
+      - 'report/data/**'
+      - 'report/sections/**'
+      - 'report/fig/**'
+      - 'report/*.py'
+      - 'report/*.yml'
+      - 'report/*.css'
+      - '.github/workflows/living-report.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: living-report
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pyyaml pandas pyarrow pytest
+      - name: 시험
+        run: python -m pytest -q tests/test_report.py
+      - name: 숫자 뽑기
+        run: python report/collect.py
+      - name: 웹·PDF 만들기
+        id: b
+        run: |
+          set +e
+          python report/build.py --pdf | tee /tmp/out.txt
+          c=${PIPESTATUS[0]}
+          cat /tmp/out.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$c" >> "$GITHUB_OUTPUT"
+          [ "$c" -eq 1 ] && exit 1 || exit 0
+      - name: 커밋 & 푸시
+        run: |
+          git config user.name  "github-actions"
+          git config user.email "actions@github.com"
+          # 내용이 같으면 커밋하지 않는다(PDF 는 만들 때마다 바이트가 달라진다)
+          for f in report/numbers.json report/versions.json report/out/index.html report/data/ledger.json; do [ -f "$f" ] && git add "$f"; done
+          git diff --staged --quiet && { echo "바뀐 내용 없음"; exit 0; }
+          for f in report/out/report.pdf; do [ -f "$f" ] && git add "$f"; done
+          git commit -m "auto: 프로젝트 리포트 새 판"
+          for i in 1 2 3; do git pull --rebase --autostash -X theirs origin main && git push && exit 0; sleep 5; done
+          echo "::error::푸시 실패" && exit 1
+      - name: 결론 재검토 알림
+        if: steps.b.outputs.code == '2'
+        run: |
+          grep '재검토 필요' /tmp/out.txt | while read -r l; do echo "::error::$l"; done
+          exit 1

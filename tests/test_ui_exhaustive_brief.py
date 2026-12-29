@@ -99,7 +99,7 @@ def test_요구한_절이_다_들어_있다():
 def test_render_가_리포트를_실제로_부른다():
     """함수만 있고 안 부르면 화면은 그대로다(2026-12-24 세 번 겪었다)."""
     body = '\n'.join(ln for ln in SRC.splitlines() if not ln.lstrip().startswith('#'))
-    assert '_brief(D, F, tsrc)' in body, 'render 가 리포트를 부르지 않는다'
+    assert '_brief(D0, F, tsrc)' in body, 'render 가 리포트를 부르지 않는다'
 
 
 # ── 문체 — 운용보고서 (차니: "연구실 문구 전부 전문 어투로") ──────────

@@ -20,6 +20,7 @@
 import glob
 import json
 import os
+import re
 import sys
 from datetime import date, datetime
 
@@ -393,6 +394,14 @@ def _():
     sam = (d.get('stocks') or {}).get('005930') or {}
     return (d.get('n_kr') or 0) >= 1000 and (sam.get('ttm_ni') or 0) > 0, \
         f"KR {d.get('n_kr')} · US {d.get('n_us')} · 삼성 TTM 순이익 {sam.get('ttm_ni')}"
+
+
+@check('공통 재무', '52주 회계 대형주(COST·PEP·AZO) 재무가 실려 있는가')
+def _():
+    # 한 해 한 분기가 16~17주라 '분기 빠짐'으로 오인해 통째로 뺐었다(12-28). 고치기 전에 만든 파일은 넘어간다
+    d = _j('results/fund_snapshot.json')
+    miss = [s for s in ('COST', 'PEP', 'AZO') if not ((d.get('stocks') or {}).get(s) or {}).get('ttm_rev')]
+    return not miss or (d.get('date') or '') < '2026-12-29', f"빠짐 {', '.join(miss) or '없음'} (기준 {d.get('date')})"
 
 
 # ───────────────────────── 주도주 (이익 가속) ─────────────────────────
@@ -974,6 +983,39 @@ def _():
                 + (f" · ⚠️ 장부에서 사라진 시장 {' · '.join(vanished)}" if vanished else ''))
 
 
+# ───────────────── 미국 매출을 맞는 항목에서 읽는가 (2026-12-26) ─────────────
+#   2025 회계연도 매출($M) — 회사 10-K 손익계산서 값. CCI·OSCR·GM 은 일부 매출만 집던 오류(12-24),
+#   RSG·HAS·ARES 는 부문 주석의 숫자를 매출로 읽던 오류(12-26)를 잡는다. 두 방향을 같이 본다.
+US_REV_2025 = {'CCI': 4264, 'OSCR': 11701, 'GM': 185019, 'RSG': 16591, 'HAS': 4701, 'ARES': 5601}
+
+
+def judge_us_rev(got):
+    """{종목: 2025 매출($M) 또는 None} → (통과, 설명). 하나도 못 읽었으면 '확인 불가'."""
+    seen = {t: v for t, v in got.items() if v}
+    if not seen:
+        return True, '확인 불가(SEC 에서 하나도 못 읽음)'
+    bad = [f'{t} {v:,.0f}(정답 {US_REV_2025[t]:,})' for t, v in seen.items()
+           if abs(v / US_REV_2025[t] - 1) > 0.05]
+    return not bad, f"{len(seen)}/{len(got)}종 확인 · 어긋남 {', '.join(bad) or '없음'}"
+
+
+@check('미국 재무', '총매출을 읽는가 — CCI·OSCR·GM(일부만 집던 회사)·RSG·HAS·ARES(주석을 집던 회사)의 2025 매출이 10-K 와 같은가')
+def _():
+    import edgar_client as E
+    try:
+        E.contact()
+    except RuntimeError:
+        return True, '확인 불가(SEC 연락처 없음 — 로컬)'
+    got = {}
+    for t in US_REV_2025:
+        try:
+            v = {r['period']: r['revenue'] for r in E.statements(t, 'annual', 4)}.get('2025')
+        except Exception:
+            v = None
+        got[t] = v and v / 1e6
+    return judge_us_rev(got)
+
+
 # ───────────────── 측정용 패널이 얼려져 있나 (2026-12-24) ─────────────
 @check('전수 백테스트', '측정 중인 판마다 패널이 얼려져 있는가(토요일 갱신에 안 흔들리는가)')
 def _():
@@ -988,6 +1030,9 @@ def _():
     릴리스를 못 읽는 환경(토큰 없음)에서는 '확인 불가'로 넘어간다 — 없는 걸 ✅ 로 찍지 않는다.
     """
     import subprocess
+    r_ = _ex_retired()
+    if r_:
+        return True, f'옛 전수 측정은 일부러 꺼 둠 — {r_}(다시 켜면 이 점검이 살아난다)'
     sys.path.insert(0, os.path.join(BASE, 'research'))
     from exhaustive_search import MARKETS as _MK, plan_ver
     repo = os.environ.get('GITHUB_REPOSITORY') or 'pcy604/stock-dashboard'
@@ -1330,6 +1375,24 @@ def _():
 _EX_DIR = 'results/exhaustive'
 
 
+def _ex_retired():
+    """옛 전수 측정 워크플로가 **일부러 꺼져 있는가**(2026-12-29). platform_watch.RETIRED 에 있고 GitHub 상태가
+    disabled_manually 일 때만 참 — 다시 켜지면 아래 두 점검이 원래대로 살아난다. 상태를 못 읽으면 거짓(원래 점검)."""
+    import subprocess
+    try:
+        sys.path.insert(0, os.path.join(BASE, 'tools'))
+        from platform_watch import RETIRED
+        why = RETIRED.get('research-exhaustive')
+        if not why:
+            return None
+        repo = os.environ.get('GITHUB_REPOSITORY') or 'pcy604/stock-dashboard'
+        st = subprocess.run(['gh', 'api', f'repos/{repo}/actions/workflows/research-exhaustive.yml', '--jq', '.state'],
+                            check=True, capture_output=True, text=True, timeout=30).stdout.strip()
+        return why if st == 'disabled_manually' else None
+    except Exception:
+        return None
+
+
 def _ex_path(name):
     import os as _os
     for d in (_EX_DIR, _EX_DIR + '/archive_p2'):
@@ -1347,6 +1410,9 @@ def _():
     ⚠️ 시작 게이트(start_gate.json)가 일부러 막고 있는 동안은 안 자라는 게 정상이다."""
     import os as _os
     import datetime as _dt
+    r_ = _ex_retired()
+    if r_:
+        return True, f'옛 전수 측정은 일부러 꺼 둠 — {r_}(다시 켜면 이 점검이 살아난다)'
     g = {}
     gp = _os.path.join(BASE, _EX_DIR, 'start_gate.json')
     if _os.path.exists(gp):
@@ -1474,6 +1540,19 @@ def _(msgs=None):
     return not bad, ' · '.join(seen) if not bad else ' · '.join(bad[:2])
 
 
+@check('한국 재무', '달러로 공시하는 회사의 실적이 원화로 들어 있는가 (두산밥캣 2023~2025 연매출 5조~15조)')
+def _(msgs=None):
+    """왜 — 2026-12-23: 두산밥캣 2023Q1~2026Q2 가 달러 금액 그대로 원화 칸에 있었다(연매출 '75억').
+    PER 이 139주 동안 수천 배로 찍혔다. 네이버 연매출 = 2023 9.76조 · 2024 8.55조 · 2025 8.79조."""
+    import pandas as pd
+    d = pd.read_parquet(os.path.join(BASE, 'data/kr_fundamentals_q.parquet'), columns=['sym', 'year', 'q', 'revenue'])
+    d = d[(d.sym.astype(str) == '241560') & (d.q == 4) & d.year.between(2023, 2025)]
+    got = {int(y): float(v) for y, v in zip(d.year, d.revenue)}
+    bad = [f'{y} {v / 1e12:.3f}조' for y, v in got.items() if not 5e12 <= v <= 1.5e13]
+    return len(got) == 3 and not bad, ('두산밥캣 연매출 ' + ' · '.join(f'{y} {v / 1e12:.2f}조' for y, v in sorted(got.items()))
+                                       if not bad else '원화가 아닌 값 — ' + ' · '.join(bad))
+
+
 @check('운영 보고', '일보가 다섯 본부를 모두 담고, 못 읽은 출처를 정상으로 적지 않았으며, 금액이 없는가 (2026-12-22)')
 def _(msgs=None):
     sys.path.insert(0, os.path.join(BASE, 'tools'))
@@ -1485,8 +1564,25 @@ def _(msgs=None):
         return False, f'본부 {len(names)}개 — {names}'
     if r.get('unread') and all(x['state'] == '정상' for x in r['depts']):
         return False, f"출처 {len(r['unread'])}개를 못 읽었는데 전 본부 정상"
+    # 2026-12-27 — 주간 보고 요약은 −29.82%, 같은 장의 운용본부 줄은 −1.77% 였다. 한 보고서 안의 수익률은 하나여야 한다.
+    w = d.get('weekly') or {}
+    a = re.search(r'이후 수익률 ([+-][\d.]+)%', ' '.join(w.get('summary') or []))
+    b = re.search(r'(?:기록 이후|올해) ([+-][\d.]+)%', ' '.join(x.get('text') or '' for x in w.get('depts') or []))
+    if a and b and '기록 이후' in b[0] and a[1] != b[1]:
+        return False, f'주간 보고의 수익률이 서로 다르다 — 요약 {a[1]}% · 운용본부 {b[1]}%'
     bad = P._check({'daily': r, 'weekly': d.get('weekly') or {}}, 'ops')
     return not bad, bad[0] if bad else f"{r.get('date')} · 지적 {len(r.get('issues') or [])}건 · 못 읽은 출처 {len(r.get('unread') or {})}개"
+
+
+@check('전 종목 대조', '대장이 5일 이내이고, 고장 난 점검이 없으며, 볼 수 있었던 항목이 8개 이상인가 (2026-12-24)')
+def _(msgs=None):
+    # 불일치가 있다고 떨어뜨리지 않는다(그건 일보가 올린다). 여기서는 '대조가 정말 돌았나'만 본다.
+    d = _j('results/data_verify.json')
+    cs = d.get('checks') or []
+    broken = [c['title'][:30] for c in cs if c['state'] == '점검 고장']
+    seen = [c for c in cs if c['state'] in ('일치', '불일치')]
+    return _age(d.get('generated')) <= 5 and not broken and len(seen) >= 8, \
+        f"{d.get('generated')} · 본 항목 {len(seen)}/{len(cs)} · 불일치 {d.get('n_bad')}건 · 고장 {broken or '없음'}"
 
 
 if __name__ == '__main__':

@@ -1,0 +1,241 @@
+## 지수보다 좋은 전략의 수
+
+규칙을 모두 없앤 시험과 모두 섞은 시험에서 같은 기간의 지수보다 성적이 좋은 조합을 셈. 전 기간을 다 본 뒤에 센 수이므로 미리 고를 수 있었다는 뜻은 아님.
+
+{tab 지수보다 성적이 좋은 조합의 수 | 출처: 규칙을 모두 없앤 시험(같은 금액)과 모두 섞은 시험. 지수는 코스피와 S&P 500}
+| 시험과 범위 | 조합 | 중간 연수익률 | 지수보다 수익률이 높음 | 낙폭도 더 얕음 | 연 [[20%]] 이상, 낙폭 [[25%]] 이내 |
+|---|---:|---:|---:|---:|---:|
+| 규칙 없음, 한국 대형 | {{win.KR_0.n|,}}개 | {{win.KR_0.med|.1f}}% | {{win.KR_0.ret|,}}개 ({{win.KR_0.retp|.1f}}%) | {{win.KR_0.both|,}}개 ({{win.KR_0.bothp|.2f}}%) | {{win.KR_0.c20|,}}개 |
+| 규칙 없음, 한국 소형 | {{win.KR_1.n|,}}개 | {{win.KR_1.med|.1f}}% | {{win.KR_1.ret|,}}개 ({{win.KR_1.retp|.1f}}%) | {{win.KR_1.both|,}}개 ({{win.KR_1.bothp|.2f}}%) | {{win.KR_1.c20|,}}개 |
+| 규칙 없음, 미국 대형 | {{win.US_0.n|,}}개 | {{win.US_0.med|.1f}}% | {{win.US_0.ret|,}}개 ({{win.US_0.retp|.1f}}%) | {{win.US_0.both|,}}개 ({{win.US_0.bothp|.2f}}%) | {{win.US_0.c20|,}}개 |
+| 규칙 없음, 미국 중소형 | {{win.US_1.n|,}}개 | {{win.US_1.med|.1f}}% | {{win.US_1.ret|,}}개 ({{win.US_1.retp|.1f}}%) | {{win.US_1.both|,}}개 ({{win.US_1.bothp|.2f}}%) | {{win.US_1.c20|,}}개 |
+| 모두 섞음, 한국 | {{mix.KR.n|,}}개 | {{mix.KR.med|.1f}}% | {{mix.KR.ret|,}}개 ({{mix.KR.retp|.1f}}%) | {{mix.KR.both|,}}개 ({{mix.KR.bothp|.2f}}%) | {{mix.KR.c20|,}}개 |
+| 모두 섞음, 미국 | {{mix.US.n|,}}개 | {{mix.US.med|.1f}}% | {{mix.US.ret|,}}개 ({{mix.US.retp|.1f}}%) | {{mix.US.both|,}}개 ({{mix.US.bothp|.2f}}%) | {{mix.US.c20|,}}개 |
+
+지수보다 좋은 전략은 수만 개가 존재함. {% win.KR_1.retp > win.KR_0.retp && win.US_1.retp > win.US_0.retp %}두 나라 모두 시가총액이 작은 쪽에서 비율이 높음.{% end %} 다만 어느 것이 앞으로도 좋을지는 별개의 문제이며, 아래에서 과거 자료만으로 골라냈을 때의 성적을 확인함.
+
+## 규칙을 모두 없앤 시험
+
+손절, 이동평균 조건, 비중 상한 등 매매 규칙을 모두 뺀 상태에서 시험함. 조건에 맞는 종목을 전부 사거나, 종목이 많으면 시가총액 순으로 끊음. 매년 초 그 전해까지의 성적만으로 상위 [[20개]] 전략을 고르고 다음 [[1년]]의 성적을 이어 붙임.
+
+{fig blank | 과거 자료만으로 고른 전략과 지수의 연수익률 | 출처: 규칙을 모두 없앤 시험, 같은 금액으로 매수. 한국 [[2012~2026년]], 미국 [[2015~2026년]]. 비용과 배당 반영}
+
+{tab 규칙을 모두 없앤 시험의 결과 | 출처: docs/research/2026-12-28_매매규칙_전면시험.md. 합격 기준은 지수보다 연 1%포인트 초과, 이긴 해 절반 초과, 재추출 90% 이상}
+| 범위와 매수 비중 | 연수익률 | 지수 | 최근 [[5년]] | 지수 최근 [[5년]] | 이긴 해 | 재추출 |
+|---|---:|---:|---:|---:|---:|---:|
+| 한국 대형, 같은 금액 | {{blank.KR_0_0.cagr|.1f}}% | {{blank.KR_0_0.k|.1f}}% | {{blank.KR_0_0.r5|.1f}}% | {{blank.KR_0_0.k5|.1f}}% | {{blank.KR_0_0.win}}/{{blank.KR_0_0.ny}} | {{blank.KR_0_0.boot|.0f}}% |
+| 한국 대형, 시총 비중 | {{blank.KR_0_m0.cagr|.1f}}% | {{blank.KR_0_m0.k|.1f}}% | {{blank.KR_0_m0.r5|.1f}}% | {{blank.KR_0_m0.k5|.1f}}% | {{blank.KR_0_m0.win}}/{{blank.KR_0_m0.ny}} | {{blank.KR_0_m0.boot|.0f}}% |
+| 한국 소형, 같은 금액 | {{blank.KR_1_0.cagr|.1f}}% | {{blank.KR_1_0.k|.1f}}% | {{blank.KR_1_0.r5|.1f}}% | {{blank.KR_1_0.k5|.1f}}% | {{blank.KR_1_0.win}}/{{blank.KR_1_0.ny}} | {{blank.KR_1_0.boot|.0f}}% |
+| 한국 소형, 시총 비중 | {{blank.KR_1_m0.cagr|.1f}}% | {{blank.KR_1_m0.k|.1f}}% | {{blank.KR_1_m0.r5|.1f}}% | {{blank.KR_1_m0.k5|.1f}}% | {{blank.KR_1_m0.win}}/{{blank.KR_1_m0.ny}} | {{blank.KR_1_m0.boot|.0f}}% |
+| 미국 대형, 같은 금액 | {{blank.US_0_0.cagr|.1f}}% | {{blank.US_0_0.k|.1f}}% | {{blank.US_0_0.r5|.1f}}% | {{blank.US_0_0.k5|.1f}}% | {{blank.US_0_0.win}}/{{blank.US_0_0.ny}} | {{blank.US_0_0.boot|.0f}}% |
+| 미국 대형, 시총 비중 | {{blank.US_0_m0.cagr|.1f}}% | {{blank.US_0_m0.k|.1f}}% | {{blank.US_0_m0.r5|.1f}}% | {{blank.US_0_m0.k5|.1f}}% | {{blank.US_0_m0.win}}/{{blank.US_0_m0.ny}} | {{blank.US_0_m0.boot|.0f}}% |
+| 미국 중소형, 같은 금액 | {{blank.US_1_0.cagr|.1f}}% | {{blank.US_1_0.k|.1f}}% | {{blank.US_1_0.r5|.1f}}% | {{blank.US_1_0.k5|.1f}}% | {{blank.US_1_0.win}}/{{blank.US_1_0.ny}} | {{blank.US_1_0.boot|.0f}}% |
+
+{% blank.KR_1_0.cagr > blank.KR_1_0.k && blank.KR_0_0.cagr < blank.KR_0_0.k && blank.US_0_0.cagr < blank.US_0_0.k && blank.US_1_0.cagr < blank.US_1_0.k %}합격 기준을 충족한 범위는 한국 소형주뿐임.{% end %} 미국 [[3억 달러]] 미만 종목은 상장폐지된 회사가 자료에 없어 결과를 신뢰하지 않으며 표에서 제외함. 이 시험은 팩터 [[1·2개]] 조합까지이며, [[3개]] 이상은 모두 섞은 시험에서 확인함.
+
+## 조건과 규칙을 모두 섞은 시험
+
+종목 조건, 담는 방법, 매도, 시장, 시기를 한 번에 무작위로 뽑은 결과임. 어떤 값도 기본으로 두지 않음.
+
+{tab 모두 섞은 시험의 결과 | 출처: research/redesign/mix.py, mix_judge.py. 매도 30건 이상인 조합만 집계}
+| 시장 | 뽑은 조합 | 집계한 조합 | 중간 연수익률 | 지수 | 지수보다 수익률이 높음 | 낙폭도 얕음 |
+|---|---:|---:|---:|---:|---:|---:|
+| 한국 | {{mix.KR.total|,}}개 | {{mix.KR.n|,}}개 | {{mix.KR.med|.1f}}% | {{mix.KR.bm|.1f}}% | {{mix.KR.ret|,}}개 ({{mix.KR.retp|.1f}}%) | {{mix.KR.both|,}}개 ({{mix.KR.bothp|.1f}}%) |
+| 미국 | {{mix.US.total|,}}개 | {{mix.US.n|,}}개 | {{mix.US.med|.1f}}% | {{mix.US.bm|.1f}}% | {{mix.US.ret|,}}개 ({{mix.US.retp|.1f}}%) | {{mix.US.both|,}}개 ({{mix.US.bothp|.1f}}%) |
+
+무작위 조합의 중간 성적이 낮은 이유는 평균 투자 비중이 한국 {{mix.KR.inv|.0f}}%, 미국 {{mix.US.inv|.0f}}%에 그쳐 현금이 많이 남고, 매도 조건이 겹칠수록 거래 비용이 늘기 때문임. 매년 그 전해까지의 성적만 보고 상위 [[20개]]를 고르면 연수익률은 한국 {{mix.KR.wf.cagr|.1f}}%(지수 {{mix.KR.wf.k|.1f}}%, 재추출 {{mix.KR.wf.boot|.0f}}%), 미국 {{mix.US.wf.cagr|.1f}}%(지수 {{mix.US.wf.k|.1f}}%, 재추출 {{mix.US.wf.boot|.0f}}%)임. {% mix.KR.wf.boot >= 90 && mix.US.wf.boot < 90 && mix.KR.wf_big.boot < 90 %}한국은 합격 기준을 충족하고 미국은 충족하지 못함. 다만 한국의 성적은 소형주에서 나옴. 시가총액 [[1,000억 원]] 이상만 담는 조합으로 좁히면 연 {{mix.KR.wf_big.cagr|.1f}}%, 재추출 {{mix.KR.wf_big.boot|.0f}}%로 떨어짐.{% end %} {% mix.KR.wf.r5 < mix.KR.wf.k5 %}최근 [[5년]]도 연 {{mix.KR.wf.r5|.1f}}%로 지수({{mix.KR.wf.k5|.1f}}%)에 크게 뒤처짐.{% end %}
+
+{tab 매도와 시장 조건별 성적 | 출처: 모두 섞은 시험. 그 조건이 들어간 조합 전체의 중간값과 지수보다 수익률이 높은 비율}
+| 조건 | 한국 중간 수익률 | 한국 지수 초과 | 미국 중간 수익률 | 미국 지수 초과 |
+|---|---:|---:|---:|---:|
+| 매도 조건 없음 | {{axis.KR.none.c|.1f}}% | {{axis.KR.none.w|.1f}}% | {{axis.US.none.c|.1f}}% | {{axis.US.none.w|.1f}}% |
+| 매수가 대비 하락 | {{axis.KR.stop.c|.1f}}% | {{axis.KR.stop.w|.1f}}% | {{axis.US.stop.c|.1f}}% | {{axis.US.stop.w|.1f}}% |
+| 고점 대비 [[20%]] 이내 하락 | {{axis.KR.trail1.c|.1f}}% | {{axis.KR.trail1.w|.1f}}% | {{axis.US.trail1.c|.1f}}% | {{axis.US.trail1.w|.1f}}% |
+| 고점 대비 [[20%]] 넘는 하락 | {{axis.KR.trail2.c|.1f}}% | {{axis.KR.trail2.w|.1f}}% | {{axis.US.trail2.c|.1f}}% | {{axis.US.trail2.w|.1f}}% |
+| 목표 수익 | {{axis.KR.target.c|.1f}}% | {{axis.KR.target.w|.1f}}% | {{axis.US.target.c|.1f}}% | {{axis.US.target.w|.1f}}% |
+| 보유 기간 | {{axis.KR.hold.c|.1f}}% | {{axis.KR.hold.w|.1f}}% | {{axis.US.hold.c|.1f}}% | {{axis.US.hold.w|.1f}}% |
+| [[5일선]] 이탈 | {{axis.KR.d5.c|.1f}}% | {{axis.KR.d5.w|.1f}}% | {{axis.US.d5.c|.1f}}% | {{axis.US.d5.w|.1f}}% |
+| [[20일선]] 이탈 | {{axis.KR.d20.c|.1f}}% | {{axis.KR.d20.w|.1f}}% | {{axis.US.d20.c|.1f}}% | {{axis.US.d20.w|.1f}}% |
+| [[60일선]] 이탈 | {{axis.KR.d60.c|.1f}}% | {{axis.KR.d60.w|.1f}}% | {{axis.US.d60.c|.1f}}% | {{axis.US.d60.w|.1f}}% |
+| [[5주선]] 이탈 | {{axis.KR.w5.c|.1f}}% | {{axis.KR.w5.w|.1f}}% | {{axis.US.w5.c|.1f}}% | {{axis.US.w5.w|.1f}}% |
+| [[20주선]] 이탈 | {{axis.KR.w20.c|.1f}}% | {{axis.KR.w20.w|.1f}}% | {{axis.US.w20.c|.1f}}% | {{axis.US.w20.w|.1f}}% |
+| [[40주선]] 이탈 | {{axis.KR.w40.c|.1f}}% | {{axis.KR.w40.w|.1f}}% | {{axis.US.w40.c|.1f}}% | {{axis.US.w40.w|.1f}}% |
+| 상대강도 하락 | {{axis.KR.rs.c|.1f}}% | {{axis.KR.rs.w|.1f}}% | {{axis.US.rs.c|.1f}}% | {{axis.US.rs.w|.1f}}% |
+| MACD 하락 전환 | {{axis.KR.macd.c|.1f}}% | {{axis.KR.macd.w|.1f}}% | {{axis.US.macd.c|.1f}}% | {{axis.US.macd.w|.1f}}% |
+| RSI 과열 | {{axis.KR.rsi.c|.1f}}% | {{axis.KR.rsi.w|.1f}}% | {{axis.US.rsi.c|.1f}}% | {{axis.US.rsi.w|.1f}}% |
+| [[52주]] 고점과의 거리 | {{axis.KR.hi.c|.1f}}% | {{axis.KR.hi.w|.1f}}% | {{axis.US.hi.c|.1f}}% | {{axis.US.hi.w|.1f}}% |
+| 순위 이탈 | {{axis.KR.rank.c|.1f}}% | {{axis.KR.rank.w|.1f}}% | {{axis.US.rank.c|.1f}}% | {{axis.US.rank.w|.1f}}% |
+| 매수 조건 이탈 | {{axis.KR.cond.c|.1f}}% | {{axis.KR.cond.w|.1f}}% | {{axis.US.cond.c|.1f}}% | {{axis.US.cond.w|.1f}}% |
+| 시장 조건 없음 | {{axis.KR.mk0.c|.1f}}% | {{axis.KR.mk0.w|.1f}}% | {{axis.US.mk0.c|.1f}}% | {{axis.US.mk0.w|.1f}}% |
+| 지수 이동평균 | {{axis.KR.mk_ma.c|.1f}}% | {{axis.KR.mk_ma.w|.1f}}% | {{axis.US.mk_ma.c|.1f}}% | {{axis.US.mk_ma.w|.1f}}% |
+| 오르는 종목의 비율 | {{axis.KR.mk_br.c|.1f}}% | {{axis.KR.mk_br.w|.1f}}% | {{axis.US.mk_br.c|.1f}}% | {{axis.US.mk_br.w|.1f}}% |
+| 시장 변동성 | {{axis.KR.mk_vol.c|.1f}}% | {{axis.KR.mk_vol.w|.1f}}% | {{axis.US.mk_vol.c|.1f}}% | {{axis.US.mk_vol.w|.1f}}% |
+| 지수 상승률 | {{axis.KR.mk_mom.c|.1f}}% | {{axis.KR.mk_mom.w|.1f}}% | {{axis.US.mk_mom.c|.1f}}% | {{axis.US.mk_mom.w|.1f}}% |
+| 지수 낙폭 | {{axis.KR.mk_dd.c|.1f}}% | {{axis.KR.mk_dd.w|.1f}}% | {{axis.US.mk_dd.c|.1f}}% | {{axis.US.mk_dd.w|.1f}}% |
+
+{% axis.KR.d5.c < axis.KR.none.c && axis.US.d5.c < axis.US.none.c %}이동평균선은 짧을수록 성적이 나쁨. [[5일선]] 이탈로 파는 조합은 매매가 잦아 비용이 쌓이면서 두 시장 모두 가장 낮은 성적을 기록함.{% end %} 매도 조건을 하나도 두지 않은 조합의 중간 성적이 어떤 매도 조건을 넣은 조합보다 높음. 시장 조건은 한국에서 낙폭을 줄이는 데 도움이 되지만, 지수를 넘는 비율은 두 시장 모두 낮아짐. 한 조합에 여러 조건이 함께 들어가므로 이 표는 조건 하나만의 효과가 아니라 평균적인 경향임.
+
+{tab 담는 방법과 시기별 성적 | 출처: 모두 섞은 시험}
+| 조건 | 한국 중간 수익률 | 한국 지수 초과 | 미국 중간 수익률 | 미국 지수 초과 |
+|---|---:|---:|---:|---:|
+| 보유 [[5~10종목]] | {{axis.KR.n1.c|.1f}}% | {{axis.KR.n1.w|.1f}}% | {{axis.US.n1.c|.1f}}% | {{axis.US.n1.w|.1f}}% |
+| 보유 [[11~20종목]] | {{axis.KR.n2.c|.1f}}% | {{axis.KR.n2.w|.1f}}% | {{axis.US.n2.c|.1f}}% | {{axis.US.n2.w|.1f}}% |
+| 보유 [[21~35종목]] | {{axis.KR.n3.c|.1f}}% | {{axis.KR.n3.w|.1f}}% | {{axis.US.n3.c|.1f}}% | {{axis.US.n3.w|.1f}}% |
+| 보유 [[36~50종목]] | {{axis.KR.n4.c|.1f}}% | {{axis.KR.n4.w|.1f}}% | {{axis.US.n4.c|.1f}}% | {{axis.US.n4.w|.1f}}% |
+| 처음 비중 [[5%]] 이하 | {{axis.KR.w1.c|.1f}}% | {{axis.KR.w1.w|.1f}}% | {{axis.US.w1.c|.1f}}% | {{axis.US.w1.w|.1f}}% |
+| 처음 비중 [[5~10%]] | {{axis.KR.w2.c|.1f}}% | {{axis.KR.w2.w|.1f}}% | {{axis.US.w2.c|.1f}}% | {{axis.US.w2.w|.1f}}% |
+| 처음 비중 [[10%]] 초과 | {{axis.KR.w3.c|.1f}}% | {{axis.KR.w3.w|.1f}}% | {{axis.US.w3.c|.1f}}% | {{axis.US.w3.w|.1f}}% |
+| 추가 매수 없음 | {{axis.KR.add0.c|.1f}}% | {{axis.KR.add0.w|.1f}}% | {{axis.US.add0.c|.1f}}% | {{axis.US.add0.w|.1f}}% |
+| 추가 매수 있음 | {{axis.KR.add1.c|.1f}}% | {{axis.KR.add1.w|.1f}}% | {{axis.US.add1.c|.1f}}% | {{axis.US.add1.w|.1f}}% |
+| [[1~4주]]마다 다시 고름 | {{axis.KR.R1.c|.1f}}% | {{axis.KR.R1.w|.1f}}% | {{axis.US.R1.c|.1f}}% | {{axis.US.R1.w|.1f}}% |
+| [[5~12주]]마다 | {{axis.KR.R2.c|.1f}}% | {{axis.KR.R2.w|.1f}}% | {{axis.US.R2.c|.1f}}% | {{axis.US.R2.w|.1f}}% |
+| [[13~26주]]마다 | {{axis.KR.R3.c|.1f}}% | {{axis.KR.R3.w|.1f}}% | {{axis.US.R3.c|.1f}}% | {{axis.US.R3.w|.1f}}% |
+| [[27~52주]]마다 | {{axis.KR.R4.c|.1f}}% | {{axis.KR.R4.w|.1f}}% | {{axis.US.R4.c|.1f}}% | {{axis.US.R4.w|.1f}}% |
+| [[12개월]] 모두 투자 | {{axis.KR.mo12.c|.1f}}% | {{axis.KR.mo12.w|.1f}}% | {{axis.US.mo12.c|.1f}}% | {{axis.US.mo12.w|.1f}}% |
+| [[8~11개월]] 투자 | {{axis.KR.mo8.c|.1f}}% | {{axis.KR.mo8.w|.1f}}% | {{axis.US.mo8.c|.1f}}% | {{axis.US.mo8.w|.1f}}% |
+| [[7개월]] 이하 투자 | {{axis.KR.mo7.c|.1f}}% | {{axis.KR.mo7.w|.1f}}% | {{axis.US.mo7.c|.1f}}% | {{axis.US.mo7.w|.1f}}% |
+
+보유 종목 수와 추가 매수 여부는 중간 성적에 거의 영향을 주지 않음. 처음 비중이 크고, 다시 고르는 주기가 길고, 일 년 내내 투자할수록 성적이 나은 경향이 있음.
+
+## 운용 후보의 재시험
+
+저장된 성적에서 연수익률이 높고 낙폭이 얕은 전략을 골라, 조건을 조금씩 바꿔도 성적이 유지되는지 확인함.
+
+{tab 미국 연 30% 전략의 재시험 | 출처: research/redesign/jan.py. 매출 증가율 상위 10%, MACD 30~40% 구간, 5주선 위}
+| 바꾼 내용 | 연수익률 | 최대 낙폭 |
+|---|---:|---:|
+| 저장된 그대로: [[5종목]], 고점 대비 [[17%]] 하락 시 매도 | {{cand.old.base.c|.1f}}% | {{cand.old.base.mdd|.1f}}% |
+| 매도 기준을 [[12%]]로 변경 | {{cand.old.t12.c|.1f}}% | {{cand.old.t12.mdd|.1f}}% |
+| 매도 기준을 [[20%]]로 변경 | {{cand.old.t20.c|.1f}}% | {{cand.old.t20.mdd|.1f}}% |
+| [[10종목]]에 [[10%]]씩 투자 | {{cand.old.n10.c|.1f}}% | {{cand.old.n10.mdd|.1f}}% |
+| [[2010년]]부터 측정 | {{cand.old.y10.c|.1f}}% | {{cand.old.y10.mdd|.1f}}% |
+| 순위를 시장 전체에서 매김 | {{cand.old.mkt.c|.1f}}% | {{cand.old.mkt.mdd|.1f}}% |
+
+숫자만 보면 매우 우수한 전략임. 그러나 이웃한 구간 가운데 낮은 쪽은 연 {{cand.old.near|.1f}}%에 그치고, 화면 설명대로 순위를 다시 매기면 지수와 비슷해짐. 특정 설정에서만 좋은 성적이 나온 것으로 판단함.
+
+같은 방식으로 한국과 미국의 상위 전략을 재시험한 결과, 한국은 [[1개]]가 남음. 미국은 조건을 충족한 전략이 없어 가장 덜 무너진 [[1개]]를 참고로 제시함. 저장 성적을 새 기준으로 다시 계산한 뒤 새로 상위에 오른 전략 [[9개]](한국 [[5개]], 미국 [[4개]])도 같은 방식으로 확인했으나, 모두 이웃한 구간이나 종목 수를 바꾸면 성적이 크게 낮아져 후보에 넣지 않음.
+
+{tab 남은 후보의 조건 | 출처: research/redesign/jan2.py}
+| 항목 | 한국 후보 | 미국 참고 전략 |
+|---|---|---|
+| 시가총액 | [[1,000억 원]] 이상 | [[3억 달러]] 이상 |
+| 매수 조건 | RSI [[70~80]], 변동성 하위 [[10%]], [[20주선]] 위, [[13주]] 수익률 플러스 | 매출 증가율 상위 [[10%]], MACD [[40~50%]] 구간, [[5주선]] 위 |
+| 순서 | 상대강도 높은 순 | 상대강도 높은 순 |
+| 담는 방법 | 최대 [[10종목]]. 처음 [[5%]], [[10%]]와 [[20%]] 오를 때 추가 매수하여 최대 [[10%]] | 왼쪽과 같음 |
+| 매도 | 고점 대비 [[20%]] 하락 또는 상대강도 [[70]] 미만 | 고점 대비 [[20%]] 하락 또는 상대강도 [[70]] 미만 |
+| 시장 조건 | 지수가 [[5주선]] 위일 때만 새로 매수 | 지수가 [[5주선]] 위일 때만 새로 매수 |
+
+{tab 후보의 성적과 재시험 결과 | 출처: research/redesign/jan2.py. 한국 2004년 8월~, 미국 2014년 3월~. 배당과 비용 반영}
+| 항목 | 한국 후보 | 미국 참고 전략 |
+|---|---:|---:|
+| 연수익률 | {{cand.KR.c|.1f}}% | {{cand.US.c|.1f}}% |
+| 최대 낙폭 | {{cand.KR.mdd|.1f}}% | {{cand.US.mdd|.1f}}% |
+| 같은 기간 지수(코스피, S&P [[500]]) | {{cand.KR.bm|.1f}}% | {{cand.US.bm|.1f}}% |
+| 지수의 최대 낙폭 | {{cand.KR.bmdd|.1f}}% | {{cand.US.bmdd|.1f}}% |
+| 비용이 [[2배]]일 때 | {{cand.KR.cost2|.1f}}% | {{cand.US.cost2|.1f}}% |
+| 비용이 [[3배]]일 때 | {{cand.KR.cost3|.1f}}% | {{cand.US.cost3|.1f}}% |
+| 이웃한 구간으로 옮길 때 | {{cand.KR.nlo|.1f}}~{{cand.KR.nhi|.1f}}% | {{cand.US.nlo|.1f}}~{{cand.US.nhi|.1f}}% |
+| 종목 수와 매도 기준을 바꿀 때 | {{cand.KR.rlo|.1f}}~{{cand.KR.rhi|.1f}}% | {{cand.US.rlo|.1f}}~{{cand.US.rhi|.1f}}% |
+| 시작 연도를 바꿀 때 | {{cand.KR.slo|.1f}}~{{cand.KR.shi|.1f}}% | {{cand.US.slo|.1f}}~{{cand.US.shi|.1f}}% |
+| 가장 많이 번 [[5종목]]을 뺄 때 | {{cand.KR.top5|.1f}}% | {{cand.US.top5|.1f}}% |
+| 가장 많이 번 [[10종목]]을 뺄 때 | {{cand.KR.top10|.1f}}% | {{cand.US.top10|.1f}}% |
+| 지수보다 높았던 해 | {{cand.KR.win}}/{{cand.KR.ny}} | {{cand.US.win}}/{{cand.US.ny}} |
+| 평균 투자 비중 | {{cand.KR.expo|.0f}}% | {{cand.US.expo|.0f}}% |
+
+{% cand.KR.cost3 > cand.KR.bm && cand.KR.slo > cand.KR.bm %}한국 후보는 비용을 [[3배]]로 늘리거나 시작 연도를 바꿔도 코스피의 전체 기간 성적을 상회함.{% end %} {% cand.KR.top5 < cand.KR.bm %}약점도 있음. 가장 많이 번 [[5종목]]을 빼면 코스피를 하회함.{% end %} {% cand.KR.nlo < cand.KR.bm %}RSI 구간을 [[60~70]]이나 [[80~90]]으로 옮겨도 코스피에 못 미쳐, RSI [[70~80]]에서만 강한 성적임.{% end %} 지수가 급등한 [[2009년]], [[2023년]], [[2025년]]에는 크게 뒤처졌음. {% cand.US.c < bench.QQQ.y14.c %}미국 참고 전략은 S&P [[500]]보다 높지만 나스닥 [[100]]({{bench.QQQ.y14.c|.1f}}%)에는 못 미침. 지수 상품을 보유하는 것보다 낫다는 근거가 부족함.{% end %}
+
+두 전략은 모두 수십만 개의 결과를 본 뒤에 고른 것임. 재시험은 우연히 좋았을 위험을 줄일 뿐 없애지 못함.
+
+## 보유 기간에 따라 달라지는 팩터의 힘
+
+매주 팩터의 순위와 이후 수익률의 순위가 얼마나 함께 움직였는지 계산함. [[0]]이면 관계가 없고, 음수이면 값이 낮을수록 이후 수익률이 높았다는 뜻임. 주식에서는 [[5]] 안팎도 의미 있는 크기로 봄. 괄호 안의 t값은 우연과 구별되는 정도이며 절댓값 [[2]] 이상을 기준으로 봄.
+
+{tab 한국: 보유 기간별 팩터와 수익률의 관계 | 출처: research/redesign/factor_ic.py. 상관계수에 100을 곱한 값, 괄호는 t값. 2004~2026년}
+| 팩터 | [[1주]] | [[1개월]] | [[3개월]] | [[6개월]] | [[1년]] | [[2년]] |
+|---|---:|---:|---:|---:|---:|---:|
+| 변동성 | {{ich.KR.vol:26.w1.ic|.1f}} ({{ich.KR.vol:26.w1.t|.1f}}) | {{ich.KR.vol:26.w4.ic|.1f}} ({{ich.KR.vol:26.w4.t|.1f}}) | {{ich.KR.vol:26.w13.ic|.1f}} ({{ich.KR.vol:26.w13.t|.1f}}) | {{ich.KR.vol:26.w26.ic|.1f}} ({{ich.KR.vol:26.w26.t|.1f}}) | {{ich.KR.vol:26.w52.ic|.1f}} ({{ich.KR.vol:26.w52.t|.1f}}) | {{ich.KR.vol:26.w104.ic|.1f}} ({{ich.KR.vol:26.w104.t|.1f}}) |
+| PBR | {{ich.KR.pbr.w1.ic|.1f}} ({{ich.KR.pbr.w1.t|.1f}}) | {{ich.KR.pbr.w4.ic|.1f}} ({{ich.KR.pbr.w4.t|.1f}}) | {{ich.KR.pbr.w13.ic|.1f}} ({{ich.KR.pbr.w13.t|.1f}}) | {{ich.KR.pbr.w26.ic|.1f}} ({{ich.KR.pbr.w26.t|.1f}}) | {{ich.KR.pbr.w52.ic|.1f}} ({{ich.KR.pbr.w52.t|.1f}}) | {{ich.KR.pbr.w104.ic|.1f}} ({{ich.KR.pbr.w104.t|.1f}}) |
+| PSR | {{ich.KR.psr.w1.ic|.1f}} ({{ich.KR.psr.w1.t|.1f}}) | {{ich.KR.psr.w4.ic|.1f}} ({{ich.KR.psr.w4.t|.1f}}) | {{ich.KR.psr.w13.ic|.1f}} ({{ich.KR.psr.w13.t|.1f}}) | {{ich.KR.psr.w26.ic|.1f}} ({{ich.KR.psr.w26.t|.1f}}) | {{ich.KR.psr.w52.ic|.1f}} ({{ich.KR.psr.w52.t|.1f}}) | {{ich.KR.psr.w104.ic|.1f}} ({{ich.KR.psr.w104.t|.1f}}) |
+| [[52주]] 고점 대비 | {{ich.KR.dist_hi:52.w1.ic|.1f}} ({{ich.KR.dist_hi:52.w1.t|.1f}}) | {{ich.KR.dist_hi:52.w4.ic|.1f}} ({{ich.KR.dist_hi:52.w4.t|.1f}}) | {{ich.KR.dist_hi:52.w13.ic|.1f}} ({{ich.KR.dist_hi:52.w13.t|.1f}}) | {{ich.KR.dist_hi:52.w26.ic|.1f}} ({{ich.KR.dist_hi:52.w26.t|.1f}}) | {{ich.KR.dist_hi:52.w52.ic|.1f}} ({{ich.KR.dist_hi:52.w52.t|.1f}}) | {{ich.KR.dist_hi:52.w104.ic|.1f}} ({{ich.KR.dist_hi:52.w104.t|.1f}}) |
+| PER | {{ich.KR.per.w1.ic|.1f}} ({{ich.KR.per.w1.t|.1f}}) | {{ich.KR.per.w4.ic|.1f}} ({{ich.KR.per.w4.t|.1f}}) | {{ich.KR.per.w13.ic|.1f}} ({{ich.KR.per.w13.t|.1f}}) | {{ich.KR.per.w26.ic|.1f}} ({{ich.KR.per.w26.t|.1f}}) | {{ich.KR.per.w52.ic|.1f}} ({{ich.KR.per.w52.t|.1f}}) | {{ich.KR.per.w104.ic|.1f}} ({{ich.KR.per.w104.t|.1f}}) |
+| ROE | {{ich.KR.roe.w1.ic|.1f}} ({{ich.KR.roe.w1.t|.1f}}) | {{ich.KR.roe.w4.ic|.1f}} ({{ich.KR.roe.w4.t|.1f}}) | {{ich.KR.roe.w13.ic|.1f}} ({{ich.KR.roe.w13.t|.1f}}) | {{ich.KR.roe.w26.ic|.1f}} ({{ich.KR.roe.w26.t|.1f}}) | {{ich.KR.roe.w52.ic|.1f}} ({{ich.KR.roe.w52.t|.1f}}) | {{ich.KR.roe.w104.ic|.1f}} ({{ich.KR.roe.w104.t|.1f}}) |
+| 영업이익률 | {{ich.KR.opm.w1.ic|.1f}} ({{ich.KR.opm.w1.t|.1f}}) | {{ich.KR.opm.w4.ic|.1f}} ({{ich.KR.opm.w4.t|.1f}}) | {{ich.KR.opm.w13.ic|.1f}} ({{ich.KR.opm.w13.t|.1f}}) | {{ich.KR.opm.w26.ic|.1f}} ({{ich.KR.opm.w26.t|.1f}}) | {{ich.KR.opm.w52.ic|.1f}} ({{ich.KR.opm.w52.t|.1f}}) | {{ich.KR.opm.w104.ic|.1f}} ({{ich.KR.opm.w104.t|.1f}}) |
+| 영업이익 증가율 | {{ich.KR.op_yoy.w1.ic|.1f}} ({{ich.KR.op_yoy.w1.t|.1f}}) | {{ich.KR.op_yoy.w4.ic|.1f}} ({{ich.KR.op_yoy.w4.t|.1f}}) | {{ich.KR.op_yoy.w13.ic|.1f}} ({{ich.KR.op_yoy.w13.t|.1f}}) | {{ich.KR.op_yoy.w26.ic|.1f}} ({{ich.KR.op_yoy.w26.t|.1f}}) | {{ich.KR.op_yoy.w52.ic|.1f}} ({{ich.KR.op_yoy.w52.t|.1f}}) | {{ich.KR.op_yoy.w104.ic|.1f}} ({{ich.KR.op_yoy.w104.t|.1f}}) |
+| 매출 증가율(전년) | {{ich.KR.rev_yoy.w1.ic|.1f}} ({{ich.KR.rev_yoy.w1.t|.1f}}) | {{ich.KR.rev_yoy.w4.ic|.1f}} ({{ich.KR.rev_yoy.w4.t|.1f}}) | {{ich.KR.rev_yoy.w13.ic|.1f}} ({{ich.KR.rev_yoy.w13.t|.1f}}) | {{ich.KR.rev_yoy.w26.ic|.1f}} ({{ich.KR.rev_yoy.w26.t|.1f}}) | {{ich.KR.rev_yoy.w52.ic|.1f}} ({{ich.KR.rev_yoy.w52.t|.1f}}) | {{ich.KR.rev_yoy.w104.ic|.1f}} ({{ich.KR.rev_yoy.w104.t|.1f}}) |
+| 이익 개선폭 | {{ich.KR.oi_g.w1.ic|.1f}} ({{ich.KR.oi_g.w1.t|.1f}}) | {{ich.KR.oi_g.w4.ic|.1f}} ({{ich.KR.oi_g.w4.t|.1f}}) | {{ich.KR.oi_g.w13.ic|.1f}} ({{ich.KR.oi_g.w13.t|.1f}}) | {{ich.KR.oi_g.w26.ic|.1f}} ({{ich.KR.oi_g.w26.t|.1f}}) | {{ich.KR.oi_g.w52.ic|.1f}} ({{ich.KR.oi_g.w52.t|.1f}}) | {{ich.KR.oi_g.w104.ic|.1f}} ({{ich.KR.oi_g.w104.t|.1f}}) |
+| [[5주선]] 대비 괴리 | {{ich.KR.ma_gap:5.w1.ic|.1f}} ({{ich.KR.ma_gap:5.w1.t|.1f}}) | {{ich.KR.ma_gap:5.w4.ic|.1f}} ({{ich.KR.ma_gap:5.w4.t|.1f}}) | {{ich.KR.ma_gap:5.w13.ic|.1f}} ({{ich.KR.ma_gap:5.w13.t|.1f}}) | {{ich.KR.ma_gap:5.w26.ic|.1f}} ({{ich.KR.ma_gap:5.w26.t|.1f}}) | {{ich.KR.ma_gap:5.w52.ic|.1f}} ({{ich.KR.ma_gap:5.w52.t|.1f}}) | {{ich.KR.ma_gap:5.w104.ic|.1f}} ({{ich.KR.ma_gap:5.w104.t|.1f}}) |
+| MACD | {{ich.KR.macd_hist.w1.ic|.1f}} ({{ich.KR.macd_hist.w1.t|.1f}}) | {{ich.KR.macd_hist.w4.ic|.1f}} ({{ich.KR.macd_hist.w4.t|.1f}}) | {{ich.KR.macd_hist.w13.ic|.1f}} ({{ich.KR.macd_hist.w13.t|.1f}}) | {{ich.KR.macd_hist.w26.ic|.1f}} ({{ich.KR.macd_hist.w26.t|.1f}}) | {{ich.KR.macd_hist.w52.ic|.1f}} ({{ich.KR.macd_hist.w52.t|.1f}}) | {{ich.KR.macd_hist.w104.ic|.1f}} ({{ich.KR.macd_hist.w104.t|.1f}}) |
+| [[13주]] 상승률 | {{ich.KR.ret:13.w1.ic|.1f}} ({{ich.KR.ret:13.w1.t|.1f}}) | {{ich.KR.ret:13.w4.ic|.1f}} ({{ich.KR.ret:13.w4.t|.1f}}) | {{ich.KR.ret:13.w13.ic|.1f}} ({{ich.KR.ret:13.w13.t|.1f}}) | {{ich.KR.ret:13.w26.ic|.1f}} ({{ich.KR.ret:13.w26.t|.1f}}) | {{ich.KR.ret:13.w52.ic|.1f}} ({{ich.KR.ret:13.w52.t|.1f}}) | {{ich.KR.ret:13.w104.ic|.1f}} ({{ich.KR.ret:13.w104.t|.1f}}) |
+
+{% ich.KR.vol:26.w104.ic < ich.KR.vol:26.w1.ic && ich.KR.pbr.w104.ic < ich.KR.pbr.w1.ic %}한국은 변동성과 PBR이 낮은 종목의 수익률 순위가 모든 기간에서 높았고, 오래 보유할수록 관계가 강해짐.{% end %} {% ich.KR.ma_gap:5.w1.t < -2 && ich.KR.ma_gap:5.w52.ic > 0 %}주가 추세 지표는 기간에 따라 방향이 바뀜. 최근 많이 오른 종목은 [[1주]]에서 [[1개월]] 사이에는 순위가 낮았으나, [[1년]] 뒤에는 약하게 높아짐.{% end %} 영업이익 증가율과 이익 개선폭은 짧은 기간일수록 t값이 큼.
+
+{tab 미국: 보유 기간별 팩터와 수익률의 관계 | 출처: research/redesign/factor_ic.py. 상관계수에 100을 곱한 값, 괄호는 t값. 2010~2026년, 시가총액 30억 달러 이상}
+| 팩터 | [[1주]] | [[1개월]] | [[3개월]] | [[6개월]] | [[1년]] | [[2년]] |
+|---|---:|---:|---:|---:|---:|---:|
+| ROE | {{ich.US.roe.w1.ic|.1f}} ({{ich.US.roe.w1.t|.1f}}) | {{ich.US.roe.w4.ic|.1f}} ({{ich.US.roe.w4.t|.1f}}) | {{ich.US.roe.w13.ic|.1f}} ({{ich.US.roe.w13.t|.1f}}) | {{ich.US.roe.w26.ic|.1f}} ({{ich.US.roe.w26.t|.1f}}) | {{ich.US.roe.w52.ic|.1f}} ({{ich.US.roe.w52.t|.1f}}) | {{ich.US.roe.w104.ic|.1f}} ({{ich.US.roe.w104.t|.1f}}) |
+| 이익 개선폭 | {{ich.US.oi_g.w1.ic|.1f}} ({{ich.US.oi_g.w1.t|.1f}}) | {{ich.US.oi_g.w4.ic|.1f}} ({{ich.US.oi_g.w4.t|.1f}}) | {{ich.US.oi_g.w13.ic|.1f}} ({{ich.US.oi_g.w13.t|.1f}}) | {{ich.US.oi_g.w26.ic|.1f}} ({{ich.US.oi_g.w26.t|.1f}}) | {{ich.US.oi_g.w52.ic|.1f}} ({{ich.US.oi_g.w52.t|.1f}}) | {{ich.US.oi_g.w104.ic|.1f}} ({{ich.US.oi_g.w104.t|.1f}}) |
+| 영업이익 증가율 | {{ich.US.op_yoy.w1.ic|.1f}} ({{ich.US.op_yoy.w1.t|.1f}}) | {{ich.US.op_yoy.w4.ic|.1f}} ({{ich.US.op_yoy.w4.t|.1f}}) | {{ich.US.op_yoy.w13.ic|.1f}} ({{ich.US.op_yoy.w13.t|.1f}}) | {{ich.US.op_yoy.w26.ic|.1f}} ({{ich.US.op_yoy.w26.t|.1f}}) | {{ich.US.op_yoy.w52.ic|.1f}} ({{ich.US.op_yoy.w52.t|.1f}}) | {{ich.US.op_yoy.w104.ic|.1f}} ({{ich.US.op_yoy.w104.t|.1f}}) |
+| 매출 증가율(전년) | {{ich.US.rev_yoy.w1.ic|.1f}} ({{ich.US.rev_yoy.w1.t|.1f}}) | {{ich.US.rev_yoy.w4.ic|.1f}} ({{ich.US.rev_yoy.w4.t|.1f}}) | {{ich.US.rev_yoy.w13.ic|.1f}} ({{ich.US.rev_yoy.w13.t|.1f}}) | {{ich.US.rev_yoy.w26.ic|.1f}} ({{ich.US.rev_yoy.w26.t|.1f}}) | {{ich.US.rev_yoy.w52.ic|.1f}} ({{ich.US.rev_yoy.w52.t|.1f}}) | {{ich.US.rev_yoy.w104.ic|.1f}} ({{ich.US.rev_yoy.w104.t|.1f}}) |
+| 매출 증가율(전 분기) | {{ich.US.rev_qoq.w1.ic|.1f}} ({{ich.US.rev_qoq.w1.t|.1f}}) | {{ich.US.rev_qoq.w4.ic|.1f}} ({{ich.US.rev_qoq.w4.t|.1f}}) | {{ich.US.rev_qoq.w13.ic|.1f}} ({{ich.US.rev_qoq.w13.t|.1f}}) | {{ich.US.rev_qoq.w26.ic|.1f}} ({{ich.US.rev_qoq.w26.t|.1f}}) | {{ich.US.rev_qoq.w52.ic|.1f}} ({{ich.US.rev_qoq.w52.t|.1f}}) | {{ich.US.rev_qoq.w104.ic|.1f}} ({{ich.US.rev_qoq.w104.t|.1f}}) |
+| 부채비율 | {{ich.US.debt.w1.ic|.1f}} ({{ich.US.debt.w1.t|.1f}}) | {{ich.US.debt.w4.ic|.1f}} ({{ich.US.debt.w4.t|.1f}}) | {{ich.US.debt.w13.ic|.1f}} ({{ich.US.debt.w13.t|.1f}}) | {{ich.US.debt.w26.ic|.1f}} ({{ich.US.debt.w26.t|.1f}}) | {{ich.US.debt.w52.ic|.1f}} ({{ich.US.debt.w52.t|.1f}}) | {{ich.US.debt.w104.ic|.1f}} ({{ich.US.debt.w104.t|.1f}}) |
+| [[5주선]] 대비 괴리 | {{ich.US.ma_gap:5.w1.ic|.1f}} ({{ich.US.ma_gap:5.w1.t|.1f}}) | {{ich.US.ma_gap:5.w4.ic|.1f}} ({{ich.US.ma_gap:5.w4.t|.1f}}) | {{ich.US.ma_gap:5.w13.ic|.1f}} ({{ich.US.ma_gap:5.w13.t|.1f}}) | {{ich.US.ma_gap:5.w26.ic|.1f}} ({{ich.US.ma_gap:5.w26.t|.1f}}) | {{ich.US.ma_gap:5.w52.ic|.1f}} ({{ich.US.ma_gap:5.w52.t|.1f}}) | {{ich.US.ma_gap:5.w104.ic|.1f}} ({{ich.US.ma_gap:5.w104.t|.1f}}) |
+| 영업이익률 | {{ich.US.opm.w1.ic|.1f}} ({{ich.US.opm.w1.t|.1f}}) | {{ich.US.opm.w4.ic|.1f}} ({{ich.US.opm.w4.t|.1f}}) | {{ich.US.opm.w13.ic|.1f}} ({{ich.US.opm.w13.t|.1f}}) | {{ich.US.opm.w26.ic|.1f}} ({{ich.US.opm.w26.t|.1f}}) | {{ich.US.opm.w52.ic|.1f}} ({{ich.US.opm.w52.t|.1f}}) | {{ich.US.opm.w104.ic|.1f}} ({{ich.US.opm.w104.t|.1f}}) |
+| PBR | {{ich.US.pbr.w1.ic|.1f}} ({{ich.US.pbr.w1.t|.1f}}) | {{ich.US.pbr.w4.ic|.1f}} ({{ich.US.pbr.w4.t|.1f}}) | {{ich.US.pbr.w13.ic|.1f}} ({{ich.US.pbr.w13.t|.1f}}) | {{ich.US.pbr.w26.ic|.1f}} ({{ich.US.pbr.w26.t|.1f}}) | {{ich.US.pbr.w52.ic|.1f}} ({{ich.US.pbr.w52.t|.1f}}) | {{ich.US.pbr.w104.ic|.1f}} ({{ich.US.pbr.w104.t|.1f}}) |
+| 변동성 | {{ich.US.vol:26.w1.ic|.1f}} ({{ich.US.vol:26.w1.t|.1f}}) | {{ich.US.vol:26.w4.ic|.1f}} ({{ich.US.vol:26.w4.t|.1f}}) | {{ich.US.vol:26.w13.ic|.1f}} ({{ich.US.vol:26.w13.t|.1f}}) | {{ich.US.vol:26.w26.ic|.1f}} ({{ich.US.vol:26.w26.t|.1f}}) | {{ich.US.vol:26.w52.ic|.1f}} ({{ich.US.vol:26.w52.t|.1f}}) | {{ich.US.vol:26.w104.ic|.1f}} ({{ich.US.vol:26.w104.t|.1f}}) |
+| PER | {{ich.US.per.w1.ic|.1f}} ({{ich.US.per.w1.t|.1f}}) | {{ich.US.per.w4.ic|.1f}} ({{ich.US.per.w4.t|.1f}}) | {{ich.US.per.w13.ic|.1f}} ({{ich.US.per.w13.t|.1f}}) | {{ich.US.per.w26.ic|.1f}} ({{ich.US.per.w26.t|.1f}}) | {{ich.US.per.w52.ic|.1f}} ({{ich.US.per.w52.t|.1f}}) | {{ich.US.per.w104.ic|.1f}} ({{ich.US.per.w104.t|.1f}}) |
+
+{% ich.US.roe.w1.t > 2 && ich.US.roe.w4.t > 2 && ich.US.roe.w52.t > 2 && ich.US.roe.w104.t > 2 %}미국은 ROE가 [[1주]], [[1개월]], [[1년]], [[2년]]에서 모두 기준을 넘어 가장 꾸준함.{% end %} {% ich.US.oi_g.w1.t > 2 && ich.US.op_yoy.w1.t > 2 && ich.US.oi_g.w26.t < 2 %}이익 개선폭과 영업이익 증가율은 [[1주]]에서 뚜렷하지만 [[6개월]]이 지나면 사라짐.{% end %} 매출 증가율(전 분기)은 [[3개월]]에서만 기준을 넘음. 따라서 미국에 뚜렷한 지표가 없다는 이전 판단은 [[3개월]]만 본 결과였으며 정정함. 다만 관계의 크기는 대체로 한국의 [[절반]] 이하이고, 여러 팩터와 기간을 함께 보면 일부는 우연히 기준을 넘을 수 있음.
+
+상관이 크다고 지수를 이기는 것은 아님. 전 기간을 보고 계산한 값이며 비용을 반영하지 않음.
+
+## 보유 기간별 수익률
+
+매주 조건에 맞는 종목을 전부 사서 정해진 기간 뒤에 판 결과임. 평균은 모든 주의 결과를 더해 나눈 값이고, 중앙값은 줄 세웠을 때 가운데 값임.
+
+{tab 지수와 전 종목의 보유 기간별 수익률 | 출처: 보유 기간별 수익률 지도. 매매 비용 반영 전, 같은 금액으로 매수}
+| 시장과 보유 기간 | 지수 평균 | 지수 중앙값 | 전 종목 평균 | 전 종목 중앙값 | 평균으로 지수를 이긴 구간 | 중앙값으로 이긴 구간 |
+|---|---:|---:|---:|---:|---:|---:|
+| 한국 [[3개월]] | {{hold.KR.m3.idx|.1f}}% | {{hold.KR.m3.idxm|.1f}}% | {{hold.KR.m3.all|.1f}}% | {{hold.KR.m3.allm|.1f}}% | {{hold.KR.m3.win}}/{{hold.KR.m3.n}} | {{hold.KR.m3.winm}}/{{hold.KR.m3.n}} |
+| 한국 [[1년]] | {{hold.KR.y1.idx|.1f}}% | {{hold.KR.y1.idxm|.1f}}% | {{hold.KR.y1.all|.1f}}% | {{hold.KR.y1.allm|.1f}}% | {{hold.KR.y1.win}}/{{hold.KR.y1.n}} | {{hold.KR.y1.winm}}/{{hold.KR.y1.n}} |
+| 한국 [[2년]] | {{hold.KR.y2.idx|.1f}}% | {{hold.KR.y2.idxm|.1f}}% | {{hold.KR.y2.all|.1f}}% | {{hold.KR.y2.allm|.1f}}% | {{hold.KR.y2.win}}/{{hold.KR.y2.n}} | {{hold.KR.y2.winm}}/{{hold.KR.y2.n}} |
+| 미국 [[3개월]] | {{hold.US.m3.idx|.1f}}% | {{hold.US.m3.idxm|.1f}}% | {{hold.US.m3.all|.1f}}% | {{hold.US.m3.allm|.1f}}% | {{hold.US.m3.win}}/{{hold.US.m3.n}} | {{hold.US.m3.winm}}/{{hold.US.m3.n}} |
+| 미국 [[1년]] | {{hold.US.y1.idx|.1f}}% | {{hold.US.y1.idxm|.1f}}% | {{hold.US.y1.all|.1f}}% | {{hold.US.y1.allm|.1f}}% | {{hold.US.y1.win}}/{{hold.US.y1.n}} | {{hold.US.y1.winm}}/{{hold.US.y1.n}} |
+| 미국 [[2년]] | {{hold.US.y2.idx|.1f}}% | {{hold.US.y2.idxm|.1f}}% | {{hold.US.y2.all|.1f}}% | {{hold.US.y2.allm|.1f}}% | {{hold.US.y2.win}}/{{hold.US.y2.n}} | {{hold.US.y2.winm}}/{{hold.US.y2.n}} |
+
+{% hold.KR.y1.idx > hold.KR.y1.idxm %}한국은 평균이 중앙값보다 크게 높음. 일부 시기의 급등이 평균을 끌어올린 것으로, 평균만큼의 수익을 보통의 결과로 기대하기 어려움.{% end %} 보유 중 최대 낙폭은 [[1년]] 평균 기준 코스피 {{hold.KR.y1.imdd|.1f}}%, 한국 전 종목 {{hold.KR.y1.mdd|.1f}}%, 변동성 하위 [[10%]] {{hold.KR.vol.mdd|.1f}}%임.
+
+## 한국 소형주 전략
+
+시가총액 하위 [[20%]] 종목을 대상으로 별도 시험한 결과임. 매년 과거 자료만으로 고른 [[1위]] 전략을 [[20종목]]으로 운용하고, 편도 비용 [[0.5%]]를 반영함.
+
+{fig curve | [[2012년]]에 투자한 돈의 변화 | 출처: research/redesign/alloc.py. 세로축은 배수이며 한 칸이 약 세 배인 눈금}
+
+성적이 좋은 만큼 위험과 한계도 큼.
+
+- {% alloc.s.r5 < alloc.k.r5 %}**최근 부진**: 최근 [[5년]] 연수익률은 {{alloc.s.r5|.1f}}%로 KODEX [[200]]({{alloc.k.r5|.1f}}%)을 하회함.{% end %}
+- **소수의 급등에 의존**: 한 주의 상승을 [[30%]]까지만 인정하면 연수익률이 [[10%]] 수준으로 낮아짐.
+- **시작 시점의 영향**: 교체 주를 달리하면 연수익률이 {{alloc.offset.slo|.1f}}~{{alloc.offset.shi|.1f}}% 사이에서 달라짐.
+- **거래 규모의 한계**: 고른 종목의 하루 거래대금 중간값이 약 [[0.7억 원]]으로, 큰 금액은 같은 가격에 사고팔기 어려움.
+- **미확인**: 관리종목을 제외하지 않았고, 상장 유지 기준 강화의 영향을 확인하지 못함.
+
+## 웹사이트에 저장된 전략의 성적
+
+정해진 매매 규칙 한 벌로 측정한 결과임. 매도가 [[30건]] 미만인 전략은 제외함. 백분율 조건의 순위를 시장 전체에서 매기도록 고쳐 다시 계산한 값임(부록 A).
+
+{tab 저장된 전략의 성적 | 출처: 연구실 장부. 지수보다 우수함은 수익률이 높고 낙폭도 얕은 경우}
+| 항목 | 한국 | 미국 |
+|---|---:|---:|
+| 집계한 전략 | {{ledger.KR.n|,}}개 | {{ledger.US.n|,}}개 |
+| 전략의 연수익률 중간값 | {{ledger.KR.med|.1f}}% | {{ledger.US.med|.1f}}% |
+| 지수의 연수익률 | {{ledger.KR.bm|.1f}}% | {{ledger.US.bm|.1f}}% |
+| 지수보다 우수한 전략 | {{ledger.KR.beat|,}}개 ({{ledger.KR.beatp|.1f}}%) | {{ledger.US.beat|,}}개 ({{ledger.US.beatp|.1f}}%) |
+
+지수보다 우수한 전략도 지난 뒤에 확인한 것이므로 앞으로의 성적을 뜻하지 않음. 이 낮은 성적의 일부는 매매 규칙에서 비롯됨. {% idle.KR_0.off.med > idle.KR_0.on.med && idle.US_0.off.med > idle.US_0.on.med %}조건 표본에서 규칙을 모두 끄면 중간 연수익률이 한국 대형주는 {{idle.KR_0.on.med|.1f}}%에서 {{idle.KR_0.off.med|.1f}}%로, 미국 대형주는 {{idle.US_0.on.med|.1f}}%에서 {{idle.US_0.off.med|.1f}}%로 높아짐.{% end %} 평균 투자 비중이 규칙을 켰을 때 [[30%대]]에 그친 영향이 큼. 그래도 지수({{ledger.KR.bm|.1f}}%, {{ledger.US.bm|.1f}}%)에는 못 미침.
+
+## 결론의 한계
+
+- 가능한 모든 전략을 시험한 것이 아님. 시험하지 않은 조합에서 다른 결과가 나올 수 있음.
+- 미국은 상장폐지 종목이 빠져 있어 실제보다 좋게 나왔을 수 있음.
+- 한국 소형주는 대형주 결과를 본 뒤 범위를 넓힌 시험임. 처음부터 계획한 시험보다 우연의 가능성이 큼.
+- 운용 후보는 결과를 본 뒤에 고름. 앞으로의 성적은 과거보다 낮을 가능성이 높음.
+- 세금은 반영하지 않음.

@@ -216,3 +216,43 @@ def test_날짜별_기록은_날마다_남고_빠지면_지적한다():
     log = '- 2026-12-22 · a\n- 2026-12-24 — b\n- 2026-12-26 · c\n'
     miss = lambda have: R.diary_missing(dt.date(2026, 12, 26), log, have)      # noqa: E731
     assert miss(set()) == [dt.date(2026, 12, 24)] and miss({'2026-12-24'}) == []   # 12-22 는 시작 전 · 26 은 아직 기다린다
+
+
+def test_주간_수익률은_평가액_기록으로_잰다():
+    """12-27 첫 주간 보고 — 이관 종목 매도가 음수 보유로 잡혀 −29.82% 가 나갔다."""
+    import pandas as pd
+    led = {'KR': {'nav_hist': [['2026-12-07', 1000], ['2026-12-21', 1050], ['2026-12-24', 1520]],
+                  'deposits': [['2026-11-03', 300], ['2026-12-07', 700], ['2026-12-22', 550]]}}
+    b = pd.Series([100.0, 110.0, 99.0], index=pd.to_datetime(['2026-12-07', '2026-12-21', '2026-12-24']))
+    r = R.lab_perf(led, b)
+    # 1.05 × 1520/(1050+550) = 0.9975 → −0.25% · 낙폭 0.95−1 = −5%
+    assert (r['twr'], r['bench'], r['mdd'], r['points']) == (-0.25, -1.0, -5.0, 3)
+    assert r['excess'] == 0.75
+
+
+def test_산_기록_없는_매도는_계산을_멈춘다():
+    import pandas as pd
+    import pytest
+    from live import perf as P
+    ix = pd.to_datetime(['2026-12-07', '2026-12-08'])
+    t = [dict(day='2026-12-07', sym='327260', side='SELL', qty=50, px=27450, fee=0)]
+    with pytest.raises(ValueError):
+        P.build([('2026-12-07', 100)], t, pd.DataFrame(index=ix), pd.Series([1.0, 1.0], index=ix))
+
+
+def test_휴장일_주문_거절은_사고가_아니다():
+    fri = dt.date(2026, 12, 25)
+    now = dt.datetime(2026, 12, 25, 19, 5, tzinfo=dt.timezone(dt.timedelta(hours=9)))
+    log = ('🔴 실전 주문 봇 2026-12-25 · 🇰🇷 · 정규장\n'
+           '  🔵 매도 엑스게이트(356680) 4주 — 손절 ⛔ 실패 주문 SELL 356680 실패 HTTP 422 {"code":"order-hours-closed"}\n')
+    srv = '점검 2026-12-25 19:00 KST\n토스: ✅ 연결'
+    bits, iss = R.judge_bot(fri, log, {'KR': {}}, srv, {}, now, holiday=True)
+    assert [x['key'] for x in iss] == ['bot:holiday'] and not any('접수' in b for b in bits)
+    _, iss = R.judge_bot(fri, log, {'KR': {}}, srv, {}, now)
+    assert [x['key'] for x in iss] == ['bot:stop']                # 거래일에 거절되면 그대로 중대
+
+
+def test_마지막_거래일():
+    days = [dt.date(2026, 12, 23), dt.date(2026, 12, 24)]
+    assert R.last_session(dt.date(2026, 12, 24), days) == dt.date(2026, 12, 24)
+    assert R.last_session(dt.date(2026, 12, 27), days + [dt.date(2026, 12, 25)]) == dt.date(2026, 12, 25)

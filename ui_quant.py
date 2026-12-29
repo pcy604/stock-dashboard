@@ -5,9 +5,9 @@
 패널은 수십 MB 라 git 이 아니라 GitHub Release 'quant-panel' 에서 받는다(로컬에 results/quant_panel_*.parquet 가 있으면 그걸 쓴다).
 """
 import gc
-import io
 import json
 import os
+import sys
 import urllib.request
 
 import numpy as np
@@ -17,12 +17,18 @@ import streamlit as st
 
 import quant_engine as Q
 
+for _f in ('_lab', '_panel'):                             # 배포로 이 파일을 다시 읽는 순간 — 함수가 바뀌면 옛 함수가 쥔 주가표는 새 clear() 로 못 지운다(수백 MB)
+    if _f in globals():
+        globals()[_f].clear()
+
+SRC = 'STOCK STUDIAN 자체 백테스트'
 REL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/quant_panel_{m}.parquet'
 _MK = {'US': '🇺🇸 미국', 'KR': '🇰🇷 한국'}
 _IDX = {'US': ['SPX', 'NDX'], 'KR': ['MKT', 'KOSPI']}   # 첫 번째 = 기본 지수 게이트
 KR_FIN_START = '2017-06-01'   # 12-20 이제 **예비값** — 실제 시작은 fin_start(P)(패널에서 잰다). 패널을 못 읽을 때만 쓴다
 # 2026-11-08 점검: 미국 패널 종가는 배당 반영 수정주가(AAPL 2024-11 219.2 vs 원가격 ~222) → 가격지수 SPX 와 비교하면 전략이 연 1.5%p 안팎 공짜로 앞섬.
 #   비교 지수는 배당 포함 SPXTR. 한국은 패널(marcap 원가격·배당 미반영)과 코스피 가격지수가 같은 기준이라 그대로.
+#   2026-12-27 연구실(_lab)의 한국은 주가표에 배당을 넣었다(P.tr) → 비교 지수도 배당 포함 KOSPITR·KOSDAQTR. 5주선 판단은 가격지수 그대로.
 _BM = {'US': 'SPXTR', 'KR': 'KOSPI'}                      # 비교 지수(게이트와 별개)
 # MKT(2026-11-05) = 소속 시장 지수 — 코스피 종목은 코스피, 코스닥 종목은 코스닥 5주선. 실전 규칙(live/plan.py)과 같다.
 _IDXN = {'SPX': 'S&P500', 'SPXTR': 'S&P500(배당 포함)', 'NDX': '나스닥100', 'KOSPI': '코스피', 'KOSDAQ': '코스닥', 'MKT': '소속 시장(코스피·코스닥)', '': '없음'}
@@ -168,28 +174,65 @@ def fin_start(P, m: str = 'KR') -> str:
         return KR_FIN_START
 
 
+@st.cache_resource(show_spinner=False, ttl=3600 * 24)
+@st.cache_resource(show_spinner=False, ttl=3600 * 12)
+def _lab(m):
+    """연구실 전용 — 전 조합을 잰 **바로 그 주가표**(2026-12-26). 매주 바뀌는 `_panel` 을 쓰면 저장된 성적과 즉석 계산이 어긋난다(한국 40칸 중 39칸이 달랐다).
+    한국은 2003년부터 전부 싣고, 하한가에 잠겨 못 파는 주는 일봉 체결표로 계산한다. 만드는 곳 = research 브랜치 op_turn/lab_panel.py."""
+    import shutil
+    import tempfile
+
+    def src(name):
+        if os.path.exists(f'results/{name}'):
+            return f'results/{name}'
+        t = tempfile.TemporaryFile(dir='.')
+        with urllib.request.urlopen(REL.format(m='x').replace('quant_panel_x.parquet', name), timeout=60) as r:
+            shutil.copyfileobj(r, t, 1 << 20)
+        t.seek(0)
+        return t
+    _ver = '2026-12-29 미국 상장 거래소'                 # 표를 새로 만들면 바꾼다
+    k = {'KR': 'KR_TR'}.get(m, m)                       # 한국 = 배당 포함(2026-12-27). 미국 표는 원래 배당 포함
+    P = Q.Panel.from_parquet(src(f'lab_panel_{k}.parquet'))
+    P.tr = True
+    P.univ_floor = {'KR': 5e10, 'US': 2e8}[m]
+    P.sym_market = getattr(P, 'sym_market', None)
+    if m == 'US':                                       # 미국은 과거 소속 기록이 없어 지금 상장된 거래소로 나눈다(2026-12-29)
+        x = pd.read_csv('data/us_exchange.csv', keep_default_na=False)
+        P.sym_market = pd.DataFrame({'sym': x['sym'], 'date': P.dates[0], 'market': x['exchange']})
+    P.whole = True                                      # 전 기간이 실려 있다 — 화면에서도 시작을 옮기지 않는다
+    if m == 'KR':
+        P.attach_fills(src('lab_fills_KR_TR.parquet'))
+    gc.collect()
+    try:
+        import pyarrow as pa
+        pa.default_memory_pool().release_unused()
+    except Exception:
+        pass
+    return P
+
+
 @st.cache_resource(show_spinner=False, ttl=3600 * 12)
 def _panel(m):
     _ver = '2026-12-20 KR 2000~ 통합 원장'      # 패널을 새로 빌드하면 이 글자를 바꾼다 — 함수 코드가 바뀌어야 배포 앱의 12시간 캐시가 버려진다
+    _lab.clear()                                        # 연구실 주가표와 함께 들고 있지 않는다(메모리)
+    if 'ui_steps' in sys.modules:
+        sys.modules['ui_steps']._HELD['m'] = None
     loc = f'results/quant_panel_{m}.parquet'
     # 2026-12-20 — 한국 패널이 2000~ 로 늘어(245만 행) 배포 앱에서는 읽을 때 2013~ 만 싣는다(상주 531→~350MB · 읽기 정점 1.5→~1GB).
     #   2015 이후에 시작하는 백테스트는 지표 예열이 몇 년이라 결과가 같다. 연구(CI·전수 탐색)는 런타임 밖이라 전 구간을 쓴다.
-    _flt = [('date', '>=', pd.Timestamp(APP_KR_MIN))] if (m == 'KR' and _in_app()) else None
+    lo = APP_KR_MIN if (m == 'KR' and _in_app()) else None
     if os.path.exists(loc):
-        df = pd.read_parquet(loc, filters=_flt)
-    else:
+        P = Q.Panel.from_parquet(loc, lo)
+    else:                                               # 내려받은 파일도 메모리에 쥐지 않고 디스크에 두고 열 하나씩 읽는다(2026-12-26)
+        import shutil
+        import tempfile
+        t = tempfile.TemporaryFile(dir='.')             # 닫지 않는다 — 열은 쓸 때 이 파일에서 연다. 주가표를 버리면 파일도 같이 사라진다. dir='.' = 메모리 디스크(/tmp)를 피한다
         with urllib.request.urlopen(REL.format(m=m), timeout=60) as r:
-            df = pd.read_parquet(io.BytesIO(r.read()), filters=_flt)
-    df['date'] = pd.to_datetime(df['date'])
-    sm = None
-    if 'market' in df.columns and df['market'].isin(['KOSPI', 'KOSDAQ']).any():   # 주마다 소속 시장(이전 상장 반영) — 작은 표만 남긴다
-        sm = df.loc[df['market'].isin(['KOSPI', 'KOSDAQ']), ['sym', 'date', 'market']].copy()
-        sm['market'] = sm['market'].astype('category')
-    df = df.drop(columns=[c for c in ('market',) if c in df.columns])   # 문자열 열(메모리)
-    P = Q.Panel(df)
+            shutil.copyfileobj(r, t, 1 << 20)
+        t.seek(0)
+        P = Q.Panel.from_parquet(t, lo)
     P.univ_floor = {'KR': 5e10, 'US': 2e8}.get(m)       # 패널 빌더 하한과 같아야 함(research/quant_panel.py)
-    P.sym_market = sm
-    del df
+    P.sym_market = getattr(P, 'sym_market', None)
     gc.collect()
     try:                                                # 읽기에 쓴 빈 메모리를 OS 에 돌려줌 — Arrow 풀(mimalloc)이 약 300MB 를 쥐고 있었다
         import pyarrow as pa
@@ -206,6 +249,8 @@ def _panel(m):
 
 @st.cache_data(ttl=3600 * 12, show_spinner=False)
 def _index(name):
+    if name in ('KOSPITR', 'KOSDAQTR'):                 # 배당 포함 — 주봉으로 만들어 둔 것(research 브랜치 kr_dividend/build.py)
+        return pd.read_parquet('data/research/kr_tr.parquet')[name].dropna().rename_axis(None)
     s = pd.read_parquet('data/research/macro_long_px.parquet')[name].dropna()
     s.index = pd.to_datetime(s.index)
     return s.resample('W-MON', label='left', closed='left').last()
@@ -245,7 +290,9 @@ def run_raw(m, spec, P=None, shock=0.0, seed=0):
                else f'ℹ️ 한국 재무 조건은 {spec["start"][:7]}부터 계산할 수 있어 시작을 그때로 옮겼습니다(그 전엔 신호 0건). ')
     ex = spec.get('exposure') or {}
     ixn = ex.get('index') or ''
-    bm = _BM[m]
+    bm = spec.pop('bench', None) or _BM[m]              # 코스닥만 고른 전략은 코스닥과 견준다
+    if getattr(P, 'tr', False) and bm in ('KOSPI', 'KOSDAQ'):
+        bm += 'TR'                                      # 배당을 넣은 주가표는 배당을 넣은 지수와
     _cs = spec.get('cash') or {}
     _cpx = None
     if _cs.get('index'):
@@ -731,7 +778,7 @@ def _halves(eq, bm, bmn, tsrc):
     if len(rows) == 2:
         both = all((r['차이(%p)'] or 0) > 0 for r in rows)
         st.markdown(f"**기간 나눠 보기** — {'✅ 두 구간 모두 ' + bmn + ' 보다 높음' if both else '⚠️ 한 구간에서만 이김 — 그 시절 운일 수 있음' if any((r['차이(%p)'] or 0) > 0 for r in rows) else '❌ 두 구간 모두 못 이김'}")
-        tsrc('quant_engine.py (화면에서 계산)', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(pd.DataFrame(rows), filters=False)
 
 
@@ -758,7 +805,7 @@ def _diag_box(m, spec, tsrc, eq_last=None, expanded=False):
             st.markdown(f'- ⚠️ {w}')
         if not why:
             st.caption('막히는 단계 없음 — 후보가 있는 주에는 순위대로 매수합니다.')
-        tsrc(f'quant_engine.diagnose · 패널 quant_panel_{m} · 충족 = 그 주 조건을 만족한 종목 수(가격 있는 종목 중)', asof=eq_last)
+        tsrc(SRC + ' · 충족 = 그 주 조건을 만족한 종목 수(가격 있는 종목 중)', asof=eq_last)
         st.dataframe(D, filters=False)
 
 
@@ -791,7 +838,7 @@ def _yearly_vs(R, bmn, eq, tsrc):
         line += (f" · 아무 때나 1년 보유 시 최악 {rl['최악']:.1f}% · 중앙 {rl['중앙']:.1f}% · 최고 {rl['최고']:.1f}%"
                  f" · 플러스 {rl['플러스비율']:.0f}%" + (f" · {bmn} 상회 {rl['지수상회비율']:.0f}%" if rl.get('지수상회비율') is not None else ''))
     st.markdown(line)
-    tsrc('quant_engine.report (화면에서 계산) · 연도 수익 = 전년 마지막 주 → 그해 마지막 주 · 단위 %', asof=str(eq.index[-1].date()))
+    tsrc(SRC + ' · 연도 수익 = 전년 마지막 주 → 그해 마지막 주 · 단위 %', asof=str(eq.index[-1].date()))
     st.dataframe(t, filters=False)
 
 
@@ -812,14 +859,14 @@ def _dd_tab(R, eq, bm, bmn, tsrc):
     Y = R['yearly']
     if len(Y):
         cols = ['연도', '전략 MDD(%)'] + (['지수 MDD(%)'] if '지수 MDD(%)' in Y.columns else [])
-        tsrc('quant_engine.report · 그해 안의 최대 낙폭 · 단위 %', asof=str(eq.index[-1].date()))
+        tsrc(SRC + ' · 그해 안의 최대 낙폭 · 단위 %', asof=str(eq.index[-1].date()))
         st.dataframe(Y[cols].rename(columns={'지수 MDD(%)': f'{bmn} MDD(%)'}).sort_values('연도', ascending=False).round(2), filters=False)
     ev = R['dd_events']
     if len(ev):
         t = ev.sort_values('깊이(%)').head(15).copy()
         for c in ('고점일', '바닥일', '회복일'):
             t[c] = t[c].map(lambda d: d.strftime('%Y-%m-%d') if pd.notna(d) else '미회복')
-        tsrc('quant_engine.dd_events · −5% 이상 낙폭, 깊은 순 15개 · 기간 단위 주', asof=str(eq.index[-1].date()))
+        tsrc(SRC + ' · −5% 이상 낙폭, 깊은 순 15개 · 기간 단위 주', asof=str(eq.index[-1].date()))
         st.dataframe(t, filters=False)
 
 
@@ -834,12 +881,18 @@ def _trade_tab(S, R, eq, tsrc):
     if R.get('상위기여') is not None:
         sh = R.get('상위5비중')
         st.markdown('**수익 기여 상위 5종목**' + (f' — 이익 합계의 {sh:.0f}%' if sh is not None else ''))
-        tsrc('quant_engine.report · 실현 기여 = 매도 금액(자산 대비 %) × 수익률 ÷ (1+수익률), 매도 시점 자산 기준 근사 · 단위 %p',
+        tsrc(SRC + ' · 실현 기여 = 매도 금액(자산 대비 %) × 수익률 ÷ (1+수익률), 매도 시점 자산 기준 근사 · 단위 %p',
              asof=str(eq.index[-1].date()))
         st.dataframe(R['상위기여'], filters=False)
 
 
+MIN_SELL = 30                                       # 이보다 적으면 이겼다·졌다를 말하지 않는다(연구실 결과 지도와 같은 기준)
+
+
 def _verdict(S, bmn):
+    n = S.get('매도건수', 0) or 0
+    if n < MIN_SELL:                                # 2026-12-25 — 매도 0건·신뢰 D 인데 ✅ 가 떴다
+        return f"**판단 보류** — 매도가 {n}건입니다. {MIN_SELL}건은 되어야 {bmn}와 비교할 수 있습니다"
     dc, dm = S['CAGR'] - S.get('BM_CAGR', 0), S['MDD'] - S.get('BM_MDD', 0)    # MDD 는 음수 — 클수록(0에 가까울수록) 좋음
     if dc >= 0 and dm >= 0:
         v = f"✅ **{bmn}보다 수익도 높고 낙폭도 작았습니다**"
@@ -849,9 +902,6 @@ def _verdict(S, bmn):
         v = f"🛡️ **수익은 {bmn}보다 낮지만 낙폭은 작았습니다**"
     else:
         v = f"❌ **수익·낙폭 모두 {bmn}보다 나빴습니다**"
-    n = S.get('매도건수', 0) or 0
-    if n < 30:
-        v += f" · 매도 {n}건뿐이라 우연일 수 있음"
     return v
 
 
@@ -995,8 +1045,7 @@ def _advanced(m, base, pname):
 
 
 def render(mkt_sel: str, tsrc):
-    st.markdown("#### 🧪 퀀트 백테스트")
-    st.caption("전략을 고르면 바로 계산합니다. 주봉 종가로 판단 → 다음 주 시가 매매 · 손절은 주중 스탑 · 편도 0.3% · 상장폐지 종목 포함.")
+    st.caption("조건을 고르면 바로 계산합니다. 주봉 종가로 판단 → 다음 주 시가 매매 · 손절은 주중 스탑 · 편도 0.3% · 상장폐지 종목 포함.")
     mk = [m for m in (['US', 'KR'] if mkt_sel == '전체' else [mkt_sel])]
     m = mk[0] if len(mk) == 1 else st.segmented_control('시장', mk, default='KR', key='qb_m', format_func=_MK.get) or 'KR'
     pname, base = _easy(m)
@@ -1027,7 +1076,7 @@ def render(mkt_sel: str, tsrc):
         st.caption(r['note'])
     if T is None or not len(T):                     # 2026-11-22 차니 제보 — 성립 가능한 조건인데 전부 0: 원인을 결과 맨 위에
         st.warning('매매가 한 건도 없습니다 — 조건 진단(아래 🧪 신뢰·진단 탭)에 0 이 된 단계와 이유가 있습니다.')
-    st.markdown(_verdict(S, bmn))
+    st.markdown('#### ' + _verdict(S, bmn).replace('**', ''))
     R = Q.report(eq, bm, T)
     _cards(S, R, bmn)
     tabs = st.tabs(['📈 수익', '📉 낙폭', '🔁 거래', '🧪 신뢰·진단'])
@@ -1039,10 +1088,11 @@ def render(mkt_sel: str, tsrc):
         fig.add_trace(go.Scatter(x=r['exposure'].index, y=r['exposure'].values * 100, name='주식 비중(%)', yaxis='y2',
                                  line=dict(color='#2453C8', width=0.8), fill='tozeroy', fillcolor='rgba(36,83,200,0.08)'))
         fig.update_layout(height=360, margin=dict(l=8, r=8, t=8, b=8), legend=dict(orientation='h', y=1.08, x=0),
-                          yaxis=dict(type='log', title='100에서 시작'), yaxis2=dict(overlaying='y', side='right', range=[0, 300], showgrid=False, title=None))
+                          yaxis=dict(type='log', title='100에서 시작'), yaxis2=dict(overlaying='y', side='right', range=[0, 300], showgrid=False, title=None, tickvals=[0, 50, 100]))
         st.plotly_chart(fig, use_container_width=True)
         _yearly_vs(R, bmn, eq, tsrc)
-        _yearly(eq, bm, bmn, m, tsrc)
+        with st.expander('월별 수익 — 달마다 얼마나 벌고 잃었나'):
+            _yearly(eq, bm, bmn, m, tsrc)
     with tabs[1]:
         _dd_tab(R, eq, bm, bmn, tsrc)
     with tabs[2]:
@@ -1301,21 +1351,21 @@ def _yearly(eq, bm, bmn, m, tsrc):
         c.update({k: st.column_config.NumberColumn(k, format='%.1f', width=54) for k in MS.MONTHS})
         c['연간'] = st.column_config.NumberColumn('연간', format='%.1f', width=66)
         return c
-    tsrc(f'quant_engine.py · 패널 quant_panel_{m} (화면에서 계산) · 단위 %' + (' · 차이 = %p' if view.startswith('차이') else ''),
+    tsrc(SRC + ' · 단위 %' + (' · 차이 = %p' if view.startswith('차이') else ''),
          asof=str(eq.index[-1].date()))
     st.dataframe(raw, column_config=cfg('연도'), filters=False, footer=False)
     if summ is not None and len(summ):
         _avg = summ[summ['구분'].str.endswith('평균')].reset_index(drop=True)
         _win = summ[summ['구분'].str.endswith('승률')].reset_index(drop=True)
-        tsrc(f'quant_engine.py · 패널 quant_panel_{m}', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(_avg, column_config=cfg('구분'), filters=False)
-        tsrc(f'quant_engine.py · 패널 quant_panel_{m}', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(_win, column_config=cfg('구분'), filters=False, color=False)
     st.caption("칸 = 그 달 수익률(%), 연간 = 전년 말 대비(첫 해는 시작일부터, 올해는 연초부터). 주봉 자산곡선이라 달의 경계는 "
                "그 주 마지막 거래일 기준(월말이 주 중간이면 며칠이 옆 달로 갈 수 있음). 승률 = 그 달이 오른 해의 비율.")
 
 
-def _trades(T, eq, m, tsrc):
+def _trades(T, eq, m, tsrc, key=None):
     if len(T):
         # 2026-11-08 — date 객체는 AgGrid 가 못 그려 칸이 비었다 → 글자로. 체결 = 그 주 첫 거래일 시가(주 라벨 = 월요일)
         TT = T.copy()
@@ -1324,9 +1374,9 @@ def _trades(T, eq, m, tsrc):
         TT.insert(1, '연월', _d.dt.strftime('%Y-%m'))
         TT = TT.rename(columns={'날짜': '체결 주(월요일)'})
         TT = TT.rename(columns={'가격': '수정주가(현지)', '금액비중': '금액(자산 대비 %)', '수익률': '수익률(%)'})
-        tsrc('quant_engine.py (화면에서 계산)', asof=str(eq.index[-1].date()))
+        tsrc(SRC, asof=str(eq.index[-1].date()))
         st.dataframe(TT.iloc[::-1].reset_index(drop=True), hide_index=True, use_container_width=True, height=380)
-        st.download_button('⬇ 매매 내역 CSV', TT.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv')
+        st.download_button('⬇ 매매 내역 CSV', TT.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv', key=key and f'{key}_csv')
         why = T[T.구분 == '매도'].groupby('사유').수익률.agg(['count', 'median']).sort_values('count', ascending=False)
         st.caption('수정주가 = 분할·병합·무상증자·감자를 반영해 과거 가격을 이어 붙인 값(한국은 KRX 등락률 기준) — 그 당시 화면 호가와 다를 수 있고, 수익률은 정확합니다.')
         st.caption('매도 사유별: ' + ' · '.join(f"{i} {int(c)}건(중앙 {md:+.0f}%)" for i, (c, md) in why.iterrows()))

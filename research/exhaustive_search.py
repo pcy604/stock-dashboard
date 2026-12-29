@@ -312,6 +312,7 @@ def subset_panel(P, keep: list):
     Q = copy.copy(P)
     k = pd.Index(keep)
     Q.syms = k
+    getattr(P, 'full', lambda: P)()          # 파일에서 만든 패널은 열을 쓸 때 연다(2026-12-26)
     Q._base = {c: df.reindex(columns=k) for c, df in P._base.items()}
     Q._m = {}
     try:
@@ -648,6 +649,7 @@ def data_fp(P, end: str, extra: dict | None = None) -> str:
     keep = np.asarray(P.dates <= e)
     h.update(','.join(map(str, P.syms)).encode())
     h.update(str(P.dates[keep][-1] if keep.any() else '').encode())
+    getattr(P, 'full', lambda: P)()
     for c in sorted(P._base):
         a = np.ascontiguousarray(P._base[c].to_numpy()[keep], dtype='float32')
         h.update(c.encode()); h.update(np.nan_to_num(a, nan=-9.87e30).tobytes())
@@ -1230,7 +1232,7 @@ def _uid_meta(uid: str) -> dict:
       1b  per:0                               (per 1분위 띠)
       1c  per:pct<=0.1                        (per 하위 10%)
       2a  per:0+psr:3                         (2팩터 격자)
-      2b  per:0+psr:3+rs:4                    (3팩터)
+      2b  per:0+psr:3+rs:4                    (3팩터) · 2d = 4팩터 · 2e = 5팩터 · 2f = 6팩터(2026-12-26)
       3   per:0+psr:3~흑자전환+이익가속        (이산 필터를 그 위에)
       4a  per:0+psr:3~흑자전환+이익가속~max_pos=15
       4b  per:0+psr:3~흑자전환+이익가속~cooldown=4,max_w=0.3
@@ -1240,7 +1242,7 @@ def _uid_meta(uid: str) -> dict:
     if len(p) < 4:
         return {}
     tag, mk, body = p[1], p[2], '|'.join(p[3:])
-    st = {'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '3': 3, '4a': 4, '4b': 4, '4c': 4}.get(tag)
+    st = {'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '2d': 2, '2e': 2, '2f': 2, '3': 3, '4a': 4, '4b': 4, '4c': 4}.get(tag)
     out = dict(uid=uid, market=mk, stage=st, tag=tag, 몸통=body)
     if tag == '0':
         return dict(out, 종류='자리표', 이름='출발 v1.9')
@@ -1273,8 +1275,8 @@ def _uid_meta(uid: str) -> dict:
         out.update(종류='임계', 구간=None)
     elif tag == '2a':
         out['종류'] = '2팩터격자'
-    elif tag == '2b':
-        out['종류'] = '3팩터'
+    elif tag in ('2b', '2d', '2e', '2f'):
+        out['종류'] = f'{len(fs)}팩터'
     if len(layers) > 1:
         out.update(종류='이산', 필터=layers[1].split('+'), 바탕=layers[0],
                    이름=out['이름'] + ' + ' + layers[1])
@@ -1551,6 +1553,8 @@ def spec_of(uid: str, base: dict):
             cand = [x for x in S.SENS.get(k, []) if str(x) == str(v)]
             fix[k] = cand[0] if cand else v        # 글자로 적힌 값을 원래 자료형으로
         s = QS.apply(s, fix)
+    if any(f['op'] in _uq()[0].Q.PCT_OPS for f in s['filters']):
+        s['pct_base'] = [0]          # 백분율 순위는 시장 전체에서(2026-12-28 차니 승인). 전에는 다른 조건을 통과한 종목 안의 순위였다
     return s
 
 

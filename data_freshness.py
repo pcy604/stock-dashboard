@@ -382,6 +382,9 @@ SOURCES = [
     dict(path='results/ops_report.json', label='운영 일보 · 주간 경영 보고',
          cycle='매일 저녁(일요일은 주간)', max_age=3, producer='tools/ops_report.py',
          job='ops-report', used_by='🏛️ 경영실 운영 일보 · 텔레그램', getter=_key('asof')),
+    dict(path='results/data_verify.json', label='전 종목 데이터 대조',
+         cycle='매일(화~토 아침)', max_age=5, producer='tools/data_verify.py',
+         job='daily-refresh', used_by='운영 일보 · data-verify 스킬', getter=_key('generated')),
 ]
 
 

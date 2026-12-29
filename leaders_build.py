@@ -70,7 +70,7 @@ def _sua():
     return _SUA_CACHE['h']
 
 REV = us_revenue.BASE + [us_revenue.BANK]      # 고르는 규칙은 us_revenue 한 곳(총매출 먼저, 2026-12-24)
-REV_RULE = 2        # 매출 고르는 규칙의 판. fq_ 캐시에 열로 남겨 옛 규칙으로 받은 파일을 다시 받게 한다
+REV_RULE = 3        # 매출 고르는 규칙의 판. fq_ 캐시에 열로 남겨 옛 규칙으로 받은 파일을 다시 받게 한다
 TAGS = {'revenue': REV, 'gross': ['GrossProfit'],
         'opinc': ['OperatingIncomeLoss'], 'netinc': ['NetIncomeLoss']}
 
@@ -304,15 +304,16 @@ def qseries(facts, tags):
 
 def rev_series(facts):
     """매출 전용 qseries — 가장 먼저 나온 공시 안에서 us_revenue 규칙으로 고르고, 4분기는 같은 항목끼리 뺀다."""
-    by = {t: _dur(facts, [t], 60, 100) for t in REV}
-    yr = {t: _dur(facts, [t], 350, 380) for t in REV}
+    tags = us_revenue.tags_for(facts.get('cik'), REV)
+    by = {t: _dur(facts, [t], 60, 100) for t in tags}
+    yr = {t: _dur(facts, [t], 350, 380) for t in tags}
 
     def pick(src):
         out = {}
         for k in {k for d in src.values() for k in d}:
             c = {t: d[k] for t, d in src.items() if k in d}
             first = min(f for _, f in c.values())
-            t = us_revenue.choose({t: v for t, (v, f) in c.items() if f == first}, REV)
+            t = us_revenue.choose({t: v for t, (v, f) in c.items() if f == first}, tags)
             out[k] = (c[t][0], first, t)
         return out
     q = pick(by)

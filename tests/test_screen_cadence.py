@@ -16,6 +16,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
 import ui_exhaustive as U
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / 'tools'))
+from platform_watch import RETIRED  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 WF = ROOT / '.github' / 'workflows'
 
@@ -24,17 +27,27 @@ def test_주기를_워크플로에서_실제로_읽는다():
     """`None` 으로 조용히 떨어지면 고침이 무용지물이다 — 실제로 2026-12-24 그랬다
     (`io` 를 import 하지 않고 `io.open` 을 불러 except 로 빠졌다)."""
     for wf in ('research-exhaustive', 'research-rollforward'):
-        got = U._cron_every(wf)
+        got = U._cron_fmt((WF / f'{wf}.yml').read_text(encoding='utf-8')) if wf in RETIRED else U._cron_every(wf)
         assert got, f'{wf} 의 주기를 못 읽었다 — 화면이 주기를 아예 안 적게 된다'
         assert re.fullmatch(r'(매시간|\d+시간마다|하루 \d+번)', got), got
+
+
+def test_일부러_끈_워크플로는_주기를_적지_않는다():
+    """2026-12-29 — 옛 전수 측정은 꺼져 있는데 파일 cron 때문에 '2시간마다 자동 실행'이라 적혔다(거짓)."""
+    for wf in RETIRED:
+        assert U._cron_every(wf) is None, wf
 
 
 def test_화면_주기가_워크플로_cron_과_같다():
     txt = (WF / 'research-exhaustive.yml').read_text(encoding='utf-8')
     hours = re.findall(r"cron:\s*'[^']*?\s\*/(\d+)\s", txt)
     assert hours, 'research-exhaustive 의 cron 에서 시 간격을 못 찾았다 — 이 테스트를 고칠 것'
-    assert U._cron_every('research-exhaustive') == f'{hours[0]}시간마다'
-    assert f'{hours[0]}시간마다' in U.SRC, f'출처 문구가 cron 과 다르다: {U.SRC}'
+    assert U._cron_fmt(txt) == f'{hours[0]}시간마다'
+    if 'research-exhaustive' in RETIRED:                 # 꺼 둔 동안은 출처에 주기를 적지 않는다
+        assert '시간마다' not in U.SRC, U.SRC
+    else:
+        assert U._cron_every('research-exhaustive') == f'{hours[0]}시간마다'
+        assert f'{hours[0]}시간마다' in U.SRC, f'출처 문구가 cron 과 다르다: {U.SRC}'
 
 
 def _screen_strings(src: str) -> list[str]:

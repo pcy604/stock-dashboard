@@ -1,0 +1,12 @@
+@font-face{font-family:Pretendard;src:url(../../static/fonts/PretendardVariable.woff2) format("woff2");font-weight:45 920}
+@page{size:A4;margin:17mm 16mm 16mm}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:#fff;color:#14161a;font:15.5px/1.72 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:800px;margin:0 auto;padding:44px 22px 60px}header{border-bottom:2px solid #14161a;padding-bottom:20px}h1{font-size:30px;line-height:1.32;margin:6px 0 8px;letter-spacing:-.02em;text-wrap:balance}
+.kick,.meta,.src,footer{color:#5a616b;font-size:13px;margin:0}.sub{font-size:16px;margin:0 0 10px;color:#333940}nav{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:14px;font-size:13.5px}nav a{color:#2453c8;text-decoration:none}
+h2{font-size:22px;margin:46px 0 12px;letter-spacing:-.01em;line-height:1.4}h3{font-size:17px;margin:28px 0 6px;line-height:1.45}h4{font-size:15.5px;margin:20px 0 4px}p{margin:8px 0}ul{margin:8px 0;padding-left:20px}li{margin:4px 0}
+.q{font-variant-numeric:tabular-nums}.tw,figure{margin:18px 0 20px;break-inside:avoid}.cap,figcaption{font-size:14px;margin:0 0 6px}.src{margin-top:6px;font-size:12.5px;line-height:1.5}.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.5}th{text-align:left;font-weight:650;border-top:1.5px solid #14161a;border-bottom:1px solid #9aa1ab;padding:7px 9px}td{border-bottom:1px solid #e2e5e9;padding:7px 9px;vertical-align:top}.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;height:auto}svg text{font-family:inherit}.lab{font-size:12px;fill:#5a616b}.v{font-size:12.5px;fill:#14161a;font-weight:650}.shot img{display:block;width:100%;border:1px solid #d5d9df}
+mark.re{background:#fff0d6;color:inherit;padding:1px 4px}code{font-size:.92em}footer{margin-top:44px;border-top:1px solid #d5d9df;padding-top:12px}
+@media screen and (max-width:560px){.sc>svg{width:620px}main{padding:26px 16px 44px}h1{font-size:25px}table{font-size:13px}th,td{padding:6px}}
+@media print{main{max-width:none;padding:0}body{font-size:10.4pt;line-height:1.62}h2{margin-top:26px;break-after:avoid}h3,h4{break-after:avoid}table{font-size:9.3pt}h1{font-size:22pt}nav{display:none}tr{break-inside:avoid}}
