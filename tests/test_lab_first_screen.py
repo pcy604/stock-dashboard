@@ -275,3 +275,45 @@ def test_팩터_개수는_신호와_규칙을_빼고_센다():
     assert U._n_facs(v).tolist() == [0, 1, 1, 2, 6, 0]
     s = inspect.getsource(U._charts)
     assert "key='exh_nf'" in s and s.index("key='exh_nf'") < s.index('front = _pareto_mk(pick)')      # 최상위와 목록도 고른 개수 안에서
+
+
+def test_전체_해제를_누르면_체크_표시까지_풀린다():
+    from streamlit.testing.v1 import AppTest
+
+    def app():
+        import streamlit as st
+        import ui_exhaustive as U
+        for k in ('exh_v|f|per', 'exh_v|s|52주신고가'):
+            st.checkbox(k, key=k)
+        st.button('전체 해제', key='exh_clear', on_click=U._clear)
+    at = AppTest.from_function(app).run()
+    for c in at.checkbox:
+        c.check()
+    at.session_state['exh_band|per'] = ('0', '5')
+    at.run()
+    assert all(c.value for c in at.checkbox)
+    at.button[0].click().run()
+    assert not any(c.value for c in at.checkbox) and 'exh_band|per' not in at.session_state and not at.exception
+    assert "key='exh_clear', type='tertiary', on_click=_clear" in SRC
+
+
+def test_QoQ_신호는_적힌_기간에만_켜지고_주가가_없는_주는_비운다(tmp_path):
+    import quant_engine as Q
+    d = pd.date_range('2024-01-01', periods=6, freq='7D')
+    df = pd.DataFrame([dict(date=t, sym=s, open=10., high=10., low=10., close=10., volume=1., marcap=1e12) for s in ('000001', '000002') for i, t in enumerate(d) if not (s == '000002' and i == 3)])
+    p = tmp_path / 'q.parquet'
+    pd.DataFrame(dict(sym=['000001', '000002', '999999'], k=['op_turn_q', 'op_turn_q', 'acc_q'], a=d[[1, 2, 0]], b=d[[2, 4, 5]])).to_parquet(p)
+    P = Q.Panel(df).attach_flags(p)
+    v = P.get('op_turn_q')
+    assert v['000001'].tolist() == [0, 1, 1, 0, 0, 0]
+    assert v['000002'].fillna(-1).tolist() == [0, 0, 1, -1, 1, 0]
+    assert P.get('acc_q').isna().all().all()                      # 이 표에 없는 신호는 빈칸 = 조건 거짓
+
+
+def test_QoQ_신호_둘이_화면과_계산기에_모두_있다():
+    E = U._ex_mod()
+    f = {d[0]: d[1] for d in E.DIGITAL}
+    assert f['흑자전환QoQ'] == 'op_turn_q' and f['이익가속QoQ'] == 'acc_q' and set(f) == set(U.SIG)
+    for m in ('KR', 'US'):
+        x = pd.read_parquet(f'data/research/qoq_{m}.parquet')
+        assert set(x['k']) == {'op_turn_q', 'acc_q'} and (x['b'] >= x['a']).all() and x['sym'].nunique() > 1000

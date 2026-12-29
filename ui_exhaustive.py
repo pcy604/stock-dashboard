@@ -1218,7 +1218,7 @@ AX0 = {'weight': 'equal', 'trim': 'cap', 'max_new': '0', 'min_hold': '0', 'rank_
 _AX_ORDER = ('board', 'order', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'max_hold', 'stop', 'trail', 'rs_exit', 'rebalance', 'min_hold', 'cooldown', 'rank_out', 'index_ma', 'ma_entry', 'months')
 _AX_BUY = ('board', 'order', 'max_pos', 'max_w', 'weight', 'pyramid', 'init', 'trim', 'max_new', 'ma_entry', 'index_ma', 'months')      # 화면에서 '매수 규칙' 줄. 나머지는 '매도 규칙'
 _F_FIRST = ('per', 'pbr', 'psr', 'opm', 'roe', 'rs', 'rsi', 'vol')
-SIG = {'흑자전환': '흑자 전환', '이익가속': '이익 가속', '52주신고가': '52주 신고가', '정배열10-40': '이평 정배열(10·40주)',
+SIG = {'흑자전환': '흑자 전환', '이익가속': '이익 가속', '흑자전환QoQ': '흑자 전환 QoQ', '이익가속QoQ': '이익 가속 QoQ', '52주신고가': '52주 신고가', '정배열10-40': '이평 정배열(10·40주)',
        '5주선 위': '5주선 위', '20주선 위': '20주선 위', '거래량 1.5배': '거래량 1.5배', '13주 양수': '13주 수익률 플러스'}
 
 
@@ -1278,6 +1278,15 @@ def _match(v: pd.DataFrame, facs: dict, sigs: list, rules: dict, logic: str = 'A
     if not parts:
         return pd.Series(True, index=v.index)
     return pd.Series((np.logical_and if logic == 'AND' else np.logical_or).reduce(parts), index=v.index)
+
+
+def _clear():
+    """고른 조건을 전부 푼다. 값을 지우기만 하면 화면의 체크 표시가 그대로 남아(2026-12-29) 체크박스는 False 로 적는다."""
+    for k in [k for k in st.session_state if str(k).startswith(('exh_v|', 'exh_band|', 'exh_rule|'))]:
+        if k.startswith('exh_v|'):
+            st.session_state[k] = False
+        else:
+            del st.session_state[k]
 
 
 def _combo_ui(D: dict, v: pd.DataFrame, mkts: list) -> tuple:
@@ -1340,10 +1349,7 @@ def _combo_ui(D: dict, v: pd.DataFrame, mkts: list) -> tuple:
                     logic = {'모두 만족': 'AND', '하나라도 만족': 'OR'}[
                         st.segmented_control('묶는 방법', ['모두 만족', '하나라도 만족'], default='모두 만족', key='exh_logic',
                                              label_visibility='collapsed', width='content') or '모두 만족']
-                if st.button('전체 해제', key='exh_clear', type='tertiary'):
-                    for k in [k for k in st.session_state if str(k).startswith(('exh_v|', 'exh_band|', 'exh_rule|'))]:
-                        del st.session_state[k]
-                    st.rerun()
+                st.button('전체 해제', key='exh_clear', type='tertiary', on_click=_clear)
         st.caption('고른 변수를 쓴 전략만 그래프와 목록에 남습니다. 백분율 눈금은 시장 안 순위(0~10% = 값이 낮은 쪽), 나머지는 실제 값입니다. '
                    '규칙은 값을 골라야 적용되며, 고르지 않은 규칙은 최대 10종목, RS 높은 순, 고점 -20% 매도, RS 70 미만 매도, 지수 5주선 위에서만 매수로 계산합니다. 미리 측정하지 않은 조합도 그 자리에서 계산할 수 있습니다.')
     rules_on = {k: x for k, x in picks.items() if x}

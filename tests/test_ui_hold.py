@@ -81,12 +81,12 @@ def test_MDD는_매일_종가로_재서_한_주도_0이_아니다():
         assert all(g[k][0] < -.1 for b in D[m]['f'].values() for g in b.values() for k in (3, 5, 9, 11) if g[k][0] is not None)
 
 
-def test_이분법_신호_8개도_해당과_해당_안_함으로_나온다():
+def test_이분법_신호도_해당과_해당_안_함으로_나온다():
     """52주 신고가를 골라도 보유 기간별 수익률이 없었다(2026-12-29 차니)."""
     for m in ('KR', 'US'):
-        assert list(D[m]['s']) == list(U.SIG)
+        assert set(D[m]['s']) == set(U.SIG)
         R = [r for r in H.rows(U, m, D[m]) if r[0] in U.SIG.values()]
-        assert [r[1] for r in R] == list(H.YN) * 8 and all(len(r) == 15 and None not in r[3] for r in R)
+        assert [r[1] for r in R] == list(H.YN) * len(U.SIG) and all(len(r) == 15 and None not in r[3] for r in R)
         for g in D[m]['s'].values():                              # 비교 지수는 전체와 거의 같다(해당 종목이 0개인 주만 빠진다)
             assert all(abs(x - y) < .5 for b in '01' for x, y in zip(g[b][1], D[m]['idx'])) and all(max(g[b][k]) <= 0 for b in '01' for k in (3, 5, 9, 11))
 

@@ -60,7 +60,7 @@ def rows(EX, mk: str, m: dict) -> list:
                 few = []
             if j < len(lab):
                 out.append([nm, lab[j], 0, *got[str(j)]])
-    out += [[EX.SIG[s], YN[int(j)], 0, *g] for s, got in m.get('s', {}).items() for j, g in got.items()]
+    out += [[EX.SIG[s], YN[int(j)], 0, *g] for s in EX.SIG for got in [m.get('s', {}).get(s, {})] for j, g in got.items()]
     return out
 
 
@@ -178,5 +178,6 @@ def render(EX, mkts: list, tsrc, only: list = ()):
     st.caption('배당을 포함합니다. 동일가중은 종목마다 같은 금액, 시총 비중은 매수 시점의 시가총액에 비례한 금액입니다. 시총 비중은 구간에서 가장 큰 종목 하나가 보통 한국 26%, 미국 19%를 차지합니다. 지수는 같은 주끼리 비교했습니다. MDD는 매수한 날 시가부터 매도하는 날까지 매일 종가로 잰 값이며, 가장 심했던 한 번이 아니라 매주 매수한 결과의 평균 또는 중앙값입니다. 표의 수익률은 매매 비용을 빼기 전이며, 한 번 사고팔 때 비용은 '
                + ' · '.join(f'{EX.MK[m]} {COST[m]}%' for m in ms) + '로 계산했습니다. ' + ' '.join(ABOUT[m] for m in ms)
                + (' 흑자 전환과 이익 가속의 \'해당 안 함\'은 전년과 비교할 실적이 있는 종목만 셌습니다.' if not only or {'흑자전환', '이익가속'} & set(only) else '')
+               + (' QoQ는 직전 분기와 비교한 것이며, 비교할 분기가 있는 종목만 셌습니다.' if not only or {'흑자전환QoQ', '이익가속QoQ'} & set(only) else '')
                + ' 위에서 고른 기간과 최소 매도 건수는 이 표에 적용되지 않습니다. 과거 성적이며 앞으로의 수익을 뜻하지 않습니다.')
     tsrc('보유 기간별 수익률 측정', asof=d['asof'])

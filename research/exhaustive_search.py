@@ -193,6 +193,7 @@ DIGITAL = [
     ('정배열10-40', 'ma_x:10-40', '>', 0), ('5주선 위', 'ma_gap:5', '>', 0),
     ('20주선 위', 'ma_gap:20', '>', 0), ('거래량 1.5배', 'vol_x:4', '>=', 1.5),
     ('13주 양수', 'ret:13', '>=', 0),
+    ('흑자전환QoQ', 'op_turn_q', '==', 1), ('이익가속QoQ', 'acc_q', '==', 1),      # 직전 분기와 비교(2026-12-29 차니). 연구실 주가표에만 있다
 ]
 # ── 4단계 포트폴리오 축 ─────────────────────────────────────────────
 #   값은 research/sweep.SENS 와 같다(두 파일이 다른 격자를 쓰면 결과를 못 합친다).
@@ -1105,7 +1106,7 @@ def survivors(done: dict, market: str, tags: tuple, n: int) -> list[dict]:
 
 def _s3_uids(market: str, done: dict) -> list[str]:
     """3단계 — 이산 필터 1~3개 조합을 **생존 전략 5개 각각** 위에 얹는다."""
-    names = [d[0] for d in DIGITAL]
+    names = [d[0] for d in DIGITAL if not d[1].endswith('_q')]          # QoQ 신호는 연구실 주가표에만 있어 이 계획표에 넣지 않는다
     sets = [(a,) for a in names]
     sets += list(itertools.combinations(names, 2)) + list(itertools.combinations(names, 3))
     base = survivors(done, market, ('2a', '2b'), S3_BASES)

@@ -94,6 +94,7 @@ FIELDS = {
 #   "적자 기업만" 같은 조건은 이 열로만 걸 수 있다. 패널에 없는 옛 판에서는 통째로 빈칸이다.
 _BASE = ('open', 'high', 'low', 'close', 'volume', 'marcap', 'per', 'pbr', 'psr', 'rev_yoy', 'op_yoy', 'op_turn', 'acc', 'oi_g',
          'opm', 'gpm', 'rev_qoq', 'roe', 'debt', 'ni_neg', 'eq_neg')
+_FLAGS = ('op_turn_q', 'acc_q')          # 흑자 전환·이익 가속을 직전 분기와 비교한 것(2026-12-29). 주가표 열이 아니라 attach_flags 로 붙인다(연구실 전용)
 EXIT_SIGNALS = {
     'ma_break':  ('n주선 이탈', 'n', '종가가 n주 이평 아래로 내려온 주'),
     'rsi_down':  ('RSI 매도', 'n,level', 'RSI(n)가 level 위에서 아래로 꺾인 주'),
@@ -259,6 +260,19 @@ class Panel:
                 return min(o, stop) if late or not dn else c
         return days[-1][3]
 
+    def attach_flags(self, src):
+        """주가표에 없는 0/1 신호를 붙인다. src = (sym, k 신호 이름, a 첫 주, b 끝 주) — 1 인 기간만 적은 작은 표."""
+        d = pd.read_parquet(src)
+        d = d.assign(j=self.syms.get_indexer(d['sym'].astype(str)), a=self.dates.searchsorted(d['a'], 'left'), b=self.dates.searchsorted(d['b'], 'right'))
+        self.flags = {k: g[['j', 'a', 'b']].to_numpy('int32') for k, g in d[d['j'] >= 0].groupby('k', observed=True)}
+        return self
+
+    def _flag(self, col):
+        v = np.where(np.isfinite(self.base('close').to_numpy()), np.float32(0), np.float32(np.nan))      # 주가가 없는 주는 빈칸
+        for j, a, b in self.flags[col]:
+            v[a:b, j] += 1
+        return pd.DataFrame(v, index=self.dates, columns=self.syms)
+
     def slim(self):
         """파생 지표와 자주 안 쓰는 열을 내려놓는다 — 파일에서 만든 패널은 다시 쓸 때 다시 연다."""
         with self._lock:
@@ -270,6 +284,8 @@ class Panel:
     def base(self, col):
         if col in self._todo:
             self._open(col)
+        if col not in self._base and col in getattr(self, 'flags', {}):
+            self._base[col] = self._flag(col)
         if col not in self._base:                       # 이 시장에 없는 데이터 → 조건은 전부 거짓
             self._base[col] = pd.DataFrame(np.float32(np.nan), index=self.dates, columns=self.syms)
         return self._base[col]
@@ -288,7 +304,7 @@ class Panel:
             return v
         n = int(float(p)) if p and '-' not in p else None
         c = self.base('close')
-        if name in _BASE:
+        if name in _BASE or name in _FLAGS:
             return self.base(name)
         if name == 'sector':
             sec = self._sector
