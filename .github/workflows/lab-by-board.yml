@@ -1,0 +1,45 @@
+# 저장된 전략을 코스피·코스닥, NYSE·나스닥으로 나눠 다시 잰다(2026-12-29 차니). 코드 = research/by_board/run.py
+name: lab-by-board
+on:
+  push:
+    branches: [claude/macro-turning-points]
+    paths: ['research/by_board/run.env']
+permissions:
+  contents: write
+env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        t: ['KR KOSPI 0 16', 'KR KOSPI 1 16', 'KR KOSPI 2 16', 'KR KOSPI 3 16', 'KR KOSPI 4 16', 'KR KOSPI 5 16', 'KR KOSPI 6 16', 'KR KOSPI 7 16', 'KR KOSPI 8 16', 'KR KOSPI 9 16', 'KR KOSPI 10 16', 'KR KOSPI 11 16', 'KR KOSPI 12 16', 'KR KOSPI 13 16', 'KR KOSPI 14 16', 'KR KOSPI 15 16', 'KR KOSDAQ 0 16', 'KR KOSDAQ 1 16', 'KR KOSDAQ 2 16', 'KR KOSDAQ 3 16', 'KR KOSDAQ 4 16', 'KR KOSDAQ 5 16', 'KR KOSDAQ 6 16', 'KR KOSDAQ 7 16', 'KR KOSDAQ 8 16', 'KR KOSDAQ 9 16', 'KR KOSDAQ 10 16', 'KR KOSDAQ 11 16', 'KR KOSDAQ 12 16', 'KR KOSDAQ 13 16', 'KR KOSDAQ 14 16', 'KR KOSDAQ 15 16', 'US NYSE 0 4', 'US NYSE 1 4', 'US NYSE 2 4', 'US NYSE 3 4', 'US NASDAQ 0 4', 'US NASDAQ 1 4', 'US NASDAQ 2 4', 'US NASDAQ 3 4']
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: 8bd8210faaa432edc0d4fe9facfa5bc18b4b160d, path: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -q -r main/requirements.txt
+      - id: m
+        working-directory: main
+        run: |
+          set -- ${{ matrix.t }}; M=$1; B=$2; I=$3; K=$(($4*4)); echo "n=$B-$I" >> $GITHUB_OUTPUT; export US_EX=../br/research/by_board/us_exchange.csv
+          if [ $M = KR ]; then gh release download quant-panel -p lab_panel_KR_TR.parquet -p lab_fills_KR_TR.parquet -D results --clobber; else gh release download quant-panel -p lab_panel_US.parquet -D results --clobber; fi
+          for j in 0 1 2 3; do python ../br/research/by_board/run.py $M $B $((I*4+j))/$K ../M-$B-$I-$j.jsonl > ../log$j 2>&1 & p[$j]=$!; done
+          for j in 0 1 2 3; do wait ${p[$j]} || rc=1; tail -2 ../log$j; done
+          gzip ../M-*.jsonl; exit ${rc:-0}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'm${{ steps.m.outputs.n }}', path: 'M-*.jsonl.gz'}
+  merge:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {merge-multiple: true, path: g}
+      - run: for B in KOSPI KOSDAQ NYSE NASDAQ; do cat g/M-$B-*.jsonl.gz > board_$B.jsonl.gz; done; ls -la board_*; gh release upload remeasure-price board_*.jsonl.gz --clobber
