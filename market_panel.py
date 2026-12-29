@@ -278,10 +278,32 @@ def _listing_cap() -> dict:
             for g, m in (('코스피', 'STK'), ('코스닥', 'KSQ'))}
 
 
+def _diag_latest(p: dict, out: dict) -> None:
+    """최신 보기가 빈 까닭을 로그로 남긴다(값은 바꾸지 않는다)."""
+    try:
+        kr = p['market'] == 'KR'
+        c = p['Close'].astype('float64')
+        print(f"  [진단] 빈 보기 {[k for k, v in out.items() if not v]} · 표 {c.shape[0]}일 × {c.shape[1]}종 · WARM {WARM}", flush=True)
+        print('  [진단] 날짜별 종가 있는 종목 ' + ' '.join(f"{d.date()}:{int(n)}" for d, n in c.notna().sum(axis=1).iloc[-25:].items()),
+              flush=True)
+        lim = MI._LIM_KR if kr else None
+        keep = MI._common(c, lim)
+        ok = c.iloc[[-1, -2, -6, -22]].notna().all()
+        print(f"  [진단] _common 통과 {len(keep)}종 · (오늘·1·5·21일 전 종가 다 있음 {int(ok.sum())}종)", flush=True)
+        if keep:
+            cc = c[keep]
+            r = (cc.iloc[-1] / cc.iloc[-2] - 1) * 100
+            in_meta = sum(1 for s in r.index if s in p['meta'])
+            print(f"  [진단] meta 에 있는 종목 {in_meta}종(50 미만이면 _view 가 빈다)", flush=True)
+    except Exception as e:
+        print(f'  [진단] 실패 {type(e).__name__}: {e}', flush=True)
+
+
 def latest(p: dict) -> dict:
     """'전체·최신' 화면이 바로 읽는 일·주·월 값 — 확정 종가. 16:12(한국)·미국 마감 뒤에 만든다."""
     out = {k: view(p, '전체', None, k) for k in ('d1', 'w1', 'm1')}
     if not all(out.values()):
+        _diag_latest(p, out)                       # 2026-12-29 — 원인을 못 봐 두 번 헛짚었다. 계산은 그대로, 로그만
         raise RuntimeError('최신 보기 계산 실패')
     full = _listing_cap() if p['market'] == 'KR' else {}
     return dict(out, asof=out['d1']['asof'], market=p['market'], idx={g: index_facts(p, g, full.get(g)) for g in GROUPS[p['market']][1:]})
