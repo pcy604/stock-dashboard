@@ -31,3 +31,20 @@ def test_계속_막혀도_정해진_횟수에서_멈추고_받은_것은_지킨�
 
 def test_시간_상한을_넘기면_멈춘다():
     assert M.bulk_close(['A'], {'A'}, lambda x: {s: PX for s in x}, budget=-1) == {}
+
+
+def test_기준일은_시세가_나온_마지막_거래일():
+    t = M.pd.Timestamp('2026-12-29')
+    assert M.last_session(lambda x: {'SPY': (1.0, '2026-12-28'), 'AAPL': (1.0, '2026-12-29')}, t) == '2026-12-29'
+    assert M.last_session(lambda x: {}, t) == '2026-12-28'               # 못 받으면 어제
+
+
+def test_시세가_없는_소수는_한_번만_다시_묻는다(monkeypatch):
+    monkeypatch.setattr(M.time, 'sleep', lambda s: None)
+    calls = []
+
+    def dl(x):
+        calls.append(x)
+        return {}
+    M.bulk_close(['HALT'], {'HALT'}, dl)
+    assert len(calls) == 2

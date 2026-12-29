@@ -187,7 +187,13 @@ def _(D):
     for s, x in D['perf'].items():
         r, m = D['returns'].get(s), D['mdd'].get(s)
         v = [_num(z) for z in ((r or {}).get('marcap'), (m or {}).get('price'), x.get('marcap'), x.get('curr_price'))]
-        if all(v):
+        if not all(v):
+            continue
+        if x['market'] == 'KR':
+            # 한국 시총은 둘 다 거래소 목록에서 온다. 기간 수익률의 주가는 정규장 원본 때문에 시총보다 하루 늦을 수 있어
+            #   (kr_price 12-28) 그 주가로 나누면 하루 등락이 '주식 수 차이'로 보였다(12-30 오탐 49건) → 시총끼리 견준다
+            rows.append((s, v[0] / v[3], v[2] / v[3]))
+        else:
             rows.append((s, v[0] / v[1], v[2] / v[3]))      # 주가가 다른 날이어도 주식 수로 되돌리면 비교된다
     return _pairs(rows, 2500, '주식 수', 0.10, '기간 수익률 쪽 주식 수', '월간 성과 쪽')
 

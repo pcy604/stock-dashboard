@@ -691,6 +691,18 @@ def _yahoo_bulk(syms):
     return out
 
 
+def last_session(dl, today):
+    """시세가 나온 마지막 미국 거래일(YYYY-MM-DD). 이보다 오래된 종가는 전부 다시 받는다.
+
+    2026-12-30 — 전에는 '이틀 넘게 묵은 것'만 받아, 어제 받은 종목은 오늘 건너뛰었다. 12-29 실행에서 최신 종가로
+      시총이 계산된 $3억+ 종목이 26% 뿐이었다. 대형주 시세도 못 받으면 어제보다 오래된 것만 받는다(전과 같다)."""
+    try:
+        d = max(v[1] for v in dl(["SPY", "AAPL", "MSFT"]).values())
+    except Exception:
+        d = str((today - pd.Timedelta(days=1)).date())
+    return d
+
+
 def bulk_close(syms, alive, dl, waits=(30, 60, 90), size=100, budget=600):
     """묶음 시세를 받고, 빠진 종목(alive 만)은 쉬었다가 다시 받는다.
 
@@ -718,6 +730,8 @@ def bulk_close(syms, alive, dl, waits=(30, 60, 90), size=100, budget=600):
         n0 = len(out)
         _pass(miss)
         print(f"  묶음 시세 다시 받기: {len(miss)}종 중 {len(out) - n0}종 성공", flush=True)
+        if len(out) == n0 and len(miss) < size:       # 막힌 게 아니라 정말 시세가 없는 소수 — 더 기다리지 않는다
+            break
     return out
 
 
@@ -861,19 +875,20 @@ def cmd_build(net_price=False):
     if net_price and os.environ.get("BULK_PX", "1") == "1":
         try:
             _today = pd.Timestamp.today().normalize()
+            _last = last_session(_yahoo_bulk, _today)
             def _old(x):
                 v = _LC.get(x) or prices.get(x)
-                return not v or not v[1] or (_today - pd.Timestamp(str(v[1])[:10])).days > 1
+                return not v or not v[1] or str(v[1])[:10] < _last
             stale = [x for x in sh if _old(x)]
             # 큰 회사부터 — 야후가 중간에 막아도 유니버스에 걸리는 종목은 이미 받은 뒤다(12-29)
             def _cap(x):
                 v = _LC.get(x) or prices.get(x)
                 return float(v[0]) * float(sh[x].shares.iloc[-1]) if v and len(sh[x]) else 0.0
-            stale.sort(key=_cap, reverse=True)
             # 다시 받을 가치가 있는 것 = 최근 한 달 안에 시세가 있던 종목(죽은 티커·워런트 수천 개로 한도를 쓰지 않는다)
             def _alive(x):
                 v = _LC.get(x) or prices.get(x)
                 return bool(v and v[1]) and (_today - pd.Timestamp(str(v[1])[:10])).days <= 31
+            stale.sort(key=lambda x: (_alive(x), _cap(x)), reverse=True)
             _got = bulk_close(stale, {x for x in stale if _alive(x)}, _yahoo_bulk)
             _LC.update(_got)
             fresh = len(_got)
