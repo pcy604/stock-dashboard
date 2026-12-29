@@ -187,12 +187,12 @@ def test_나눠_둔_조각을_빠짐없이_읽는다():
 def test_목록은_조건을_종류별로_나누고_개수를_적는다():
     """2026-12-29 차니 — 조건을 한 줄로 늘어놓으면 몇 개인지, 어떤 종류인지 안 보인다."""
     c = U._split_cols('p3|3|KR|rsi:14:7+per:2+roe:2~20주선 위+흑자전환')
-    assert list(c) == list(U._SPLIT_W) and c['종목 조건(개)'] == 5
+    assert list(c) == list(U._SPLIT_W) and c['조건'] == 5
     assert c['밸류에이션'].startswith('PER') and c['펀더멘털'].startswith('ROE') and c['시장 지표'].startswith('RSI') and c['신호'] == '흑자 전환 + 20주선 위'
     a = U._split_cols('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35')
     assert '3종목' in a['매수 규칙'] and '고점 -35% 매도' in a['매도 규칙'] and a['밸류에이션'] == '-'
     n = sum(len(a[k].split(' · ')) for k in ('매수 규칙', '매도 규칙'))
-    assert a['운용 규칙(개)'] == n == len(U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35').split(' · '))
+    assert a['규칙'] == n == len(U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35').split(' · '))
 
 
 def test_자산_그래프는_고른_기간의_바로_앞_주를_100으로_맞춘다():
@@ -261,3 +261,9 @@ def test_공개_화면에_파일_이름과_내부_이름과_옛_구간_설명이
     txt = [n.value for n in ast.walk(t) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc]
     assert not [x for x in txt if '5×5' in x or '같은 결과(개)' in x or ('차니' in x and '*' not in x)]
     assert '.py' not in U.SRC + U.SRC_PUB + U.SRC_F and U._nbins()[0].isdigit()
+
+
+def test_표의_칸_폭은_내용에_맞춰_좁고_긴_글은_상한에서_멈춘다():
+    d = pd.DataFrame({'시장': ['KR'], '조건': [4], '밸류에이션': ['-'], '매수 규칙': ['가' * 200], 'CAGR(%)': [25.7]})
+    w = {c: U._colw(d, c) for c in d}
+    assert w['시장'] < 60 and w['조건'] < 60 and w['밸류에이션'] < 100 and w['CAGR(%)'] < 90 and w['매수 규칙'] == U._SPLIT_W['매수 규칙']

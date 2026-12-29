@@ -2523,7 +2523,7 @@ def _on_phone() -> bool:
     return any(k in ua for k in ('Mobi', 'Android', 'iPhone', 'iPad'))
 
 
-_SPLIT_W = {'종목 조건(개)': None, '밸류에이션': 170, '펀더멘털': 230, '시장 지표': 380, '신호': 190, '운용 규칙(개)': None, '매수 규칙': 560, '매도 규칙': 330}
+_SPLIT_W = {'조건': None, '밸류에이션': 170, '펀더멘털': 230, '시장 지표': 380, '신호': 190, '규칙': None, '매수 규칙': 560, '매도 규칙': 330}
 
 
 def _split_cols(uid: str) -> dict:
@@ -2532,6 +2532,15 @@ def _split_cols(uid: str) -> dict:
     j = lambda x, s: s.join(x) or '-'
     return dict(zip(_SPLIT_W, (sum(map(len, g.values())), *(j(g[k], ' + ') for k in ('밸류에이션', '펀더멘털', '시장', '신호')), len(r),
                                j([t for k, t in r if k in _AX_BUY], ' · '), j([t for k, t in r if k not in _AX_BUY], ' · '))))
+
+
+_COL_HELP = {'조건': '종목을 고르는 조건의 개수', '규칙': '사고파는 규칙의 개수'}
+
+
+def _colw(df: pd.DataFrame, c: str) -> int:
+    """칸 폭(px) = 머리글과 내용 중 긴 쪽에 딱 맞게, 긴 글은 _SPLIT_W 까지만(2026-12-29 차니 "가로 길이 줄일 수 있는 것들은 좀 줄이면서")."""
+    px = lambda t: sum(13 if ord(ch) > 0x2E80 else 7.5 for ch in t)
+    return int(min(max([px(c)] + [px(f'{x:.1f}' if isinstance(x, float) else str(x)) for x in df[c].dropna()]) + 20, _SPLIT_W.get(c) or 400))
 
 
 def _tops(D: dict, v: pd.DataFrame, mkts: list, tsrc, period: tuple = (None, None)):
@@ -2567,7 +2576,7 @@ def _tops(D: dict, v: pd.DataFrame, mkts: list, tsrc, period: tuple = (None, Non
     x = x.head(30)
 
     x['_bm'] = pd.concat([_bm(g, D, m)[0] for m, g in x.groupby('market')]).reindex(x.index)
-    rows, shown, _phone = [], [], _on_phone()
+    rows, shown = [], []
     for _, r in x.iterrows():
         m = r['market']
         human = _label(r['uid'], EX)[1]
@@ -2578,7 +2587,7 @@ def _tops(D: dict, v: pd.DataFrame, mkts: list, tsrc, period: tuple = (None, Non
         _mdd = abs(float(r['MDD']))
         rows.append({
             # 2026-12-26 — 성적을 조건보다 앞에. 폰에서는 조건 글자가 화면을 다 차지해 CAGR·MDD 가 안 보였다.
-            '시장': _mn(m).split()[0] if _phone else _mn(m),
+            '시장': BOARDS[m][_bd(m)] if _bd(m) else m,
             'CAGR(%)': round(float(r['CAGR']), 1), 'MDD(%)': round(float(r['MDD']), 1),
             **_split_cols(str(r['uid'])),
             '지수대비(%p)': round(float(r['CAGR']) - float(bm), 1) if bm is not None and np.isfinite(float(bm or np.nan)) else None,
@@ -2620,8 +2629,8 @@ def _tops(D: dict, v: pd.DataFrame, mkts: list, tsrc, period: tuple = (None, Non
          asof=_asof(D))
     st.caption('줄을 누르면 매매 내역이 표 아래에 열립니다')
     ev = st.dataframe(df, hide_index=True, height=min(640, 60 + 30 * len(df)), on_select='rerun', selection_mode='single-row', key=f'exh_top_{key}',
-                 column_config={**{c: _num(c, '%.1f') for c in df.columns if c.endswith('(%)') or c.endswith('(%p)')},
-                                **{c: st.column_config.TextColumn(c, width=w) for c, w in _SPLIT_W.items() if w}})
+                 column_config={c: st.column_config.NumberColumn(c, format='%.1f', width=_colw(df, c)) if c.endswith(('(%)', '(%p)')) else
+                                st.column_config.Column(c, width=_colw(df, c), help=_COL_HELP.get(c)) for c in df.columns})
     if (_at := list(getattr(getattr(ev, 'selection', None), 'rows', None) or [])) and _at[0] < len(shown):
         _u, _n, _m = shown[_at[0]]
         st.markdown(f"#### {_mn(_m)} · {_n}".replace('~', chr(92) + '~'))
