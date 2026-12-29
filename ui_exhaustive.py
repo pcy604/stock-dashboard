@@ -514,7 +514,7 @@ def _fetch(market: str, b: str = '', w: str = '') -> bool:
             return True
         except Exception:
             shutil.rmtree(t, ignore_errors=True)
-            return False
+            return os.path.isdir(d)                       # 다른 실행이 먼저 받아 놓았으면 그것을 쓴다
 
 
 def _rdir(market: str, b: str = '') -> str:
@@ -2488,11 +2488,11 @@ def _method(D: dict, mkts: list, tsrc):
     c = T.groupby(['tag', 'market']).size()
     df = pd.DataFrame([{'조합': t, **{_mn(m): int(c.get((k, m), 0)) for m in mkts}} for k, t in nm.items()])
     tsrc(SRC_PUB + ' · 단위 개', asof=_asof(D))
-    st.dataframe(df, hide_index=True)
+    st.dataframe(df, hide_index=True, column_config={_mn(m): st.column_config.NumberColumn(_mn(m), format='localized') for m in mkts})
     st.caption(f'방법 하나에서 측정한 조합 수이며, 같은 조합을 105가지 방법으로 모두 측정했습니다. 평균 5종목 이상 담기는 조합은 성적과 상관없이 전부 넣었습니다. 구간은 팩터마다 {_nbins()}입니다. '
                'PER·PBR·PSR·영업이익률·ROE·RS·RSI는 실제 값으로, 나머지는 그 주 종목 안의 순위(10%씩)로 나눕니다.')
     st.markdown('#### 바뀐 점')
-    st.markdown('2026년 12월 29일까지의 결과는 모든 전략에 같은 규칙(최대 10종목, 상대강도 높은 순, 고점 대비 -20% 손절, 상대강도 70 미만 매도, 지수 5주선)을 붙여 측정한 값이었습니다. '
+    st.markdown('2026년 12월 29일까지의 결과는 95%가 넘는 전략에 같은 규칙(최대 10종목, 상대강도 높은 순, 고점 대비 -20% 손절, 상대강도 70 미만 매도, 지수 5주선)을 붙여 측정한 값이었습니다. '
                 '규칙이 성적을 좌우할 수 있어 12월 30일에 규칙 없이 전부 다시 측정해 바꿨습니다. 앞선 결과는 따로 보관합니다.')
 
 
