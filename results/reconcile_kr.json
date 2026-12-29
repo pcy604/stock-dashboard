@@ -1,28 +1,28 @@
 {
- "generated": "2026-12-11",
- "asof": "2026-12-07",
+ "generated": "2026-12-29",
+ "asof": "2026-12-28",
  "intraday": false,
  "checks": {
   "perf_price": {
-   "n": 1220,
-   "ok": 645,
-   "rate": 0.529,
+   "n": 1246,
+   "ok": 753,
+   "rate": 0.604,
    "threshold": 0.9,
    "pass_": false,
    "note": "현재가 3% 이내"
   },
   "perf_52w": {
-   "n": 1220,
-   "ok": 1202,
-   "rate": 0.985,
+   "n": 1246,
+   "ok": 1235,
+   "rate": 0.991,
    "threshold": 0.9,
    "pass_": true,
    "note": "52주 신고가 -3% 판정 일치"
   },
   "coverage": {
-   "n": 633,
-   "ok": 613,
-   "rate": 0.968,
+   "n": 652,
+   "ok": 633,
+   "rate": 0.971,
    "threshold": 0.8,
    "pass_": true,
    "note": "원천 시총 3,000억+ 중 perf 에 있는 비율"
