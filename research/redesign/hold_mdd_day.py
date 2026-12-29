@@ -63,7 +63,7 @@ def add(f,C,n):
 if __name__=='__main__':
     X=add('전체',np.where(x_['U'][:W],0,-1),1)
     for a,h in enumerate(H):v=np.isfinite(X[:,a]);rows+=[('지수',0,h,w,(ixw[h:]/ixw[:-h]-1).mean()*100,X[v,a].mean()*100,X[v,a].mean()*100,X[v,a].min()*100,np.median(IR[v,a])*100,np.median(X[v,a])*100,np.median(IR[v,a])*100,np.median(X[v,a])*100) for w in(0,1)]
-    for i in range(22):add(I['F'][i],B[i][:W],NB[i])
+    for i in range(len(I['F'])):add(I['F'][i],B[i][:W],NB[i])
     d=pd.DataFrame(rows,columns=['f','j','R','w','ret','mdd','dx','mx','ret_m','mdd_m','ix_m','dx_m']);d.to_parquet(out)
-    i=I['F'].index('pbr');q=400;s=np.flatnonzero((B[i,q]==1)&OK[q]);p=Y[s,ws[q]:ws[q+52]+1]/PX[s,q][:,None];v=p.astype(float).mean(0);x=(v/np.maximum.accumulate(v)-1).min();R,_=go(B[i][:W].astype(np.int64),NB[i],Y,PX,OK,MW,IY,ws,W,H)
-    print(m,'검산',len(s),round(x*100,4),round(R[0,1,q,6,1]*100,4),'대상 종목 중 일봉이 있는 비율',round(float(cv),4),'버린 값',bad,'거래일',len(days));print(d[d.f.isin(['전체','지수'])&(d.w==0)][['f','R','ret','mdd','mdd_m']].round(2).to_string())
+    i=I['F'].index('pbr') if 'pbr' in I['F'] else I['F'].index('52주신고가');J=1 if 'pbr' in I['F'] else 0;q=400;s=np.flatnonzero((B[i,q]==J)&OK[q]);p=Y[s,ws[q]:ws[q+52]+1]/PX[s,q][:,None];v=p.astype(float).mean(0);x=(v/np.maximum.accumulate(v)-1).min();R,_=go(B[i][:W].astype(np.int64),NB[i],Y,PX,OK,MW,IY,ws,W,H)
+    print(m,'검산',len(s),round(x*100,4),round(R[0,J,q,6,1]*100,4),'대상 종목 중 일봉이 있는 비율',round(float(cv),4),'버린 값',bad,'거래일',len(days));print(d[d.f.isin(['전체','지수'])&(d.w==0)][['f','R','ret','mdd','mdd_m']].round(2).to_string())
