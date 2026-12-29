@@ -1,6 +1,6 @@
 {
  "started": "2026-08-22",
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "positions": {
   "KR-P1": {
    "317400": {
@@ -413,8 +413,8 @@
     "state": "open",
     "entry_date": "2026-12-14",
     "entry_px": 32900.0,
-    "close": 29650.0,
-    "ret": -9.9,
+    "close": 29450.0,
+    "ret": -10.5,
     "peak_gain": 0.0,
     "days": 14
    },
@@ -425,8 +425,8 @@
     "state": "open",
     "entry_date": "2026-11-19",
     "entry_px": 8360.0,
-    "close": 9850.0,
-    "ret": 17.8,
+    "close": 9720.0,
+    "ret": 16.3,
     "peak_gain": 27.5,
     "days": 39
    },
@@ -486,9 +486,9 @@
     "state": "open",
     "entry_date": "2026-11-20",
     "entry_px": 6630.0,
-    "close": 12660.0,
-    "ret": 91.0,
-    "peak_gain": 91.0,
+    "close": 12730.0,
+    "ret": 92.0,
+    "peak_gain": 92.0,
     "days": 38
    },
    "272450": {
@@ -498,8 +498,8 @@
     "state": "open",
     "entry_date": "2026-12-07",
     "entry_px": 8580.0,
-    "close": 7280.0,
-    "ret": -15.2,
+    "close": 7300.0,
+    "ret": -14.9,
     "peak_gain": 12.0,
     "days": 21
    },
@@ -522,8 +522,8 @@
     "state": "open",
     "entry_date": "2026-12-07",
     "entry_px": 39500.0,
-    "close": 29000.0,
-    "ret": -26.6,
+    "close": 29100.0,
+    "ret": -26.3,
     "peak_gain": 0.1,
     "days": 21
    },
@@ -546,9 +546,9 @@
     "state": "open",
     "entry_date": "2026-12-14",
     "entry_px": 4150.0,
-    "close": 4790.0,
-    "ret": 15.4,
-    "peak_gain": 15.4,
+    "close": 4770.0,
+    "ret": 14.9,
+    "peak_gain": 14.9,
     "days": 14
    },
    "093520": {
@@ -594,8 +594,8 @@
     "state": "open",
     "entry_date": "2026-12-09",
     "entry_px": 24850.0,
-    "close": 23600.0,
-    "ret": -5.0,
+    "close": 23650.0,
+    "ret": -4.8,
     "peak_gain": 0.0,
     "days": 19
    },
@@ -606,8 +606,8 @@
     "state": "open",
     "entry_date": "2026-12-18",
     "entry_px": 71800.0,
-    "close": 68900.0,
-    "ret": -4.0,
+    "close": 69300.0,
+    "ret": -3.5,
     "peak_gain": 0.6,
     "days": 10
    },
@@ -622,6 +622,18 @@
     "ret": 25.1,
     "peak_gain": 25.1,
     "days": 5
+   },
+   "121600": {
+    "name": "나노신소재",
+    "first_seen": "2026-12-29",
+    "signal_entry": "2026-12-28",
+    "state": "open",
+    "entry_date": "2026-12-28",
+    "entry_px": 89300.0,
+    "close": 89300.0,
+    "ret": 0.0,
+    "peak_gain": 0.0,
+    "days": 0
    }
   },
   "KR-U6": {
@@ -994,8 +1006,8 @@
     "state": "open",
     "entry_date": "2026-09-28",
     "entry_px": 56900.0,
-    "close": 53400.0,
-    "ret": -6.2,
+    "close": 53300.0,
+    "ret": -6.3,
     "peak_gain": 1.1,
     "days": 91
    },
@@ -1174,8 +1186,8 @@
     "state": "open",
     "entry_date": "2026-11-19",
     "entry_px": 63400.0,
-    "close": 68900.0,
-    "ret": 8.7,
+    "close": 69300.0,
+    "ret": 9.3,
     "peak_gain": 13.9,
     "days": 39
    },
@@ -1186,8 +1198,8 @@
     "state": "open",
     "entry_date": "2026-10-26",
     "entry_px": 188900.0,
-    "close": 193800.0,
-    "ret": 2.6,
+    "close": 193700.0,
+    "ret": 2.5,
     "peak_gain": 7.7,
     "days": 63
    },
@@ -1198,8 +1210,8 @@
     "state": "open",
     "entry_date": "2026-11-23",
     "entry_px": 202000.0,
-    "close": 221500.0,
-    "ret": 9.7,
+    "close": 222000.0,
+    "ret": 9.9,
     "peak_gain": 12.1,
     "days": 35
    },
@@ -1222,8 +1234,8 @@
     "state": "open",
     "entry_date": "2026-12-09",
     "entry_px": 25800.0,
-    "close": 23950.0,
-    "ret": -7.2,
+    "close": 24000.0,
+    "ret": -7.0,
     "peak_gain": 2.1,
     "days": 19
    },
@@ -1234,8 +1246,8 @@
     "state": "open",
     "entry_date": "2026-12-09",
     "entry_px": 24850.0,
-    "close": 23600.0,
-    "ret": -5.0,
+    "close": 23650.0,
+    "ret": -4.8,
     "peak_gain": 0.0,
     "days": 19
    },
@@ -1246,8 +1258,8 @@
     "state": "open",
     "entry_date": "2026-11-26",
     "entry_px": 90500.0,
-    "close": 87500.0,
-    "ret": -3.3,
+    "close": 87800.0,
+    "ret": -3.0,
     "peak_gain": 7.7,
     "days": 32
    },
@@ -1258,8 +1270,8 @@
     "state": "open",
     "entry_date": "2026-10-14",
     "entry_px": 185400.0,
-    "close": 168900.0,
-    "ret": -8.9,
+    "close": 169000.0,
+    "ret": -8.8,
     "peak_gain": 2.6,
     "days": 75
    },
@@ -1270,8 +1282,8 @@
     "state": "open",
     "entry_date": "2026-11-26",
     "entry_px": 185700.0,
-    "close": 173700.0,
-    "ret": -6.5,
+    "close": 173800.0,
+    "ret": -6.4,
     "peak_gain": 2.9,
     "days": 32
    },
@@ -1282,8 +1294,8 @@
     "state": "open",
     "entry_date": "2026-11-19",
     "entry_px": 32450.0,
-    "close": 29650.0,
-    "ret": -8.6,
+    "close": 29450.0,
+    "ret": -9.2,
     "peak_gain": 1.4,
     "days": 39
    },
@@ -1306,8 +1318,8 @@
     "state": "open",
     "entry_date": "2026-10-19",
     "entry_px": 87400.0,
-    "close": 74800.0,
-    "ret": -14.4,
+    "close": 74500.0,
+    "ret": -14.8,
     "peak_gain": 0.0,
     "days": 70
    },
@@ -1318,8 +1330,8 @@
     "state": "open",
     "entry_date": "2026-12-23",
     "entry_px": 3925.0,
-    "close": 3890.0,
-    "ret": -0.9,
+    "close": 3885.0,
+    "ret": -1.0,
     "peak_gain": 0.0,
     "days": 5
    },
