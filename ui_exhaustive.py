@@ -127,8 +127,7 @@ def _cad(wf: str) -> str:
     return f' · {e}' if e else ''
 
 
-SRC = f'research/exhaustive_search.py (GitHub Actions research-exhaustive{_cad("research-exhaustive")})'
-SRC_PUB = 'STOCK STUDIAN 자체 백테스트'      # 결론·그래프·목록 — 파일 경로는 측정 기록에만 적는다
+SRC = SRC_PUB = 'STOCK STUDIAN 자체 백테스트'      # 파일 이름은 화면에 적지 않는다(2026-12-29 차니). 만드는 곳 = research/exhaustive_search.py
 MK = {'KR': '🇰🇷 한국', 'US': '🇺🇸 미국'}
 STAGE_TXT = {0: '자리표', 1: '1단계 단일 팩터', 2: '2단계 팩터 조합', 3: '3단계 이산 필터', 4: '4단계 포트폴리오 규칙'}
 _STAGE = {'0': 0, '1b': 1, '1c': 1, '2a': 2, '2b': 2, '2d': 2, '2e': 2, '2f': 2, '3': 3, '4a': 4, '4b': 4, '4c': 4}   # 2b·2d·2e·2f = 팩터 3·4·5·6개
@@ -1645,8 +1644,8 @@ def _brief(D: dict, F: dict, tsrc):
     st.markdown('##### 측정 분해능')
     st.markdown('전 조건의 전 조합을 측정한 것은 아닙니다. 다만 **설정한 범위 내에서는 누락 없이** 측정했습니다.')
     rows = []
-    _T = {'1b': '단일 팩터 · 5분위', '1c': '단일 팩터 · 단측 임계',
-          '2a': '2팩터 · 전 쌍 × 5×5 구간', '2b': '3팩터 · 지수보다 수익이 높은 쌍 × 나머지 팩터', '2d': '4팩터 · 지수보다 수익이 높은 3팩터 × 나머지 팩터',
+    _T = {'1b': '단일 팩터 · 구간별', '1c': '단일 팩터 · 단측 임계',
+          '2a': '2팩터 · 전 쌍 × 구간별', '2b': '3팩터 · 지수보다 수익이 높은 쌍 × 나머지 팩터', '2d': '4팩터 · 지수보다 수익이 높은 3팩터 × 나머지 팩터',
           '2e': '5팩터', '2f': '6팩터',
           '3': '이산 필터', '4a': '운용 규칙 · 단일 축', '4b': '운용 규칙 · 복합(표본)',
           '4c': '운용 규칙 · 4축 전수'}
@@ -1660,12 +1659,11 @@ def _brief(D: dict, F: dict, tsrc):
         rows.append({'구분': '정밀 격자 · ' + ' · '.join(_K[k] for k in _K if N['fine_kind'].get(k)),
                      '🇰🇷 한국': N['fine_n'] // 2 or None, '🇺🇸 미국': N['fine_n'] // 2 or None})
     if rows:
-        tsrc(SRC + ' · 측정 조합 수(고유 uid)', asof=_asof(D))
+        tsrc(SRC + ' · 측정한 조합 수', asof=_asof(D))
         st.dataframe(pd.DataFrame(rows), hide_index=True, filters=False,
                      column_config={c0: _num(c0, '%d') for c0 in ('🇰🇷 한국', '🇺🇸 미국')})
-    st.caption(f'팩터 {N["fields"]}개의 **전 쌍**을 5×5 구간으로 측정했습니다. '
-               '밸류에이션 지표는 분위뿐 아니라 **실제 값 구간**(PER·PBR·PSR 등)으로도 나누어 측정합니다 — '
-               '분위는 "유니버스 내 순위", 절대값은 "실제 배수"로 질문이 다르기 때문입니다. '
+    st.caption(f'팩터 {N["fields"]}개의 **전 쌍**을 구간별로 측정했습니다. 구간은 팩터마다 {_nbins()}입니다. '
+               'PER·PBR·PSR·영업이익률·ROE·RS·RSI는 **실제 값**으로, 나머지는 그 주 종목 안의 순위(10%씩)로 나눕니다. '
                '측정되지 않은 구간은 전략 목록에 나타나지 않으며, 추정값으로 채우지 않습니다.')
 
     # ── 해석상 한계 — 접되 비우지 않는다
@@ -1682,7 +1680,8 @@ def _brief(D: dict, F: dict, tsrc):
         real = D.get('real') or {}
         for m in MK:
             lim.append(f'**{MK[m]} 체결 가정** — ' + (
-                '하한가에 잠긴 날은 팔지 못하고 다음에 팔 수 있던 가격으로 계산했습니다.' if m in real else
+                '하한가에 잠긴 날은 팔지 못하고 다음에 팔 수 있던 가격으로 계산했습니다.' if m in real and m == 'KR' else
+                '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다.' if m in real else
                 '손절가에 바로 팔린 것으로 계산합니다. 시가가 손절가보다 낮으면 시가에 판 것으로 봅니다.'))
         for x in lim:
             st.markdown(f'- {x}')
@@ -2560,10 +2559,9 @@ def _tops(D: dict, v: pd.DataFrame, mkts: list, tsrc, period: tuple = (None, Non
         x = x.sort_values(key, ascending=asc if key != 'MDD' else False)
         if key == 'MDD':
             x = x.sort_values('MDD', ascending=False)
-    # 결과가 완전히 같은 줄(조건 순서만 다르거나, 바꾼 값이 결과에 영향이 없던 것)은 한 줄로 — 몇 개인지는 열에 적는다
+    # 결과가 완전히 같은 줄(조건 순서만 다르거나, 바꾼 값이 결과에 영향이 없던 것)은 한 줄로 (2026-12-29 차니: 몇 개인지 적던 열은 뺐다)
     _same = ['market', 'CAGR', 'MDD', '매도']
-    dup = x.groupby(_same, dropna=False)['uid'].transform('size')
-    x = x.assign(_dup=dup).drop_duplicates(_same)
+    x = x.drop_duplicates(_same)
     if key == '_front' and len(mkts) > 1:        # 시장을 섞어 볼 때 한쪽 시장이 30줄을 다 차지하지 않게
         x = x.groupby('market', sort=True).head(max(1, 30 // len(mkts)))
     x = x.head(30)
@@ -2590,7 +2588,6 @@ def _tops(D: dict, v: pd.DataFrame, mkts: list, tsrc, period: tuple = (None, Non
             '매도(건)': int(r['매도']) if np.isfinite(r['매도']) else None,
             '샤프': round(float(r['Sharpe']), 2) if np.isfinite(r['Sharpe']) else None,
             '상승장초과(%p)': r['장세_상승'], '횡보장초과(%p)': r['장세_횡보'], '하락장초과(%p)': r['장세_하락'],
-            '같은 결과(개)': int(r['_dup']),
             '단계': STAGE_TXT.get(int(r['stage']) if np.isfinite(r['stage']) else -1, '-'),
         })
         shown.append((str(r['uid']), human.split(' · ')[0] + ' · ' + _rule_txt(str(r['uid'])), str(r['market'])))
@@ -2751,7 +2748,7 @@ def _exact_block(shown: list, period: tuple):
 FINE = os.path.join(DIR, 'fine.jsonl')
 FSUM = os.path.join(DIR, 'fine_summary.json')
 FBINS = os.path.join(DIR, 'fine_bins.json')
-SRC_F = 'research/factor_fine.py (정밀 격자 f1 · 10·20분위 · 절대값 · 상/하한)'
+SRC_F = '팩터별 정밀 측정(10·20분위 · 실제 값 구간 · 상한과 하한)'      # research/factor_fine.py
 _FF_CACHE: list = []
 
 
@@ -3104,6 +3101,13 @@ def _nocond(F: dict, market: str):
     k = d['kind'].isin(['cap', 'flr']) & (d['market'] == market) & d['cap'].isna() & d['오류'].isna()
     v = d[k]['CAGR'].dropna()
     return round(float(v.iloc[0]), 2) if len(v) else None
+
+
+def _nbins() -> str:
+    """팩터 하나를 몇 구간으로 나눴나 — 탐색기의 눈금에서 센다(손으로 적은 '5×5' 가 눈금이 바뀐 뒤에도 남아 있었다)."""
+    EX = _ex()
+    n = [len(EX.bins_of(f)) for _, f in EX.FIELDS] if EX else []
+    return f'{min(n)}~{max(n)}개' if n else '따로 정한'
 
 
 def _axfit(fig):
@@ -3606,8 +3610,7 @@ def _spectrum(D: dict, tsrc):
         st.warning('⚠️ `research/exhaustive_search.py` 를 읽지 못해 탐색 격자를 **확인 불가**로 둡니다(추측하지 않습니다).')
         return
     T = D['tried']
-    nb = getattr(EX, 'NB', 5)
-    bins, cuts = list(getattr(EX, 'PCT_BINS', [])), [float(x) for x in getattr(EX, 'PCT_CUTS', [])]
+    cuts = [float(x) for x in getattr(EX, 'PCT_CUTS', [])]
     fields, thin = list(getattr(EX, 'FIELDS', [])), dict(getattr(EX, 'THIN', {}))
     tag_n = T['tag'].value_counts().to_dict() if len(T) else {}
 
@@ -3622,30 +3625,30 @@ def _spectrum(D: dict, tsrc):
         rows.append({'묶음': g, '팩터': _fname(f), '키': f,
                      '띠 칸': n_b, '단측 임계 칸': n_c,
                      '커버리지 주의': thin.get(f, '')})
-    tsrc('research/exhaustive_search.FIELDS · THIN · 실측 칸 수는 tried.jsonl', asof=_asof(D))
+    tsrc(SRC + ' · 팩터별 측정한 칸 수', asof=_asof(D))
     st.dataframe(pd.DataFrame(rows), hide_index=True, height=min(620, 60 + 30 * len(rows)))
     st.caption('“커버리지 주의” 가 적힌 팩터는 값이 있는 기간·종목이 얇아, 그 조건이 아니라 **그 기간·그 종목**을 고르게 될 수 있습니다. '
                '빼지 않고 돌리되 여기에 적어 둡니다.')
 
     grid = [
         {'단계': '1단계 ① 분위 띠', '방식': '전수',
-         '격자': f'{nb}분위 띠 — ' + ' · '.join(f'{int(a*100)}~{int(b*100)}%' for a, b in bins),
-         '필드당 칸': len(bins), '실측 칸': tag_n.get('1b', 0),
-         '질문': '단일 팩터의 특정 분위 구간만 편입 — 1분위·3분위를 분리 측정하여 단조성 여부를 판별합니다.'},
+         '격자': f'팩터마다 {_nbins()} 구간',
+         '필드당 칸': None, '실측 칸': tag_n.get('1b', 0),
+         '질문': '단일 팩터의 특정 구간만 편입합니다.'},
         {'단계': '1단계 ② 단측 임계', '방식': '전수',
          '격자': f'분위 {min(cuts) if cuts else "-"}~{max(cuts) if cuts else "-"} 를 {len(cuts)}점 × 상위·하위 양방향',
          '필드당 칸': len(cuts) * 2, '실측 칸': tag_n.get('1c', 0),
          '질문': '단일 팩터의 단측 임계 — 기준값 이상(이하)만 편입합니다.'},
         {'단계': '2단계 ⓐ 2팩터 격자', '방식': '전수',
-         '격자': f'{len(fields)}개 팩터 전 쌍 × {nb}×{nb} 구간',
-         '필드당 칸': nb * nb, '실측 칸': tag_n.get('2a', 0),
-         '질문': '2팩터 교차 — 전 쌍을 5×5 구간으로 측정합니다.'},
+         '격자': f'{len(fields)}개 팩터 전 쌍 × 구간별',
+         '필드당 칸': None, '실측 칸': tag_n.get('2a', 0),
+         '질문': '2팩터 교차 — 전 쌍을 구간별로 측정합니다.'},
         {'단계': '2단계 ⓑ 3팩터', '방식': '가지치기 (앞 단계 생존만)',
          #   2026-12-24 — '상위 N개'는 이제 사실과 다르다. N 은 폭주를 막는 **천장**이고,
          #   지금은 두 시장 다 그 아래라 지배 쌍이 **전부** 넘어간다(미국 233 · 한국 111).
-         '격자': (f'자리표를 지배한 쌍 **전부** × 남은 팩터 × {nb} 구간 '
+         '격자': (f'자리표를 지배한 쌍 **전부** × 남은 팩터 × 구간별 '
                 f'(천장 {getattr(EX, "S2_MAX_PAIRS_FOR_TRIPLE", "-")}쌍)'),
-         '필드당 칸': nb, '실측 칸': tag_n.get('2b', 0),
+         '필드당 칸': None, '실측 칸': tag_n.get('2b', 0),
          '질문': '3팩터 확장 — 2팩터 단계의 지배 쌍에 잔여 팩터를 더해 측정합니다(전 조합은 측정 시간이 과도하여 지배 쌍으로 한정).'},
         {'단계': '3단계 이산 필터', '방식': '전수 (크기 1~3)',
          '격자': f'이산 조건 {len(getattr(EX, "DIGITAL", []))}개의 1~3개 조합 × 생존 전략 {getattr(EX, "S3_BASES", "-")}개',
@@ -3660,7 +3663,7 @@ def _spectrum(D: dict, tsrc):
     # '질문' 은 표의 마지막 열로 두면 폭이 넘쳐 오른쪽이 잘렸다(2026-12-16 실측 1440px).
     #   숫자는 표에, 문장은 표 위 목록으로 나눈다.
     st.markdown('\n'.join(f"- **{_md(g['단계'])}** — {_md(g.pop('질문'))}" for g in grid))
-    tsrc('research/exhaustive_search.py 계획표(plan) · 실측 칸은 tried.jsonl', asof=_asof(D))
+    tsrc(SRC + ' · 단계별 측정한 칸 수', asof=_asof(D))
     gdf = pd.DataFrame(grid)
     gdf['필드당 칸'] = gdf['필드당 칸'].astype('Int64')   # None 이 섞여 5.0·18.0 으로 보였다(2026-12-16)
     st.dataframe(gdf, hide_index=True, filters=False)
@@ -3670,7 +3673,7 @@ def _spectrum(D: dict, tsrc):
 
     with st.expander('이 화면과 헷갈리기 쉬운 다른 탐색 — 팩터 곡선(factor_curve)'):
         st.markdown(
-            f'- **이 화면(전수 탐색)**: 분위 {nb}띠 + 단측 임계 {len(cuts)}점 × 양방향 = 팩터당 {len(bins) + len(cuts) * 2}칸. '
+            f'- **이 화면(전수 탐색)**: 팩터마다 {_nbins()} 구간 + 단측 임계 {len(cuts)}점 × 양방향. '
             '측정 질문은 「특정 **구간만** 편입」입니다.\n'
             '- **팩터 곡선** `research/factor_curve.py`: 분위 0.02~0.98 사이 **30점**을 조밀하게 찍어 '
             '곡선의 *모양*(고원폭·인접안정·톱니·단조성)을 확인합니다. 측정 질문은 「기준값 **이상**만 편입」입니다.\n'
@@ -3753,7 +3756,7 @@ def _trust(D: dict, F: dict, min_sell: int, tsrc):
     if how:
         # 표로 그렸더니 AgGrid 가 '내용'을 360px 에서 '…'로 잘라(2026-12-16 실측) 방법 설명이 읽히지 않았다.
         #   종목 목록이 아니라 방법 설명이므로 목록으로 적는다(값 안의 ** 도 굵게 살아난다).
-        st.markdown('\n'.join(f'- **{k}** — {_md(v).replace('v1.9', '규칙')}' for k, v in how.items()))
+        st.markdown('\n'.join(f'- **{k}** — {_md(re.sub(r' *— *차니.*', '', str(v))).replace('v1.9', '규칙')}' for k, v in how.items()))
         tsrc(SRC, asof=_asof(D))
     st.caption('단순 시계열 반분할은 사용하지 않습니다. 하락장이 몇 번 안 드는 짧은 표본을 둘로 쪼개면 '
                '뒷 토막은 “검증”이 아니라 **다른 한 장세**이고, 해당 구간은 사실상 단일 사건(N=1)입니다. '

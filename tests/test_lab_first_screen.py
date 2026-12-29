@@ -252,3 +252,12 @@ def test_날짜_게이지와_달력은_같은_주를_가리킨다():
     assert not at.exception and str(at.select_slider[0].value) == '2023-07-03' and '2023-07-03 주의 구성' in ' '.join(x.value for x in at.markdown)
     at.select_slider[0].set_value(datetime.date(2023, 5, 22)).run()
     assert at.date_input[0].value == datetime.date(2023, 5, 22) and '2023-05-22 주의 구성' in ' '.join(x.value for x in at.markdown)
+
+
+def test_공개_화면에_파일_이름과_내부_이름과_옛_구간_설명이_없다():
+    import ast
+    t = ast.parse(open(U.__file__, encoding='utf-8').read())
+    doc = {id(n.value) for n in ast.walk(t) if isinstance(n, ast.Expr)}
+    txt = [n.value for n in ast.walk(t) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc]
+    assert not [x for x in txt if '5×5' in x or '같은 결과(개)' in x or ('차니' in x and '*' not in x)]
+    assert '.py' not in U.SRC + U.SRC_PUB + U.SRC_F and U._nbins()[0].isdigit()
