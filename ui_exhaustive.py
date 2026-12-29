@@ -2219,6 +2219,50 @@ e.target.dispatchEvent(new w.MouseEvent('mousemove',{bubbles:true,clientX:t.clie
 _GO_JS = "<script>/*%s*/const e=window.parent.document.querySelector('.st-key-exh_pick_%s');if(e)e.scrollIntoView({behavior:'smooth',block:'start'})</script>"
 
 
+def _held_at(H, week) -> pd.DataFrame:
+    """그 주 종가 기준 보유 종목 — 비중 큰 순서. 마지막 줄 = 현금(빚은 쓰지 않으므로 나머지 전부)."""
+    h = H[H['주'] == week].sort_values('비중', ascending=False) if H is not None and len(H) else pd.DataFrame(columns=['종목', '코드', '비중', '수익률', '산 주'])
+    out = pd.DataFrame({'종목': h['종목'].astype(str), '코드': h['코드'].astype(str), '비중(%)': h['비중'].astype(float).round(1), '매수가 대비(%)': h['수익률'].astype(float).round(1),
+                        '처음 산 주': pd.to_datetime(h['산 주']).dt.strftime('%Y-%m-%d')})
+    cash = pd.DataFrame([{'종목': '현금', '코드': None, '비중(%)': max(round(100 - float(h['비중'].sum()), 1), 0.), '매수가 대비(%)': None, '처음 산 주': None}])
+    return pd.concat([out, cash], ignore_index=True) if len(out) else cash
+
+
+@st.fragment
+def _time_view(eq, bm, H, m: str, period: tuple, uid: str, key: str):
+    """자산 그래프 + 날짜 게이지 + 그 주의 구성(2026-12-29 차니). 날짜를 옮겨도 이 부분만 다시 그린다."""
+    fig = _curve(eq, bm, m, period)
+    weeks = [pd.Timestamp(x).date() for x in fig.data[-1].x]
+    ks, kd = f'{key}_wk', f'{key}_day'
+    if st.session_state.get(f'{key}_uid') != (uid, weeks[0], weeks[-1]):            # 다른 전략·기간을 고르면 마지막 주부터
+        st.session_state.update({f'{key}_uid': (uid, weeks[0], weeks[-1]), ks: weeks[-1], kd: weeks[-1]})
+    elif ks not in st.session_state:
+        st.session_state[ks] = weeks[-1]
+
+    def snap():                                       # 달력에서 고른 날이 든 주(그날이거나 바로 앞에 시작한 주)
+        d = st.session_state[kd]
+        st.session_state[ks] = max((w for w in weeks if d and w <= d), default=weeks[0])
+
+    def follow():
+        st.session_state[kd] = st.session_state[ks]
+    st.markdown('**자산 그래프**')
+    top = st.empty()
+    a, b = st.columns([5, 1.3], vertical_alignment='bottom')
+    w = a.select_slider('이 날짜의 구성 종목', weeks, key=ks, on_change=follow, format_func=lambda d: f'{d:%Y-%m-%d}')
+    b.date_input('날짜 직접 고르기', key=kd, min_value=weeks[0], max_value=weeks[-1] + pd.Timedelta(days=6).to_pytimedelta(), on_change=snap)
+    t = pd.Timestamp(w)
+    fig.add_vline(x=t, line=dict(color='#111827', width=1.2, dash='dot'))
+    top.plotly_chart(_axfit(fig), use_container_width=True, key=f'{key}_curve')
+    v = {x.name.rsplit(' ', 1)[0]: float(pd.Series(x.y, index=pd.DatetimeIndex(x.x))[t]) for x in fig.data}
+    st.markdown(f"**{w:%Y-%m-%d} 주의 구성** · 시작 100 → 이 전략 {v['이 전략']:,.0f}" + (f", 지수 {v['지수']:,.0f}" if '지수' in v else ''))
+    if H is None:                                     # 기록이 없는 것을 '현금 100%' 로 보이면 거짓말이다
+        return st.caption('이 전략의 보유 종목 기록을 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.')
+    h = _held_at(H, t)
+    st.dataframe(h, hide_index=True, use_container_width=True, height=min(420, 40 + 35 * len(h)), key=f'{key}_held',
+                 column_config={c: _num(c, '%.1f') for c in ('비중(%)', '매수가 대비(%)')})
+    st.caption('비중은 그 주 마지막 거래일 종가 기준입니다. 날짜는 그 주의 월요일입니다. 그래프는 시작을 100으로 맞춘 로그 눈금이며 배당과 거래 비용을 포함합니다. 그래프 위 이름을 누르면 선을 끄고 켤 수 있습니다.')
+
+
 def _deals(uid: str, m: str, EX, tsrc, period: tuple, key: str):
     """고른 전략의 백테스트 매매 내역 — 누르면 그 자리에서 다시 돌린다(차니 2026-12-26). 두 번 누르기는 폰에서 안 돼 한 번으로 한다."""
     import ui_quant as UQ
@@ -2226,17 +2270,15 @@ def _deals(uid: str, m: str, EX, tsrc, period: tuple, key: str):
     X = _ex_mod()
     try:
         with st.spinner('그래프와 매매 내역을 계산하는 중입니다'):
-            T, eq, bm = ui_steps.trades(X, uid, m, _bd(m))
+            T, eq, bm, H = ui_steps.trades(X, uid, m, _bd(m))
     except Exception as e:
         return st.warning(str(e) if isinstance(e, (MemoryError, ValueError)) else f'매매 내역을 계산하지 못했습니다 — {type(e).__name__}')
     y0, y1 = period
     if y0 and len(T):
         y = pd.to_datetime(T['날짜']).dt.year
         T = T[(y >= y0) & (y <= y1)]
-    if (fig := _curve(eq, bm, m, period)) is not None:
-        st.markdown('**자산 그래프**')
-        st.plotly_chart(_axfit(fig), use_container_width=True, key=f'{key}_curve')
-        st.caption('시작을 100으로 맞춘 로그 눈금입니다. 같은 높이만큼 오르면 같은 비율로 번 것입니다. 배당과 거래 비용을 포함한 주간 값이며, 그래프 위 이름을 누르면 선을 끄고 켤 수 있습니다.')
+    if _curve(eq, bm, m, period) is not None:
+        _time_view(eq, bm, H, m, period, uid, key)
     st.markdown('**백테스트 매매 내역**')
     if not len(T):
         return st.caption('이 기간에는 매매가 없습니다.')

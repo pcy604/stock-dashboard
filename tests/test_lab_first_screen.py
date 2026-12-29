@@ -224,3 +224,31 @@ def test_점_상세에는_코드가_보이지_않고_지수와_나란히_적는�
     assert '하락장' not in h and 'nan' not in h and 'nan' not in U._detail_html(r, 'KR', float('nan'), float('nan'), {}, [])
     s = inspect.getsource(U._picked)
     assert 'st.code' not in s and '.metric(' not in s
+
+
+def test_날짜_게이지는_그_주의_보유_종목과_현금을_합쳐_100이_되게_보인다():
+    w = pd.Timestamp('2023-04-17')
+    H = pd.DataFrame({'주': [w, w, w - pd.Timedelta(days=7)], '종목': ['가', '나', '다'], '코드': ['1', '2', '3'], '비중': [20., 45.5, 90.], '수익률': [5., -3., 1.], '산 주': [w, w, w]})
+    h = U._held_at(H, w)
+    assert list(h['종목']) == ['나', '가', '현금'] and abs(h['비중(%)'].sum() - 100) < .2
+    e = U._held_at(H, pd.Timestamp('2024-01-01'))
+    assert list(e['종목']) == ['현금'] and e['비중(%)'][0] == 100 and list(U._held_at(None, w)['종목']) == ['현금']
+
+
+def test_날짜_게이지와_달력은_같은_주를_가리킨다():
+    from streamlit.testing.v1 import AppTest
+
+    def page():
+        import pandas as pd
+        import ui_exhaustive as U
+        d = pd.date_range('2022-12-26', '2023-12-25', freq='W-MON')
+        eq = pd.Series([1 + i / 50 for i in range(len(d))], index=d)
+        H = pd.DataFrame({'주': d[20:30], '종목': '가', '코드': '1', '비중': 60., '수익률': 1., '산 주': d[20]})
+        U._time_view(eq, eq, H, 'KR', (None, None), 'u', 'k')
+    at = AppTest.from_function(page, default_timeout=60).run()
+    assert not at.exception and '2023-12-25 주의 구성' in ' '.join(x.value for x in at.markdown)
+    import datetime
+    at.date_input[0].set_value(datetime.date(2023, 7, 8)).run()          # 토요일 → 그 주 월요일
+    assert not at.exception and str(at.select_slider[0].value) == '2023-07-03' and '2023-07-03 주의 구성' in ' '.join(x.value for x in at.markdown)
+    at.select_slider[0].set_value(datetime.date(2023, 5, 22)).run()
+    assert at.date_input[0].value == datetime.date(2023, 5, 22) and '2023-05-22 주의 구성' in ' '.join(x.value for x in at.markdown)

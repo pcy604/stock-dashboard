@@ -269,22 +269,22 @@ def score(q: dict, a: int, b=None) -> dict:
 def _log(market: str, sj: str, ver: str) -> tuple:
     import ui_quant as UQ
     with _LOCK:
-        r = UQ.run_raw(market, json.loads(sj), _open(UQ, market))
+        r = UQ.run_raw(market, dict(json.loads(sj), log_held=True), _open(UQ, market))
     b, e = r.get('bench'), r['equity']
-    return r['trades'], e, b.dropna().reindex(e.index).ffill().bfill() if b is not None and e is not None else None
+    return r['trades'], e, b.dropna().reindex(e.index).ffill().bfill() if b is not None and e is not None else None, r.get('보유이력')
 
 
 def trades(EX, uid: str, market: str, board: str = '') -> tuple:
-    """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 같은 날짜의 지수). 두 곡선은 첫 해 바로 앞 주(성적을 재는 출발점)부터 담는다. 자료가 있는 해부터만 보인다 — 목록의 성적과 같은 기간."""
+    """재 둔 전략 하나를 다시 돌려 (매매 내역, 자산곡선, 같은 날짜의 지수, 주마다의 보유 종목). 두 곡선은 첫 해 바로 앞 주(성적을 재는 출발점)부터 담는다. 자료가 있는 해부터만 보인다 — 목록의 성적과 같은 기간."""
     end = str(EX._manifest_end())
     s = EX.spec_of(uid, EX.base_spec(market, 'v19', start=START[market], end=end))
     if not s:
         raise ValueError('이 전략의 조건을 되살리지 못했습니다')
     s = boarded(s, board)
-    T, eq, bm = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end + DATA)
+    T, eq, bm, H = _log(market, json.dumps(s, ensure_ascii=False, sort_keys=True), end + DATA)
     y = LS.of_uid(uid)
     at = max(int((eq.index.year < y).sum()) - 1, 0)
-    return (T[pd.to_datetime(T['날짜']).dt.year >= y] if len(T) else T), eq.iloc[at:], bm.iloc[at:] if bm is not None else None
+    return (T[pd.to_datetime(T['날짜']).dt.year >= y] if len(T) else T), eq.iloc[at:], bm.iloc[at:] if bm is not None else None, H
 
 
 def run(EX, market, groups, rules, win, end, logic='AND') -> dict:

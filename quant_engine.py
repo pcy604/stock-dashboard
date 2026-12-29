@@ -712,6 +712,7 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
     #   이걸 확인하려면 주마다 **비중 분포**가 있어야 한다. 엔진은 마지막 포트만 돌려줬다.
     #   w_s[t] = (1등 비중, 상위3 합, 보유 종목 수) — 전부 자본 대비.
     w_s = []
+    hold_log = [] if S.get('log_held') else None       # 주마다 보유 종목 전부(2026-12-29 차니 "그 당시의 구성 종목이랑 비중") — 화면이 달라고 할 때만
 
     # 2026-12-14 차니 — 실전 원금으로 '1주 단위' 검증. lot_capital(원) 을 주면 자본 1.0 = 그 금액으로 보고
     #   매수·불타기·재매수·덜기를 정수 주식으로 내림한다(1주도 못 사면 건너뜀). 없으면 예전과 같다(소수 주식).
@@ -845,6 +846,10 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
             w_s.append((ws[0], sum(ws[:3]), len(ws)))
         else:
             w_s.append((0.0, 0.0, 0))
+        if hold_log is not None and E > 0:
+            for j_, p_ in pos.items():
+                q_ = C[t, j_] if np.isfinite(C[t, j_]) else p_['last']
+                hold_log.append((dates[t], P.syms[j_], p_['u'] * q_ / E * 100, (q_ / p_['avg'] - 1) * 100, dates[p_['t0']]))
         if t + 1 >= t1:
             break
         # ④ 다음 주 주문 결정
@@ -1026,10 +1031,16 @@ def run(panel: Panel, spec, index_px: pd.Series = None, bench_px: pd.Series = No
         bench = b / b.iloc[0]
     wdf = pd.DataFrame(w_s[:len(idx)], index=idx, columns=['1등', '상위3', '종목수'])
     return dict(equity=eq, bench=bench, exposure=pd.Series(ex_s, index=idx), trades=T,
-                비중이력=wdf,
+                비중이력=wdf, **({} if hold_log is None else {'보유이력': _held_df(P, hold_log)}),
                 holdings=_holdings(P, pos, C, len(eq_s) + t0 - 1, val(len(eq_s) + t0 - 1)),
                 stats=stats(eq, bench, T))
 
+
+
+def _held_df(P, held):
+    h = pd.DataFrame(held, columns=['주', '코드', '비중', '수익률', '산 주'])
+    h.insert(1, '종목', [P.names.get(x, x) for x in h['코드']])
+    return h.astype({'종목': 'category', '코드': 'category', '비중': 'float32', '수익률': 'float32'})
 
 
 def _holdings(P, pos, C, t, E):
