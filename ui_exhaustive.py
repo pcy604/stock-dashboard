@@ -1970,6 +1970,30 @@ def _headline(D: dict, mkts: list, min_sell: int, info: list, tsrc):
     tsrc(SRC_PUB, asof=_asof(D))
 
 
+def _detail_html(r, m: str, bc: float, bd: float, g: dict, rules: list) -> str:
+    """고른 전략의 성적 한 칸 — 지수와 나란히(2026-12-29 차니 "공백도 너무 많고, 코딩처럼 보임"). 없는 값은 적지 않는다."""
+    import html
+    ok = lambda x: x is not None and np.isfinite(float(x))
+
+    def pair(t, a, b):
+        if not ok(a):
+            return ''
+        top = max(abs(a), abs(b) if ok(b) else 0, 1e-9)
+        line = lambda n, x, c, w: (f"<div style='display:grid;grid-template-columns:62px 1fr 64px;gap:8px;align-items:center;font-weight:{w}'><span>{n}</span>"
+                                   f"<i style='display:block;height:14px;border-radius:3px;background:{c};width:{max(abs(x) / top * 100, 1):.0f}%'></i><span style='text-align:right'>{x:.1f}%</span></div>")
+        d = f" <span style='font-weight:400;color:#4B5563'>지수보다 {abs(a - b):.1f}%p {('높음' if a > b else '낮음') if t == '연 수익률' else ('얕음' if a > b else '깊음')}</span>" if ok(b) and abs(a - b) >= .05 else ''
+        return f"<div style='flex:1 1 280px'><div style='font-weight:700;margin-bottom:3px'>{t}{d}</div>{line('이 전략', a, COL[m], 700)}{line('지수', b, '#8B94A3', 400) if ok(b) else ''}</div>"
+    fact = [(n, v) for n, v, k in (('매도', f"{r['매도']:,.0f}건" if ok(r['매도']) else '', 1), ('이익 거래', f"{r['승률']:.0f}%" if ok(r['승률']) else '', 1), ('샤프', f"{r['Sharpe']:.2f}" if ok(r['Sharpe']) else '', 1),
+                                 *((f'{x}장', f"지수보다 {abs(r['장세_' + x]):.1f}%p {'높음' if r['장세_' + x] > 0 else '낮음'}" if ok(r['장세_' + x]) else '', 1) for x in ('상승', '횡보', '하락'))) if v]
+    B = lambda xs: ' · '.join(html.escape(x) for x in xs)
+    rows = [(k, B(v)) for k, v in g.items() if v] + [('매수 규칙', B([t for k, t in rules if k in _AX_BUY])), ('매도 규칙', B([t for k, t in rules if k not in _AX_BUY]))]
+    sep = "border-top:1px solid #E5E8EE;margin-top:10px;padding-top:8px"
+    return ("<div style='background:#fff;border:1px solid #E5E8EE;border-radius:12px;padding:14px 18px;font-size:14.5px;line-height:1.6;color:#111827;word-break:keep-all'>"
+            f"<div style='display:flex;flex-wrap:wrap;gap:12px 36px'>{pair('연 수익률', r['CAGR'], bc)}{pair('최대 낙폭', r['MDD'], bd)}</div>"
+            f"<div style='display:flex;flex-wrap:wrap;gap:2px 22px;{sep}'>" + ''.join(f"<span><span style='color:#4B5563'>{n}</span> <b>{v}</b></span>" for n, v in fact) + '</div>'
+            f"<div style='{sep}'>" + ''.join(f"<div style='display:grid;grid-template-columns:78px 1fr;gap:8px'><span style='color:#4B5563'>{'시장 지표' if k == '시장' else k}</span><span>{v}</span></div>" for k, v in rows if v) + '</div></div>')
+
+
 def _picked(ev, D: dict, EX, tsrc, period: tuple = (None, None)):
     """산점도에서 **누른 점** 하나를 아래에 펼친다(2026-12-18).
 
@@ -1998,24 +2022,11 @@ def _picked(ev, D: dict, EX, tsrc, period: tuple = (None, None)):
         return
     r = r.iloc[0]
     m = r['market']
-    human = _label(uid, EX)[1]
     st.markdown('---')
-    # ⚠️ `~` 를 그대로 쓰면 markdown(GFM)이 **취소선**으로 먹는다 — '60~80분위 + PBR 80~100분위' 가
-    #    화면에서 '6080분위 … 80100분위' 로 나왔다(2026-12-18 실측). 제목에서는 escape 한다.
-    st.markdown(f"### 🔎 {_mn(m)} · {human.replace('~', chr(92) + '~')}")
-    st.code(uid, language=None)
-    bm = _bm(T[T['uid'] == uid], D, m)[0].iloc[0]
-    c = st.columns(6)
-    c[0].metric('CAGR', f"{_fmt(r['CAGR'], 2)}%")
-    c[1].metric('MDD', f"{_fmt(r['MDD'], 2)}%")
-    c[2].metric('샤프', _fmt(r['Sharpe'], 2))
-    c[3].metric('매도', f"{int(r['매도']):,}건" if np.isfinite(r['매도']) else '-')
-    c[4].metric('승률', f"{_fmt(r['승률'], 1)}%")
-    c[5].metric('지수대비', f"{_fmt(float(r['CAGR']) - float(bm), 2)}%p"
-                if bm is not None and np.isfinite(float(bm or np.nan)) and np.isfinite(r['CAGR']) else '-')
-    g = st.columns(3)
-    for i, nm in enumerate(('상승', '횡보', '하락')):
-        g[i].metric(f'{nm}장 초과', f"{_fmt(r['장세_' + nm], 2)}%p")
+    # ⚠️ `~` 를 그대로 쓰면 markdown(GFM)이 **취소선**으로 먹는다 — 제목에서는 escape 한다(2026-12-18 실측).
+    g = _cond_groups(uid)
+    st.markdown(f"### 🔎 {_mn(m)} · {' + '.join(x for v in g.values() for x in v).replace('~', chr(92) + '~')}")
+    st.markdown(_detail_html(r, m, *(float(x.iloc[0]) for x in _bm(T[T['uid'] == uid], D, m)), g, _rule_parts(uid)), unsafe_allow_html=True)
     if _since(m, r['y0']) and r['y0'] > (period[0] or 0):
         st.caption(f"{_since(m, r['y0'])} 계산한 성적입니다. 그 전에는 이 팩터의 자료가 없습니다. 지수도 같은 해부터입니다.")
     # 파레토 여부 — 산점도와 같은 정의(시장별)로 다시 묻는다
@@ -2031,12 +2042,9 @@ def _picked(ev, D: dict, EX, tsrc, period: tuple = (None, None)):
         q = C[C['uid'] == uid]
         if len(q):
             when = str(q.iloc[0].get('run') or '') or None
-    st.caption(
-        ('🏅 **파레토 앞면** — 해당 시장 내에서 두 축 모두 우월한 조합이 없습니다. ' if inf else '')
-        + f"단계 {STAGE_TXT.get(int(r['stage']) if np.isfinite(r['stage']) else -1, '-')} · "
-        + (f"측정일 {D['real'][m]['made']}" if m in (D.get('real') or {}) else f'측정일 {_run_dt(when).strftime("%Y-%m-%d %H:%M") if _run_dt(when) is not None else when}'
-           if when else '**측정일 기록 없음** — `tried.jsonl` 에는 측정 일자가 기록되지 않습니다')
-        + '.')
+    made = D['real'][m]['made'] if m in (D.get('real') or {}) else (f"{_run_dt(when):%Y-%m-%d}" if _run_dt(when) is not None else when)
+    if t := ' · '.join(x for x in ('🏅 최상위 전략 — 이 시장에서 더 많이 벌면서 덜 잃은 전략이 없습니다' if inf else '', f'측정일 {str(made)[:10]}' if made else '') if x):
+        st.caption(t)
     S = (D.get('summary') or {})
     sk = (S.get('검증') or {}).get('단계') or {}
     _sn = int(r['stage']) if np.isfinite(r['stage']) else -1

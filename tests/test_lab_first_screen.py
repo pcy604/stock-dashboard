@@ -211,3 +211,16 @@ def test_점_위의_더블클릭과_폰의_탭이_고른_점을_취소하지_않
     import inspect
     assert '_DOT_JS' in inspect.getsource(U._charts) and 'st-key-exh_scatter_' in U._DOT_JS
     assert 'mousedown' in U._DOT_JS and 'touchstart' in U._DOT_JS and 'customdata' in U._DOT_JS      # 빈 곳의 더블클릭은 막지 않는다
+
+
+def test_점_상세에는_코드가_보이지_않고_지수와_나란히_적는다():
+    """2026-12-29 차니 — 'max_pos=3, trail=0' 과 빈 카드 9개가 코딩처럼 보였다."""
+    import inspect
+    u = 'p3|4c|KR|rsi:14:7+vol:26:0~20주선 위+13주 양수~max_pos=3,max_w=0.5,rebalance=1,trail=0'
+    r = dict(CAGR=17.33, MDD=-67.55, Sharpe=.76, 매도=302, 승률=48.3, 장세_상승=-10.7, 장세_횡보=9.29, 장세_하락=float('nan'))
+    h = U._detail_html(r, 'KR', 10.52, -52.93, U._cond_groups(u), U._rule_parts(u))
+    assert 'max_pos' not in h and 'trail' not in h and '3종목' in h and '13주 수익률 플러스' in h
+    assert '지수보다 6.8%p 높음' in h and '지수보다 14.6%p 깊음' in h and '지수보다 10.7%p 낮음' in h
+    assert '하락장' not in h and 'nan' not in h and 'nan' not in U._detail_html(r, 'KR', float('nan'), float('nan'), {}, [])
+    s = inspect.getsource(U._picked)
+    assert 'st.code' not in s and '.metric(' not in s
