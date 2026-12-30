@@ -7,6 +7,7 @@ on:
     paths:
       - 'results/lab_real/**'
       - 'data/research/hold_map.json'
+      - 'data/research/lab_ways*.json'
       - 'report/data/**'
       - 'report/sections/**'
       - 'report/fig/**'

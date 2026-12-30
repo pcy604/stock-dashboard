@@ -1953,19 +1953,19 @@
 },
 "check.fuzz": {
 "src": "report/data/check.json",
-"v": 130
+"v": 40
 },
 "check.tests": {
 "src": "report/data/check.json",
-"v": 1283
+"v": 1287
 },
 "check.us": {
 "src": "report/data/check.json",
 "v": 13.9
 },
 "count.KR.all": {
-"src": "report/data/count.json",
-"v": 3973094
+"src": "계산",
+"v": 14029483
 },
 "count.KR.blank": {
 "src": "report/data/count.json",
@@ -1983,9 +1983,13 @@
 "src": "report/data/count.json",
 "v": 428924
 },
+"count.KR.ways": {
+"src": "data/research/lab_ways.json",
+"v": 10493700
+},
 "count.US.all": {
-"src": "report/data/count.json",
-"v": 4379857
+"src": "계산",
+"v": 20548889
 },
 "count.US.blank": {
 "src": "report/data/count.json",
@@ -2003,13 +2007,17 @@
 "src": "report/data/count.json",
 "v": 822092
 },
+"count.US.ways": {
+"src": "data/research/lab_ways.json",
+"v": 16369395
+},
 "count.all": {
-"src": "report/data/count.json",
-"v": 8352951
+"src": "계산",
+"v": 34578372
 },
 "count.allm": {
-"src": "report/data/count.json",
-"v": 835.2951
+"src": "계산",
+"v": 3457.8372
 },
 "hold.KR.m3.all": {
 "src": "data/research/hold_map.json",
@@ -9710,6 +9718,838 @@
 "pctfix.US.re": {
 "src": "report/data/pctfix.json",
 "v": 153997
+},
+"ways.KR.best": {
+"src": "data/research/lab_ways.json",
+"v": 12.8058
+},
+"ways.KR.bm": {
+"src": "data/research/lab_ways.json",
+"v": 10.52
+},
+"ways.KR.bmdd": {
+"src": "data/research/lab_ways.json",
+"v": -52.93
+},
+"ways.KR.cond": {
+"src": "data/research/lab_ways.json",
+"v": 99940
+},
+"ways.KR.e.1": {
+"src": "data/research/lab_ways.json",
+"v": 0.1558
+},
+"ways.KR.e.13": {
+"src": "data/research/lab_ways.json",
+"v": 4.6186
+},
+"ways.KR.e.26": {
+"src": "data/research/lab_ways.json",
+"v": 8.8314
+},
+"ways.KR.e.4": {
+"src": "data/research/lab_ways.json",
+"v": 0.843
+},
+"ways.KR.e.52": {
+"src": "data/research/lab_ways.json",
+"v": 11.3188
+},
+"ways.KR.f.1": {
+"src": "data/research/lab_ways.json",
+"v": 5.7268
+},
+"ways.KR.f.2": {
+"src": "data/research/lab_ways.json",
+"v": 5.2473
+},
+"ways.KR.f.3": {
+"src": "data/research/lab_ways.json",
+"v": 3.7985
+},
+"ways.KR.f.4": {
+"src": "data/research/lab_ways.json",
+"v": 2.9497
+},
+"ways.KR.f.5": {
+"src": "data/research/lab_ways.json",
+"v": 1.9462
+},
+"ways.KR.f.6": {
+"src": "data/research/lab_ways.json",
+"v": 0.2366
+},
+"ways.KR.gaphi": {
+"src": "data/research/lab_ways.json",
+"v": -7.83
+},
+"ways.KR.gaplo": {
+"src": "data/research/lab_ways.json",
+"v": -37.73
+},
+"ways.KR.h.all": {
+"src": "data/research/lab_ways.json",
+"v": 5.2973
+},
+"ways.KR.h.big10": {
+"src": "data/research/lab_ways.json",
+"v": 5.5901
+},
+"ways.KR.h.big20": {
+"src": "data/research/lab_ways.json",
+"v": 5.3944
+},
+"ways.KR.h.big50": {
+"src": "data/research/lab_ways.json",
+"v": 5.3176
+},
+"ways.KR.h.small10": {
+"src": "data/research/lab_ways.json",
+"v": 4.4131
+},
+"ways.KR.h.small20": {
+"src": "data/research/lab_ways.json",
+"v": 4.8897
+},
+"ways.KR.h.small50": {
+"src": "data/research/lab_ways.json",
+"v": 5.1677
+},
+"ways.KR.n": {
+"src": "data/research/lab_ways.json",
+"v": 10492498
+},
+"ways.KR.up": {
+"src": "data/research/lab_ways.json",
+"v": 5.1528
+},
+"ways.KR.w.equal": {
+"src": "data/research/lab_ways.json",
+"v": 4.2828
+},
+"ways.KR.w.mcap": {
+"src": "data/research/lab_ways.json",
+"v": 5.4116
+},
+"ways.KR.w.score": {
+"src": "data/research/lab_ways.json",
+"v": 5.764
+},
+"ways.KR.walk.hi": {
+"src": "data/research/lab_ways.json",
+"v": 5.4
+},
+"ways.KR.walk.idx": {
+"src": "data/research/lab_ways.json",
+"v": 10.3
+},
+"ways.KR.walk.lo": {
+"src": "data/research/lab_ways.json",
+"v": -5.0
+},
+"ways.KR.walk.r.cagr1": {
+"src": "data/research/lab_ways.json",
+"v": 0.4
+},
+"ways.KR.walk.r.cagr10": {
+"src": "data/research/lab_ways.json",
+"v": 2.9
+},
+"ways.KR.walk.r.cagr100": {
+"src": "data/research/lab_ways.json",
+"v": 4.8
+},
+"ways.KR.walk.r.calmar1": {
+"src": "data/research/lab_ways.json",
+"v": -5.0
+},
+"ways.KR.walk.r.calmar10": {
+"src": "data/research/lab_ways.json",
+"v": -2.0
+},
+"ways.KR.walk.r.calmar100": {
+"src": "data/research/lab_ways.json",
+"v": 5.4
+},
+"ways.KR.walk.y0": {
+"src": "data/research/lab_ways.json",
+"v": 2009
+},
+"ways.KR.walk.y1": {
+"src": "data/research/lab_ways.json",
+"v": 2026
+},
+"ways.KR.ways": {
+"src": "data/research/lab_ways.json",
+"v": 105
+},
+"ways.KR.win": {
+"src": "data/research/lab_ways.json",
+"v": 0.8585
+},
+"ways.KR_KOSDAQ.best": {
+"src": "data/research/lab_ways.json",
+"v": 30.1441
+},
+"ways.KR_KOSDAQ.bm": {
+"src": "data/research/lab_ways.json",
+"v": 3.79
+},
+"ways.KR_KOSDAQ.bmdd": {
+"src": "data/research/lab_ways.json",
+"v": -66.2
+},
+"ways.KR_KOSDAQ.cond": {
+"src": "data/research/lab_ways.json",
+"v": 30078
+},
+"ways.KR_KOSDAQ.e.1": {
+"src": "data/research/lab_ways.json",
+"v": 1.5707
+},
+"ways.KR_KOSDAQ.e.13": {
+"src": "data/research/lab_ways.json",
+"v": 15.2097
+},
+"ways.KR_KOSDAQ.e.26": {
+"src": "data/research/lab_ways.json",
+"v": 22.3338
+},
+"ways.KR_KOSDAQ.e.4": {
+"src": "data/research/lab_ways.json",
+"v": 5.9267
+},
+"ways.KR_KOSDAQ.e.52": {
+"src": "data/research/lab_ways.json",
+"v": 28.3147
+},
+"ways.KR_KOSDAQ.f.1": {
+"src": "data/research/lab_ways.json",
+"v": 15.9641
+},
+"ways.KR_KOSDAQ.f.2": {
+"src": "data/research/lab_ways.json",
+"v": 14.667
+},
+"ways.KR_KOSDAQ.f.3": {
+"src": "data/research/lab_ways.json",
+"v": 13.9443
+},
+"ways.KR_KOSDAQ.f.4": {
+"src": "data/research/lab_ways.json",
+"v": 4.3055
+},
+"ways.KR_KOSDAQ.f.5": {
+"src": "data/research/lab_ways.json",
+"v": 1.0978
+},
+"ways.KR_KOSDAQ.f.6": {
+"src": "data/research/lab_ways.json",
+"v": 0.0286
+},
+"ways.KR_KOSDAQ.gaphi": {
+"src": "data/research/lab_ways.json",
+"v": -3.73
+},
+"ways.KR_KOSDAQ.gaplo": {
+"src": "data/research/lab_ways.json",
+"v": -31.54
+},
+"ways.KR_KOSDAQ.h.all": {
+"src": "data/research/lab_ways.json",
+"v": 14.8009
+},
+"ways.KR_KOSDAQ.h.big10": {
+"src": "data/research/lab_ways.json",
+"v": 14.9116
+},
+"ways.KR_KOSDAQ.h.big20": {
+"src": "data/research/lab_ways.json",
+"v": 14.8555
+},
+"ways.KR_KOSDAQ.h.big50": {
+"src": "data/research/lab_ways.json",
+"v": 14.8091
+},
+"ways.KR_KOSDAQ.h.small10": {
+"src": "data/research/lab_ways.json",
+"v": 13.9806
+},
+"ways.KR_KOSDAQ.h.small20": {
+"src": "data/research/lab_ways.json",
+"v": 14.5715
+},
+"ways.KR_KOSDAQ.h.small50": {
+"src": "data/research/lab_ways.json",
+"v": 14.7482
+},
+"ways.KR_KOSDAQ.n": {
+"src": "data/research/lab_ways.json",
+"v": 3157522
+},
+"ways.KR_KOSDAQ.up": {
+"src": "data/research/lab_ways.json",
+"v": 14.6682
+},
+"ways.KR_KOSDAQ.w.equal": {
+"src": "data/research/lab_ways.json",
+"v": 14.94
+},
+"ways.KR_KOSDAQ.w.mcap": {
+"src": "data/research/lab_ways.json",
+"v": 14.6883
+},
+"ways.KR_KOSDAQ.w.score": {
+"src": "data/research/lab_ways.json",
+"v": 14.3764
+},
+"ways.KR_KOSDAQ.ways": {
+"src": "data/research/lab_ways.json",
+"v": 105
+},
+"ways.KR_KOSDAQ.win": {
+"src": "data/research/lab_ways.json",
+"v": 3.8545
+},
+"ways.KR_KOSPI.best": {
+"src": "data/research/lab_ways.json",
+"v": 16.4397
+},
+"ways.KR_KOSPI.bm": {
+"src": "data/research/lab_ways.json",
+"v": 10.52
+},
+"ways.KR_KOSPI.bmdd": {
+"src": "data/research/lab_ways.json",
+"v": -52.93
+},
+"ways.KR_KOSPI.cond": {
+"src": "data/research/lab_ways.json",
+"v": 32046
+},
+"ways.KR_KOSPI.e.1": {
+"src": "data/research/lab_ways.json",
+"v": 0.2462
+},
+"ways.KR_KOSPI.e.13": {
+"src": "data/research/lab_ways.json",
+"v": 6.2471
+},
+"ways.KR_KOSPI.e.26": {
+"src": "data/research/lab_ways.json",
+"v": 12.487
+},
+"ways.KR_KOSPI.e.4": {
+"src": "data/research/lab_ways.json",
+"v": 1.1739
+},
+"ways.KR_KOSPI.e.52": {
+"src": "data/research/lab_ways.json",
+"v": 15.598
+},
+"ways.KR_KOSPI.f.1": {
+"src": "data/research/lab_ways.json",
+"v": 7.7531
+},
+"ways.KR_KOSPI.f.2": {
+"src": "data/research/lab_ways.json",
+"v": 7.1706
+},
+"ways.KR_KOSPI.f.3": {
+"src": "data/research/lab_ways.json",
+"v": 4.6424
+},
+"ways.KR_KOSPI.f.4": {
+"src": "data/research/lab_ways.json",
+"v": 4.8522
+},
+"ways.KR_KOSPI.f.5": {
+"src": "data/research/lab_ways.json",
+"v": 5.0011
+},
+"ways.KR_KOSPI.f.6": {
+"src": "data/research/lab_ways.json",
+"v": 0.8163
+},
+"ways.KR_KOSPI.gaphi": {
+"src": "data/research/lab_ways.json",
+"v": -5.82
+},
+"ways.KR_KOSPI.gaplo": {
+"src": "data/research/lab_ways.json",
+"v": -34.35
+},
+"ways.KR_KOSPI.h.all": {
+"src": "data/research/lab_ways.json",
+"v": 7.3183
+},
+"ways.KR_KOSPI.h.big10": {
+"src": "data/research/lab_ways.json",
+"v": 7.5787
+},
+"ways.KR_KOSPI.h.big20": {
+"src": "data/research/lab_ways.json",
+"v": 7.4067
+},
+"ways.KR_KOSPI.h.big50": {
+"src": "data/research/lab_ways.json",
+"v": 7.3383
+},
+"ways.KR_KOSPI.h.small10": {
+"src": "data/research/lab_ways.json",
+"v": 6.3675
+},
+"ways.KR_KOSPI.h.small20": {
+"src": "data/research/lab_ways.json",
+"v": 6.8496
+},
+"ways.KR_KOSPI.h.small50": {
+"src": "data/research/lab_ways.json",
+"v": 7.1856
+},
+"ways.KR_KOSPI.n": {
+"src": "data/research/lab_ways.json",
+"v": 3364356
+},
+"ways.KR_KOSPI.up": {
+"src": "data/research/lab_ways.json",
+"v": 7.1492
+},
+"ways.KR_KOSPI.w.equal": {
+"src": "data/research/lab_ways.json",
+"v": 6.3278
+},
+"ways.KR_KOSPI.w.mcap": {
+"src": "data/research/lab_ways.json",
+"v": 7.243
+},
+"ways.KR_KOSPI.w.score": {
+"src": "data/research/lab_ways.json",
+"v": 7.8769
+},
+"ways.KR_KOSPI.ways": {
+"src": "data/research/lab_ways.json",
+"v": 105
+},
+"ways.KR_KOSPI.win": {
+"src": "data/research/lab_ways.json",
+"v": 1.357
+},
+"ways.US.best": {
+"src": "data/research/lab_ways.json",
+"v": 22.959
+},
+"ways.US.bm": {
+"src": "data/research/lab_ways.json",
+"v": 12.81
+},
+"ways.US.bmdd": {
+"src": "data/research/lab_ways.json",
+"v": -31.65
+},
+"ways.US.cond": {
+"src": "data/research/lab_ways.json",
+"v": 155899
+},
+"ways.US.e.1": {
+"src": "data/research/lab_ways.json",
+"v": 0.8735
+},
+"ways.US.e.13": {
+"src": "data/research/lab_ways.json",
+"v": 16.5181
+},
+"ways.US.e.26": {
+"src": "data/research/lab_ways.json",
+"v": 20.6039
+},
+"ways.US.e.4": {
+"src": "data/research/lab_ways.json",
+"v": 4.4277
+},
+"ways.US.e.52": {
+"src": "data/research/lab_ways.json",
+"v": 20.4342
+},
+"ways.US.f.1": {
+"src": "data/research/lab_ways.json",
+"v": 19.951
+},
+"ways.US.f.2": {
+"src": "data/research/lab_ways.json",
+"v": 11.9555
+},
+"ways.US.f.3": {
+"src": "data/research/lab_ways.json",
+"v": 10.5804
+},
+"ways.US.f.4": {
+"src": "data/research/lab_ways.json",
+"v": 10.9268
+},
+"ways.US.f.5": {
+"src": "data/research/lab_ways.json",
+"v": 8.778
+},
+"ways.US.f.6": {
+"src": "data/research/lab_ways.json",
+"v": 6.3633
+},
+"ways.US.gaphi": {
+"src": "data/research/lab_ways.json",
+"v": -4.29
+},
+"ways.US.gaplo": {
+"src": "data/research/lab_ways.json",
+"v": -25.93
+},
+"ways.US.h.all": {
+"src": "data/research/lab_ways.json",
+"v": 12.72
+},
+"ways.US.h.big10": {
+"src": "data/research/lab_ways.json",
+"v": 12.7658
+},
+"ways.US.h.big20": {
+"src": "data/research/lab_ways.json",
+"v": 12.7172
+},
+"ways.US.h.big50": {
+"src": "data/research/lab_ways.json",
+"v": 12.7168
+},
+"ways.US.h.small10": {
+"src": "data/research/lab_ways.json",
+"v": 12.1408
+},
+"ways.US.h.small20": {
+"src": "data/research/lab_ways.json",
+"v": 12.3368
+},
+"ways.US.h.small50": {
+"src": "data/research/lab_ways.json",
+"v": 12.5914
+},
+"ways.US.n": {
+"src": "data/research/lab_ways.json",
+"v": 16365911
+},
+"ways.US.up": {
+"src": "data/research/lab_ways.json",
+"v": 12.5698
+},
+"ways.US.w.equal": {
+"src": "data/research/lab_ways.json",
+"v": 11.1456
+},
+"ways.US.w.mcap": {
+"src": "data/research/lab_ways.json",
+"v": 12.9458
+},
+"ways.US.w.score": {
+"src": "data/research/lab_ways.json",
+"v": 13.6181
+},
+"ways.US.walk.hi": {
+"src": "data/research/lab_ways.json",
+"v": 8.8
+},
+"ways.US.walk.idx": {
+"src": "data/research/lab_ways.json",
+"v": 13.5
+},
+"ways.US.walk.lo": {
+"src": "data/research/lab_ways.json",
+"v": 1.0
+},
+"ways.US.walk.r.cagr1": {
+"src": "data/research/lab_ways.json",
+"v": 1.0
+},
+"ways.US.walk.r.cagr10": {
+"src": "data/research/lab_ways.json",
+"v": 8.1
+},
+"ways.US.walk.r.cagr100": {
+"src": "data/research/lab_ways.json",
+"v": 8.4
+},
+"ways.US.walk.r.calmar1": {
+"src": "data/research/lab_ways.json",
+"v": 8.8
+},
+"ways.US.walk.r.calmar10": {
+"src": "data/research/lab_ways.json",
+"v": 7.0
+},
+"ways.US.walk.r.calmar100": {
+"src": "data/research/lab_ways.json",
+"v": 8.6
+},
+"ways.US.walk.y0": {
+"src": "data/research/lab_ways.json",
+"v": 2020
+},
+"ways.US.walk.y1": {
+"src": "data/research/lab_ways.json",
+"v": 2026
+},
+"ways.US.ways": {
+"src": "data/research/lab_ways.json",
+"v": 105
+},
+"ways.US.win": {
+"src": "data/research/lab_ways.json",
+"v": 1.4359
+},
+"ways.US_NASDAQ.best": {
+"src": "data/research/lab_ways.json",
+"v": 33.9269
+},
+"ways.US_NASDAQ.bm": {
+"src": "data/research/lab_ways.json",
+"v": 12.81
+},
+"ways.US_NASDAQ.bmdd": {
+"src": "data/research/lab_ways.json",
+"v": -31.65
+},
+"ways.US_NASDAQ.cond": {
+"src": "data/research/lab_ways.json",
+"v": 43576
+},
+"ways.US_NASDAQ.e.1": {
+"src": "data/research/lab_ways.json",
+"v": 2.1857
+},
+"ways.US_NASDAQ.e.13": {
+"src": "data/research/lab_ways.json",
+"v": 26.7958
+},
+"ways.US_NASDAQ.e.26": {
+"src": "data/research/lab_ways.json",
+"v": 31.0102
+},
+"ways.US_NASDAQ.e.4": {
+"src": "data/research/lab_ways.json",
+"v": 9.4198
+},
+"ways.US_NASDAQ.e.52": {
+"src": "data/research/lab_ways.json",
+"v": 28.7885
+},
+"ways.US_NASDAQ.f.1": {
+"src": "data/research/lab_ways.json",
+"v": 29.9432
+},
+"ways.US_NASDAQ.f.2": {
+"src": "data/research/lab_ways.json",
+"v": 18.1525
+},
+"ways.US_NASDAQ.f.3": {
+"src": "data/research/lab_ways.json",
+"v": 14.3109
+},
+"ways.US_NASDAQ.f.4": {
+"src": "data/research/lab_ways.json",
+"v": 12.8678
+},
+"ways.US_NASDAQ.f.5": {
+"src": "data/research/lab_ways.json",
+"v": 12.7737
+},
+"ways.US_NASDAQ.f.6": {
+"src": "data/research/lab_ways.json",
+"v": 10.107
+},
+"ways.US_NASDAQ.gaphi": {
+"src": "data/research/lab_ways.json",
+"v": -3.22
+},
+"ways.US_NASDAQ.gaplo": {
+"src": "data/research/lab_ways.json",
+"v": -24.19
+},
+"ways.US_NASDAQ.h.all": {
+"src": "data/research/lab_ways.json",
+"v": 20.1842
+},
+"ways.US_NASDAQ.h.big10": {
+"src": "data/research/lab_ways.json",
+"v": 20.1372
+},
+"ways.US_NASDAQ.h.big20": {
+"src": "data/research/lab_ways.json",
+"v": 20.1573
+},
+"ways.US_NASDAQ.h.big50": {
+"src": "data/research/lab_ways.json",
+"v": 20.174
+},
+"ways.US_NASDAQ.h.small10": {
+"src": "data/research/lab_ways.json",
+"v": 17.9285
+},
+"ways.US_NASDAQ.h.small20": {
+"src": "data/research/lab_ways.json",
+"v": 19.0423
+},
+"ways.US_NASDAQ.h.small50": {
+"src": "data/research/lab_ways.json",
+"v": 19.8341
+},
+"ways.US_NASDAQ.n": {
+"src": "data/research/lab_ways.json",
+"v": 4573911
+},
+"ways.US_NASDAQ.up": {
+"src": "data/research/lab_ways.json",
+"v": 19.6368
+},
+"ways.US_NASDAQ.w.equal": {
+"src": "data/research/lab_ways.json",
+"v": 17.004
+},
+"ways.US_NASDAQ.w.mcap": {
+"src": "data/research/lab_ways.json",
+"v": 20.7315
+},
+"ways.US_NASDAQ.w.score": {
+"src": "data/research/lab_ways.json",
+"v": 21.175
+},
+"ways.US_NASDAQ.ways": {
+"src": "data/research/lab_ways.json",
+"v": 105
+},
+"ways.US_NASDAQ.win": {
+"src": "data/research/lab_ways.json",
+"v": 1.4589
+},
+"ways.US_NYSE.best": {
+"src": "data/research/lab_ways.json",
+"v": 17.1132
+},
+"ways.US_NYSE.bm": {
+"src": "data/research/lab_ways.json",
+"v": 12.81
+},
+"ways.US_NYSE.bmdd": {
+"src": "data/research/lab_ways.json",
+"v": -31.65
+},
+"ways.US_NYSE.cond": {
+"src": "data/research/lab_ways.json",
+"v": 72419
+},
+"ways.US_NYSE.e.1": {
+"src": "data/research/lab_ways.json",
+"v": 0.429
+},
+"ways.US_NYSE.e.13": {
+"src": "data/research/lab_ways.json",
+"v": 11.4882
+},
+"ways.US_NYSE.e.26": {
+"src": "data/research/lab_ways.json",
+"v": 15.6462
+},
+"ways.US_NYSE.e.4": {
+"src": "data/research/lab_ways.json",
+"v": 1.9788
+},
+"ways.US_NYSE.e.52": {
+"src": "data/research/lab_ways.json",
+"v": 14.4788
+},
+"ways.US_NYSE.f.1": {
+"src": "data/research/lab_ways.json",
+"v": 6.0305
+},
+"ways.US_NYSE.f.2": {
+"src": "data/research/lab_ways.json",
+"v": 7.7717
+},
+"ways.US_NYSE.f.3": {
+"src": "data/research/lab_ways.json",
+"v": 8.2975
+},
+"ways.US_NYSE.f.4": {
+"src": "data/research/lab_ways.json",
+"v": 9.1128
+},
+"ways.US_NYSE.f.5": {
+"src": "data/research/lab_ways.json",
+"v": 6.2537
+},
+"ways.US_NYSE.f.6": {
+"src": "data/research/lab_ways.json",
+"v": 4.5996
+},
+"ways.US_NYSE.gaphi": {
+"src": "data/research/lab_ways.json",
+"v": -4.37
+},
+"ways.US_NYSE.gaplo": {
+"src": "data/research/lab_ways.json",
+"v": -26.16
+},
+"ways.US_NYSE.h.all": {
+"src": "data/research/lab_ways.json",
+"v": 8.6775
+},
+"ways.US_NYSE.h.big10": {
+"src": "data/research/lab_ways.json",
+"v": 8.6762
+},
+"ways.US_NYSE.h.big20": {
+"src": "data/research/lab_ways.json",
+"v": 8.6471
+},
+"ways.US_NYSE.h.big50": {
+"src": "data/research/lab_ways.json",
+"v": 8.6689
+},
+"ways.US_NYSE.h.small10": {
+"src": "data/research/lab_ways.json",
+"v": 9.2795
+},
+"ways.US_NYSE.h.small20": {
+"src": "data/research/lab_ways.json",
+"v": 8.9312
+},
+"ways.US_NYSE.h.small50": {
+"src": "data/research/lab_ways.json",
+"v": 8.7434
+},
+"ways.US_NYSE.n": {
+"src": "data/research/lab_ways.json",
+"v": 7602867
+},
+"ways.US_NYSE.up": {
+"src": "data/research/lab_ways.json",
+"v": 8.8034
+},
+"ways.US_NYSE.w.equal": {
+"src": "data/research/lab_ways.json",
+"v": 8.4755
+},
+"ways.US_NYSE.w.mcap": {
+"src": "data/research/lab_ways.json",
+"v": 8.6386
+},
+"ways.US_NYSE.w.score": {
+"src": "data/research/lab_ways.json",
+"v": 9.296
+},
+"ways.US_NYSE.ways": {
+"src": "data/research/lab_ways.json",
+"v": 105
+},
+"ways.US_NYSE.win": {
+"src": "data/research/lab_ways.json",
+"v": 1.35
 },
 "win.KR_0.both": {
 "src": "report/data/win.json",
