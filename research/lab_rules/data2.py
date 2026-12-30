@@ -2,6 +2,7 @@
 import sys,os,json,re;sys.path[:0]=['research','.'];S=os.environ['RW']
 import numpy as np,pandas as pd,exhaustive_search as E,quant_engine as Q
 m,out=sys.argv[1:3];UQ=E._uq()[0];P=UQ._lab(m);P.attach_flags(f'data/research/qoq_{m}.parquet');END='2026-12-07';lo={'KR':1e11,'US':3e8}[m]
+if os.environ.get('FULL')=='1':lo=1.;P.univ_floor=0          # FULL=1 = 시총 하한 없이 시장 전체(순위도 전체에서)
 z=np.load(f'{out}/N_{m}.npz');Dn=pd.DatetimeIndex(z['D']);T=int(Dn.searchsorted(pd.Timestamp(END),'right'));D=Dn[:T];t0=int(D.searchsorted(pd.Timestamp({'KR':'2004-08-16','US':'2014-03-01'}[m])));sy=z['sym']
 cl=P.base('close').loc[:END];assert (cl.index==D).all() and (cl.columns.astype(str)==sy).all()
 base=lambda k:P.base(k).loc[:END].to_numpy(float);O,C,L,V,M=(base(k) for k in('open','close','low','volume','marcap'));Cx=P.base('close').to_numpy(float)

@@ -2,7 +2,8 @@
 import sys,json,glob,warnings;warnings.simplefilter('ignore')
 import numpy as np,pandas as pd
 import os
-m=sys.argv[1];H=os.environ['MW']+'/';sys.path[:0]=['research','.'];z=dict(np.load(H+f'L_{m}.npz'));D=pd.DatetimeIndex(z['D']);W,N=z['C'].shape;sy=pd.Index(z['sym'].astype(str));U=np.unpackbits(z['U'].view('uint8'),axis=1,bitorder='little')[:,:N].astype(bool);nan=np.nan
+m=sys.argv[1];H=os.environ['MW']+'/';sys.path[:0]=['research','.'];z=dict(np.load(H+f'L_{m}.npz'));D=pd.DatetimeIndex(z['D']);W,N=z['C'].shape;sy=pd.Index(z['sym'].astype(str));U=np.unpackbits(z['U'].view('uint8'),axis=1,bitorder='little')[:,:N].astype(bool);nan=np.nan;ALL=os.environ.get('ALL')=='1'                   # ALL=1 이면 시총 하한 없이(시장 전체 순위로) 만든다
+if ALL:U=np.isfinite(z['C'])&(z['C']>0)&(z['M']>0)
 def sig(C,Hi,Lo,per,names):                             # C·Hi·Lo = 앞 기간까지 든 (시간,종목) 값, per = 달/주 단위 창(1·3·6·12개월에 해당)
     c=pd.DataFrame(C);h=pd.DataFrame(Hi);l=pd.DataFrame(Lo);f=c.ffill(limit=1);out=[]
     r={}
@@ -49,7 +50,7 @@ if m=='KR':
     I=pd.period_range(q.mth.min(),q.mth.max(),freq='M');T0=I.get_loc(pd.Period('2004-08','M'));c,h,l,ct,lt,mc=(gr(q,k,I,'mth') for k in('c','h','l','ct','lt','mc'));o=gr(fo,'o',I,'mth');h=np.fmax(h,c);l=np.fmin(l,c)
     me=I[T0:].to_timestamp(how='end').normalize();a=np.maximum(D.searchsorted(me-pd.Timedelta(days=4),side='right')-1,0)       # 그 달 안에 끝난 마지막 주(앞을 미리 보지 않음)
     X=pd.read_parquet('data/research/macro_long_px.parquet').KOSPI.dropna();X.index=pd.to_datetime(X.index);kt,kp=UQ._index('KOSPITR'),UQ._index('KOSPI');rt=(kt/kp).dropna();ix=X.resample('ME').last().reindex(me).to_numpy()*rt.reindex(me-pd.Timedelta(days=4),method='ffill').to_numpy()
-    Uu=U[a]&np.isfinite(c[T0:])&(mc[T0:]>=1e11)
+    Uu=U[a]&np.isfinite(c[T0:])&(mc[T0:]>=(1. if ALL else 1e11))
     # 신호는 배당 뺀 수정주가, 체결은 배당 포함 가격
     def mix(tag,T0,O,Csig,Ctr,Hi,Lo,Ltr,*r):
         global sig

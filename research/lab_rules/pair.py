@@ -3,7 +3,9 @@
 #  쌍마다 담는 순서·종목 수·비중·교체 주기 335가지를 모두 적용한다.
 import sys,os,json,time,numpy as np,sim3 as Z
 m,sh,ns=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]);LM=int(sys.argv[4]) if len(sys.argv)>4 else 0;KO=sys.argv[5] if len(sys.argv)>5 else ''
-H=os.path.dirname(os.path.abspath(__file__));z=dict(np.load(f'{H}/L_{m}.npz'));J=json.load(open(f'{H}/L_{m}.json'));z['st']=np.load(f'{H}/S_{m}.npz')['st'];R=J['rows'];nS=len(z['st']);U=len(R)
+H=os.path.dirname(os.path.abspath(__file__));z=dict(np.load(f'{H}/L_{m}.npz'));J=json.load(open(f'{H}/L_{m}.json'));z['st']=np.load(f'{H}/S_{m}.npz')['st'];R=J['rows'];nS=len(z['st']);U=len(R);CP=int(os.environ.get('CAP','0'))
+if CP:                                                  # CAP=1~10: 시장 전체를 시총 순으로 10등분한 칸 하나만 대상으로(1 = 가장 작은 10%). 입력은 FULL=1 로 만든 것
+    k=[i for i,q in enumerate(R) if q[0]=='size'];assert len(k)==10;z['U']=z['A'][k[CP-1]].copy();z['A']=z['A']&z['U'][None];z['A'][k]=0;N_=z['C'].shape[1];u=np.unpackbits(z['U'].view('uint8'),axis=1,bitorder='little')[:,:N_].astype(bool);x=z['od'].astype(int);g=(x>=0)&u[np.arange(len(u))[None,:,None],np.maximum(x,0)];o=np.argsort(~g,axis=2,kind='stable');z['od']=np.where(np.take_along_axis(g,o,2),np.take_along_axis(x,o,2),-1)[:,:,:int(g.sum(2).max())].astype(z['od'].dtype);print('시총 칸',CP,'평균 종목',round(float(u.sum(1).mean())),z['od'].shape,flush=True)
 A=np.concatenate([z['A'],z['U'][None]]);S0=np.append(z['s0'].astype(int),0);ye=z['ye'].astype(int);NY=len(ye);W=A.shape[1];od=z['od'];cost=float(z['cost']);D=Z.pack(z);ix=z['ix'].astype(float)
 WY=[(o,c,w,e) for c in range(1,6) for o in(0,1) for w in range(6) for e in range(5)]+[(o,0,w,e) for w in range(6) for o in((0,1) if w==5 else (0,)) for e in range(5)];NW=len(WY);assert NW==335
 dup={i for i in range(U) for k in range(i) if np.array_equal(A[i],A[k])};C=[i for i in range(U) if i not in dup and A[i].any()];fid=[r[0] if r[0] not in('신호','ma') else f'{r[0]}{i}' for i,r in enumerate(R)]
@@ -35,7 +37,7 @@ q=np.flatnonzero((pk==code['종목조건×종목조건(모두 만족)']));X=np.f
 cnt={v:[int((pk==c).sum()),int(((pk==c)&ok).sum())] for v,c in code.items()};P,pk=P[ok],pk[ok];o=np.random.default_rng(20261231).permutation(len(P));P,pk=P[o],pk[o]
 if sh==0:print(m,'항목',n,{t:int((kd=='CSRM'.index(t)).sum()) for t in 'CSRM'},'겹치는 줄',sorted(dup),'쌍',len(P),cnt,flush=True)
 my=np.arange(sh,len(P),ns)
-if KO:my=np.flatnonzero(pk==code[KO])
+if KO:my=np.flatnonzero(np.isin(pk,[code[x] for x in KO.split(',')]))[sh::ns]
 if LM:my=my[:LM]
 IX={}
 def index(s):
@@ -67,4 +69,5 @@ for b in range(0,N,BS):
     if b==0:T1=time.time()
     if b%(BS*200)==0:print(b,N,round(time.time()-T0),flush=True)
 print("속도",KO,round((N-BS)*NW/max(time.time()-T1,.01)),flush=True) if N>BS else 0
-np.savez_compressed(f'p_{m}_{sh}.npz',my=my,P=P[my],pk=pk[my],F=F,CM=CM,YM=YM,MD=MD,WC=WC);json.dump(dict(top=TP,pick=PT,cnt=cnt,KT=list(KT),IT=IT,ix=[[int(s),*[list(map(float,v)) if np.ndim(v) else float(v) for v in x]] for s,x in IX.items()],n=len(P)),open(f'p_{m}_{sh}.json','w'),ensure_ascii=False);print('끝',m,sh,N,round(time.time()-T0),round(N*NW/(time.time()-T0)),flush=True)
+T_=f'c{CP}_' if CP else ''
+np.savez_compressed(f'p_{T_}{m}_{sh}.npz',my=my,P=P[my],pk=pk[my],F=F,CM=CM,YM=YM,MD=MD,WC=WC);json.dump(dict(top=TP,pick=PT,cnt=cnt,KT=list(KT),IT=IT,ix=[[int(s),*[list(map(float,v)) if np.ndim(v) else float(v) for v in x]] for s,x in IX.items()],n=len(P)),open(f'p_{T_}{m}_{sh}.json','w'),ensure_ascii=False);print('끝',m,sh,N,round(time.time()-T0),round(N*NW/(time.time()-T0)),flush=True)
