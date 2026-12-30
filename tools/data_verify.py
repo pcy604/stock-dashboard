@@ -180,22 +180,19 @@ def _(D):
     return [(s, f"{t}({D['uscap'][s]['px_date']})") for s, t in bad]
 
 
-@check('shares', SPLIT, '두 화면의 시총이 서로 다른 주식 수로 계산됐다(10%↑ — 기간 수익률 ↔ 월간 성과)',
+@check('shares', SPLIT, '두 화면의 시총이 서로 다른 주식 수로 계산됐다(미국 10%↑ · 한국 45%↑ — 기간 수익률 ↔ 월간 성과)',
        lambda D: _set(D, 'returns', (s := _pick(D, 'US', 'returns', 'mdd')), marcap=D['returns'][s]['marcap'] * 2))
 def _(D):
-    rows = []
+    rows = {'KR': [], 'US': []}
     for s, x in D['perf'].items():
         r, m = D['returns'].get(s), D['mdd'].get(s)
         v = [_num(z) for z in ((r or {}).get('marcap'), (m or {}).get('price'), x.get('marcap'), x.get('curr_price'))]
-        if not all(v):
-            continue
-        if x['market'] == 'KR':
-            # 한국 시총은 둘 다 거래소 목록에서 온다. 기간 수익률의 주가는 정규장 원본 때문에 시총보다 하루 늦을 수 있어
-            #   (kr_price 12-28) 그 주가로 나누면 하루 등락이 '주식 수 차이'로 보였다(12-30 오탐 49건) → 시총끼리 견준다
-            rows.append((s, v[0] / v[3], v[2] / v[3]))
-        else:
-            rows.append((s, v[0] / v[1], v[2] / v[3]))      # 주가가 다른 날이어도 주식 수로 되돌리면 비교된다
-    return _pairs(rows, 2500, '주식 수', 0.10, '기간 수익률 쪽 주식 수', '월간 성과 쪽')
+        if all(v):
+            rows[x['market']].append((s, v[0] / v[1], v[2] / v[3]))      # 주가가 다른 날이어도 주식 수로 되돌리면 비교된다
+    # 한국은 기간 수익률의 주가가 정규장 원본 때문에 시총보다 하루 늦다(kr_price 12-28). 하루 등락(상·하한 30%)이
+    #   '주식 수 차이'로 보이지 않게 그 폭 밖만 잡는다(12-30 오탐 49건)
+    say = ('기간 수익률 쪽 주식 수', '월간 성과 쪽')
+    return _pairs(rows['US'], 1500, '미국 주식 수', 0.10, *say) + _pairs(rows['KR'], 700, '한국 주식 수', 0.45, *say)
 
 
 # ───────── 재무 — 있을 수 없는 값 ─────────
