@@ -74,3 +74,11 @@ def test_정답_점검이_시간외_가격을_잡는다(tmp_path, monkeypatch):
     assert run(10000, good) and not run(10050, good)
     assert not run(10000, dict(date='2026-12-26', px=dict(KR=dict(regular_pct=40.0))))
     assert not run(10000, dict(date='2026-12-26', px={})), '비율이 사라지면 통과가 아니다'
+
+
+def test_권리락_당일과_다음날도_원가격을_지킨다():
+    for after in (1, 2, 3):                                              # 권리락 뒤 거래일 수
+        ix = pd.bdate_range('2026-12-14', periods=8 + after)
+        nv = _df([90] * 8 + [100] * after, [99] * 8 + [110] * after, [81] * 8 + [90] * after, [90] * 8 + [100] * after, ix)
+        raw = _df([100] * len(ix), [110] * len(ix), [90] * len(ix), [100] * len(ix), ix)
+        assert K.regular(nv, raw).Close.tolist() == [90.0] * 8 + [100.0] * after

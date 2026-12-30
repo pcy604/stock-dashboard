@@ -154,7 +154,10 @@ def regular(df: pd.DataFrame, reg: pd.DataFrame | None) -> pd.DataFrame:
     halted = due.intersection(reg.index).difference(ok.index)
     ix = due.intersection(ok.index)
     f = (df.loc[ix, 'Open'] / ok.loc[ix, 'Open']).where(df.loc[ix, 'Open'] > 0)
+    raw = f
     f = f.rolling(5, center=True, min_periods=1).median().fillna(1.0)      # 분할은 계단이라 중앙값이 경계를 지킨다
+    # 끝의 이틀은 창이 잘려 권리락 전날 계수가 이긴다(12-29 고려제강 14,670 → 13,202). 그날 시가가 원가격이면 계수는 1
+    f = f.mask(((raw - 1).abs() <= 0.02) & f.index.isin(f.index[-2:]), 1.0)
     f = f.where((f - 1).abs() > 0.02, 1.0)
     for c in OHLC:
         if c in df.columns:
