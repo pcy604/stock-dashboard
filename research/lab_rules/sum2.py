@@ -55,5 +55,5 @@ for m in('KR','US'):
     o['고르기']=H;rep=lambda d:sorted([(len(u),float(np.mean(list(u.values()))),a) for a,u in d.items() if len(u)>=3 and np.mean(list(u.values()))>0],reverse=True)[:40]
     o['거듭뽑힌전략']=[[pn(P[byid[a//NW]]),KT[pk[byid[a//NW]]],list(WY[a%NW]),n_,round(x_,1),a] for n_,x_,a in rep(ks)];o['거듭뽑힌쌍']=[[pn(P[a]),KT[pk[a]],n_,round(x_,1),*[round(float(v),3) for v in F[a]],P[a].tolist()] for n_,x_,a in rep(pp)]
     # 앞선 측정과 맞는지(조건 둘 모두 만족, 평균 5종목 이상)
-    q=(pk==KT.index('종목조건×종목조건(모두 만족)'));o['대조']=dict(쌍=int(q.sum()),이김=float(F[q,0].astype(float).mean()));OUT[m]=o;print(m,{k:v for k,v in o.items() if not isinstance(v,(dict,list))},o['대조']);[print('  ',k,round(v['연수익'],1),round(v['지수'],1),v['이긴해'],'/',v['해']) for k,v in H.items()]
+    q=(pk==KT.index('종목조건×종목조건(모두 만족)'))&(F[:,4]>=5);o['대조']=dict(쌍=int(q.sum()),이김=float(F[q,0].astype(float).mean()));OUT[m]=o;print(m,{k:v for k,v in o.items() if not isinstance(v,(dict,list))},o['대조']);[print('  ',k,round(v['연수익'],1),round(v['지수'],1),v['이긴해'],'/',v['해']) for k,v in H.items()]
 json.dump(OUT,open(f'{W}/pairs.json','w'),ensure_ascii=False,default=lambda x:x.item())

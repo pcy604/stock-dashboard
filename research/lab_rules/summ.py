@@ -30,7 +30,7 @@ for m in('KR','US'):
         for k,u in x['top'].items():T.setdefault(k,[]).extend(u)
     o['전략상위']={k:[[pn(P[byid[r[1]//NW]]),KT[pk[byid[r[1]//NW]]],list(WY[r[1]%NW]),*[round(q,2) for q in [r[0],*r[2:]]],r[1]] for r in sorted(u,key=lambda r:-r[0])[:40]] for k,u in T.items()}
     # 과거만 보고 고르기 ①전략 ②쌍
-    y0=np.array(IX[0][3]);Y0=2004 if m=='KR' else 2014;NY=len(y0);xi=[None]+[(y0[k]/y0[k-1]-1)*100 for k in range(1,NY)];H={}
+    y0=np.array(IX[min(IX)][3],float);Y0=2004 if m=='KR' else 2014;NY=len(y0);xi=[None]+[(y0[k]/y0[k-1]-1)*100 for k in range(1,NY)];H={}
     def add(key,a):
         if not a:return
         ys,v=zip(*a);x=[xi[k] for k in ys];b=int(np.argmax(np.array(v)-np.array(x)));r=[i for i in range(len(v)) if i!=b];H[key]=dict(시작=Y0+ys[0],해=len(v),연수익=G(v),지수=G(x),이긴해=int(sum(p>q for p,q in zip(v,x))),최고해빼고=G([v[i] for i in r]) if r else None,지수빼고=G([x[i] for i in r]) if r else None,해별=[[Y0+k,round(float(p),1),round(float(q),1)] for k,p,q in zip(ys,v,x)])
