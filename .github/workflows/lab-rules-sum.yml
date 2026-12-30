@@ -23,6 +23,8 @@ jobs:
       - name: 받기
         run: |
           mkdir -p $RW/nf/pk $RW/r; for m in KR US; do gh run download $SRC -n L_$m -D $RW/nf/pk; done; cp research/lab_rules/sim2.py $RW/nf/pk/; gh run download $SRC -p 'r_*' -D $RW/r; ls $RW/r | wc -l; df -h . | tail -1
+      - name: 미국 비교 지수 바로잡기
+        run: python -W ignore research/lab_rules/ixfix.py $RW/nf/pk $RW/r 2>&1 | sed /WARN/d; test ${PIPESTATUS[0]} -eq 0
       - name: 집계
         run: |
           O=research/lab_rules/out; mkdir -p $O; python -W ignore research/lab_rules/ana.py $RW/r; cp $RW/r/sum.json $O/; python -W ignore research/lab_rules/cand.py $RW/r; cp $RW/r/cand_*.json $O/

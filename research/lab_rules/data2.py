@@ -65,7 +65,7 @@ for a,(nm,f,d) in enumerate(OR):
     X=(M if f=='marcap' else P.get(f).loc[:END].to_numpy(float))[t0:]
     for w in range(W):i=np.flatnonzero(U[t0+w]&np.isfinite(X[w]));i=i[np.argsort(-X[w,i] if d else X[w,i],kind='stable')];od[a,w,:len(i)]=i
 rs=P.get('rs').loc[:END].to_numpy(float)[t0:];f_=pd.DataFrame(C);r1=pd.DataFrame(P.get('ret:1').loc[:END].to_numpy(float));vol=r1.rolling(26,min_periods=8).std().to_numpy()[t0:]
-bm='KOSPITR' if getattr(P,'tr',False) else UQ._BM[m];ix=UQ._index(bm).reindex(D,method='ffill').to_numpy(float)
+bm='KOSPITR' if m=='KR' and getattr(P,'tr',False) else UQ._BM[m];ix=UQ._index(bm).reindex(D,method='ffill').to_numpy(float)
 # 시장 상태(1 = 나쁨). 그 주 금요일까지 발표된 값만
 fri=D+pd.Timedelta(days=4);F=pd.read_parquet('data/research/macro_long_fred.parquet');F['date']=pd.to_datetime(F.date);ser=lambda s:F[F.sid==s].set_index('date').v.astype(float).sort_index()
 av=lambda s,lag:pd.Series(s.values,s.index+pd.Timedelta(days=lag)).groupby(level=0).last().reindex(fri,method='ffill').to_numpy(float);print('거시',{s:(str(x.index.min())[:10],str(x.index.max())[:10]) for s in F.sid.unique() for x in [ser(s)] if s in('VIXCLS','T10Y2Y','T10Y3M','NFCI','UNRATE','BAA10Y','DGS10')})
