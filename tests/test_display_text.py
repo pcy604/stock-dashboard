@@ -39,6 +39,14 @@ def test_grid_font_reaches_cells():
     assert "'.ag-row, .ag-header, .ag-cell, .ag-header-cell': {'font-family': _FONT" in src
 
 
+def test_factor_bins_use_their_own_names():
+    import pandas as pd
+    import ui_exhaustive as U
+    d = pd.DataFrame([dict(tag='1b', market='KR', uid=f'p3|1b|KR|per:{i}', CAGR=1.0, MDD=-1.0, 매도=50) for i in (1, 7, 21)])
+    names = [r['구간'] for r in U._bins_of(d, 'per', 'KR', 5)]
+    assert len(set(names)) == 3 and not any('140' in n or '%' in n or '분위' in n for n in names), names
+
+
 def test_chart_dates_are_numeric_and_numbers_untouched():
     import plotly.graph_objects as go
     f = go.Figure(go.Scatter(x=['2025-01-01'], y=[1])); f.update_layout(yaxis2=dict(overlaying='y'), xaxis2=dict(tickformat='%Y'))

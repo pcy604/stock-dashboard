@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """팩터 3~5개 — 고른 조합을 그 자리에서 계산한다(2026-12-26 차니 승인). 같은 날 신호·운용 규칙까지 넓혔다.
 
-왜: 미리 잰 결과는 평균 5종목 이상 담기는 조합뿐이고(2026-12-30), 구간을 넓히거나 규칙을 얹은 조합은 없다.
+왜: 미리 잰 결과는 팩터 3개까지이고 4·5개는 하나도 없다(5개 × 10구간 = 묶음마다 10만 칸이라 다 잴 수 없다).
   ① 단계별: 조건을 하나씩 더할 때마다 성적이 어떻게 바뀌나 — 빼도 되는 조건이 드러난다.
   ② 하나씩 바꾸기: 나머지는 두고 한 팩터의 구간만 옮겨 본다 — 고른 구간만 홀로 높으면 우연일 수 있다.
 메모리: 시장 하나만, 단추를 눌렀을 때만, 한 번에 한 사람씩 계산하고 숫자 몇 개만 남긴다(2026-12-26 한도 초과).
@@ -96,6 +96,12 @@ def _ord(s, v):
     s['rank'] = dict(field=f, desc=d)
 
 
+def fair(rules: dict) -> dict:
+    """RS 말고 다른 순서로 담으면 기본 규칙 'RS 70 미만 매도' 를 뺀다 — 두면 담자마자 판다(미국 시총 큰 순 실측: 매도 95건 → 2,246건).
+    순서끼리 비교할 때도 모두 빼야 순서만 다르다. 이 매도 규칙을 직접 골랐으면 고른 대로 둔다."""
+    return dict(rules, rs_exit=['0']) if 'rs_exit' not in rules and [x for x in rules.get('order', []) if x != 'RS'] else rules
+
+
 def months(sel) -> str:
     """고른 달들 → 값 하나('1,2,…'). 다른 규칙과 달리 여러 개를 골라도 비교가 아니라 한 묶음이다. 전부 고르거나 비우면 규칙이 아니다."""
     m = sorted({int(x) for x in sel or []})
@@ -103,24 +109,17 @@ def months(sel) -> str:
 
 
 EXTRA = {'max_hold': _hold, 'stop': _stop, 'pyramid': _pyr, 'months': _mon, 'board': _brd, 'order': _ord}
-#   화면에서 고를 수 있는 규칙 값. 고르지 않은 규칙은 적용하지 않는다(2026-12-30 차니 "디폴트로 조건 단 하나도 두지 말고").
-#   담을 종목·비중·교체 주기는 맨 위에서 따로 고른다. '시총 큰/작은' 순서도 거기 있어 여기서는 뺀다.
-VALUES = {'max_pos': ['5', '10', '20', '30', '50'], 'order': [k for k in ORDER if not k.startswith('시총')], 'max_w': ['0.05', '0.1', '0.15', '0.2', '0.3'], 'pyramid': ['없음', '+5·10%', '+10·20%', '+20·40%'],
-          'max_hold': ['0', '4', '8', '13', '26', '52'], 'stop': ['0', '5', '7', '10', '15', '20', '30'], 'trail': ['0', '10', '15', '20', '25', '30'], 'rs_exit': ['0', '50', '60', '70', '80'],
-          'cooldown': ['0', '2', '4', '8', '13'], 'index_ma': ['0', '5', '10', '20', '40'], 'ma_entry': ['0', '5', '10', '20', '40'], 'months': [str(i) for i in range(1, 13)], 'board': ['KOSPI', 'KOSDAQ']}
+VALUES = {'max_hold': ['0', '4', '8', '13', '26', '52'], 'stop': ['0', '5', '7', '10', '15', '20', '30'], 'pyramid': ['없음', '+5·10%', '+10·20%', '+20·40%'],
+          'rs_exit': ['0', '50', '60', '70', '80'], 'months': [str(i) for i in range(1, 13)], 'board': ['KOSPI', 'KOSDAQ'], 'order': list(ORDER)}
 
 
 def spec(EX, market: str, groups: list, rules: dict, start: str, end: str, logic: str = 'AND') -> dict:
-    """조건 묶음(각 묶음 = 갈래 목록) + 직접 고른 규칙 → 명세. rules['way'] = 담을 종목·비중·교체 주기('big20-mcap-13'), 미리 잰 결과(`spec_of`)와 같은 뼈대다."""
+    """조건 묶음(각 묶음 = 갈래 목록) + 운용 규칙 → 명세. 미리 잰 결과(`spec_of`)와 같은 뼈대를 쓴다."""
     b = EX.base_spec(market, 'v19', start=start, end=end)
     s = dict(copy.deepcopy(b), filters=EX._mod('factor_search')._liq_filter(b), logic='')
-    s = EX.free_spec(s, market, *rules['way'].split('-'))
-    rules = {k: v for k, v in rules.items() if k != 'way'}
-    if {'index_ma', 'months'} & set(rules):              # 지수 조건·운용월을 직접 골랐을 때만 — 지수가 약하면 새로 사지 않는 방식(보유 종목은 그대로)
-        s['exposure'] = dict(copy.deepcopy(b['exposure']), index='')
     if rules:
         S = EX._mod('sweep')
-        s = EX._uq()[1].apply(s, {k: next((x for x in S.SENS.get(k, []) if str(x) == str(v)), v) for k, v in rules.items() if k not in EXTRA}, (b.get('exposure') or {}).get('index') or '')
+        s = EX._uq()[1].apply(s, {k: next((x for x in S.SENS.get(k, []) if str(x) == str(v)), v) for k, v in rules.items() if k not in EXTRA})
         for k in EXTRA:                                   # 처음 투입 비중과 불타기를 같이 고르면 불타기가 이긴다
             if k in rules:
                 EXTRA[k](s, rules[k])
@@ -236,7 +235,7 @@ def _years():
     return m
 
 
-DATA = '|2026-12-30 조건 없는 측정'                       # 주가표를 바꾸면 고친다 — 저장해 둔 계산값(6시간)이 배포 뒤에도 옛 자료로 나오지 않게
+DATA = '|2026-12-29 미국 상장 거래소'                       # 주가표를 바꾸면 고친다 — 저장해 둔 계산값(6시간)이 배포 뒤에도 옛 자료로 나오지 않게
 
 
 @st.cache_data(ttl=6 * 3600, show_spinner=False, max_entries=400)
@@ -406,7 +405,7 @@ def _maps(X, mk):
                 st.plotly_chart(X['fit'](fig), use_container_width=True, key=f'exh_pairmap_{a[0]}_{b[0]}')
                 in_ = g[g['i'].between(x0, x1) & g['j'].between(y0, y1)]['CAGR']
                 st.caption(('고른 칸 평균 ' + (f'{in_.mean():.1f}%' if len(in_) else '측정값 없음') + ' · ' if a[2] or b[2] else '') + f"전체 평균 {g['CAGR'].mean():.1f}%")
-    st.caption(('주황 테두리가 지금 고른 구간입니다. ' if any(f[2] for f in F) else '') + f"두 팩터만 조건으로 쓰고 모든 칸에 같은 방법({X['way_txt']})으로 미리 측정한 성적이며, 고른 신호와 규칙은 반영하지 않습니다. 빈칸은 매도 {X['min_sell']}건 미만입니다.")
+    st.caption(('주황 테두리가 지금 고른 구간입니다. ' if any(f[2] for f in F) else '') + f"두 팩터만 조건으로 쓰고 모든 칸에 같은 운용 규칙(최대 10종목, 고점 -20% 매도, RS 70 미만 매도)을 붙여 미리 측정한 성적이며, 고른 신호와 운용 규칙은 반영하지 않습니다. 빈칸은 매도 {X['min_sell']}건 미만입니다.")
 
 
 def _pair(X, mk, rows, titles, key, diff=True):
@@ -427,6 +426,9 @@ def render(X: dict):
     wide = {k: n for k, n, b in F if b is None}
     facs = [(k, n, b, alts(EX, k, b, plan)) for k, n, b in F if b is not None]
     sigs = [(X['SIG'].get(g, g), [[dict(field=D[g][1], op=D[g][2], value=D[g][3])]]) for g in X['sigs'] if g in D]
+    if fair(X['rules']) is not X['rules']:
+        X = dict(X, rules=fair(X['rules']))
+        st.caption("RS 순이 아닌 순서로 고르면 'RS 70 미만 매도'를 빼고 계산합니다. 그대로 두면 담은 종목을 곧바로 팔게 됩니다. 직접 고르면 고른 대로 적용합니다.")
     many = [k for k, v in X['rules'].items() if len(v) > 1]
     rules = {k: v[0] for k, v in X['rules'].items() if len(v) == 1}
     c = st.columns(2, gap='small')
@@ -454,7 +456,7 @@ def render(X: dict):
     three = len(F) > 2 and logic == 'AND'                      # 팩터 3개부터 ①②③ 을 붙인다(조건이 둘 이상이어야 '하나를 뺀 성적' 이 있다)
     alone = names if three and len(names) > 1 else []
     runs = len(alone) + len(steps) + (len(X['rules'][comp]) if comp else 0) + (len(EX.bins_of(whole, plan)) if whole else 0)
-    sig = json.dumps([X['way'], mk, X.get('board'), whole, names, X['rules'], logic, win, end], ensure_ascii=False)
+    sig = json.dumps([mk, X.get('board'), whole, names, X['rules'], logic, win, end], ensure_ascii=False)
     slot = st.empty()
     if st.session_state.get('exh_step_on') != sig:
         with slot.container():
@@ -467,7 +469,7 @@ def render(X: dict):
             return
         st.session_state['exh_step_on'] = sig
         slot.empty()
-    bd = dict({'board': X['board']} if X.get('board') else {}, way=X['way'])          # 위에서 고른 상장 시장과 방법 — 모든 단계에 똑같이 건다
+    bd = {'board': X['board']} if X.get('board') else {}          # 위에서 고른 상장 시장 — 모든 단계에 똑같이 건다
     rows, cmp_, got, drops, B = [], [], [], [], EX.bins_of(whole, plan) if whole else []
     bar = st.progress(0.0, '계산하는 중…')
 
@@ -508,6 +510,7 @@ def render(X: dict):
         _summary(X, mk, full, drops)
     if three:
         _maps(X, mk)
+    base = '따로 고르지 않은 운용 규칙(최대 10종목 · RS 높은 순 · 고점 -20% 매도 · RS 70 미만 매도)'
     if whole:
         cond = ' + '.join(names + ([rule_name] if rule_name else []) + ([f"{X['rname'](comp)} {X['rlab'](comp, X['rules'][comp][0])}"] if comp else []))
         _vary(X, mk, whole, wide[whole], got, None, 'exh_whole', f'#### {wide[whole]} 구간별' + (f' — {cond}' if cond else ''))
@@ -525,12 +528,12 @@ def render(X: dict):
         _pair(X, mk, rows, [f'**{MK[mk]} {t} (%)** — 괄호는 앞 단계 대비 변화' for t in ('연 수익률', '최대 낙폭')], 'exh_step')
         st.markdown('- ' + verdict(rows, X['min_sell']))
         st.markdown('- 매도 건수: ' + ' → '.join(f"{r['매도']:,}" for _, r in rows))
-    note = f'위에서 고른 방법({X["way_txt"]})에 직접 고른 조건과 규칙만 더했습니다. {win[0]}년부터 {min(str(win[1] or end)[:4], end[:4])}년까지의 성적이며, 지수도 같은 기간입니다. '
+    note = f'고르지 않은 규칙은 {base}입니다. {win[0]}년부터 {min(str(win[1] or end)[:4], end[:4])}년까지의 성적이며, 지수도 같은 기간입니다. '
     if win[0] > max(LS.BASE[mk], X['period'][0] or 0):
         note += f'고른 팩터 가운데 {win[0]}년 전에는 자료가 없는 것이 있어 모든 단계를 {win[0]}년부터 비교합니다. '
     note += '미리 측정한 결과와 같은 주가와 방식으로 계산합니다. '
     note += {'KOSPI': '', 'KOSDAQ': '비교 지수는 코스닥(배당 포함)입니다. ', None: '비교 지수는 코스피(배당 포함)입니다. ' if comp == 'board' else ''}[X.get('board') if mk == 'KR' and X.get('board') else fixed.get('board')]
-    note += '하한가에 잠겨 팔지 못하는 경우도 반영했습니다. ' if mk == 'KR' else '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산합니다. ' if {'stop', 'trail'} & set(X['rules']) else ''
+    note += '하한가에 잠겨 팔지 못하는 경우도 반영했습니다. ' if mk == 'KR' else '주중에 손절가를 건너뛰어 급락한 경우도 손절가에 팔린 것으로 계산해 실제보다 높게 나올 수 있습니다. '
     note += f"색 막대는 지수보다 나은 단계, 흐린 막대는 매도 {X['min_sell']}건 미만입니다."
     st.caption(note + (f" 값을 여러 개 고른 규칙이 둘 이상이면 {X['rname'](comp)}만 비교하고 나머지는 첫 값을 씁니다." if len(many) > 1 else ''))
     X['tsrc'](X['src'] + ' · 단위 % · 이 화면에서 계산', asof=X['asof'])

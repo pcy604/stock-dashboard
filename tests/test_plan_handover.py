@@ -105,6 +105,14 @@ def test_판을_안_올린_저장소에서는_아무것도_안_한다(tmp_path):
         U.DIR, U.TRIED, U.CAND, U.SUMMARY, U.MANIFEST = keep
 
 
+def test_화면이_섞은_사실을_띄운다():
+    """조용히 옛 값을 보여 주면 거짓말이다 — 안내 문구와 `판` 열이 있어야 한다."""
+    src = open(os.path.join(ROOT, 'ui_exhaustive.py'), encoding='utf-8').read()
+    assert '_op = _oldplan(' in src, '배너가 옛 판을 읽지 않는다'
+    assert '옛 판' in src and '새 판이 옛 판보다 많아지면' in src
+    assert "d['판'] = p[0]" in src, '행마다 판을 적지 않는다'
+
+
 def test_쓰는_쪽과_읽는_쪽이_같은_파일을_본다(tmp_path):
     """🚨 2026-12-23 사고의 본질 — `archive_market_plan`(쓰기)은 샤드 이름 그대로 베끼는데
     화면(`_oldplan`, 읽기)은 `tried.jsonl` 하나만 찾았다. 둘이 어긋나 **미국이 사라졌다.**
@@ -259,6 +267,40 @@ def test_할_일이_남으면_실제로_지우는_자리에_있다():
 
 
 # ── 끝낸칸 경고 — 옛 판을 이어 붙인 동안 오경보를 내지 않는가 (2026-12-24) ──────────
+def test_끝낸칸_경고는_같은_것끼리_맞댄다(tmp_path):
+    """`summary.json` 은 **살아 있는 판만** 담는다. 장부 전체와 그냥 맞대면 옛 판을 붙인
+    38시간 내내 '불일치' 경고가 뜬다(12-24 실측: 끝낸칸 91,936 ≠ 고유 칸 155,231,
+    차이는 전부 한국 옛 판 63,295칸)."""
+    d = _sb(tmp_path, old_n=12, new_n=3)        # 미국 새 판(3) < 옛 판(12) → 옛 판을 이어 붙인다
+    _patch(d)
+    D = U._load.__wrapped__(())
+    assert 'US' in (D.get('old_plan') or {}), '이 fixture 가 옛 판을 안 붙였다 — 전제가 깨졌다'
+    live, old = U._live_old_uids(D)
+    assert old == 12, f'옛 판 칸을 {old} 로 셌다 — 12 여야 한다'
+    assert live == D['uid_n'] - 12, '살아 있는 판 칸이 옛 판을 품고 있다'
+    assert live == 5, f'한국 p3 5칸만 남아야 하는데 {live}'   # 미국은 통째로 옛 판 쪽
+
+
+def test_옛_판이_없으면_칸_수를_그대로_쓴다(tmp_path):
+    """장식 방지 — 옛 판이 없을 때까지 빼 버리면 경고가 영영 안 뜬다."""
+    d = _sb(tmp_path, old_n=3, new_n=12)        # 새 판이 넘어섰다 → 옛 판은 빠진다
+    _patch(d)
+    D = U._load.__wrapped__(())
+    assert not (D.get('old_plan') or {}), '넘어섰는데 옛 판을 붙들고 있다'
+    live, old = U._live_old_uids(D)
+    assert old == 0 and live == D['uid_n'], '옛 판이 없는데 칸을 뺐다'
+
+
+def test_경고가_그_함수를_실제로_쓴다():
+    """장식 방지 — 함수만 있고 경고는 여전히 장부 전체와 맞대면 아무 소용이 없다."""
+    src = pathlib.Path(U.__file__).read_text(encoding='utf-8')
+    body = [ln for ln in src.splitlines() if not ln.lstrip().startswith('#')]
+    i = [n for n, ln in enumerate(body) if "summary.json 의 끝낸칸" in ln]
+    assert i, '끝낸칸 경고 문구를 못 찾았다 — 이 테스트를 고칠 것'
+    near = '\n'.join(body[max(0, i[0] - 6):i[0] + 1])
+    assert '_live_old_uids(' in near, '경고가 여전히 장부 전체(uid_n)와 맞댄다'
+
+
 # ── 진행 표·완주 문구 — 요약이 살아 있는 판만 담는다 (2026-12-24) ──────────────
 def _sum(d, name, prog, **kw):
     (d / name).write_text(json.dumps(dict(진행=prog, **kw), ensure_ascii=False), encoding='utf-8')
@@ -293,6 +335,41 @@ def test_통짜의_낡은_plan_을_판으로_쓰지_않는다(tmp_path):
     assert prog['US|2']['판'] == 'p4', f"낡은 plan 을 그대로 썼다 — {prog['US|2'].get('판')}"
 
 
+def test_한_시장이_빠지면_완주라고_적지_않는다(tmp_path):
+    """장식 방지의 핵심 — 이게 없으면 12-24 의 거짓말이 그대로 돌아온다."""
+    d = _sb(tmp_path, old_n=3, new_n=12)
+    _patch(d)
+    txt = U._done_txt({}, {'US|2': {'market': 'US', 'stage': 2, '판': 'p4', 'left': 0}}, 1, 1, 0)
+    assert '모두 끝냈' not in txt, txt
+    assert '한국' in txt and 'p3' in txt, txt        # `_sb` 의 manifest 는 KR 판이 p3 다
+
+
+def test_옛_판으로만_끝난_시장도_완주가_아니다(tmp_path):
+    """한국 p3 가 끝나는 순간 p5 는 한 칸도 안 잰 상태다 — 그걸 완주로 적으면 또 거짓말."""
+    d = _sb(tmp_path, old_n=3, new_n=12)
+    _patch(d)
+    (d / 'manifest.json').write_text(json.dumps(
+        dict(end='2026-12-07', plans={'KR': 'p5', 'US': 'p4'}, plan_was={'KR': 'p3'},
+             data={'KR': 'aa', 'US': 'bb'}, runs=[]), ensure_ascii=False), encoding='utf-8')
+    prog = {'US|2': {'market': 'US', 'stage': 2, '판': 'p4', 'left': 0},
+            'KR|4': {'market': 'KR', 'stage': 4, '판': 'p3', 'left': 0}}
+    txt = U._done_txt({}, prog, 1, 1, 0)
+    assert '모두 끝냈' not in txt, txt
+    assert '한국' in txt and 'p5' in txt, txt
+
+
+def test_두_시장_다_제_판으로_끝나면_완주라고_적는다(tmp_path):
+    """장식 방지 — 늘 '대기'로 적으면 완주를 영영 못 말한다."""
+    d = _sb(tmp_path, old_n=3, new_n=12)
+    _patch(d)
+    (d / 'manifest.json').write_text(json.dumps(
+        dict(end='2026-12-07', plans={'KR': 'p5', 'US': 'p4'},
+             data={'KR': 'aa', 'US': 'bb'}, runs=[]), ensure_ascii=False), encoding='utf-8')
+    prog = {'US|2': {'market': 'US', 'stage': 2, '판': 'p4', 'left': 0},
+            'KR|4': {'market': 'KR', 'stage': 4, '판': 'p5', 'left': 0}}
+    assert '모두 끝냈' in U._done_txt({}, prog, 1, 1, 0)
+
+
 def test_검증은_합치지_않는다(tmp_path):
     """PBO·DSR·기준선은 판을 섞어 계산할 수 없다 — 합치면 없는 검증을 지어낸다."""
     d = _sb(tmp_path, old_n=3, new_n=12)
@@ -312,5 +389,5 @@ def test_캐시_열쇠가_샤드를_센다():
     """장식 방지 — 샤드만 바뀐 회차에 화면이 옛 값을 며칠씩 들고 있었다(클라우드 앱)."""
     src = pathlib.Path(U.__file__).read_text(encoding='utf-8')
     i = src.index('def _mtimes()')
-    body = src[i:src.index('\ndef ', i + 5)]
+    body = src[i:src.index('def _fmtimes()')]
     assert '_shard_sum(' in body and '_shard_of(' in body, '캐시 열쇠가 통짜 세 파일만 본다'

@@ -75,6 +75,14 @@ def test_모르는_변화는_그대로_멈춘다():
         assert (mk, old, 'f' * 16) not in E.DATA_FP_OK
 
 
+def test_화면이_바뀐_사실을_숨기지_않는다():
+    ui = io.open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                              'ui_exhaustive.py'), encoding='utf-8').read()
+    assert "m.get('data_was')" in ui, '화면이 data_was 를 읽지 않는다'
+    assert "m.get('index_log')" in ui, '화면이 index_log 를 읽지 않는다'
+    assert '지문이 바뀐 적이 있습니다' in ui, '화면에 알리는 문구가 없다'
+
+
 def test_장부에_옛_지문과_근거가_남는다():
     gate = SRC.split("got = data_fp(P, m['end'])", 1)[1].split('elif not want:', 1)[0]
     for need in ("data_was", "old=want", "new=got", "why=why", "run=run_id"):

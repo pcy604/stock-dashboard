@@ -10,7 +10,6 @@ import ui_exhaustive as U
 import ui_steps as X
 
 E = U._ex_mod()
-W = dict(way='big20-mcap-13')                       # 담을 종목·비중·교체 주기 — 화면에서 꼭 고르는 셋
 
 
 def test_이웃한_구간은_한_조건으로_이어_붙인다():
@@ -24,23 +23,23 @@ def test_적자_칸과_숫자_칸은_또는으로_묶는다():
     flag = [dict(field='ni_neg', op='==', value=1)]
     assert X.alts(E, 'per', (0, 0), 'p4') == [flag]
     assert X.alts(E, 'per', (0, 3), 'p4') == [flag] + X.alts(E, 'per', (1, 3), 'p4')
-    s = X.spec(E, 'US', [X.alts(E, 'per', (0, 3), 'p4'), X.alts(E, 'psr', (1, 1), 'p4')], W, '2014-03-01', '2026-12-07')
+    s = X.spec(E, 'US', [X.alts(E, 'per', (0, 3), 'p4'), X.alts(E, 'psr', (1, 1), 'p4')], {}, '2014-03-01', '2026-12-07')
     assert s['logic'] == '1 AND (((2) OR (3 AND 4)) AND ((5 AND 6)))' and s['pct_base'] == [0]          # 백분율 순위는 늘 시장 전체에서
 
 
 def test_하나라도_만족은_갈래끼리_모수를_줄이지_않는다():
     g = [X.alts(E, 'per', (1, 1), 'p4'), X.alts(E, 'debt', (0, 0), 'p4')]
-    s = X.spec(E, 'US', g, W, '2014-03-01', '2026-12-07', 'OR')
+    s = X.spec(E, 'US', g, {}, '2014-03-01', '2026-12-07', 'OR')
     assert s['logic'] == '1 AND (((2 AND 3)) OR ((4)))' and s['pct_base'] == [0]
 
 
 def test_보유_기간_불타기_손절을_명세에_옮긴다():
-    s = X.spec(E, 'KR', [], {'max_hold': '13', 'stop': '10', 'pyramid': '없음', 'trail': '0', 'rs_exit': '0', **W}, '2015-01-01', '2026-12-07')
+    s = X.spec(E, 'KR', [], {'max_hold': '13', 'stop': '10', 'pyramid': '없음', 'trail': '0', 'rs_exit': '0'}, '2015-01-01', '2026-12-07')
     assert s['exit']['max_hold'] == 13 and s['exit']['stop'] == 10 and s['exit']['trail'] == [] and s['exit']['signals'] == []
     assert s['entry']['init'] == 1.0 and s['entry']['pyramid'] == []
-    d = X.spec(E, 'KR', [], {**{k: v for k, v in U.AX0.items() if v != '전체'}, **W}, '2015-01-01', '2026-12-07')
-    n = X.spec(E, 'KR', [], W, '2015-01-01', '2026-12-07')
-    assert all(d[k] == n[k] for k in ('entry', 'max_w', 'filters', 'rank')) and not d['exposure'].get('index') and not any(d['exit'][k] for k in ('signals', 'trail', 'stop', 'max_hold', 'cooldown'))      # '안 씀' = 고르지 않은 것
+    d = X.spec(E, 'KR', [], {'pyramid': U.AX0['pyramid'], 'max_hold': '0', 'stop': '0', 'rs_exit': U.AX0['rs_exit']}, '2015-01-01', '2026-12-07')
+    b = E.base_spec('KR', 'v19', start='2015-01-01', end='2026-12-07')
+    assert d['entry'] == b['entry'] and d['exit']['signals'] == b['exit']['signals'] and d['exit']['trail'] == b['exit']['trail']      # 화면이 '기본' 이라 부르는 값 = 진짜 기본값
 
 
 def test_보유_기간이_지나면_판다():
@@ -56,10 +55,10 @@ def test_보유_기간이_지나면_판다():
 
 
 def test_한_칸짜리_조건은_미리_잰_전략과_같은_명세다():
-    u = 'p4|2b|US|debt:0+dist_hi:52:2+psr:5~~hold=big20,wt=mcap,every=13'
+    u = 'p4|2b|US|debt:0+dist_hi:52:2+psr:5'
     b = E.base_spec('US', 'v19', start='2014-03-01', end='2026-12-07')
     cs = [X.alts(E, f, (i, i), 'p4') for f, i in (('debt', 0), ('dist_hi:52', 2), ('psr', 5))]
-    assert X.spec(E, 'US', cs, W, '2014-03-01', '2026-12-07') == E.spec_of(u, b)
+    assert X.spec(E, 'US', cs, {}, '2014-03-01', '2026-12-07') == E.spec_of(u, b)
 
 
 def test_도움이_안_된_조건과_표본_부족을_말한다():
@@ -82,7 +81,7 @@ def test_메모리_여유가_없으면_계산하지_않는다(monkeypatch):
     monkeypatch.setattr(X, 'rss_mb', lambda: 900)
     monkeypatch.setattr(X.time, 'sleep', lambda s: None)
     assert not X.room('US') and not X.room('KR')
-    r = X.run(E, 'US', [], W, (2015, None), '2026-12-07')
+    r = X.run(E, 'US', [], {}, (2015, None), '2026-12-07')
     assert '메모리' in r['오류'] and X._HELD['m'] is None      # 주가표를 열지 않는다
     monkeypatch.setattr(X, 'rss_mb', lambda: 500)
     assert X.room('US') and X.room('KR')
@@ -138,7 +137,7 @@ def test_전체_구간인_팩터가_하나면_구간별로_편다():
             got.append(cs)
             return dict(CAGR=float(len(got) % 5), MDD=-20.0, 매도=50, BM_CAGR=2.0, BM_MDD=-30.0)
         X.run = fake
-        X.render(dict(way='big20-mcap-13', way_txt='', EX=U._ex_mod(), mkts=['US'], facs=[('psr', 'PSR', None)], sigs=['5주선 위'], rules={}, rname=lambda k: k, rlab=lambda k, v: v, logic='AND', period=(None, None), min_sell=30, plan='p4', MK=U.MK,
+        X.render(dict(EX=U._ex_mod(), mkts=['US'], facs=[('psr', 'PSR', None)], sigs=['5주선 위'], rules={}, rname=lambda k: k, rlab=lambda k, v: v, logic='AND', period=(None, None), min_sell=30, plan='p4', MK=U.MK,
                       COL=U.COL, SIG=U.SIG, short=U._short, axis=U._edge_axis, fit=U._axfit, tsrc=lambda *a, **k: None, src='', asof=''))
     import importlib
     try:
@@ -177,8 +176,8 @@ def test_뺀_달에는_전부_팔고_쉰다():
     import quant_engine as Q
     d = pd.date_range('2019-01-07', periods=150, freq='7D')
     P = Q.Panel(pd.DataFrame([('A', x, 10. + i, 10. + i, 1e12) for i, x in enumerate(d)], columns=['sym', 'date', 'open', 'close', 'marcap']))
-    s = X.spec(E, 'KR', [], {'months': '1,2,3,4,11,12', 'way': 'all-equal-1'}, '2019-01-01', '2021-12-31')
-    assert s['exposure']['rest'] and s['exposure']['mode'] == 'entry' and not s['exposure']['index']
+    s = X.spec(E, 'KR', [], {'months': '1,2,3,4,11,12'}, '2019-01-01', '2021-12-31')
+    assert s['exposure']['rest'] and s['exposure']['mode'] == 'entry'
     for mode in ('entry', 'scale'):
         r = Q.run(P, dict(start='2019-01-01', filters=[dict(field='marcap', op='>=', value=1)], rank=dict(field='marcap'), rebalance=1, max_pos=1, max_w=1.0, exit=dict(signals=[]),
                           exposure=dict(s['exposure'], mode=mode, index='')))
@@ -201,7 +200,7 @@ def test_코스피만_코스닥만_고르면_그_주에_그_시장_종목만_담
     P.sym_market = pd.DataFrame([('A', x, 'KOSPI') for x in d] + [('B', x, 'KOSDAQ' if i < 30 else 'KOSPI') for i, x in enumerate(d)], columns=['sym', 'date', 'market'])
     k, q = P.get('board:KOSPI'), P.get('board:KOSDAQ')
     assert (k['A'] == 1).all() and list(k['B']) == [0.] * 30 + [1.] * 30 and ((k + q) == 1).all().all()      # 이전 상장도 주마다 따른다
-    s = X.spec(E, 'KR', [], {'board': 'KOSDAQ', 'way': 'all-equal-1'}, '2019-01-01', '2021-12-31')
+    s = X.spec(E, 'KR', [], {'board': 'KOSDAQ'}, '2019-01-01', '2021-12-31')
     assert s['bench'] == 'KOSDAQ' and dict(field='board:KOSDAQ', op='>=', value=1) in s['filters']
     r = Q.run(P, dict(start='2019-01-01', filters=[s['filters'][-1]], rank=dict(field='marcap'), rebalance=1, max_pos=2, max_w=.5, exit=dict(signals=[])))
     assert set(r['trades'].query("구분 == '매수'")['코드']) == {'B'}
@@ -294,24 +293,30 @@ def test_자료가_없던_해의_지수_상승을_진_것으로_세지_않는다
     assert a['CAGR'] < a['BM_CAGR'] - 3 and abs(b['CAGR'] - b['BM_CAGR']) < .02
 
 
-def test_고르지_않은_규칙은_하나도_적용되지_않는다():
-    """2026-12-30 차니 "디폴트로 조건 단 하나도 두지 말고" — 방법만 고르면 순서·손절·상대강도·지수 조건·상한이 모두 없다."""
-    get = lambda r, m='US', w='big20-mcap-13': X.spec(E, m, [], dict(r, way=w), '2014-03-01', '2026-12-07')
-    for m in ('KR', 'US'):
-        s = get({}, m)
-        assert s['full'] and s['exit'] == dict(stop=0, trail=[], cooldown=0, signals=[]) and not s['exposure'].get('index') and s['max_w'] == 1.0 and s['entry'] == dict(init=1.0, pyramid=[])
-        assert (s['max_pos'], s['weight'], s['rebalance']) == (20, 'mcap', 13) and s['rank'] == dict(field='marcap', desc=True)
-        assert {f['field'] for f in s['filters']} == {'marcap'}                    # 종목 조건은 시가총액 하한뿐
-        assert s == dict(E.spec_of(f"{'p3' if m == 'KR' else 'p4'}|0|{m}|base~~hold=big20,wt=mcap,every=13", E.base_spec(m, 'v19', start='2014-03-01', end='2026-12-07')), logic=s['logic'], pct_base=s['pct_base'])
-        assert get({'index_ma': '10'}, m)['exposure']['index'] == E.base_spec(m, 'v19')['exposure']['index'] and get({'index_ma': '10'}, m)['exposure']['ma'] == 10
-    assert get({'rs_exit': '70'})['exit']['signals'] and get({'trail': '20'})['exit']['trail'] == [[0, 20.0]] and get({'max_w': '0.1'})['max_w'] == .1
-    assert get({}, w='all-equal-1')['max_pos'] > 5000 and get({}, w='small10-score-52')['rank'] == dict(field='marcap', desc=False)
+def test_2개_팩터_조합은_빈칸이_없다():
+    """PBR 자본잠식 · 미국 PER 적자 구간이 통째로 빠져 있었다(2026-12-26). 22개 팩터 231쌍의 모든 칸이 있어야 한다."""
+    import itertools
+    import pandas as pd
+    import ui_exhaustive as U
+    EX = U._ex_mod()
+    for m, p in (('KR', 'p3'), ('US', 'p4')):
+        u = pd.read_parquet(f'results/lab_real/{m}.parquet', columns=['uid'])['uid']
+        one = {x.split('|')[-1] for x in u if x.split('|')[1] == '1b'}
+        two = {frozenset(x.split('|')[-1].split('+')) for x in u if x.split('|')[1] == '2a'}
+        fs = sorted({x.rpartition(':')[0] for x in one})
+        B = {f: [f'{f}:{i}' for i in range(len(EX.bins_of(f, p)))] for f in fs}
+        assert len(fs) == 22 and all(b in one for f in fs for b in B[f])
+        assert not [(a, b) for f, g in itertools.combinations(fs, 2) for a in B[f] for b in B[g] if frozenset((a, b)) not in two]
 
 
 def test_고르는_순서를_바꾼다():
-    get = lambda r: X.spec(E, 'US', [], dict(r, way='big20-equal-4'), '2014-03-01', '2026-12-07')
-    assert list(X.ORDER) == list(U.AXV['order'])
-    assert get({'order': 'PER 낮은'})['rank'] == dict(field='per', desc=False) and get({'order': 'RS'})['exit']['signals'] == []
+    b = E.base_spec('US', 'v19', start='2014-03-01', end='2026-12-07')
+    get = lambda r: X.spec(E, 'US', [], r, '2014-03-01', '2026-12-07')
+    assert get({'order': U.AX0['order']})['rank'] == b['rank'] and list(X.ORDER) == list(U.AXV['order'])
+    assert get({'order': '시총 작은'})['rank'] == dict(field='marcap', desc=False)
+    assert X.fair({'order': ['시총 큰']})['rs_exit'] == ['0'] and get({'order': '시총 큰', 'rs_exit': '0'})['exit']['signals'] == []
+    for r in ({'order': ['RS']}, {'order': ['시총 큰'], 'rs_exit': ['70']}, {'stop': ['10']}):      # 직접 고른 매도 규칙은 건드리지 않는다
+        assert X.fair(r) is r
 
 
 def test_시총_순서가_실제_매수에_쓰인다():
@@ -352,7 +357,7 @@ def test_백분율_순위는_저장된_전략과_바로_계산이_같은_모수�
     """2026-12-28: 화면 설명은 시장 전체 순위인데 다른 조건을 통과한 종목 안에서 순위를 매기고 있었다."""
     b = E.base_spec('US', 'v19', start='2014-03-01', end='2026-12-07')
     assert E.spec_of('p4|2a|US|per:2+debt:3', b)['pct_base'] == [0] and 'pct_base' not in E.spec_of('p4|1b|US|per:2', b)
-    assert X.spec(E, 'US', [X.alts(E, 'per', (2, 2), 'p4'), X.alts(E, 'debt', (3, 3), 'p4')], W, '2014-03-01', '2026-12-07')['pct_base'] == [0]
+    assert X.spec(E, 'US', [X.alts(E, 'per', (2, 2), 'p4'), X.alts(E, 'debt', (3, 3), 'p4')], {}, '2014-03-01', '2026-12-07')['pct_base'] == [0]
 
 
 def test_보유_이력을_남겨도_계산_결과는_같다():

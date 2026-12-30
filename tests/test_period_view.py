@@ -124,7 +124,7 @@ def test_기간을_고르면_자료가_없는_칸은_빈칸이고_원본은_그�
 
 def test_자료가_없거나_깨지면_지어내지_않는다(tmp_path, monkeypatch):
     monkeypatch.setattr(UE, 'YDIR', str(tmp_path))
-    monkeypatch.setattr(UE, 'WAYS', str(tmp_path))
+    monkeypatch.setattr(UE, 'REAL', str(tmp_path))
     (tmp_path / 'KR.json').write_text('{깨짐', encoding='utf-8')
     assert UE._years.__wrapped__(()) == {}
     assert UE._period_pick({}, ['KR']) == (None, None)
@@ -174,7 +174,7 @@ def test_연도별_자료_파일이_바뀌면_캐시도_바뀐다(monkeypatch, t
     """2026-12-25 — 인자 이름이 _key 라 캐시가 파일 시각을 무시했고, 배포한 한국 자료가 화면에 안 나왔다."""
     UE._years.clear()
     monkeypatch.setattr(UE, 'YDIR', str(tmp_path))
-    monkeypatch.setattr(UE, 'WAYS', str(tmp_path))
+    monkeypatch.setattr(UE, 'REAL', str(tmp_path))
     assert UE._years((1.0,)) == {}
     monkeypatch.undo()
     assert 'US' in UE._years((2.0,))

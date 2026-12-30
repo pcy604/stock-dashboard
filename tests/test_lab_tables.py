@@ -31,12 +31,53 @@ def _fn_src(name: str) -> str:
     raise AssertionError(f'{name} 가 없다 — 이름이 바뀌었으면 검사도 같이 고쳐야 한다')
 
 
+def test_기준값_열은_숫자다():
+    """표 칸에 문자열 숫자를 넣지 않는다."""
+    src = _fn_src('_f_cap')
+    assert '_fmt(x[' not in src, '기준값에 _fmt(=문자열)를 다시 넣었다 — 정렬이 사전순이 된다'
+    assert "float(x['제한'])" in src, '기준값을 float 로 넣지 않는다'
+
+
+def test_조건없음은_결측이_아니라_비고다():
+    """「조건 없음」은 **뜻이 있는 줄**이다 — 값이 비었다고 '-' 로 뭉뚱그리면 못 찾는다."""
+    src = _fn_src('_f_cap')
+    assert "'비고'" in src and '조건 없음' in src, '조건 없음 줄을 구분할 방법이 사라졌다'
+
+
+def test_기준값_머리행에_단위가_붙는다():
+    src = _fn_src('_f_cap')
+    assert '_funit(key)' in src, '단위를 머리행에 붙이지 않는다(CLAUDE.md ③)'
+    assert re.search(r"_cv\s*=\s*f'\{nm\} \{op\}'", src), '열 이름을 한 곳에서 만들지 않는다'
+
+
+def test_단위는_한_곳에서만_온다():
+    """단위를 손으로 적지 않는다 — `quant_engine.FIELDS` 가 정본이다."""
+    src = _fn_src('_funit')
+    assert 'Q.FIELDS' in src, '단위를 FIELDS 가 아닌 데서 가져온다'
+    import quant_engine as Q
+    import ui_exhaustive as U
+    assert U._funit('per') == '배' and U._funit('roe') == '%' and U._funit('opm') == '%'
+    assert U._funit('ma_gap:20') == '%', '파라미터가 붙은 키도 단위를 찾아야 한다'
+    #   뜻 없는 단위는 붙이지 않는다 — `(0/1)` 머리행은 읽는 사람에게 아무것도 알려 주지 않는다
+    assert U._funit('acc') == '' and U._funit('macd_hist') == ''
+    assert U._funit('없는키') == '', '모르는 키에 단위를 지어내면 안 된다'
+    assert Q.FIELDS['per'][1] == '배'          # 정본이 바뀌면 이 검사도 같이 깨져야 한다
+
+
 def test_진척도_열은_칠하지_않는다():
     """연구실에서 나온 색 결함 — 진행률이 성적처럼 초록이었다."""
     import pandas as pd
     import table_ui as T
     plan = T.color_plan(pd.DataFrame({'진행(%)': [100.0, 50.0], 'CAGR(%)': [12.0, -3.0]}))
     assert '진행(%)' not in plan and 'CAGR(%)' in plan
+
+
+def test_그_검사가_장식이_아니다():
+    """되돌리면 잡히는지 — 이번 세션에 장식 테스트 7회."""
+    src = _fn_src('_f_cap')
+    assert "_fmt(x['제한'], 1)" not in src          # 되돌린 모양
+    bad = "f'{nm} {op}': ('조건 없음' if x['제한'] is None else _fmt(x['제한'], 1))"
+    assert bad not in SRC, '옛 코드가 그대로 남아 있다'
 
 
 def test_모든_차트가_axfit_을_거친다():
@@ -61,3 +102,15 @@ def test_axfit_이_실제로_automargin_을_건다():
     assert not f.layout.xaxis.automargin and not f.layout.yaxis.automargin
     U._axfit(f)
     assert f.layout.xaxis.automargin and f.layout.yaxis.automargin
+
+
+def test_축_제목에_단위가_있다():
+    """CLAUDE.md — 칸이 아니라 **머리행·축**에 단위. PBO 는 확률이라 % 로 읽는다."""
+    #   ⚠️ 단위가 따옴표 **밖**에 붙는 축이 있다(`… + (f' ({_u})' if _u else '')`) —
+    #      문자열 리터럴만 보면 그걸 놓치고 좋은 코드에서 실패한다(실측).
+    lines = [ln for ln in SRC.splitlines() if re.search(r"title=f?'", ln)]
+    axis = [ln for ln in lines if any(k in ln for k in ('CAGR', 'MDD', 'PBO', '기준값', '폭'))]
+    assert len(axis) >= 4, f'축 제목을 {len(axis)}개밖에 못 찾았다 — 검사가 깨졌다'
+    for ln in axis:
+        assert any(u in ln for u in ('(%)', '(배)', '({_u})', '(표본')), \
+            f'단위 없는 축 제목: {ln.strip()[:90]!r}'

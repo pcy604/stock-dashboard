@@ -12,10 +12,12 @@ SRC = (Path(__file__).resolve().parents[1] / 'ui_exhaustive.py').read_text(encod
 RENDER = SRC[SRC.index('\ndef render('):]
 
 
-def test_결론_그래프_목록_자세히_순서로_보인다():
-    assert RENDER.index('_headline(') < RENDER.index('_charts(DP') < RENDER.index('_tops(DP') < RENDER.index('자세히 보기') < RENDER.index('_limits(D')
+def test_작업_기록은_고를_때만_보인다():
+    head = RENDER[:RENDER.rindex('_conditions_banner()')]
+    assert "more == '측정 기록'" in head.rstrip().splitlines()[-1], head[-200:]
+    i = RENDER.index('_headline(')
+    assert i < RENDER.index('_charts(DP') < RENDER.index('_tops(DP') < RENDER.index('_kpi(D')
     assert 'st.expander' not in RENDER.split('_tops(DP')[1], '목록 아래에 접는 상자가 다시 쌓였다(2026-12-25 차니 "보기 안 좋아")'
-    assert '_conditions_banner' not in RENDER and '출발 규칙' not in open(U.__file__, encoding='utf-8').read().split('def _factor_view')[1]
 
 
 def test_합본에_지수가_비어도_시장별_파일에서_채운다(monkeypatch, tmp_path):
@@ -47,9 +49,11 @@ def test_늦게_시작한_전략은_자기_기간의_지수와_견준다(monkeyp
 
 
 def test_운용_규칙에_코드_이름이_보이지_않는다():
-    t = U._rule_txt('p3|2a|KR|rsi:14:7+per:2~~hold=big20,wt=score,every=13')
-    assert t == '시총 큰 순 20종목 · 시가총액 × 모멘텀 점수 · 13주마다 교체' and '기본' not in t       # 적용하지 않은 규칙(손절·상대강도·지수 조건)은 적지 않는다
-    assert U._rule_txt('p3|0|KR|base~~hold=all,wt=equal,every=1') == '조건에 맞는 종목 전부 · 같은 금액 · 매주 교체'
+    t = U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35')
+    assert t.startswith('3종목 · 종목당 최대 50% · ') and '2주마다 교체 · 고점 -35% 매도' in t
+    b = U._rule_txt('p3|2a|KR|rsi:14:7')                 # 바꾸지 않은 규칙도 값으로 적는다 — '기본' 이라는 말은 없다
+    assert '기본' not in b and b.startswith('10종목 · 종목당 최대 30%') and '고점 -20% 매도 · RS 70 미만 매도 · 지수 5주선 위에서만 매수' in b
+    assert '안 씀' in U._rule_txt('p3|4a|KR|x:1:1~trail=0')
 
 
 def _uids(*u):
@@ -69,26 +73,17 @@ def test_팩터_신호_운용_규칙을_한꺼번에_묶는다(monkeypatch):
     assert m({'per': None}, [], {'max_pos': []}) == [False, False, False, True], '값을 안 고른 규칙은 조건이 아니다'
 
 
-def test_고르지_않은_규칙은_모두_안_씀이다():
-    """2026-12-30 차니 "디폴트로 조건 단 하나도 두지 말고"."""
-    import ui_steps as X
-    assert all(U._ax_label(k, v) in ('안 씀', '제한 없음', '바로 가능', '전체', '100%', '안 함(한 번에 매수)') for k, v in U.AX0.items()), U.AX0
-    assert set(X.VALUES) - {'order', 'max_pos'} == set(U.AX0) and not [k for k in X.VALUES if k in ('weight', 'rebalance')]
-    r = U._rule_values(_uids('p3|3|KR|rsi:14:7~20주선 위~hold=all,wt=equal,every=1', 'p3|1b|KR|rsi:14:7~~hold=all,wt=equal,every=1'))['KR']
-    assert r == {'sig': ['20주선 위'], 'ax': {}}
+def test_고를_수_있는_값은_장부에_있는_값과_기본값뿐이다(monkeypatch):
+    monkeypatch.setattr(U, '_ax_base', lambda m: {'max_pos': '10', 'trail': '20'})
+    r = U._rule_values(_uids('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3', 'p3|2a|KR|rsi:14:7'))['KR']
+    assert r == {'sig': ['20주선 위'], 'ax': {'max_pos': ['3', '10']}}
 
 
-def test_방법을_고르기_전에는_성적을_읽지_않는다(monkeypatch):
-    """담을 종목·비중·교체 주기 셋을 모두 골라야 한다 — 미리 골라 둔 방법이 없다."""
-    EX = U._ex_mod()
-    assert list(U.HOLD) == list(EX.HOLD) and tuple(U.WT) == EX.WT and tuple(map(int, U.EVERY)) == EX.EVERY
-    S = {}
-    monkeypatch.setattr(U.st, 'session_state', S)
-    for k, v in (('exh_way_hold', 'big20'), ('exh_way_wt', 'mcap')):
-        S[k] = v
-        assert U._way() == '' and not U._fetch('KR') and not U._has_real('KR')
-    S['exh_way_every'] = '13'
-    assert U._way() == 'big20-mcap-13' and EX.way_of('p3|1b|KR|per:2~~hold=big20,wt=mcap,every=13') == U._way_dict()
+def test_기본값은_출발_규칙과_같다():
+    b = U._ex_mod().base_spec('KR', 'v19')
+    g = U._ax_base('KR')
+    assert (g['max_pos'], g['max_w'], g['rebalance'], g['trail']) == (str(b['max_pos']), str(b['max_w']), str(b['rebalance']), str(b['exit']['trail'][0][1]))
+    assert set(g) == set(U.AXES), '기본값을 모르는 규칙이 있다'
 
 
 def test_새_결과가_있는_시장에_옛_결과가_섞이지_않는다():
@@ -174,20 +169,16 @@ def test_점과_표를_누르면_매매_내역이_열린다():
     assert '_deals(uid, m' in inspect.getsource(U._picked) and '_deals(_u, _m' in inspect.getsource(U._tops)
 
 
-def test_나눠_둔_조각을_빠짐없이_읽는다(monkeypatch, tmp_path):
-    """2026-12-26 — 팩터 4개부터는 파일을 나눴다. 조각 하나가 화면에서 빠지면 그 개수의 조합이 '이력 없음' 이 된다. 보관한 옛 결과(꼴이 같다)를 고른 방법의 자리에 놓고 본다."""
+def test_나눠_둔_조각을_빠짐없이_읽는다():
+    """2026-12-26 — 팩터 4개부터는 파일을 나눴다. 조각 하나가 화면에서 빠지면 그 개수의 조합이 '이력 없음' 이 된다."""
     import glob
     import json
     import pyarrow.parquet as pq
-    os.makedirs(tmp_path / 'all-equal-1')
+    import ui_exhaustive as U
     for m in ('KR', 'US'):
-        os.symlink(os.path.join(U.ROOT, 'results', 'lab_real'), tmp_path / 'all-equal-1' / m)
-    monkeypatch.setattr(U, 'WAYS', str(tmp_path))
-    monkeypatch.setattr(U, '_way', lambda: 'all-equal-1')
-    for m in ('KR', 'US'):
-        fs = [f for f in glob.glob(os.path.join(U._rdir(m), m + '*.parquet'))]
-        assert sorted(fs) == sorted(U._real_files(m)) and max(map(os.path.getsize, fs)) < 95e6
-        meta = json.load(open(os.path.join(U._rdir(m), m + '.json'), encoding='utf-8'))
+        fs = [f for f in glob.glob(os.path.join(U.REAL, m + '*.parquet'))]
+        assert sorted(fs) == sorted(U._real_files(m)) and max(map(os.path.getsize, fs)) < 95e6      # GitHub 파일 한도 100MB
+        meta = json.load(open(os.path.join(U.REAL, m + '.json'), encoding='utf-8'))
         assert sum(pq.read_metadata(f).num_rows for f in fs) + sum(meta['thin'].values()) == meta['cells']
         y = U._years(U._ykey(), 2024, 2025)[m]
         assert y['uid'].is_unique and len(y['uid']) == len(y['A']['r'])
@@ -198,8 +189,10 @@ def test_목록은_조건을_종류별로_나누고_개수를_적는다():
     c = U._split_cols('p3|3|KR|rsi:14:7+per:2+roe:2~20주선 위+흑자전환')
     assert list(c) == list(U._SPLIT_W) and c['조건'] == 5
     assert c['밸류에이션'].startswith('PER') and c['펀더멘털'].startswith('ROE') and c['시장 지표'].startswith('RSI') and c['신호'] == '흑자 전환 + 20주선 위'
-    a = U._split_cols('p3|3|KR|rsi:14:7~20주선 위~hold=small10,wt=equal,every=4')
-    assert a['매수 규칙'] == '시총 작은 순 10종목 · 같은 금액 · 4주마다 교체' and a['매도 규칙'] == '-' and a['밸류에이션'] == '-' and a['규칙'] == 3
+    a = U._split_cols('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35')
+    assert '3종목' in a['매수 규칙'] and '고점 -35% 매도' in a['매도 규칙'] and a['밸류에이션'] == '-'
+    n = sum(len(a[k].split(' · ')) for k in ('매수 규칙', '매도 규칙'))
+    assert a['규칙'] == n == len(U._rule_txt('p3|4c|KR|rsi:14:7~20주선 위~max_pos=3,max_w=0.5,rebalance=2,trail=35').split(' · '))
 
 
 def test_자산_그래프는_고른_기간의_바로_앞_주를_100으로_맞춘다():
@@ -267,7 +260,7 @@ def test_공개_화면에_파일_이름과_내부_이름과_옛_구간_설명이
     doc = {id(n.value) for n in ast.walk(t) if isinstance(n, ast.Expr)}
     txt = [n.value for n in ast.walk(t) if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc]
     assert not [x for x in txt if '5×5' in x or '같은 결과(개)' in x or ('차니' in x and '*' not in x)]
-    assert '.py' not in U.SRC_PUB and U._nbins()[0].isdigit()
+    assert '.py' not in U.SRC + U.SRC_PUB + U.SRC_F and U._nbins()[0].isdigit()
 
 
 def test_표의_칸_폭은_내용에_맞춰_좁고_긴_글은_상한에서_멈춘다():
