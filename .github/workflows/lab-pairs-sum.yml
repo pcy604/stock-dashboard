@@ -19,7 +19,7 @@ jobs:
       max-parallel: 1
       matrix:
         include:
-          - {run: 52719480498, input: QM, pat: 'q_*', py: summ.py, out: pairsm.json, n: 40}
+          - {run: 52699526833, input: Q, pat: 'p_*', py: sum2.py, out: pairs.json, n: 88, more: 52748024159}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,6 +29,7 @@ jobs:
         run: |
           set -o pipefail; W=/home/runner/w; mkdir -p $W/p $W/q
           for i in 1 2 3 4; do gh run download ${{ matrix.run }} -p '${{ matrix.pat }}' -D $W/p && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download ${{ matrix.more }} -n p_US_2 -D $W/p/p_US_2 && break; sleep 20; done
           for i in 1 2 3 4; do gh run download ${{ matrix.run }} -n ${{ matrix.input }} -D $W/q && break; sleep 20; done
           n=$(find $W/p -name '*.npz' | wc -l); echo "조각 $n"; test $n -eq ${{ matrix.n }}
           python -W ignore research/lab_rules/${{ matrix.py }} $W/p $W/q; cp $W/p/${{ matrix.out }} research/lab_rules/out/; ls -la research/lab_rules/out
