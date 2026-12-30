@@ -25,10 +25,10 @@ jobs:
         run: |
           set -o pipefail; mkdir -p $RW/db $RW/nf/pk; M=${{ matrix.m }}; g(){ for i in 1 2 3 4; do gh release download $1 -p "$2" -D $3 --clobber && return; sleep 20; done; return 1; }
           g quant-panel lab_panel_$M.parquet $RW/db
-          if [ $M = KR ]; then mkdir -p data/kr_bulk; for f in multi_acnt krx_flows krx_fund krx_short dart_hist_parsed dart_hist_index; do g kr-bulk $f.parquet data/kr_bulk; done; python tools/kr_fund_unified.py --dl data/kr_bulk | tail -3; mv data/kr_bulk/{multi_acnt,krx_flows,krx_fund,krx_short}.parquet $RW/db/; U=data/kr_fund_unified.parquet
+          if [ $M = KR ]; then mkdir -p data/kr_bulk; for f in multi_acnt krx_flows krx_fund krx_short dart_hist_parsed dart_hist_index dart_hist_delisted_parsed dart_hist_delisted_index; do g kr-bulk $f.parquet data/kr_bulk; done; python tools/kr_fund_unified.py --dl data/kr_bulk | tail -3; mv data/kr_bulk/{multi_acnt,krx_flows,krx_fund,krx_short}.parquet $RW/db/; U=data/kr_fund_unified.parquet
           else g sec-fsds 'fsds_*.parquet' $RW/db; g hist-data 'us_actions.parquet' $RW/db; g hist-data 'sec_insider_ps.parquet' $RW/db; g market-db market.db.gz $RW/db; gunzip $RW/db/market.db.gz; U=; fi
-          L=research/lab_rules; cp $L/sim2.py $RW/nf/
-          python -W ignore $L/newf.py $M $RW/db $RW/nf $U 2>&1 | sed /WARN/d; python -W ignore $L/data2.py $M $RW/nf 2>&1 | sed /WARN/d; python -W ignore $L/fills.py $M 2>&1 | sed /WARN/d; python -W ignore $L/pack3.py $M 2>&1 | sed /WARN/d; ls -la $RW/nf/pk; test -s $RW/nf/pk/L_$M.npz
+          [ $M = KR ] && WANT=52223796 || WANT=50868079; L=research/lab_rules; cp $L/sim2.py $RW/nf/
+          python -W ignore $L/newf.py $M $RW/db $RW/nf $U 2>&1 | sed /WARN/d; python -W ignore $L/data2.py $M $RW/nf 2>&1 | sed /WARN/d | tee d2.log; H=$(grep '표시 합계' d2.log | awk '{print $NF}'); python -c "import sys;a,b=map(int,sys.argv[1:]);print('기준과 차이',a/b-1);sys.exit(abs(a/b-1)>2e-4)" $H $WANT; python -W ignore $L/fills.py $M 2>&1 | sed /WARN/d; python -W ignore $L/pack3.py $M 2>&1 | sed /WARN/d; ls -la $RW/nf/pk; test -s $RW/nf/pk/L_$M.npz
       - uses: actions/upload-artifact@v4
         with: {name: 'L_${{ matrix.m }}', path: '/home/runner/w/nf/pk/*', retention-days: 2, compression-level: 0}
   measure:
