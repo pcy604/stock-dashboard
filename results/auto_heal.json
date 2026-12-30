@@ -7,10 +7,10 @@
    "tries": 4
   },
   "index-valuation-long": {
-   "at": 1798500876.583624,
-   "date": "2026-12-28",
+   "at": 1798595915.1040275,
+   "date": "2026-12-30",
    "ok": true,
-   "tries": 2
+   "tries": 3
   }
  },
  "escalate": [
@@ -18,5 +18,5 @@
   "live-plan"
  ],
  "manual": [],
- "checked": "2026-12-29 03:58"
+ "checked": "2026-12-30 01:58"
 }
