@@ -1,0 +1,35 @@
+# 두 개 조합 가운데 전체 기간 성적이 지수보다 나은 전략을 다시 재어 최근 성적·매도 횟수·건강도를 붙인다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-grade2
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-grade2.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ["W KR 0 1", "W US 0 6", "W US 1 6", "W US 2 6", "W US 3 6", "W US 4 6", "W US 5 6", "M KR 0 1", "M US 0 3", "M US 1 3", "M US 2 3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy numba
+      - name: 채점
+        run: |
+          set -eo pipefail; set -- ${{ matrix.job }}; mkdir -p /home/runner/w/q /home/runner/w/p; cd /home/runner/w
+          if [ $1 = M ]; then R=52719480498; I=QM; X=q; else R=52699526833; I=Q; X=p; fi
+          for i in 1 2 3 4; do gh run download $R -n $I -D q && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download $R -p "${X}_$2_*" -D p && break; sleep 20; done; if [ $1$2 = WUS ]; then for i in 1 2 3 4; do gh run download 52748024159 -n p_US_2 -D p/p_US_2 && break; sleep 20; done; fi; n=$(find p -name '*.npz' | wc -l); echo $n; case $1$2 in WKR) test $n -eq 56;; WUS) test $n -eq 32;; MKR) test $n -eq 24;; MUS) test $n -eq 16;; esac
+          python -W ignore $GITHUB_WORKSPACE/research/lab_rules/grade.py $1 $2 $3 $4 q p; echo "N=$1_$2_$3" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'g_${{ env.N }}', path: '/home/runner/w/g_*', retention-days: 30, compression-level: 0}
