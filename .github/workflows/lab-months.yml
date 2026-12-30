@@ -1,0 +1,49 @@
+# 월간 신호 × 기존 항목 전부. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-months
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-months.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q -r requirements.txt numba
+      - name: 월간 막대와 신호
+        run: |
+          set -o pipefail; export MW=/home/runner/q; mkdir -p $MW/px $MW/out results; for i in 1 2 3 4; do gh run download 52699526833 -n Q -D $MW && break; sleep 20; done
+          gh release download kr-bulk -p 'px-*.parquet' -D $MW/px; gh release download quant-panel -p lab_panel_US.parquet -D results
+          for m in KR US; do python -W ignore research/lab_rules/mbuild.py $m 2>&1 | sed /WARN/d; python -W ignore research/lab_rules/mpack.py $m; done; mv $MW/[LS]M_* $MW/out/; ls -la $MW/out
+      - uses: actions/upload-artifact@v4
+        with: {name: QM, path: '/home/runner/q/out/*', retention-days: 14, compression-level: 0}
+  measure:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ["KR 0 24", "KR 1 24", "KR 2 24", "KR 3 24", "KR 4 24", "KR 5 24", "KR 6 24", "KR 7 24", "KR 8 24", "KR 9 24", "KR 10 24", "KR 11 24", "KR 12 24", "KR 13 24", "KR 14 24", "KR 15 24", "KR 16 24", "KR 17 24", "KR 18 24", "KR 19 24", "KR 20 24", "KR 21 24", "KR 22 24", "KR 23 24", "US 0 16", "US 1 16", "US 2 16", "US 3 16", "US 4 16", "US 5 16", "US 6 16", "US 7 16", "US 8 16", "US 9 16", "US 10 16", "US 11 16", "US 12 16", "US 13 16", "US 14 16", "US 15 16"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas numba
+      - name: 재기
+        run: |
+          set -- ${{ matrix.job }}; mkdir w; cp research/lab_rules/{pairm,simm}.py w/; cd w
+          for i in 1 2 3 4; do gh run download $GITHUB_RUN_ID -n QM && break; sleep 20; done
+          python -W ignore pairm.py "$@"; echo "N=$1_$2" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'q_${{ env.N }}', path: 'w/q_*', retention-days: 30, compression-level: 0}
