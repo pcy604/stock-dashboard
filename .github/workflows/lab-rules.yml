@@ -1,0 +1,59 @@
+# 조건 × 운용 규칙 전체 측정(2026-12-30). 입력은 기존 릴리스 원본에서 만들고(prep), 결과는 작업 산출물(30일).
+name: lab-rules
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/lab-rules-run]
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy: {matrix: {m: [KR, US]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q -r requirements.txt numba
+      - name: 입력 만들기
+        env: {RW: /home/runner/w}
+        run: |
+          mkdir -p $RW/db $RW/nf/pk; M=${{ matrix.m }}; g(){ for i in 1 2 3 4; do gh release download $1 -p "$2" -D $3 --clobber && return; sleep 20; done; return 1; }
+          g quant-panel lab_panel_$M.parquet $RW/db
+          if [ $M = KR ]; then mkdir -p data/kr_bulk; for f in multi_acnt krx_flows krx_fund krx_short dart_hist_parsed dart_hist_index; do g kr-bulk $f.parquet data/kr_bulk; done; python tools/kr_fund_unified.py --dl data/kr_bulk | tail -3; mv data/kr_bulk/{multi_acnt,krx_flows,krx_fund,krx_short}.parquet $RW/db/; U=data/kr_fund_unified.parquet
+          else g sec-fsds 'fsds_*.parquet' $RW/db; g hist-data 'us_actions.parquet' $RW/db; g hist-data 'sec_insider_ps.parquet' $RW/db; g market-db market.db.gz $RW/db; gunzip $RW/db/market.db.gz; U=; fi
+          L=research/lab_rules; cp $L/sim2.py $RW/nf/
+          python -W ignore $L/newf.py $M $RW/db $RW/nf $U 2>&1 | grep -v WARN; python -W ignore $L/data2.py $M $RW/nf 2>&1 | grep -v WARN; python -W ignore $L/fills.py $M 2>&1 | grep -v WARN; python -W ignore $L/pack3.py $M 2>&1 | grep -v WARN; ls -la $RW/nf/pk; test -s $RW/nf/pk/L_$M.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: 'L_${{ matrix.m }}', path: '/home/runner/w/nf/pk/*', retention-days: 2, compression-level: 0}
+  measure:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ["KR 2 0 2 15000","KR 2 1 2 15000","US 2 0 2 15000","US 2 1 2 15000",
+              "KR 1 0 8","KR 1 1 8","KR 1 2 8","KR 1 3 8","KR 1 4 8","KR 1 5 8","KR 1 6 8","KR 1 7 8",
+              "US 1 0 6","US 1 1 6","US 1 2 6","US 1 3 6","US 1 4 6","US 1 5 6",
+              "KR 3 0 6 6000000","KR 3 1 6 6000000","KR 3 2 6 6000000","KR 3 3 6 6000000","KR 3 4 6 6000000","KR 3 5 6 6000000",
+              "US 3 0 6 6000000","US 3 1 6 6000000","US 3 2 6 6000000","US 3 3 6 6000000","US 3 4 6 6000000","US 3 5 6 6000000"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas numba
+      - name: 재기
+        env: {LIM: '3000'}
+        run: |
+          set -- ${{ matrix.job }}; mkdir w; cp research/lab_rules/{all,sim2}.py w/; cd w
+          for i in 1 2 3 4; do gh run download $GITHUB_RUN_ID -n L_$1 && break; sleep 20; done
+          python -W ignore all.py "$@"; rm L_*; echo "N=$1_$2_$3" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'r_${{ env.N }}', path: 'w/*_*.*', retention-days: 30, compression-level: 0}
