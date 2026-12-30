@@ -1,0 +1,37 @@
+# 두 개 조합·월간 짝짓기 결과를 모아 요약만 커밋한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-pairs-sum
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-pairs-sum.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  sum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - {run: 52719480498, input: QM, pat: 'q_*', py: summ.py, out: pairsm.json, n: 40}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy
+      - name: 모으기
+        run: |
+          set -o pipefail; W=/home/runner/w; mkdir -p $W/p $W/q
+          for i in 1 2 3 4; do gh run download ${{ matrix.run }} -p '${{ matrix.pat }}' -D $W/p && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download ${{ matrix.run }} -n ${{ matrix.input }} -D $W/q && break; sleep 20; done
+          n=$(find $W/p -name '*.npz' | wc -l); echo "조각 $n"; test $n -eq ${{ matrix.n }}
+          python -W ignore research/lab_rules/${{ matrix.py }} $W/p $W/q; cp $W/p/${{ matrix.out }} research/lab_rules/out/; ls -la research/lab_rules/out
+      - name: 커밋
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out; git commit -m "요약: ${{ matrix.out }}" && git pull --rebase && git push

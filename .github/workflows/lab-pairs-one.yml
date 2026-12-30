@@ -1,0 +1,33 @@
+# 서버가 끊겨 실패한 묶음 하나(US 2/32)만 다시 잰다.
+name: lab-pairs-one
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-pairs-one.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ["US 2 32"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas numba
+      - name: 재기
+        run: |
+          set -- ${{ matrix.job }}; mkdir w; cp research/lab_rules/{pair,sim3}.py w/; cd w
+          for i in 1 2 3 4; do gh run download 52699526833 -n Q && break; sleep 20; done
+          python -W ignore pair.py "$@"; echo "N=$1_$2" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'p_${{ env.N }}', path: 'w/p_*', retention-days: 30, compression-level: 0}
