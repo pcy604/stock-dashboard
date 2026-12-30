@@ -2,8 +2,6 @@
 name: lab-rules
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/lab-rules-run]
 permissions:
   contents: read
   actions: read

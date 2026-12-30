@@ -1,0 +1,35 @@
+# lab-rules 결과 집계와 이긴 전략의 이유 확인. 작은 요약(JSON)만 이 브랜치에 남긴다.
+name: lab-rules-sum
+on:
+  push:
+    branches: [claude/lab-rules-run]
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  SRC: '52675824698'
+  RW: /home/runner/w
+jobs:
+  sum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q -r requirements.txt numba
+      - name: 받기
+        run: |
+          mkdir -p $RW/nf/pk $RW/r; for m in KR US; do gh run download $SRC -n L_$m -D $RW/nf/pk; done; cp research/lab_rules/sim2.py $RW/nf/pk/; gh run download $SRC -p 'r_*' -D $RW/r; ls $RW/r | wc -l; df -h . | tail -1
+      - name: 집계
+        run: |
+          O=research/lab_rules/out; mkdir -p $O; python -W ignore research/lab_rules/ana.py $RW/r; cp $RW/r/sum.json $O/; python -W ignore research/lab_rules/cand.py $RW/r; cp $RW/r/cand_*.json $O/
+      - name: 이유 확인
+        run: |
+          O=research/lab_rules/out; for m in KR US; do for k in cand rnd; do python -W ignore research/lab_rules/cause.py $m $RW/r/${k}_$m.json $O/cause_${k}_$m.json 2>&1 | sed /WARN/d | tail -5; done; done
+      - name: 남기기
+        if: always()
+        run: |
+          git config user.name github-actions; git config user.email github-actions@github.com; git add research/lab_rules/out; git commit -qm "측정 요약" || exit 0; git push
