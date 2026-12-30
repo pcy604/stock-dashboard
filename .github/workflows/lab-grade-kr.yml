@@ -1,0 +1,35 @@
+# 두 개 조합 가운데 전체 기간 성적이 지수보다 나은 전략을 다시 재어 최근 성적·매도 횟수·건강도를 붙인다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-grade-kr
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-grade-kr.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ["M US 4 6", "M US 5 6", "W KR 0 80", "W KR 1 80", "W KR 2 80", "W KR 3 80", "W KR 4 80", "W KR 5 80", "W KR 6 80", "W KR 7 80", "W KR 8 80", "W KR 9 80", "W KR 10 80", "W KR 11 80", "W KR 12 80", "W KR 13 80", "W KR 14 80", "W KR 15 80", "W KR 16 80", "W KR 17 80", "W KR 18 80", "W KR 19 80", "W KR 20 80", "W KR 21 80", "W KR 22 80", "W KR 23 80", "W KR 24 80", "W KR 25 80", "W KR 26 80", "W KR 27 80", "W KR 28 80", "W KR 29 80", "W KR 30 80", "W KR 31 80", "W KR 32 80", "W KR 33 80", "W KR 34 80", "W KR 35 80", "W KR 36 80", "W KR 37 80", "W KR 38 80", "W KR 39 80", "W KR 40 80", "W KR 41 80", "W KR 42 80", "W KR 43 80", "W KR 44 80", "W KR 45 80", "W KR 46 80", "W KR 47 80", "W KR 48 80", "W KR 49 80", "W KR 50 80", "W KR 51 80", "W KR 52 80", "W KR 53 80", "W KR 54 80", "W KR 55 80", "W KR 56 80", "W KR 57 80", "W KR 58 80", "W KR 59 80", "W KR 60 80", "W KR 61 80", "W KR 62 80", "W KR 63 80", "W KR 64 80", "W KR 65 80", "W KR 66 80", "W KR 67 80", "W KR 68 80", "W KR 69 80", "W KR 70 80", "W KR 71 80", "W KR 72 80", "W KR 73 80", "W KR 74 80", "W KR 75 80", "W KR 76 80", "W KR 77 80", "W KR 78 80", "W KR 79 80"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy numba
+      - name: 채점
+        run: |
+          set -eo pipefail; set -- ${{ matrix.job }}; mkdir -p /home/runner/w/q /home/runner/w/p; cd /home/runner/w
+          if [ $1 = M ]; then R=52719480498; I=QM; X=q; else R=52699526833; I=Q; X=p; fi
+          for i in 1 2 3 4; do gh run download $R -n $I -D q && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download $R -p "${X}_$2_*" -D p && break; sleep 20; done; ls p | wc -l
+          python -W ignore $GITHUB_WORKSPACE/research/lab_rules/grade.py $1 $2 $3 $4 q p; echo "N=$1_$2_$3" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'g_${{ env.N }}', path: '/home/runner/w/g_*', retention-days: 30, compression-level: 0}

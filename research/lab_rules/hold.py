@@ -26,10 +26,10 @@ def met(EQ,s0,ix,ye):                                   # 0 전체수익 1 전�
         for t in range(s,W-h):r+=1;q+=e[t+h]/max(e[t],1e-12)>ix[t+h]/ix[t]
         if r:o[g,9]=q/r
     return o
-wy=np.array(WY);BS=8;OUT=[];ID=[];T0=time.time();ixm={};N=len(my);F=np.zeros((N,6),'float32');WC=np.zeros((len(KT),NW,3));FN=np.zeros(9,np.int64);FP=np.zeros(9,np.int64);PT={}
+wy=np.array(WY);BS=8;od3=od[:3].copy();CA=np.full((BS,3,W,od.shape[2]),-1,od.dtype);OUT=[];ID=[];T0=time.time();ixm={};N=len(my);F=np.zeros((N,6),'float32');WC=np.zeros((len(KT),NW,3));FN=np.zeros(9,np.int64);FP=np.zeros(9,np.int64);PT={}
 for b in range(0,N,BS):
     g=my[b:b+BS];sp=[spec(P[x]) for x in g];L=len(g);PP=np.repeat(np.array([s[0] for s in sp]),NW,0);r=np.repeat(np.array([s[2] for s in sp]),NW,0);w=np.tile(wy,(L,1));r[:,0]=w[:,0];r[:,1]=w[:,1];r[:,2]=0;r[:,3]=0;r[:,7]=w[:,2];r[:,8]=w[:,3];s=np.where(PP>=0,S0[PP],0).max(1);t=len(PP);o=np.zeros((t,6));E=np.zeros((t,W));y=np.full((t,NY),np.nan);d=np.zeros((t,NY))
-    Z.run(A,PP,PP,np.repeat(np.array([s_[1] for s_ in sp]),NW),np.full((t,2),-1),od,r,D,cost,1,s,ye,o,y,d,E);v=met(E,s,ix,ye);assert np.allclose(v[:,:2],o[:,:2],atol=1e-6)
+    Z.cand(A,PP[::NW],np.array([s_[1] for s_ in sp]),od3,CA[:L]);nb.set_parallel_chunksize(12);Z.run(CA[:L],NW,r,D,cost,s,ye,o,y,d,E);nb.set_parallel_chunksize(0);v=met(E,s,ix,ye);assert np.allclose(v[:,:2],o[:,:2],atol=1e-6)
     for q in np.unique(s):
         if q not in ixm:ixm[int(q)]=met(ix[None],np.array([q]),ix,ye)[0]
     I=np.repeat(np.array([ixm[int(q)] for q in s[::NW]]),NW,0);up=v[:,0]>I[:,0];bo=up&(v[:,1]>I[:,1]);n5=o[:,4]>=5;C2=lambda x:x.reshape(L,NW);nbr=np.repeat(C2(up).mean(1),NW)

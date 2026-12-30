@@ -17,6 +17,12 @@ def on(stt,g,t):S=stt.shape[0];return stt[g,t] if g<S else not stt[g-S,t]
 def hit(bl,stt,g,t,j):S=stt.shape[0];b=g if g<S else g-S;v=bl[b,t,j] if b<4 else stt[b,t];return v if g<S else not v
 @nb.njit(inline='always')
 def stopb(bl,stt,g,a,g2,a2,t,j):return (g>=0 and a==1 and hit(bl,stt,g,t,j)) or (g2>=0 and a2==1 and hit(bl,stt,g2,t,j))
+@nb.njit(inline='always')
+def full(ba,stt,g,a,t):
+    if g<0 or a!=1:return False
+    S=stt.shape[0];b=g if g<S else g-S
+    if b<4:return ba[0 if g<S else 1,b,t]
+    return stt[b,t] if g<S else not stt[b,t]
 @nb.njit
 def lock(d,stop):                                       # quant_engine.fill 과 같다 — 하한가에 잠겨 못 판 날은 다음 날로
     late=False
@@ -29,26 +35,22 @@ def lock(d,stop):                                       # quant_engine.fill 과 
     return d[-1,3]
 # r = [개수, 비중, 교체, 상태, 행동, 손절, 고점손절, RS, 보유, 재매수금지, 불타기, 상한, 쉬는 달(비트)]
 @nb.njit
-def sim(A,pp,pz,orp,ma,bo,od,r,D,cost,resume,eq,I,X):
-    M,G,O,C,L,F,dead,rs,vol,stt,bl,mo,fs,fe,fd=D
-    nc=0
-    for x in pp:
-        if x<0:break
-        nc+=1
-    nw=A.shape[2];KM=od.shape[1];bw=np.empty(nw,np.uint64)
-    W,N=C.shape;nmax,wt,R=CNTa[r[0]],r[1],EVa[r[2]];gs,ga=r[3],r[4];sp,tr,rx,mh,cd=STOPa[r[5]],TRAILa[r[6]],RSXa[r[7]],HOLDa[r[8]],COOLa[r[9]];py,mw,off=r[10],MWa[r[11]],r[12];g2,a2=r[13],r[14]
+def sim(od,r,D,cost,resume,eq,I,X):
+    Q,stt,bl,mo,fd,ba=D
+    KM=od.shape[1]
+    N,W=Q.shape[:2];nmax,wt,R=CNTa[r[0]],r[1],EVa[r[2]];gs,ga=r[3],r[4];sp,tr,rx,mh,cd=STOPa[r[5]],TRAILa[r[6]],RSXa[r[7]],HOLDa[r[8]],COOLa[r[9]];py,mw,off=r[10],MWa[r[11]],r[12];g2,a2=r[13],r[14]
     u,av,en,pk,st,tw,aw=X[0],X[1],X[2],X[3],X[4],X[5],X[6];t0,ad,cl,act,ids,seen,pick=I[0],I[1],I[2],I[3],I[4],I[5],I[6]                    # act: 0 없음 1 팔기 2 덜기 3 더 사기 4 새로 사기 5 불타기 / cl 은 재매수 가능 주
     cl[:]=-1;act[:]=0;u[:]=0;cash=1.;nh=0;Ep=1.;eq[0]=1.;sells=0;tn=0.;inv=0.;hc=0;prev=1.;nb_=0;wsum=0.
     for t in range(W):
         need=0.
         for a in range(nb_):
             j=pick[a]
-            if act[j]>=3 and O[t,j]>0:need+=aw[j]
+            if act[j]>=3 and Q[j,t,0]>0:need+=aw[j]
         k=0;anyw=False
         for i in range(nh):
             j=ids[i]
             if act[j]==1:
-                px=O[t,j]
+                px=Q[j,t,0]
                 if px>0:cash+=u[j]*px*(1-cost);tn+=u[j]*px/Ep;sells+=1;u[j]=0.;act[j]=0;cl[j]=t+cd;continue
                 anyw=True
             ids[k]=j;k+=1
@@ -56,7 +58,7 @@ def sim(A,pp,pz,orp,ma,bo,od,r,D,cost,resume,eq,I,X):
         for i in range(nh):
             j=ids[i]
             if act[j]==2:
-                px=O[t,j]
+                px=Q[j,t,0]
                 if px>0:
                     cut=max(0.,u[j]*px-aw[j]*Ep);u[j]-=cut/px;cash+=cut*(1-cost);tn+=cut/Ep
                 act[j]=0
@@ -65,7 +67,7 @@ def sim(A,pp,pz,orp,ma,bo,od,r,D,cost,resume,eq,I,X):
             for a in range(nb_):
                 j=pick[a];q=act[j]
                 if (q==3 or q==5) if ph==0 else q==4:
-                    act[j]=0;px=O[t,j]
+                    act[j]=0;px=Q[j,t,0]
                     if not px>0:continue
                     amt=min(aw[j]*Ep*sc,cash/(1+cost))
                     if amt<=Ep*1e-4:continue
@@ -77,13 +79,13 @@ def sim(A,pp,pz,orp,ma,bo,od,r,D,cost,resume,eq,I,X):
         nb_=0;v=cash;k=0
         for i in range(nh):
             j=ids[i]
-            if st[j]>0 and L[t,j]<=st[j]:
-                px=lock(fd[fs[t,j]:fe[t,j]],st[j]) if fe[t,j]>fs[t,j] else min(O[t,j],st[j]) if O[t,j]>0 else st[j];cash+=u[j]*px*(1-cost);v+=u[j]*px*(1-cost);tn+=u[j]*px/Ep;sells+=1;u[j]=0.;act[j]=0;cl[j]=t+cd;continue
-            if C[t,j]>0:
-                pk[j]=max(pk[j],C[t,j])
+            if st[j]>0 and Q[j,t,2]<=st[j]:
+                px=lock(fd[int(Q[j,t,6]):int(Q[j,t,7])],st[j]) if Q[j,t,7]>Q[j,t,6] else min(Q[j,t,0],st[j]) if Q[j,t,0]>0 else st[j];cash+=u[j]*px*(1-cost);v+=u[j]*px*(1-cost);tn+=u[j]*px/Ep;sells+=1;u[j]=0.;act[j]=0;cl[j]=t+cd;continue
+            if Q[j,t,1]>0:
+                pk[j]=max(pk[j],Q[j,t,1])
                 if tr>0:st[j]=max(st[j],pk[j]*(1-tr/100))
-            elif dead[t,j]:cash+=u[j]*F[t,j]*(1-cost);v+=u[j]*F[t,j]*(1-cost);sells+=1;u[j]=0.;act[j]=0;continue
-            v+=u[j]*F[t,j];ids[k]=j;k+=1
+            elif Q[j,t,5]>0:cash+=u[j]*Q[j,t,3]*(1-cost);v+=u[j]*Q[j,t,3]*(1-cost);sells+=1;u[j]=0.;act[j]=0;continue
+            v+=u[j]*Q[j,t,3];ids[k]=j;k+=1
         nh=k;eq[t]=v;inv+=1-cash/v if v>0 else 0;hc+=nh
         if t+1>=W or v<=1e-9:
             if v<=1e-9:eq[t:]=1e-9;break
@@ -99,38 +101,26 @@ def sim(A,pp,pz,orp,ma,bo,od,r,D,cost,resume,eq,I,X):
             if act[j]==1:
                 if reb and tgt>0:act[j]=0      # 거래정지로 못 판 종목은 다시 짤 때 새로 판단
                 else:continue
-            if (mh and t-t0[j]>=mh-1) or (rx>0 and rs[t,j]<rx) or tgt<=0:act[j]=1
+            if (mh and t-t0[j]>=mh-1) or (rx>0 and Q[j,t,4]<rx) or tgt<=0:act[j]=1
         if tgt<=0:continue
         if py:
             for i in range(nh):
                 j=ids[i]
-                if act[j]==0 and C[t,j]>0 and ad[j]<PN[py] and (C[t,j]/en[j]-1)*100>=PA[py,ad[j]] and not stopb(bl,stt,gs,ga,g2,a2,t,j):
-                    x=min(.25*tw[j],min(tw[j],mw)-u[j]*C[t,j]/v)
+                if act[j]==0 and Q[j,t,1]>0 and ad[j]<PN[py] and (Q[j,t,1]/en[j]-1)*100>=PA[py,ad[j]] and not stopb(bl,stt,gs,ga,g2,a2,t,j):
+                    x=min(.25*tw[j],min(tw[j],mw)-u[j]*Q[j,t,1]/v)
                     if x>.001:act[j]=5;aw[j]=x;pick[nb_]=j;nb_+=1
         if not reb:continue
-        n=0;s=0.;left=0;room=nmax
+        n=0;s=0.;room=nmax
         for i in range(nh):
             if act[ids[i]]!=1:room-=1
         if room<=0:continue
-        for w in range(nw):                               # 이번 주 조건에 맞는 종목 표시
-            x=np.uint64(0)
-            for q in range(nc):                           # 한 조건 = 이어진 칸들(pp~ph) 가운데 하나
-                y=np.uint64(0)
-                for k in range(pp[q],pz[q]+1):y|=A[k,t,w]
-                x=y if q==0 else x|y if orp else x&y
-            if ma>=0:x&=A[ma,t,w]
-            if bo>=0:x&=A[bo,t,w]
-            bw[w]=x
-            while x:x&=x-np.uint64(1);left+=1
+        if full(ba,stt,gs,ga,t) or full(ba,stt,g2,a2,t):continue       # 시장 전체가 '새로 사지 않기'인 주는 후보를 훑지 않는다
         for a in range(KM):
-            if left<=0:break
             j=od[t,a]
             if j<0:break
-            if not (bw[j>>6]>>np.uint64(j&63))&np.uint64(1):continue
-            left-=1
             if u[j]>0:continue                                # 이미 든 종목은 매도 규칙이 걸릴 때까지 그대로 둔다
             elif cl[j]>t or stopb(bl,stt,gs,ga,g2,a2,t,j):continue
-            x=1. if wt==0 else M[t,j] if wt==1 else M[t,j]*G[t,j] if wt==2 else np.sqrt(M[t,j]) if wt==3 else (1/vol[t,j] if vol[t,j]>0 else 0.) if wt==4 else 1.
+            x=1.
             seen[j]=t+1;I[7][n]=j;X[7][n]=x;n+=1
             if n>=room:break
         for a in range(n):
@@ -167,11 +157,30 @@ def avg(A,PP,PH,OR,MB,s0,st):                           # 조건에 맞는 종�
         o[g]=c/k
     return o
 @nb.njit(parallel=True)
-def run(A,PP,PH,OR,MB,OD,RL,D,cost,resume,s0,ye,out,YO,DO,EQ):
-    # PP·PH [n,6] 조건(이어진 칸), OR [n], MB [n,2] = 종목 이동평균·소속 시장 표시(-1 없음), RL [n,16] = 순서 + 규칙 13 + 둘째 상태·대응 → out [n,6] 연수익·낙폭·판 횟수·투자 비율·종목 수·회전율
-    W,N=D[3].shape
-    for g in nb.prange(len(PP)):
-        I,X=buf(N);eq=np.empty(W);q=sim(A,PP[g],PH[g],OR[g],MB[g,0],MB[g,1],OD[RL[g,0]],RL[g,1:],D,cost,resume,eq,I,X);c,d=score(eq,s0[g],ye,YO[g],DO[g]);out[g,0]=c;out[g,1]=d
+def cand(A,PP,OR,OD,out):                               # 쌍마다·순서마다·주마다 조건에 맞는 종목을 순서대로 적어 둔다(435가지가 함께 쓴다). out [쌍,순서,주,자리]
+    n,nO,W,K=out.shape;nw=A.shape[2]
+    for q in nb.prange(n*W):
+        p=q//W;t=q%W;bw=np.empty(nw,np.uint64);tot=0
+        for w in range(nw):
+            x=np.uint64(0)
+            for c in range(PP.shape[1]):
+                if PP[p,c]<0:break
+                y=A[PP[p,c],t,w];x=y if c==0 else x|y if OR[p] else x&y
+            bw[w]=x
+            while x:x&=x-np.uint64(1);tot+=1
+        for o in range(nO):
+            k=0;left=tot
+            for a in range(OD.shape[2]):
+                if left<=0:break
+                j=OD[o,t,a]
+                if j<0:break
+                if (bw[j>>6]>>np.uint64(j&63))&np.uint64(1):out[p,o,t,k]=j;k+=1;left-=1
+            if k<K:out[p,o,t,k]=-1
+@nb.njit(parallel=True)
+def run(CA,NW,RL,D,cost,s0,ye,out,YO,DO,EQ):            # RL [쌍*NW,16]
+    N=D[0].shape[0]
+    for g in nb.prange(len(RL)):
+        I,X=buf(N);eq=EQ[g];q=sim(CA[g//NW,RL[g,0]],RL[g,1:],D,cost,1,eq,I,X);c,d=score(eq,s0[g],ye,YO[g],DO[g]);out[g,0]=c;out[g,1]=d
         for i in range(4):out[g,2+i]=q[i]
-        if EQ.shape[0]>g:EQ[g]=eq
-def pack(z):return (z['M'],z['G'].astype(float),z['O'],z['C'],z['L'],z['F'],z['dead'],z['rs'].astype(float),z['vol'].astype(float),z['st'],z['bl'],z['mo'].astype(np.int64),z['fs'],z['fe'],z['fd'])
+def pack(z):                                            # 종목별로 한 줄에 모아 둔다(시가·종가·저가·평가값·RS·끊김·일봉 시작·끝) — 보유 종목을 따라갈 때 메모리를 덜 오간다
+    return (np.ascontiguousarray(np.stack([z[k].T.astype('float32') for k in('O','C','L','F','rs','dead','fs','fe')],2)),z['st'],z['bl'],z['mo'].astype(np.int64),z['fd'],np.stack([z['bl'].all(2),~z['bl'].any(2)]))

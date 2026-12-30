@@ -16,6 +16,12 @@ def on(stt,g,t):S=stt.shape[0];return stt[g,t] if g<S else not stt[g-S,t]
 def hit(bl,stt,g,t,j):S=stt.shape[0];b=g if g<S else g-S;v=bl[b,t,j] if b<4 else stt[b,t];return v if g<S else not v
 @nb.njit(inline='always')
 def stopb(bl,stt,g,a,g2,a2,t,j):return (g>=0 and a==1 and hit(bl,stt,g,t,j)) or (g2>=0 and a2==1 and hit(bl,stt,g2,t,j))
+@nb.njit(inline='always')
+def full(ba,stt,g,a,t):
+    if g<0 or a!=1:return False
+    S=stt.shape[0];b=g if g<S else g-S
+    if b<4:return ba[0 if g<S else 1,b,t]
+    return stt[b,t] if g<S else not stt[b,t]
 @nb.njit
 def lock(d,stop):                                       # quant_engine.fill 과 같다 — 하한가에 잠겨 못 판 날은 다음 날로
     late=False
@@ -29,7 +35,7 @@ def lock(d,stop):                                       # quant_engine.fill 과 
 # r = [개수, 비중, 교체, 상태, 행동, 손절, 고점손절, RS, 보유, 재매수금지, 불타기, 상한, 쉬는 달(비트)]
 @nb.njit
 def sim(A,pp,pz,orp,ma,bo,od,r,D,cost,resume,eq,I,X):
-    M,G,O,C,L,F,dead,rs,vol,stt,bl,mo,fs,fe,fd=D
+    M,G,O,C,L,F,dead,rs,vol,stt,bl,mo,fs,fe,fd,ba=D
     nc=0
     for x in pp:
         if x<0:break
@@ -118,11 +124,17 @@ def sim(A,pp,pz,orp,ma,bo,od,r,D,cost,resume,eq,I,X):
             if bo>=0:x&=A[bo,t,w]
             bw[w]=x
             while x:x&=x-np.uint64(1);left+=1
+        no=full(ba,stt,gs,ga,t) or full(ba,stt,g2,a2,t)        # 시장 전체가 '새로 사지 않기'인 주는 들고 있는 종목만 찾으면 된다
+        if no:
+            left=0
+            for i in range(nh):
+                j=ids[i];left+=int(bw[j>>6]>>np.uint64(j&63)&np.uint64(1))
         for a in range(KM):
             if left<=0:break
             j=od[t,a]
             if j<0:break
             if not (bw[j>>6]>>np.uint64(j&63))&np.uint64(1):continue
+            if no and not u[j]>0:continue
             left-=1
             if u[j]>0:
                 if act[j]==1:continue
@@ -182,4 +194,4 @@ def run(A,PP,PH,OR,MB,OD,RL,D,cost,resume,s0,ye,out,YO,DO,EQ):
         I,X=buf(N);eq=np.empty(W);q=sim(A,PP[g],PH[g],OR[g],MB[g,0],MB[g,1],OD[RL[g,0]],RL[g,1:],D,cost,resume,eq,I,X);c,d=score(eq,s0[g],ye,YO[g],DO[g]);out[g,0]=c;out[g,1]=d
         for i in range(4):out[g,2+i]=q[i]
         if EQ.shape[0]>g:EQ[g]=eq
-def pack(z):return (z['M'],z['G'].astype(float),z['O'],z['C'],z['L'],z['F'],z['dead'],z['rs'].astype(float),z['vol'].astype(float),z['st'],z['bl'],z['mo'].astype(np.int64),z['fs'],z['fe'],z['fd'])
+def pack(z):return (z['M'],z['G'].astype(float),z['O'],z['C'],z['L'],z['F'],z['dead'],z['rs'].astype(float),z['vol'].astype(float),z['st'],z['bl'],z['mo'].astype(np.int64),z['fs'],z['fe'],z['fd'],np.stack([z['bl'].all(2),~z['bl'].any(2)]))
