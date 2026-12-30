@@ -130,18 +130,37 @@
    "syms": 0,
    "tol": 0.1,
    "ver": "v1"
+  },
+  {
+   "asof": "2026-12-30",
+   "remaining": 0,
+   "repair_max": 60,
+   "repaired": [
+    "FFAI",
+    "SITC"
+   ],
+   "repaired_n": 2,
+   "rows": 272,
+   "since": "2018-01-01",
+   "skipped_not_in_universe": 0,
+   "syms": 2,
+   "tol": 0.1,
+   "ver": "v1"
   }
  ],
  "latest": {
-  "asof": "2026-12-26",
+  "asof": "2026-12-30",
   "remaining": 0,
   "repair_max": 60,
-  "repaired": [],
-  "repaired_n": 0,
-  "rows": 0,
+  "repaired": [
+   "FFAI",
+   "SITC"
+  ],
+  "repaired_n": 2,
+  "rows": 272,
   "since": "2018-01-01",
   "skipped_not_in_universe": 0,
-  "syms": 0,
+  "syms": 2,
   "tol": 0.1,
   "ver": "v1"
  }
