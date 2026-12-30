@@ -76,9 +76,19 @@ def test_unfinished_week_is_dropped():
     """수요일까지만 있는 주는 버린다(금요일 종가가 규칙의 기준이다)."""
     import leaders_build as LB
     full = LB.to_weekly(daily('2026-11-02', '2026-11-20'))
-    part = LB.to_weekly(daily('2026-11-02', '2026-11-18'))      # 마지막 주가 월~수
+    part = LB.to_weekly(daily('2026-11-02', '2026-11-18'), now='2026-11-18 12:00')   # 마지막 주가 월~수, 지금 수요일
     assert len(full) == 3 and len(part) == 2
     assert str(part.index[-1].date()) == '2026-11-09'
+
+
+def test_holiday_short_last_week_counted_once_week_is_over():
+    """2026-12-30 — 금요일 휴장 주(12-21~24)가 **마지막 주**여도, 토요일이 지났으면 버리지 않는다."""
+    import leaders_build as LB
+    d = daily('2026-12-07', '2026-12-24')
+    assert str(LB.to_weekly(d, now='2026-12-27').index[-1].date()) == '2026-12-21'
+    assert str(LB.to_weekly(d, now='2026-12-24 12:00').index[-1].date()) == '2026-12-14'   # 아직 그 주 안
+    n = daily('2026-11-02', '2026-11-19')                         # 보통 주에 금요일 봉만 안 왔다 — 여전히 버린다
+    assert str(LB.to_weekly(n, now='2026-11-21').index[-1].date()) == '2026-11-09'
 
 
 def test_holiday_short_week_still_counted_when_not_last():

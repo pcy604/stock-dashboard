@@ -241,7 +241,7 @@ def fetch_px(sym, last=None, force_full=False):
         return False
 
 
-def to_weekly(d):
+def to_weekly(d, now=None):
     """일봉 → **월요일 라벨 주봉**. prices 테이블에 들어가는 유일한 형태다.
 
     2026-11-30 — 함수로 뺐다. 2026-11-23 에 "quant_panel.us() 의 open·high·low 가
@@ -254,12 +254,26 @@ def to_weekly(d):
     · 라벨이 '주의 시작(월)' 이라는 점에 주의 — live/plan.py 는 W-FRI(주의 끝)를 쓴다.
       둘을 섞어 조인하면 4일 어긋난다. factor_weekly.as_of 는 여기 인덱스를 그대로 쓴다.
     · 진행 중인 주(미완성 봉)는 버린다 — 금요일까지 데이터가 없으면 그 주는 아직 안 끝났다.
+      🚨 2026-12-30 — 단 **그 주가 이미 지났으면(토요일 이후) 버리지 않는다.** 금요일이 휴장인 주
+      (12-25·1-1, 둘 다 금)는 마지막 날이 목요일이라 '미완성'으로 버려져, 12-21 주가 통째로 빠지고
+      주도주 발행이 2주 멈췄다(미도착 2,751/2,763종 — 야후 탓이 아니었다).
     """
     w = d.resample('W-MON', label='left', closed='left').agg(
         {'Open': 'first', 'High': 'max', 'Low': 'min', 'Close': 'last', 'Volume': 'sum'}).dropna()
     if len(w) and (d.index[-1] - w.index[-1]).days < 4:
-        w = w.iloc[:-1]
+        now = pd.Timestamp.now(tz='UTC').tz_localize(None) if now is None else pd.Timestamp(now)
+        if not (now >= w.index[-1] + pd.Timedelta(days=5) and (d.index[-1] - w.index[-1]).days == 3
+                and _fri_closed(w.index[-1] + pd.Timedelta(days=4))):
+            w = w.iloc[:-1]
     return w
+
+
+def _fri_closed(fri) -> bool:
+    """한국·미국이 함께 쉬는 금요일 — 성탄·신정, 미국 성금요일. 그 밖의 금요일 결측은 '아직 안 옴'으로 본다
+    (11-07·11-14 토 새벽 1/3 종목이 금요일 봉 없이 왔다 — 그걸 목요일 종가 주봉으로 받으면 틀린다)."""
+    from dateutil.easter import easter
+    f = pd.Timestamp(fri).date()
+    return (f.month, f.day) in ((12, 25), (1, 1)) or f == easter(f.year) - pd.Timedelta(days=2).to_pytimedelta()
 
 
 # ─────────────────── 2) 재무 + 공시일 (EDGAR) ───────────────────
