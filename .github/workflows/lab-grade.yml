@@ -1,0 +1,35 @@
+# 두 개 조합 가운데 전체 기간 성적이 지수보다 나은 전략을 다시 재어 최근 성적·매도 횟수·건강도를 붙인다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-grade
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-grade.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ["M KR 0 6", "M KR 1 6", "M KR 2 6", "M KR 3 6", "M KR 4 6", "M KR 5 6", "M US 0 6", "M US 1 6", "M US 2 6", "M US 3 6", "M US 4 6", "M US 5 6", "W KR 0 16", "W KR 1 16", "W KR 2 16", "W KR 3 16", "W KR 4 16", "W KR 5 16", "W KR 6 16", "W KR 7 16", "W KR 8 16", "W KR 9 16", "W KR 10 16", "W KR 11 16", "W KR 12 16", "W KR 13 16", "W KR 14 16", "W KR 15 16"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy numba
+      - name: 채점
+        run: |
+          set -eo pipefail; set -- ${{ matrix.job }}; mkdir -p /home/runner/w/q /home/runner/w/p; cd /home/runner/w
+          if [ $1 = M ]; then R=52719480498; I=QM; X=q; else R=52699526833; I=Q; X=p; fi
+          for i in 1 2 3 4; do gh run download $R -n $I -D q && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download $R -p "${X}_$2_*" -D p && break; sleep 20; done; ls p | wc -l
+          python -W ignore $GITHUB_WORKSPACE/research/lab_rules/grade.py $1 $2 $3 $4 q p; echo "N=$1_$2_$3" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'g_${{ env.N }}', path: '/home/runner/w/g_*', retention-days: 30, compression-level: 0}
