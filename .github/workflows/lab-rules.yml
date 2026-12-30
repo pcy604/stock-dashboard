@@ -14,7 +14,7 @@ jobs:
   prep:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    strategy: {matrix: {m: [KR, US]}}
+    strategy: {fail-fast: false, matrix: {m: [KR, US]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,12 +23,12 @@ jobs:
       - name: 입력 만들기
         env: {RW: /home/runner/w}
         run: |
-          mkdir -p $RW/db $RW/nf/pk; M=${{ matrix.m }}; g(){ for i in 1 2 3 4; do gh release download $1 -p "$2" -D $3 --clobber && return; sleep 20; done; return 1; }
+          set -o pipefail; mkdir -p $RW/db $RW/nf/pk; M=${{ matrix.m }}; g(){ for i in 1 2 3 4; do gh release download $1 -p "$2" -D $3 --clobber && return; sleep 20; done; return 1; }
           g quant-panel lab_panel_$M.parquet $RW/db
           if [ $M = KR ]; then mkdir -p data/kr_bulk; for f in multi_acnt krx_flows krx_fund krx_short dart_hist_parsed dart_hist_index; do g kr-bulk $f.parquet data/kr_bulk; done; python tools/kr_fund_unified.py --dl data/kr_bulk | tail -3; mv data/kr_bulk/{multi_acnt,krx_flows,krx_fund,krx_short}.parquet $RW/db/; U=data/kr_fund_unified.parquet
           else g sec-fsds 'fsds_*.parquet' $RW/db; g hist-data 'us_actions.parquet' $RW/db; g hist-data 'sec_insider_ps.parquet' $RW/db; g market-db market.db.gz $RW/db; gunzip $RW/db/market.db.gz; U=; fi
           L=research/lab_rules; cp $L/sim2.py $RW/nf/
-          python -W ignore $L/newf.py $M $RW/db $RW/nf $U 2>&1 | grep -v WARN; python -W ignore $L/data2.py $M $RW/nf 2>&1 | grep -v WARN; python -W ignore $L/fills.py $M 2>&1 | grep -v WARN; python -W ignore $L/pack3.py $M 2>&1 | grep -v WARN; ls -la $RW/nf/pk; test -s $RW/nf/pk/L_$M.npz
+          python -W ignore $L/newf.py $M $RW/db $RW/nf $U 2>&1 | sed /WARN/d; python -W ignore $L/data2.py $M $RW/nf 2>&1 | sed /WARN/d; python -W ignore $L/fills.py $M 2>&1 | sed /WARN/d; python -W ignore $L/pack3.py $M 2>&1 | sed /WARN/d; ls -la $RW/nf/pk; test -s $RW/nf/pk/L_$M.npz
       - uses: actions/upload-artifact@v4
         with: {name: 'L_${{ matrix.m }}', path: '/home/runner/w/nf/pk/*', retention-days: 2, compression-level: 0}
   measure:
