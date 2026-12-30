@@ -1,8 +1,7 @@
 # lab-rules 결과 집계와 이긴 전략의 이유 확인. 작은 요약(JSON)만 이 브랜치에 남긴다.
 name: lab-rules-sum
 on:
-  push:
-    branches: [claude/lab-rules-run]
+  workflow_dispatch:
 permissions:
   contents: write
   actions: read

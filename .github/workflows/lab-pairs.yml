@@ -1,0 +1,48 @@
+# 항목 두 개 조합 전부 측정. 이 파일을 고쳐 올릴 때만 다시 돈다.
+name: lab-pairs
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-pairs.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q -r requirements.txt numba
+      - name: 입력(미국 지수 바로잡기, 매크로 상태)
+        run: |
+          set -o pipefail; Q=/home/runner/q; mkdir -p $Q; for m in KR US; do gh run download 52675824698 -n L_$m -D $Q; done; cp research/lab_rules/sim2.py $Q/
+          python -W ignore research/lab_rules/ixfix.py $Q 2>&1 | sed /WARN/d; for m in KR US; do python -W ignore research/lab_rules/states.py $m $Q; done; ls -la $Q
+      - uses: actions/upload-artifact@v4
+        with: {name: Q, path: '/home/runner/q/[LS]_*', retention-days: 14, compression-level: 0}
+  measure:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ["KR 0 56", "KR 1 56", "KR 2 56", "KR 3 56", "KR 4 56", "KR 5 56", "KR 6 56", "KR 7 56", "KR 8 56", "KR 9 56", "KR 10 56", "KR 11 56", "KR 12 56", "KR 13 56", "KR 14 56", "KR 15 56", "KR 16 56", "KR 17 56", "KR 18 56", "KR 19 56", "KR 20 56", "KR 21 56", "KR 22 56", "KR 23 56", "KR 24 56", "KR 25 56", "KR 26 56", "KR 27 56", "KR 28 56", "KR 29 56", "KR 30 56", "KR 31 56", "KR 32 56", "KR 33 56", "KR 34 56", "KR 35 56", "KR 36 56", "KR 37 56", "KR 38 56", "KR 39 56", "KR 40 56", "KR 41 56", "KR 42 56", "KR 43 56", "KR 44 56", "KR 45 56", "KR 46 56", "KR 47 56", "KR 48 56", "KR 49 56", "KR 50 56", "KR 51 56", "KR 52 56", "KR 53 56", "KR 54 56", "KR 55 56", "US 0 32", "US 1 32", "US 2 32", "US 3 32", "US 4 32", "US 5 32", "US 6 32", "US 7 32", "US 8 32", "US 9 32", "US 10 32", "US 11 32", "US 12 32", "US 13 32", "US 14 32", "US 15 32", "US 16 32", "US 17 32", "US 18 32", "US 19 32", "US 20 32", "US 21 32", "US 22 32", "US 23 32", "US 24 32", "US 25 32", "US 26 32", "US 27 32", "US 28 32", "US 29 32", "US 30 32", "US 31 32"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas numba
+      - name: 재기
+        run: |
+          set -- ${{ matrix.job }}; mkdir w; cp research/lab_rules/{pair,sim3}.py w/; cd w
+          for i in 1 2 3 4; do gh run download $GITHUB_RUN_ID -n Q && break; sleep 20; done
+          python -W ignore pair.py "$@"; echo "N=$1_$2" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'p_${{ env.N }}', path: 'w/p_*', retention-days: 30, compression-level: 0}
