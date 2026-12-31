@@ -11339,501 +11339,1049 @@
 "src": "report/data/deep.json",
 "v": 28
 },
-"deep.KR.full": {
+"deep.KR.h.d1.beat": {
 "src": "report/data/deep.json",
-"v": 1
+"v": 100.0
 },
-"deep.KR.idx.c": {
+"deep.KR.h.d1.c": {
 "src": "report/data/deep.json",
-"v": 10.5
+"v": 13.03
 },
-"deep.KR.idx.c5": {
+"deep.KR.h.d1.c5": {
 "src": "report/data/deep.json",
-"v": 13.0
+"v": 18.4
 },
-"deep.KR.idx.mdd": {
+"deep.KR.h.d1.ch": {
 "src": "report/data/deep.json",
-"v": -52.9
+"v": 14.19
 },
-"deep.KR.s.d1.c": {
+"deep.KR.h.d1.cl": {
 "src": "report/data/deep.json",
-"v": 12.91
+"v": 12.78
 },
-"deep.KR.s.d1.c5": {
+"deep.KR.h.d1.dl": {
 "src": "report/data/deep.json",
-"v": 7.87
+"v": -10.78
 },
-"deep.KR.s.d1.mdd": {
+"deep.KR.h.d1.ic": {
 "src": "report/data/deep.json",
-"v": -5.91
+"v": 11.32
 },
-"deep.KR.s.d1.n": {
+"deep.KR.h.d1.id": {
 "src": "report/data/deep.json",
-"v": 4
+"v": -45.97
 },
-"deep.KR.s.d1.name": {
+"deep.KR.h.d1.keep": {
 "src": "report/data/deep.json",
-"v": "ROE 10~20 + VIX 30 미만이면 새로 사지 않음"
+"v": "56%"
 },
-"deep.KR.s.d1.p": {
+"deep.KR.h.d1.name": {
 "src": "report/data/deep.json",
-"v": "2, 5"
+"v": "공매도 잔고 변화 80~90% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.d1.since": {
+"deep.KR.h.d1.way": {
 "src": "report/data/deep.json",
-"v": 594
+"v": "시총 큰 순, 50종목, 고점 대비 15% 하락"
 },
-"deep.KR.s.d1.way": {
+"deep.KR.h.d1.x2": {
 "src": "report/data/deep.json",
-"v": "시총 작은 순, 50종목, 변동성 낮을수록, 4주"
+"v": 11.36
 },
-"deep.KR.s.d2.c": {
+"deep.KR.h.d1.yr": {
 "src": "report/data/deep.json",
-"v": 13.4
+"v": "2016"
 },
-"deep.KR.s.d2.c5": {
+"deep.KR.h.d2.beat": {
 "src": "report/data/deep.json",
-"v": 8.58
+"v": 100.0
 },
-"deep.KR.s.d2.mdd": {
+"deep.KR.h.d2.c": {
 "src": "report/data/deep.json",
-"v": -5.94
+"v": 14.75
 },
-"deep.KR.s.d2.n": {
+"deep.KR.h.d2.c5": {
 "src": "report/data/deep.json",
-"v": 4
+"v": 24.12
 },
-"deep.KR.s.d2.name": {
+"deep.KR.h.d2.ch": {
 "src": "report/data/deep.json",
-"v": "유동비율 10~20% + VIX 30 미만이면 새로 사지 않음"
+"v": 15.91
 },
-"deep.KR.s.d2.p": {
+"deep.KR.h.d2.cl": {
 "src": "report/data/deep.json",
-"v": "2, 5"
+"v": 14.46
 },
-"deep.KR.s.d2.since": {
+"deep.KR.h.d2.dl": {
 "src": "report/data/deep.json",
-"v": 594
+"v": -10.86
 },
-"deep.KR.s.d2.way": {
+"deep.KR.h.d2.ic": {
 "src": "report/data/deep.json",
-"v": "시총 작은 순, 50종목, 변동성 낮을수록, 4주"
+"v": 11.32
 },
-"deep.KR.s.d3.c": {
+"deep.KR.h.d2.id": {
 "src": "report/data/deep.json",
-"v": 11.76
+"v": -45.97
 },
-"deep.KR.s.d3.c5": {
+"deep.KR.h.d2.keep": {
 "src": "report/data/deep.json",
-"v": 8.47
+"v": "79%"
 },
-"deep.KR.s.d3.mdd": {
+"deep.KR.h.d2.name": {
 "src": "report/data/deep.json",
-"v": -6.54
+"v": "공매도 잔고 비율 0.25~0.5% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.d3.n": {
+"deep.KR.h.d2.way": {
 "src": "report/data/deep.json",
-"v": 1
+"v": "시총 큰 순, 20종목, 고점 대비 10% 하락"
 },
-"deep.KR.s.d3.name": {
+"deep.KR.h.d2.x2": {
 "src": "report/data/deep.json",
-"v": "유동비율 70~80% + VIX 30 미만이면 새로 사지 않음"
+"v": 12.0
 },
-"deep.KR.s.d3.p": {
+"deep.KR.h.d2.yr": {
 "src": "report/data/deep.json",
-"v": "2, 3, 4, 5, 6"
+"v": "2016"
 },
-"deep.KR.s.d3.since": {
+"deep.KR.h.d3.beat": {
 "src": "report/data/deep.json",
-"v": 594
+"v": 100.0
 },
-"deep.KR.s.d3.way": {
+"deep.KR.h.d3.c": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 50종목, 변동성 낮을수록, 4주"
+"v": 13.3
 },
-"deep.KR.s.d4.c": {
+"deep.KR.h.d3.c5": {
 "src": "report/data/deep.json",
-"v": 11.39
+"v": 17.4
 },
-"deep.KR.s.d4.c5": {
+"deep.KR.h.d3.ch": {
 "src": "report/data/deep.json",
-"v": 8.08
+"v": 14.28
 },
-"deep.KR.s.d4.mdd": {
+"deep.KR.h.d3.cl": {
 "src": "report/data/deep.json",
-"v": -6.62
+"v": 13.04
 },
-"deep.KR.s.d4.n": {
+"deep.KR.h.d3.dl": {
 "src": "report/data/deep.json",
-"v": 2
+"v": -11.06
 },
-"deep.KR.s.d4.name": {
+"deep.KR.h.d3.ic": {
 "src": "report/data/deep.json",
-"v": "ROA 40~50% + VIX 30 미만이면 새로 사지 않음"
+"v": 11.32
 },
-"deep.KR.s.d4.p": {
+"deep.KR.h.d3.id": {
 "src": "report/data/deep.json",
-"v": "2, 3, 5, 6"
+"v": -45.97
 },
-"deep.KR.s.d4.since": {
+"deep.KR.h.d3.keep": {
 "src": "report/data/deep.json",
-"v": 594
+"v": "58%"
 },
-"deep.KR.s.d4.way": {
+"deep.KR.h.d3.name": {
 "src": "report/data/deep.json",
-"v": "순서 없음, 전부, 시총 제곱근, 4주"
+"v": "공매도 잔고 변화 10~20% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.d5.c": {
+"deep.KR.h.d3.way": {
 "src": "report/data/deep.json",
-"v": 11.63
+"v": "시총 큰 순, 30종목, 고점 대비 10% 하락"
 },
-"deep.KR.s.d5.c5": {
+"deep.KR.h.d3.x2": {
 "src": "report/data/deep.json",
-"v": 7.46
+"v": 10.48
 },
-"deep.KR.s.d5.mdd": {
+"deep.KR.h.d3.yr": {
 "src": "report/data/deep.json",
-"v": -6.64
+"v": "2016"
 },
-"deep.KR.s.d5.n": {
+"deep.KR.h.d4.beat": {
 "src": "report/data/deep.json",
-"v": 1
+"v": 100.0
 },
-"deep.KR.s.d5.name": {
+"deep.KR.h.d4.c": {
 "src": "report/data/deep.json",
-"v": "자산 증가율 50~60% + VIX 30 미만이면 새로 사지 않음"
+"v": 12.19
 },
-"deep.KR.s.d5.p": {
+"deep.KR.h.d4.c5": {
 "src": "report/data/deep.json",
-"v": "2, 3, 4, 5, 6"
+"v": 19.62
 },
-"deep.KR.s.d5.since": {
+"deep.KR.h.d4.ch": {
 "src": "report/data/deep.json",
-"v": 646
+"v": 12.97
 },
-"deep.KR.s.d5.way": {
+"deep.KR.h.d4.cl": {
 "src": "report/data/deep.json",
-"v": "순서 없음, 전부, 앞 순위일수록, 4주"
+"v": 11.95
 },
-"deep.KR.s.r1.c": {
+"deep.KR.h.d4.dl": {
 "src": "report/data/deep.json",
-"v": 45.54
+"v": -11.41
 },
-"deep.KR.s.r1.c5": {
+"deep.KR.h.d4.ic": {
 "src": "report/data/deep.json",
-"v": 78.68
+"v": 11.32
 },
-"deep.KR.s.r1.mdd": {
+"deep.KR.h.d4.id": {
 "src": "report/data/deep.json",
-"v": -47.05
+"v": -45.97
 },
-"deep.KR.s.r1.n": {
+"deep.KR.h.d4.keep": {
 "src": "report/data/deep.json",
-"v": 3
+"v": "75%"
 },
-"deep.KR.s.r1.name": {
+"deep.KR.h.d4.name": {
 "src": "report/data/deep.json",
-"v": "5주선 대비 괴리 30~40% + 유동비율 50~60%"
+"v": "공매도 잔고 변화 50~60% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.r1.p": {
+"deep.KR.h.d4.way": {
 "src": "report/data/deep.json",
-"v": "3, 5, 6"
+"v": "시총 큰 순, 20종목, 고점 대비 10% 하락"
 },
-"deep.KR.s.r1.since": {
+"deep.KR.h.d4.x2": {
 "src": "report/data/deep.json",
-"v": 594
+"v": 9.84
 },
-"deep.KR.s.r1.way": {
+"deep.KR.h.d4.yr": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 시총, 52주"
+"v": "2016"
 },
-"deep.KR.s.r2.c": {
+"deep.KR.h.d5.beat": {
 "src": "report/data/deep.json",
-"v": 44.64
+"v": 100.0
 },
-"deep.KR.s.r2.c5": {
+"deep.KR.h.d5.c": {
 "src": "report/data/deep.json",
-"v": 40.83
+"v": 12.93
 },
-"deep.KR.s.r2.mdd": {
+"deep.KR.h.d5.c5": {
 "src": "report/data/deep.json",
-"v": -50.03
+"v": 21.46
 },
-"deep.KR.s.r2.n": {
+"deep.KR.h.d5.ch": {
 "src": "report/data/deep.json",
-"v": 3
+"v": 13.96
 },
-"deep.KR.s.r2.name": {
+"deep.KR.h.d5.cl": {
 "src": "report/data/deep.json",
-"v": "4주 상승률 30~40% + 자산 증가율 60~70%"
+"v": 12.67
 },
-"deep.KR.s.r2.p": {
+"deep.KR.h.d5.dl": {
 "src": "report/data/deep.json",
-"v": "3, 5, 6"
+"v": -11.48
 },
-"deep.KR.s.r2.since": {
+"deep.KR.h.d5.ic": {
 "src": "report/data/deep.json",
-"v": 646
+"v": 11.32
 },
-"deep.KR.s.r2.way": {
+"deep.KR.h.d5.id": {
 "src": "report/data/deep.json",
-"v": "시총 작은 순, 20종목, 시총×12개월 상승률, 26주"
+"v": -45.97
 },
-"deep.KR.s.r3.c": {
+"deep.KR.h.d5.keep": {
 "src": "report/data/deep.json",
-"v": 41.1
+"v": "96%"
 },
-"deep.KR.s.r3.c5": {
+"deep.KR.h.d5.name": {
 "src": "report/data/deep.json",
-"v": 88.21
+"v": "공매도 잔고 비율 0.25% 미만 + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.r3.mdd": {
+"deep.KR.h.d5.way": {
 "src": "report/data/deep.json",
-"v": -51.31
+"v": "시총 큰 순, 50종목, 고점 대비 10% 하락"
 },
-"deep.KR.s.r3.n": {
+"deep.KR.h.d5.x2": {
 "src": "report/data/deep.json",
-"v": 3
+"v": 10.2
 },
-"deep.KR.s.r3.name": {
+"deep.KR.h.d5.yr": {
 "src": "report/data/deep.json",
-"v": "4주 상승률 70~80% + 자산회전율 60~70%"
+"v": "2016"
 },
-"deep.KR.s.r3.p": {
+"deep.KR.h.l1.beat": {
 "src": "report/data/deep.json",
-"v": "3, 5, 6"
+"v": 100.0
 },
-"deep.KR.s.r3.since": {
+"deep.KR.h.l1.c": {
 "src": "report/data/deep.json",
-"v": 594
+"v": 19.2
 },
-"deep.KR.s.r3.way": {
+"deep.KR.h.l1.c5": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 시총×12개월 상승률, 52주"
+"v": 19.47
 },
-"deep.KR.s.r4.c": {
+"deep.KR.h.l1.ch": {
 "src": "report/data/deep.json",
-"v": 40.6
+"v": 20.21
 },
-"deep.KR.s.r4.c5": {
+"deep.KR.h.l1.cl": {
 "src": "report/data/deep.json",
-"v": 70.46
+"v": 17.05
 },
-"deep.KR.s.r4.mdd": {
+"deep.KR.h.l1.dl": {
 "src": "report/data/deep.json",
-"v": -65.38
+"v": -18.97
 },
-"deep.KR.s.r4.n": {
+"deep.KR.h.l1.ic": {
 "src": "report/data/deep.json",
-"v": 4
+"v": 10.53
 },
-"deep.KR.s.r4.name": {
+"deep.KR.h.l1.id": {
 "src": "report/data/deep.json",
-"v": "13주 상승률 30~40% + ROA 50~60%"
+"v": -52.93
 },
-"deep.KR.s.r4.p": {
+"deep.KR.h.l1.keep": {
 "src": "report/data/deep.json",
-"v": "5, 6"
+"v": "95%"
 },
-"deep.KR.s.r4.since": {
+"deep.KR.h.l1.name": {
 "src": "report/data/deep.json",
-"v": 594
+"v": "배당수익률 5% 이상 + 한국 10년 금리 6개월 평균 위이면 새로 사지 않음"
 },
-"deep.KR.s.r4.way": {
+"deep.KR.h.l1.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 시총×12개월 상승률, 26주"
+"v": "시총 큰 순, 30종목, 고점 대비 20% 하락"
 },
-"deep.KR.s.r5.c": {
+"deep.KR.h.l1.x2": {
 "src": "report/data/deep.json",
-"v": 40.18
+"v": 19.31
 },
-"deep.KR.s.r5.c5": {
+"deep.KR.h.l1.yr": {
 "src": "report/data/deep.json",
-"v": 44.58
+"v": "2004"
 },
-"deep.KR.s.r5.mdd": {
+"deep.KR.h.l2.beat": {
 "src": "report/data/deep.json",
-"v": -77.2
+"v": 100.0
 },
-"deep.KR.s.r5.n": {
+"deep.KR.h.l2.c": {
 "src": "report/data/deep.json",
-"v": 2
+"v": 16.4
 },
-"deep.KR.s.r5.name": {
+"deep.KR.h.l2.c5": {
 "src": "report/data/deep.json",
-"v": "PBR 2~2.5 + 부채비율 30~40%"
+"v": 17.93
 },
-"deep.KR.s.r5.p": {
+"deep.KR.h.l2.ch": {
 "src": "report/data/deep.json",
-"v": "2, 3, 5, 6"
+"v": 17.12
 },
-"deep.KR.s.r5.since": {
+"deep.KR.h.l2.cl": {
 "src": "report/data/deep.json",
-"v": 594
+"v": 15.07
 },
-"deep.KR.s.r5.way": {
+"deep.KR.h.l2.dl": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 시총×12개월 상승률, 26주"
+"v": -17.22
 },
-"deep.KR.s.t1.c": {
+"deep.KR.h.l2.ic": {
 "src": "report/data/deep.json",
-"v": 23.81
+"v": 10.53
 },
-"deep.KR.s.t1.c5": {
+"deep.KR.h.l2.id": {
 "src": "report/data/deep.json",
-"v": 56.39
+"v": -52.93
 },
-"deep.KR.s.t1.mdd": {
+"deep.KR.h.l2.keep": {
 "src": "report/data/deep.json",
-"v": -21.37
+"v": "95%"
 },
-"deep.KR.s.t1.n": {
+"deep.KR.h.l2.name": {
 "src": "report/data/deep.json",
-"v": 6
+"v": "배당수익률 5% 이상 + 미국 산업생산 6개월 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.t1.name": {
+"deep.KR.h.l2.way": {
 "src": "report/data/deep.json",
-"v": "영업이익률 변화 80~90% + 미국 근원물가 12개월 평균 위이면 전부 현금"
+"v": "시총 큰 순, 20종목, 26주 뒤"
 },
-"deep.KR.s.t1.p": {
+"deep.KR.h.l2.x2": {
 "src": "report/data/deep.json",
-"v": "없음"
+"v": 15.56
 },
-"deep.KR.s.t1.since": {
+"deep.KR.h.l2.yr": {
 "src": "report/data/deep.json",
-"v": 0
+"v": "2004"
 },
-"deep.KR.s.t1.way": {
+"deep.KR.h.l3.beat": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 10종목, 시총, 52주"
+"v": 100.0
 },
-"deep.KR.s.t2.c": {
+"deep.KR.h.l3.c": {
 "src": "report/data/deep.json",
-"v": 17.01
+"v": 15.23
 },
-"deep.KR.s.t2.c5": {
+"deep.KR.h.l3.c5": {
 "src": "report/data/deep.json",
-"v": 28.97
+"v": 29.12
 },
-"deep.KR.s.t2.mdd": {
+"deep.KR.h.l3.ch": {
 "src": "report/data/deep.json",
-"v": -16.85
+"v": 15.77
 },
-"deep.KR.s.t2.n": {
+"deep.KR.h.l3.cl": {
 "src": "report/data/deep.json",
-"v": 5
+"v": 15.09
 },
-"deep.KR.s.t2.name": {
+"deep.KR.h.l3.dl": {
 "src": "report/data/deep.json",
-"v": "변동성(26주) 30~40% + 미국 근원물가 12개월 평균 위이면 전부 현금"
+"v": -16.89
 },
-"deep.KR.s.t2.p": {
+"deep.KR.h.l3.ic": {
 "src": "report/data/deep.json",
-"v": "6"
+"v": 10.53
 },
-"deep.KR.s.t2.since": {
+"deep.KR.h.l3.id": {
 "src": "report/data/deep.json",
-"v": 0
+"v": -52.93
 },
-"deep.KR.s.t2.way": {
+"deep.KR.h.l3.keep": {
 "src": "report/data/deep.json",
-"v": "순서 없음, 전부, 시총, 26주"
+"v": "–"
 },
-"deep.KR.s.t3.c": {
+"deep.KR.h.l3.name": {
 "src": "report/data/deep.json",
-"v": 14.22
+"v": "미국 근원물가 12개월 평균 위이면 전부 현금 + 원/달러 환율 10주 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.t3.c5": {
+"deep.KR.h.l3.way": {
 "src": "report/data/deep.json",
-"v": 28.47
+"v": "시총 큰 순, 30종목, 52주 뒤"
 },
-"deep.KR.s.t3.mdd": {
+"deep.KR.h.l3.x2": {
 "src": "report/data/deep.json",
-"v": -15.0
+"v": 14.14
 },
-"deep.KR.s.t3.n": {
+"deep.KR.h.l3.yr": {
 "src": "report/data/deep.json",
-"v": 4
+"v": "2004"
 },
-"deep.KR.s.t3.name": {
+"deep.KR.h.l4.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.l4.c": {
+"src": "report/data/deep.json",
+"v": 15.0
+},
+"deep.KR.h.l4.c5": {
+"src": "report/data/deep.json",
+"v": 28.54
+},
+"deep.KR.h.l4.ch": {
+"src": "report/data/deep.json",
+"v": 15.52
+},
+"deep.KR.h.l4.cl": {
+"src": "report/data/deep.json",
+"v": 14.85
+},
+"deep.KR.h.l4.dl": {
+"src": "report/data/deep.json",
+"v": -16.62
+},
+"deep.KR.h.l4.ic": {
+"src": "report/data/deep.json",
+"v": 10.53
+},
+"deep.KR.h.l4.id": {
+"src": "report/data/deep.json",
+"v": -52.93
+},
+"deep.KR.h.l4.keep": {
+"src": "report/data/deep.json",
+"v": "–"
+},
+"deep.KR.h.l4.name": {
+"src": "report/data/deep.json",
+"v": "미국 근원물가 12개월 평균 위이면 전부 현금 + VIX 20주 평균 아래이면 새로 사지 않음"
+},
+"deep.KR.h.l4.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 30종목, 52주 뒤"
+},
+"deep.KR.h.l4.x2": {
+"src": "report/data/deep.json",
+"v": 13.91
+},
+"deep.KR.h.l4.yr": {
+"src": "report/data/deep.json",
+"v": "2004"
+},
+"deep.KR.h.l5.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.l5.c": {
+"src": "report/data/deep.json",
+"v": 14.96
+},
+"deep.KR.h.l5.c5": {
+"src": "report/data/deep.json",
+"v": 28.54
+},
+"deep.KR.h.l5.ch": {
+"src": "report/data/deep.json",
+"v": 15.49
+},
+"deep.KR.h.l5.cl": {
+"src": "report/data/deep.json",
+"v": 14.82
+},
+"deep.KR.h.l5.dl": {
+"src": "report/data/deep.json",
+"v": -16.62
+},
+"deep.KR.h.l5.ic": {
+"src": "report/data/deep.json",
+"v": 10.53
+},
+"deep.KR.h.l5.id": {
+"src": "report/data/deep.json",
+"v": -52.93
+},
+"deep.KR.h.l5.keep": {
+"src": "report/data/deep.json",
+"v": "–"
+},
+"deep.KR.h.l5.name": {
 "src": "report/data/deep.json",
 "v": "미국 근원물가 12개월 평균 위이면 전부 현금 + VIX 40주 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.t3.p": {
+"deep.KR.h.l5.way": {
 "src": "report/data/deep.json",
-"v": "2, 4"
+"v": "시총 큰 순, 30종목, 52주 뒤"
 },
-"deep.KR.s.t3.since": {
+"deep.KR.h.l5.x2": {
 "src": "report/data/deep.json",
-"v": 0
+"v": 13.97
 },
-"deep.KR.s.t3.way": {
+"deep.KR.h.l5.yr": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 50종목, 시총, 26주"
+"v": "2004"
 },
-"deep.KR.s.t4.c": {
+"deep.KR.h.r1.beat": {
 "src": "report/data/deep.json",
-"v": 13.15
+"v": 100.0
 },
-"deep.KR.s.t4.c5": {
+"deep.KR.h.r1.c": {
 "src": "report/data/deep.json",
-"v": 36.14
+"v": 23.7
 },
-"deep.KR.s.t4.mdd": {
+"deep.KR.h.r1.c5": {
 "src": "report/data/deep.json",
-"v": -14.12
+"v": 26.61
 },
-"deep.KR.s.t4.n": {
+"deep.KR.h.r1.ch": {
 "src": "report/data/deep.json",
-"v": 3
+"v": 25.32
 },
-"deep.KR.s.t4.name": {
+"deep.KR.h.r1.cl": {
 "src": "report/data/deep.json",
-"v": "미국 근원물가 12개월 평균 위이면 전부 현금 + 8월 쉼"
+"v": 23.4
 },
-"deep.KR.s.t4.p": {
+"deep.KR.h.r1.dl": {
 "src": "report/data/deep.json",
-"v": "1, 2, 6"
+"v": -28.98
 },
-"deep.KR.s.t4.since": {
+"deep.KR.h.r1.ic": {
 "src": "report/data/deep.json",
-"v": 0
+"v": 11.32
 },
-"deep.KR.s.t4.way": {
+"deep.KR.h.r1.id": {
 "src": "report/data/deep.json",
-"v": "순서 없음, 전부, 시총×12개월 상승률, 26주"
+"v": -45.97
 },
-"deep.KR.s.t5.c": {
+"deep.KR.h.r1.keep": {
 "src": "report/data/deep.json",
-"v": 14.37
+"v": "97%"
 },
-"deep.KR.s.t5.c5": {
+"deep.KR.h.r1.name": {
 "src": "report/data/deep.json",
-"v": 29.64
+"v": "부채비율 상위 10% + 실질금리 40주 평균 아래이면 새로 사지 않음"
 },
-"deep.KR.s.t5.mdd": {
+"deep.KR.h.r1.way": {
 "src": "report/data/deep.json",
-"v": -15.68
+"v": "시총 큰 순, 10종목, 52주 뒤"
 },
-"deep.KR.s.t5.n": {
+"deep.KR.h.r1.x2": {
 "src": "report/data/deep.json",
-"v": 5
+"v": 22.33
 },
-"deep.KR.s.t5.name": {
+"deep.KR.h.r1.yr": {
 "src": "report/data/deep.json",
-"v": "10년-3개월 금리차 5주 평균 위이면 새로 사지 않음 + 미국 근원물가 12개월 평균 위이면 전부 현금"
+"v": "2016"
 },
-"deep.KR.s.t5.p": {
+"deep.KR.h.r2.beat": {
 "src": "report/data/deep.json",
-"v": "2"
+"v": 100.0
 },
-"deep.KR.s.t5.since": {
+"deep.KR.h.r2.c": {
 "src": "report/data/deep.json",
-"v": 0
+"v": 24.0
 },
-"deep.KR.s.t5.way": {
+"deep.KR.h.r2.c5": {
 "src": "report/data/deep.json",
-"v": "순서 없음, 전부, 시총×12개월 상승률, 52주"
+"v": 37.45
+},
+"deep.KR.h.r2.ch": {
+"src": "report/data/deep.json",
+"v": 24.83
+},
+"deep.KR.h.r2.cl": {
+"src": "report/data/deep.json",
+"v": 23.39
+},
+"deep.KR.h.r2.dl": {
+"src": "report/data/deep.json",
+"v": -33.07
+},
+"deep.KR.h.r2.ic": {
+"src": "report/data/deep.json",
+"v": 11.32
+},
+"deep.KR.h.r2.id": {
+"src": "report/data/deep.json",
+"v": -45.97
+},
+"deep.KR.h.r2.keep": {
+"src": "report/data/deep.json",
+"v": "94%"
+},
+"deep.KR.h.r2.name": {
+"src": "report/data/deep.json",
+"v": "부채비율 70~80% + VIX 20 미만이면 새로 사지 않음"
+},
+"deep.KR.h.r2.way": {
+"src": "report/data/deep.json",
+"v": "시총 작은 순, 10종목, 고점 대비 20% 하락"
+},
+"deep.KR.h.r2.x2": {
+"src": "report/data/deep.json",
+"v": 21.87
+},
+"deep.KR.h.r2.yr": {
+"src": "report/data/deep.json",
+"v": "2016"
+},
+"deep.KR.h.r3.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.r3.c": {
+"src": "report/data/deep.json",
+"v": 22.82
+},
+"deep.KR.h.r3.c5": {
+"src": "report/data/deep.json",
+"v": 36.66
+},
+"deep.KR.h.r3.ch": {
+"src": "report/data/deep.json",
+"v": 23.65
+},
+"deep.KR.h.r3.cl": {
+"src": "report/data/deep.json",
+"v": 22.59
+},
+"deep.KR.h.r3.dl": {
+"src": "report/data/deep.json",
+"v": -29.5
+},
+"deep.KR.h.r3.ic": {
+"src": "report/data/deep.json",
+"v": 10.53
+},
+"deep.KR.h.r3.id": {
+"src": "report/data/deep.json",
+"v": -52.93
+},
+"deep.KR.h.r3.keep": {
+"src": "report/data/deep.json",
+"v": "56%"
+},
+"deep.KR.h.r3.name": {
+"src": "report/data/deep.json",
+"v": "RSI 70~80 + 미국 근원물가 12개월 평균 위이면 전부 현금"
+},
+"deep.KR.h.r3.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 10종목, 13주 뒤"
+},
+"deep.KR.h.r3.x2": {
+"src": "report/data/deep.json",
+"v": 19.75
+},
+"deep.KR.h.r3.yr": {
+"src": "report/data/deep.json",
+"v": "2004"
+},
+"deep.KR.h.r4.beat": {
+"src": "report/data/deep.json",
+"v": 70.0
+},
+"deep.KR.h.r4.c": {
+"src": "report/data/deep.json",
+"v": 24.87
+},
+"deep.KR.h.r4.c5": {
+"src": "report/data/deep.json",
+"v": 10.66
+},
+"deep.KR.h.r4.ch": {
+"src": "report/data/deep.json",
+"v": 26.31
+},
+"deep.KR.h.r4.cl": {
+"src": "report/data/deep.json",
+"v": 21.86
+},
+"deep.KR.h.r4.dl": {
+"src": "report/data/deep.json",
+"v": -39.57
+},
+"deep.KR.h.r4.ic": {
+"src": "report/data/deep.json",
+"v": 10.53
+},
+"deep.KR.h.r4.id": {
+"src": "report/data/deep.json",
+"v": -52.93
+},
+"deep.KR.h.r4.keep": {
+"src": "report/data/deep.json",
+"v": "83%"
+},
+"deep.KR.h.r4.name": {
+"src": "report/data/deep.json",
+"v": "PBR 0~0.5 + 배당수익률 4~5%"
+},
+"deep.KR.h.r4.way": {
+"src": "report/data/deep.json",
+"v": "시총 작은 순, 10종목, 고점 대비 25% 하락"
+},
+"deep.KR.h.r4.x2": {
+"src": "report/data/deep.json",
+"v": 25.56
+},
+"deep.KR.h.r4.yr": {
+"src": "report/data/deep.json",
+"v": "2004"
+},
+"deep.KR.h.r5.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.r5.c": {
+"src": "report/data/deep.json",
+"v": 22.24
+},
+"deep.KR.h.r5.c5": {
+"src": "report/data/deep.json",
+"v": 36.17
+},
+"deep.KR.h.r5.ch": {
+"src": "report/data/deep.json",
+"v": 23.97
+},
+"deep.KR.h.r5.cl": {
+"src": "report/data/deep.json",
+"v": 21.79
+},
+"deep.KR.h.r5.dl": {
+"src": "report/data/deep.json",
+"v": -20.96
+},
+"deep.KR.h.r5.ic": {
+"src": "report/data/deep.json",
+"v": 11.32
+},
+"deep.KR.h.r5.id": {
+"src": "report/data/deep.json",
+"v": -45.97
+},
+"deep.KR.h.r5.keep": {
+"src": "report/data/deep.json",
+"v": "93%"
+},
+"deep.KR.h.r5.name": {
+"src": "report/data/deep.json",
+"v": "ROA 70~80% + 미국 근원물가 12개월 평균 위이면 전부 현금"
+},
+"deep.KR.h.r5.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 10종목, 52주 뒤"
+},
+"deep.KR.h.r5.x2": {
+"src": "report/data/deep.json",
+"v": 20.85
+},
+"deep.KR.h.r5.yr": {
+"src": "report/data/deep.json",
+"v": "2016"
+},
+"deep.KR.h.t1.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.t1.c": {
+"src": "report/data/deep.json",
+"v": 14.75
+},
+"deep.KR.h.t1.c5": {
+"src": "report/data/deep.json",
+"v": 24.12
+},
+"deep.KR.h.t1.ch": {
+"src": "report/data/deep.json",
+"v": 15.91
+},
+"deep.KR.h.t1.cl": {
+"src": "report/data/deep.json",
+"v": 14.46
+},
+"deep.KR.h.t1.dl": {
+"src": "report/data/deep.json",
+"v": -10.86
+},
+"deep.KR.h.t1.ic": {
+"src": "report/data/deep.json",
+"v": 11.32
+},
+"deep.KR.h.t1.id": {
+"src": "report/data/deep.json",
+"v": -45.97
+},
+"deep.KR.h.t1.keep": {
+"src": "report/data/deep.json",
+"v": "79%"
+},
+"deep.KR.h.t1.name": {
+"src": "report/data/deep.json",
+"v": "공매도 잔고 비율 0.25~0.5% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+},
+"deep.KR.h.t1.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 20종목, 고점 대비 10% 하락"
+},
+"deep.KR.h.t1.x2": {
+"src": "report/data/deep.json",
+"v": 12.0
+},
+"deep.KR.h.t1.yr": {
+"src": "report/data/deep.json",
+"v": "2016"
+},
+"deep.KR.h.t2.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.t2.c": {
+"src": "report/data/deep.json",
+"v": 15.53
+},
+"deep.KR.h.t2.c5": {
+"src": "report/data/deep.json",
+"v": 23.08
+},
+"deep.KR.h.t2.ch": {
+"src": "report/data/deep.json",
+"v": 16.43
+},
+"deep.KR.h.t2.cl": {
+"src": "report/data/deep.json",
+"v": 15.22
+},
+"deep.KR.h.t2.dl": {
+"src": "report/data/deep.json",
+"v": -12.42
+},
+"deep.KR.h.t2.ic": {
+"src": "report/data/deep.json",
+"v": 11.32
+},
+"deep.KR.h.t2.id": {
+"src": "report/data/deep.json",
+"v": -45.97
+},
+"deep.KR.h.t2.keep": {
+"src": "report/data/deep.json",
+"v": "75%"
+},
+"deep.KR.h.t2.name": {
+"src": "report/data/deep.json",
+"v": "공매도 잔고 변화 50~60% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+},
+"deep.KR.h.t2.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 20종목, 고점 대비 15% 하락"
+},
+"deep.KR.h.t2.x2": {
+"src": "report/data/deep.json",
+"v": 13.98
+},
+"deep.KR.h.t2.yr": {
+"src": "report/data/deep.json",
+"v": "2016"
+},
+"deep.KR.h.t3.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.t3.c": {
+"src": "report/data/deep.json",
+"v": 19.25
+},
+"deep.KR.h.t3.c5": {
+"src": "report/data/deep.json",
+"v": 24.87
+},
+"deep.KR.h.t3.ch": {
+"src": "report/data/deep.json",
+"v": 20.39
+},
+"deep.KR.h.t3.cl": {
+"src": "report/data/deep.json",
+"v": 18.86
+},
+"deep.KR.h.t3.dl": {
+"src": "report/data/deep.json",
+"v": -15.86
+},
+"deep.KR.h.t3.ic": {
+"src": "report/data/deep.json",
+"v": 11.32
+},
+"deep.KR.h.t3.id": {
+"src": "report/data/deep.json",
+"v": -45.97
+},
+"deep.KR.h.t3.keep": {
+"src": "report/data/deep.json",
+"v": "60%"
+},
+"deep.KR.h.t3.name": {
+"src": "report/data/deep.json",
+"v": "공매도 잔고 변화 40~50% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+},
+"deep.KR.h.t3.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 10종목, 고점 대비 20% 하락"
+},
+"deep.KR.h.t3.x2": {
+"src": "report/data/deep.json",
+"v": 18.04
+},
+"deep.KR.h.t3.yr": {
+"src": "report/data/deep.json",
+"v": "2016"
+},
+"deep.KR.h.t4.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.t4.c": {
+"src": "report/data/deep.json",
+"v": 13.03
+},
+"deep.KR.h.t4.c5": {
+"src": "report/data/deep.json",
+"v": 18.4
+},
+"deep.KR.h.t4.ch": {
+"src": "report/data/deep.json",
+"v": 14.19
+},
+"deep.KR.h.t4.cl": {
+"src": "report/data/deep.json",
+"v": 12.78
+},
+"deep.KR.h.t4.dl": {
+"src": "report/data/deep.json",
+"v": -10.78
+},
+"deep.KR.h.t4.ic": {
+"src": "report/data/deep.json",
+"v": 11.32
+},
+"deep.KR.h.t4.id": {
+"src": "report/data/deep.json",
+"v": -45.97
+},
+"deep.KR.h.t4.keep": {
+"src": "report/data/deep.json",
+"v": "56%"
+},
+"deep.KR.h.t4.name": {
+"src": "report/data/deep.json",
+"v": "공매도 잔고 변화 80~90% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+},
+"deep.KR.h.t4.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 50종목, 고점 대비 15% 하락"
+},
+"deep.KR.h.t4.x2": {
+"src": "report/data/deep.json",
+"v": 11.36
+},
+"deep.KR.h.t4.yr": {
+"src": "report/data/deep.json",
+"v": "2016"
+},
+"deep.KR.h.t5.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.KR.h.t5.c": {
+"src": "report/data/deep.json",
+"v": 13.3
+},
+"deep.KR.h.t5.c5": {
+"src": "report/data/deep.json",
+"v": 17.4
+},
+"deep.KR.h.t5.ch": {
+"src": "report/data/deep.json",
+"v": 14.28
+},
+"deep.KR.h.t5.cl": {
+"src": "report/data/deep.json",
+"v": 13.04
+},
+"deep.KR.h.t5.dl": {
+"src": "report/data/deep.json",
+"v": -11.06
+},
+"deep.KR.h.t5.ic": {
+"src": "report/data/deep.json",
+"v": 11.32
+},
+"deep.KR.h.t5.id": {
+"src": "report/data/deep.json",
+"v": -45.97
+},
+"deep.KR.h.t5.keep": {
+"src": "report/data/deep.json",
+"v": "58%"
+},
+"deep.KR.h.t5.name": {
+"src": "report/data/deep.json",
+"v": "공매도 잔고 변화 10~20% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+},
+"deep.KR.h.t5.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 30종목, 고점 대비 10% 하락"
+},
+"deep.KR.h.t5.x2": {
+"src": "report/data/deep.json",
+"v": 10.48
+},
+"deep.KR.h.t5.yr": {
+"src": "report/data/deep.json",
+"v": "2016"
+},
+"deep.KR.n": {
+"src": "report/data/deep.json",
+"v": 851174
 },
 "deep.US.cut.k1.c": {
 "src": "report/data/deep.json",
@@ -11955,669 +12503,789 @@
 "src": "report/data/deep.json",
 "v": 30
 },
-"deep.US.full": {
+"deep.US.h.d1.beat": {
 "src": "report/data/deep.json",
-"v": 2
+"v": 84.4
 },
-"deep.US.idx.c": {
+"deep.US.h.d1.c": {
 "src": "report/data/deep.json",
-"v": 12.9
+"v": 13.87
 },
-"deep.US.idx.c5": {
-"src": "report/data/deep.json",
-"v": 10.0
-},
-"deep.US.idx.mdd": {
-"src": "report/data/deep.json",
-"v": -31.7
-},
-"deep.US.s.d1.c": {
-"src": "report/data/deep.json",
-"v": 13.76
-},
-"deep.US.s.d1.c5": {
-"src": "report/data/deep.json",
-"v": 10.03
-},
-"deep.US.s.d1.mdd": {
-"src": "report/data/deep.json",
-"v": -6.27
-},
-"deep.US.s.d1.n": {
-"src": "report/data/deep.json",
-"v": 1
-},
-"deep.US.s.d1.name": {
-"src": "report/data/deep.json",
-"v": "실적 발표 반응 70~80% + 미국 통화량 3개월 평균 아래이면 전부 현금"
-},
-"deep.US.s.d1.p": {
-"src": "report/data/deep.json",
-"v": "1, 2, 4, 5, 6"
-},
-"deep.US.s.d1.since": {
-"src": "report/data/deep.json",
-"v": 200
-},
-"deep.US.s.d1.way": {
-"src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 변동성 낮을수록, 13주"
-},
-"deep.US.s.d2.c": {
-"src": "report/data/deep.json",
-"v": 13.12
-},
-"deep.US.s.d2.c5": {
+"deep.US.h.d1.c5": {
 "src": "report/data/deep.json",
 "v": 13.84
 },
-"deep.US.s.d2.mdd": {
+"deep.US.h.d1.ch": {
 "src": "report/data/deep.json",
-"v": -6.29
+"v": 14.64
 },
-"deep.US.s.d2.n": {
+"deep.US.h.d1.cl": {
 "src": "report/data/deep.json",
-"v": 2
+"v": 13.64
 },
-"deep.US.s.d2.name": {
+"deep.US.h.d1.dl": {
 "src": "report/data/deep.json",
-"v": "미국 경기활동지수 12개월 평균 위이면 절반만 + 미국 통화량 3개월 평균 아래이면 전부 현금"
+"v": -6.13
 },
-"deep.US.s.d2.p": {
+"deep.US.h.d1.ic": {
 "src": "report/data/deep.json",
-"v": "2, 3, 4, 6"
+"v": 12.88
 },
-"deep.US.s.d2.since": {
+"deep.US.h.d1.id": {
 "src": "report/data/deep.json",
-"v": 0
+"v": -31.66
 },
-"deep.US.s.d2.way": {
+"deep.US.h.d1.keep": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 앞 순위일수록, 52주"
+"v": "–"
 },
-"deep.US.s.d3.c": {
+"deep.US.h.d1.name": {
 "src": "report/data/deep.json",
-"v": 13.28
+"v": "금 40주 평균 아래이면 새로 사지 않음 + 미국 통화량 3개월 평균 아래이면 전부 현금"
 },
-"deep.US.s.d3.c5": {
+"deep.US.h.d1.way": {
 "src": "report/data/deep.json",
-"v": 12.51
+"v": "시총 큰 순, 30종목, 26주 뒤"
 },
-"deep.US.s.d3.mdd": {
+"deep.US.h.d1.x2": {
 "src": "report/data/deep.json",
-"v": -6.32
+"v": 12.52
 },
-"deep.US.s.d3.n": {
+"deep.US.h.d1.yr": {
 "src": "report/data/deep.json",
-"v": 2
+"v": "2014"
 },
-"deep.US.s.d3.name": {
+"deep.US.h.d2.beat": {
 "src": "report/data/deep.json",
-"v": "미국 통화량 3개월 평균 아래이면 전부 현금 + 고점 대비 30% 하락 시 매도"
+"v": 75.0
 },
-"deep.US.s.d3.p": {
+"deep.US.h.d2.c": {
 "src": "report/data/deep.json",
-"v": "2, 3, 4, 6"
+"v": 13.35
 },
-"deep.US.s.d3.since": {
+"deep.US.h.d2.c5": {
 "src": "report/data/deep.json",
-"v": 0
+"v": 13.05
 },
-"deep.US.s.d3.way": {
+"deep.US.h.d2.ch": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 50종목, 앞 순위일수록, 52주"
+"v": 13.99
 },
-"deep.US.s.d4.c": {
+"deep.US.h.d2.cl": {
 "src": "report/data/deep.json",
-"v": 13.28
+"v": 13.16
 },
-"deep.US.s.d4.c5": {
+"deep.US.h.d2.dl": {
 "src": "report/data/deep.json",
-"v": 16.44
+"v": -6.27
 },
-"deep.US.s.d4.mdd": {
+"deep.US.h.d2.ic": {
 "src": "report/data/deep.json",
-"v": -6.39
+"v": 12.88
 },
-"deep.US.s.d4.n": {
+"deep.US.h.d2.id": {
 "src": "report/data/deep.json",
-"v": 1
+"v": -31.66
 },
-"deep.US.s.d4.name": {
+"deep.US.h.d2.keep": {
 "src": "report/data/deep.json",
-"v": "미국 기준금리 3개월 평균 위이면 절반만 + 미국 통화량 3개월 평균 아래이면 전부 현금"
+"v": "–"
 },
-"deep.US.s.d4.p": {
+"deep.US.h.d2.name": {
 "src": "report/data/deep.json",
-"v": "2, 3, 4, 5, 6"
+"v": "미국 2년 금리 40주 평균 위이면 새로 사지 않음 + 미국 통화량 3개월 평균 아래이면 전부 현금"
 },
-"deep.US.s.d4.since": {
+"deep.US.h.d2.way": {
 "src": "report/data/deep.json",
-"v": 0
+"v": "시총 큰 순, 30종목, 고점 대비 30% 하락"
 },
-"deep.US.s.d4.way": {
+"deep.US.h.d2.x2": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 같은 금액, 4주"
+"v": 12.6
 },
-"deep.US.s.d5.c": {
+"deep.US.h.d2.yr": {
 "src": "report/data/deep.json",
-"v": 13.24
+"v": "2014"
 },
-"deep.US.s.d5.c5": {
+"deep.US.h.d3.beat": {
 "src": "report/data/deep.json",
-"v": 12.03
+"v": 56.2
 },
-"deep.US.s.d5.mdd": {
+"deep.US.h.d3.c": {
 "src": "report/data/deep.json",
-"v": -6.55
+"v": 14.9
 },
-"deep.US.s.d5.n": {
+"deep.US.h.d3.c5": {
 "src": "report/data/deep.json",
-"v": 0
+"v": 9.85
 },
-"deep.US.s.d5.name": {
+"deep.US.h.d3.ch": {
 "src": "report/data/deep.json",
-"v": "내부자 매매 순매도 0.1% 미만 + 미국 통화량 3개월 평균 아래이면 전부 현금"
+"v": 16.27
 },
-"deep.US.s.d5.p": {
+"deep.US.h.d3.cl": {
 "src": "report/data/deep.json",
-"v": "1, 2, 3, 4, 5, 6"
+"v": 14.54
 },
-"deep.US.s.d5.since": {
+"deep.US.h.d3.dl": {
 "src": "report/data/deep.json",
-"v": 0
+"v": -6.31
 },
-"deep.US.s.d5.way": {
+"deep.US.h.d3.ic": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 50종목, 앞 순위일수록, 4주"
+"v": 12.96
 },
-"deep.US.s.r1.c": {
+"deep.US.h.d3.id": {
 "src": "report/data/deep.json",
-"v": 52.36
+"v": -31.66
 },
-"deep.US.s.r1.c5": {
+"deep.US.h.d3.keep": {
 "src": "report/data/deep.json",
-"v": 75.72
+"v": "84%"
 },
-"deep.US.s.r1.mdd": {
-"src": "report/data/deep.json",
-"v": -42.23
-},
-"deep.US.s.r1.n": {
-"src": "report/data/deep.json",
-"v": 4
-},
-"deep.US.s.r1.name": {
-"src": "report/data/deep.json",
-"v": "13주 상승률 상위 10% + 회전율(4주) 90~100%"
-},
-"deep.US.s.r1.p": {
-"src": "report/data/deep.json",
-"v": "5, 6"
-},
-"deep.US.s.r1.since": {
-"src": "report/data/deep.json",
-"v": 0
-},
-"deep.US.s.r1.way": {
-"src": "report/data/deep.json",
-"v": "시총 작은 순, 50종목, 시총×12개월 상승률, 13주"
-},
-"deep.US.s.r2.c": {
-"src": "report/data/deep.json",
-"v": 52.13
-},
-"deep.US.s.r2.c5": {
-"src": "report/data/deep.json",
-"v": 42.37
-},
-"deep.US.s.r2.mdd": {
-"src": "report/data/deep.json",
-"v": -54.1
-},
-"deep.US.s.r2.n": {
-"src": "report/data/deep.json",
-"v": 4
-},
-"deep.US.s.r2.name": {
-"src": "report/data/deep.json",
-"v": "RSI 70~80 + 자산 증가율 0~10%"
-},
-"deep.US.s.r2.p": {
-"src": "report/data/deep.json",
-"v": "5, 6"
-},
-"deep.US.s.r2.since": {
-"src": "report/data/deep.json",
-"v": 0
-},
-"deep.US.s.r2.way": {
-"src": "report/data/deep.json",
-"v": "시총 큰 순, 10종목, 시총×12개월 상승률, 52주"
-},
-"deep.US.s.r3.c": {
-"src": "report/data/deep.json",
-"v": 50.37
-},
-"deep.US.s.r3.c5": {
-"src": "report/data/deep.json",
-"v": 88.51
-},
-"deep.US.s.r3.mdd": {
-"src": "report/data/deep.json",
-"v": -52.94
-},
-"deep.US.s.r3.n": {
-"src": "report/data/deep.json",
-"v": 4
-},
-"deep.US.s.r3.name": {
-"src": "report/data/deep.json",
-"v": "20주선 대비 괴리 상위 10% + 회전율(4주) 90~100%"
-},
-"deep.US.s.r3.p": {
-"src": "report/data/deep.json",
-"v": "5, 6"
-},
-"deep.US.s.r3.since": {
-"src": "report/data/deep.json",
-"v": 0
-},
-"deep.US.s.r3.way": {
-"src": "report/data/deep.json",
-"v": "시총 작은 순, 50종목, 시총×12개월 상승률, 26주"
-},
-"deep.US.s.r4.c": {
-"src": "report/data/deep.json",
-"v": 48.91
-},
-"deep.US.s.r4.c5": {
-"src": "report/data/deep.json",
-"v": 86.46
-},
-"deep.US.s.r4.mdd": {
-"src": "report/data/deep.json",
-"v": -46.44
-},
-"deep.US.s.r4.n": {
-"src": "report/data/deep.json",
-"v": 4
-},
-"deep.US.s.r4.name": {
-"src": "report/data/deep.json",
-"v": "13주 최대 주간 상승률 90~100% + 총자산 대비 매출총이익 60~70%"
-},
-"deep.US.s.r4.p": {
-"src": "report/data/deep.json",
-"v": "5, 6"
-},
-"deep.US.s.r4.since": {
-"src": "report/data/deep.json",
-"v": 0
-},
-"deep.US.s.r4.way": {
-"src": "report/data/deep.json",
-"v": "시총 큰 순, 10종목, 시총×12개월 상승률, 26주"
-},
-"deep.US.s.r5.c": {
-"src": "report/data/deep.json",
-"v": 48.66
-},
-"deep.US.s.r5.c5": {
-"src": "report/data/deep.json",
-"v": 70.17
-},
-"deep.US.s.r5.mdd": {
-"src": "report/data/deep.json",
-"v": -78.26
-},
-"deep.US.s.r5.n": {
-"src": "report/data/deep.json",
-"v": 2
-},
-"deep.US.s.r5.name": {
-"src": "report/data/deep.json",
-"v": "ROA 0~10% + 매출총이익률 20~30%"
-},
-"deep.US.s.r5.p": {
-"src": "report/data/deep.json",
-"v": "2, 3, 5, 6"
-},
-"deep.US.s.r5.since": {
-"src": "report/data/deep.json",
-"v": 0
-},
-"deep.US.s.r5.way": {
-"src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 시총×12개월 상승률, 4주"
-},
-"deep.US.s.t1.c": {
-"src": "report/data/deep.json",
-"v": 25.79
-},
-"deep.US.s.t1.c5": {
-"src": "report/data/deep.json",
-"v": 25.15
-},
-"deep.US.s.t1.mdd": {
-"src": "report/data/deep.json",
-"v": -9.07
-},
-"deep.US.s.t1.n": {
-"src": "report/data/deep.json",
-"v": 6
-},
-"deep.US.s.t1.name": {
-"src": "report/data/deep.json",
-"v": "이익률 흔들림 80~90% + 금융여건지수 5주 평균 위이면 전부 현금"
-},
-"deep.US.s.t1.p": {
-"src": "report/data/deep.json",
-"v": "없음"
-},
-"deep.US.s.t1.since": {
-"src": "report/data/deep.json",
-"v": 0
-},
-"deep.US.s.t1.way": {
-"src": "report/data/deep.json",
-"v": "시총 작은 순, 10종목, 변동성 낮을수록, 13주"
-},
-"deep.US.s.t2.c": {
-"src": "report/data/deep.json",
-"v": 20.84
-},
-"deep.US.s.t2.c5": {
-"src": "report/data/deep.json",
-"v": 31.1
-},
-"deep.US.s.t2.mdd": {
-"src": "report/data/deep.json",
-"v": -8.91
-},
-"deep.US.s.t2.n": {
-"src": "report/data/deep.json",
-"v": 6
-},
-"deep.US.s.t2.name": {
-"src": "report/data/deep.json",
-"v": "ROE 100 이상 + 미국 통화량 3개월 평균 아래이면 전부 현금"
-},
-"deep.US.s.t2.p": {
-"src": "report/data/deep.json",
-"v": "없음"
-},
-"deep.US.s.t2.since": {
-"src": "report/data/deep.json",
-"v": 0
-},
-"deep.US.s.t2.way": {
-"src": "report/data/deep.json",
-"v": "시총 작은 순, 30종목, 시총×12개월 상승률, 4주"
-},
-"deep.US.s.t3.c": {
-"src": "report/data/deep.json",
-"v": 15.52
-},
-"deep.US.s.t3.c5": {
-"src": "report/data/deep.json",
-"v": 12.68
-},
-"deep.US.s.t3.mdd": {
-"src": "report/data/deep.json",
-"v": -6.64
-},
-"deep.US.s.t3.n": {
-"src": "report/data/deep.json",
-"v": 4
-},
-"deep.US.s.t3.name": {
+"deep.US.h.d3.name": {
 "src": "report/data/deep.json",
 "v": "실적 발표 반응 70~80% + 미국 통화량 3개월 평균 아래이면 전부 현금"
 },
-"deep.US.s.t3.p": {
+"deep.US.h.d3.way": {
 "src": "report/data/deep.json",
-"v": "1, 6"
+"v": "시총 큰 순, 20종목, 고점 대비 15% 하락"
 },
-"deep.US.s.t3.since": {
+"deep.US.h.d3.x2": {
 "src": "report/data/deep.json",
-"v": 200
+"v": 13.46
 },
-"deep.US.s.t3.way": {
+"deep.US.h.d3.yr": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 시총 제곱근, 13주"
+"v": "2018"
 },
-"deep.US.s.t4.c": {
+"deep.US.h.d4.beat": {
 "src": "report/data/deep.json",
-"v": 15.23
+"v": 96.9
 },
-"deep.US.s.t4.c5": {
+"deep.US.h.d4.c": {
 "src": "report/data/deep.json",
-"v": 15.48
+"v": 13.2
 },
-"deep.US.s.t4.mdd": {
+"deep.US.h.d4.c5": {
 "src": "report/data/deep.json",
-"v": -6.69
+"v": 12.74
 },
-"deep.US.s.t4.n": {
+"deep.US.h.d4.ch": {
 "src": "report/data/deep.json",
-"v": 4
+"v": 13.99
 },
-"deep.US.s.t4.name": {
+"deep.US.h.d4.cl": {
+"src": "report/data/deep.json",
+"v": 13.07
+},
+"deep.US.h.d4.dl": {
+"src": "report/data/deep.json",
+"v": -6.35
+},
+"deep.US.h.d4.ic": {
+"src": "report/data/deep.json",
+"v": 12.88
+},
+"deep.US.h.d4.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.d4.keep": {
+"src": "report/data/deep.json",
+"v": "96%"
+},
+"deep.US.h.d4.name": {
 "src": "report/data/deep.json",
 "v": "내부자 매매 순매도 0.1% 미만 + 미국 통화량 3개월 평균 아래이면 전부 현금"
 },
-"deep.US.s.t4.p": {
+"deep.US.h.d4.way": {
 "src": "report/data/deep.json",
-"v": "3, 4"
+"v": "시총 큰 순, 30종목, 고점 대비 15% 하락"
 },
-"deep.US.s.t4.since": {
+"deep.US.h.d4.x2": {
 "src": "report/data/deep.json",
-"v": 0
+"v": 11.92
 },
-"deep.US.s.t4.way": {
+"deep.US.h.d4.yr": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 30종목, 시총 제곱근, 26주"
+"v": "2014"
 },
-"deep.US.s.t5.c": {
+"deep.US.h.d5.beat": {
 "src": "report/data/deep.json",
-"v": 17.05
+"v": 96.9
 },
-"deep.US.s.t5.c5": {
+"deep.US.h.d5.c": {
 "src": "report/data/deep.json",
-"v": 17.46
+"v": 14.77
 },
-"deep.US.s.t5.mdd": {
+"deep.US.h.d5.c5": {
 "src": "report/data/deep.json",
-"v": -7.69
+"v": 12.7
 },
-"deep.US.s.t5.n": {
+"deep.US.h.d5.ch": {
 "src": "report/data/deep.json",
-"v": 4
+"v": 15.8
 },
-"deep.US.s.t5.name": {
+"deep.US.h.d5.cl": {
+"src": "report/data/deep.json",
+"v": 14.58
+},
+"deep.US.h.d5.dl": {
+"src": "report/data/deep.json",
+"v": -6.71
+},
+"deep.US.h.d5.ic": {
+"src": "report/data/deep.json",
+"v": 12.88
+},
+"deep.US.h.d5.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.d5.keep": {
+"src": "report/data/deep.json",
+"v": "17%"
+},
+"deep.US.h.d5.name": {
 "src": "report/data/deep.json",
 "v": "5주선 대비 괴리 60~70% + 미국 통화량 3개월 평균 아래이면 전부 현금"
 },
-"deep.US.s.t5.p": {
+"deep.US.h.d5.way": {
 "src": "report/data/deep.json",
-"v": "5, 6"
+"v": "시총 큰 순, 20종목, 52주 뒤"
 },
-"deep.US.s.t5.since": {
+"deep.US.h.d5.x2": {
 "src": "report/data/deep.json",
-"v": 0
+"v": 13.58
 },
-"deep.US.s.t5.way": {
+"deep.US.h.d5.yr": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 30종목, 시총×12개월 상승률, 13주"
+"v": "2014"
 },
-"deep.cand.B.c": {
+"deep.US.h.r1.beat": {
 "src": "report/data/deep.json",
-"v": 14.2
+"v": 100.0
 },
-"deep.cand.B.c3": {
+"deep.US.h.r1.c": {
 "src": "report/data/deep.json",
-"v": 46.9
+"v": 38.49
 },
-"deep.cand.B.c5": {
+"deep.US.h.r1.c5": {
 "src": "report/data/deep.json",
-"v": 27.1
+"v": 46.12
 },
-"deep.cand.B.hold": {
+"deep.US.h.r1.ch": {
 "src": "report/data/deep.json",
-"v": 78
+"v": 41.69
 },
-"deep.cand.B.late": {
+"deep.US.h.r1.cl": {
 "src": "report/data/deep.json",
-"v": 9.2
+"v": 35.97
 },
-"deep.cand.B.latem": {
+"deep.US.h.r1.dl": {
 "src": "report/data/deep.json",
-"v": -38
+"v": -51.19
 },
-"deep.cand.B.mdd": {
+"deep.US.h.r1.ic": {
 "src": "report/data/deep.json",
-"v": -16
+"v": 12.88
 },
-"deep.cand.B.sw0": {
+"deep.US.h.r1.id": {
 "src": "report/data/deep.json",
-"v": -27
+"v": -31.66
 },
-"deep.cand.B.sw1": {
+"deep.US.h.r1.keep": {
 "src": "report/data/deep.json",
-"v": -17
+"v": "88%"
 },
-"deep.cand.B.w10c": {
+"deep.US.h.r1.name": {
 "src": "report/data/deep.json",
-"v": 13.6
+"v": "회전율(4주) 90~100% + 금 40주 평균 아래이면 전부 현금"
 },
-"deep.cand.B.w10m": {
+"deep.US.h.r1.way": {
 "src": "report/data/deep.json",
-"v": -25
+"v": "시총 작은 순, 10종목, 52주 뒤"
 },
-"deep.cand.B.win": {
+"deep.US.h.r1.x2": {
 "src": "report/data/deep.json",
-"v": 12
+"v": 33.88
 },
-"deep.cand.B.x2c": {
+"deep.US.h.r1.yr": {
 "src": "report/data/deep.json",
-"v": 13.1
+"v": "2014"
 },
-"deep.cand.B.x2m": {
+"deep.US.h.r2.beat": {
 "src": "report/data/deep.json",
-"v": -18
+"v": 100.0
 },
-"deep.cand.B.yrs": {
+"deep.US.h.r2.c": {
 "src": "report/data/deep.json",
-"v": 23
+"v": 37.19
 },
-"deep.cand.C.c": {
+"deep.US.h.r2.c5": {
 "src": "report/data/deep.json",
-"v": 13.9
+"v": 47.46
 },
-"deep.cand.C.c3": {
+"deep.US.h.r2.ch": {
 "src": "report/data/deep.json",
-"v": 29.5
+"v": 39.77
 },
-"deep.cand.C.c5": {
+"deep.US.h.r2.cl": {
 "src": "report/data/deep.json",
-"v": 23.3
+"v": 35.9
 },
-"deep.cand.C.hold": {
+"deep.US.h.r2.dl": {
 "src": "report/data/deep.json",
-"v": 88
+"v": -41.68
 },
-"deep.cand.C.late": {
+"deep.US.h.r2.ic": {
 "src": "report/data/deep.json",
-"v": 8.7
+"v": 12.88
 },
-"deep.cand.C.latem": {
+"deep.US.h.r2.id": {
 "src": "report/data/deep.json",
-"v": -35
+"v": -31.66
 },
-"deep.cand.C.mdd": {
+"deep.US.h.r2.keep": {
 "src": "report/data/deep.json",
-"v": -19
+"v": "–"
 },
-"deep.cand.C.sw0": {
+"deep.US.h.r2.name": {
 "src": "report/data/deep.json",
-"v": -23
+"v": "미국 물가상승률 12개월 평균 위이면 새로 사지 않음 + 미국 고용 증가율 12개월 평균 위이면 전부 현금"
 },
-"deep.cand.C.sw1": {
+"deep.US.h.r2.way": {
 "src": "report/data/deep.json",
-"v": -17
+"v": "시총 작은 순, 10종목, 52주 뒤"
 },
-"deep.cand.C.w10c": {
+"deep.US.h.r2.x2": {
 "src": "report/data/deep.json",
-"v": 11.8
+"v": 35.2
 },
-"deep.cand.C.w10m": {
+"deep.US.h.r2.yr": {
 "src": "report/data/deep.json",
-"v": -19
+"v": "2014"
 },
-"deep.cand.C.win": {
+"deep.US.h.r3.beat": {
 "src": "report/data/deep.json",
-"v": 11
+"v": 100.0
 },
-"deep.cand.C.x2c": {
+"deep.US.h.r3.c": {
 "src": "report/data/deep.json",
-"v": 12.8
+"v": 37.22
 },
-"deep.cand.C.x2m": {
+"deep.US.h.r3.c5": {
 "src": "report/data/deep.json",
-"v": -19
+"v": 37.91
 },
-"deep.cand.C.yrs": {
+"deep.US.h.r3.ch": {
 "src": "report/data/deep.json",
-"v": 23
+"v": 39.83
 },
-"deep.cand.P.c": {
+"deep.US.h.r3.cl": {
 "src": "report/data/deep.json",
-"v": 16.7
+"v": 34.88
 },
-"deep.cand.P.c5": {
+"deep.US.h.r3.dl": {
 "src": "report/data/deep.json",
-"v": 31.8
+"v": -50.03
 },
-"deep.cand.P.mdd": {
+"deep.US.h.r3.ic": {
 "src": "report/data/deep.json",
-"v": -21
+"v": 12.88
 },
-"deep.cand.P.x2c": {
+"deep.US.h.r3.id": {
 "src": "report/data/deep.json",
-"v": 15.5
+"v": -31.66
 },
-"deep.cand.P.x2m": {
+"deep.US.h.r3.keep": {
 "src": "report/data/deep.json",
-"v": -21
+"v": "94%"
 },
-"deep.cand.cash": {
+"deep.US.h.r3.name": {
 "src": "report/data/deep.json",
-"v": 45
+"v": "순이익률 0% 미만 + 내부자 매매 순매도 0.5% 이상"
 },
-"deep.cand.cpi": {
+"deep.US.h.r3.way": {
 "src": "report/data/deep.json",
-"v": 2.93
+"v": "시총 작은 순, 10종목, 고점 대비 30% 하락"
 },
-"deep.cand.cpiavg": {
+"deep.US.h.r3.x2": {
 "src": "report/data/deep.json",
-"v": 2.62
+"v": 36.25
 },
-"deep.cand.cpicut": {
+"deep.US.h.r3.yr": {
 "src": "report/data/deep.json",
-"v": 2.61
+"v": "2014"
 },
-"deep.cand.full": {
+"deep.US.h.r4.beat": {
 "src": "report/data/deep.json",
-"v": 29
+"v": 100.0
 },
-"deep.cand.half": {
+"deep.US.h.r4.c": {
 "src": "report/data/deep.json",
-"v": 26
+"v": 34.93
 },
-"deep.cand.idx3": {
+"deep.US.h.r4.c5": {
 "src": "report/data/deep.json",
-"v": 28.2
+"v": 47.44
+},
+"deep.US.h.r4.ch": {
+"src": "report/data/deep.json",
+"v": 38.41
+},
+"deep.US.h.r4.cl": {
+"src": "report/data/deep.json",
+"v": 34.32
+},
+"deep.US.h.r4.dl": {
+"src": "report/data/deep.json",
+"v": -29.06
+},
+"deep.US.h.r4.ic": {
+"src": "report/data/deep.json",
+"v": 12.89
+},
+"deep.US.h.r4.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.r4.keep": {
+"src": "report/data/deep.json",
+"v": "69%"
+},
+"deep.US.h.r4.name": {
+"src": "report/data/deep.json",
+"v": "12개월 상승률(최근 1개월 제외) 10~20% + 업종 반도체·전자"
+},
+"deep.US.h.r4.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 10종목, 고점 대비 20% 하락"
+},
+"deep.US.h.r4.x2": {
+"src": "report/data/deep.json",
+"v": 33.59
+},
+"deep.US.h.r4.yr": {
+"src": "report/data/deep.json",
+"v": "2015"
+},
+"deep.US.h.r5.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.US.h.r5.c": {
+"src": "report/data/deep.json",
+"v": 36.25
+},
+"deep.US.h.r5.c5": {
+"src": "report/data/deep.json",
+"v": 33.33
+},
+"deep.US.h.r5.ch": {
+"src": "report/data/deep.json",
+"v": 40.15
+},
+"deep.US.h.r5.cl": {
+"src": "report/data/deep.json",
+"v": 34.14
+},
+"deep.US.h.r5.dl": {
+"src": "report/data/deep.json",
+"v": -45.33
+},
+"deep.US.h.r5.ic": {
+"src": "report/data/deep.json",
+"v": 12.88
+},
+"deep.US.h.r5.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.r5.keep": {
+"src": "report/data/deep.json",
+"v": "96%"
+},
+"deep.US.h.r5.name": {
+"src": "report/data/deep.json",
+"v": "자산회전율 70~80% 또는 내부자 매매 순매도 0.5% 이상"
+},
+"deep.US.h.r5.way": {
+"src": "report/data/deep.json",
+"v": "시총 작은 순, 10종목, 고점 대비 20% 하락"
+},
+"deep.US.h.r5.x2": {
+"src": "report/data/deep.json",
+"v": 33.27
+},
+"deep.US.h.r5.yr": {
+"src": "report/data/deep.json",
+"v": "2014"
+},
+"deep.US.h.t1.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.US.h.t1.c": {
+"src": "report/data/deep.json",
+"v": 18.33
+},
+"deep.US.h.t1.c5": {
+"src": "report/data/deep.json",
+"v": 15.01
+},
+"deep.US.h.t1.ch": {
+"src": "report/data/deep.json",
+"v": 19.84
+},
+"deep.US.h.t1.cl": {
+"src": "report/data/deep.json",
+"v": 18.05
+},
+"deep.US.h.t1.dl": {
+"src": "report/data/deep.json",
+"v": -7.77
+},
+"deep.US.h.t1.ic": {
+"src": "report/data/deep.json",
+"v": 12.88
+},
+"deep.US.h.t1.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.t1.keep": {
+"src": "report/data/deep.json",
+"v": "89%"
+},
+"deep.US.h.t1.name": {
+"src": "report/data/deep.json",
+"v": "13주 수익률이 양수 + 미국 통화량 3개월 평균 아래이면 전부 현금"
+},
+"deep.US.h.t1.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 10종목, 52주 뒤"
+},
+"deep.US.h.t1.x2": {
+"src": "report/data/deep.json",
+"v": 17.09
+},
+"deep.US.h.t1.yr": {
+"src": "report/data/deep.json",
+"v": "2014"
+},
+"deep.US.h.t2.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.US.h.t2.c": {
+"src": "report/data/deep.json",
+"v": 18.44
+},
+"deep.US.h.t2.c5": {
+"src": "report/data/deep.json",
+"v": 14.16
+},
+"deep.US.h.t2.ch": {
+"src": "report/data/deep.json",
+"v": 19.9
+},
+"deep.US.h.t2.cl": {
+"src": "report/data/deep.json",
+"v": 17.99
+},
+"deep.US.h.t2.dl": {
+"src": "report/data/deep.json",
+"v": -7.98
+},
+"deep.US.h.t2.ic": {
+"src": "report/data/deep.json",
+"v": 12.96
+},
+"deep.US.h.t2.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.t2.keep": {
+"src": "report/data/deep.json",
+"v": "84%"
+},
+"deep.US.h.t2.name": {
+"src": "report/data/deep.json",
+"v": "실적 발표 반응 60~70% + 미국 통화량 3개월 평균 아래이면 전부 현금"
+},
+"deep.US.h.t2.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 10종목, 고점 대비 25% 하락"
+},
+"deep.US.h.t2.x2": {
+"src": "report/data/deep.json",
+"v": 17.11
+},
+"deep.US.h.t2.yr": {
+"src": "report/data/deep.json",
+"v": "2018"
+},
+"deep.US.h.t3.beat": {
+"src": "report/data/deep.json",
+"v": 84.4
+},
+"deep.US.h.t3.c": {
+"src": "report/data/deep.json",
+"v": 13.87
+},
+"deep.US.h.t3.c5": {
+"src": "report/data/deep.json",
+"v": 13.84
+},
+"deep.US.h.t3.ch": {
+"src": "report/data/deep.json",
+"v": 14.64
+},
+"deep.US.h.t3.cl": {
+"src": "report/data/deep.json",
+"v": 13.64
+},
+"deep.US.h.t3.dl": {
+"src": "report/data/deep.json",
+"v": -6.13
+},
+"deep.US.h.t3.ic": {
+"src": "report/data/deep.json",
+"v": 12.88
+},
+"deep.US.h.t3.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.t3.keep": {
+"src": "report/data/deep.json",
+"v": "–"
+},
+"deep.US.h.t3.name": {
+"src": "report/data/deep.json",
+"v": "금 40주 평균 아래이면 새로 사지 않음 + 미국 통화량 3개월 평균 아래이면 전부 현금"
+},
+"deep.US.h.t3.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 30종목, 26주 뒤"
+},
+"deep.US.h.t3.x2": {
+"src": "report/data/deep.json",
+"v": 12.52
+},
+"deep.US.h.t3.yr": {
+"src": "report/data/deep.json",
+"v": "2014"
+},
+"deep.US.h.t4.beat": {
+"src": "report/data/deep.json",
+"v": 100.0
+},
+"deep.US.h.t4.c": {
+"src": "report/data/deep.json",
+"v": 24.19
+},
+"deep.US.h.t4.c5": {
+"src": "report/data/deep.json",
+"v": 16.11
+},
+"deep.US.h.t4.ch": {
+"src": "report/data/deep.json",
+"v": 25.73
+},
+"deep.US.h.t4.cl": {
+"src": "report/data/deep.json",
+"v": 23.64
+},
+"deep.US.h.t4.dl": {
+"src": "report/data/deep.json",
+"v": -10.77
+},
+"deep.US.h.t4.ic": {
+"src": "report/data/deep.json",
+"v": 12.88
+},
+"deep.US.h.t4.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.t4.keep": {
+"src": "report/data/deep.json",
+"v": "97%"
+},
+"deep.US.h.t4.name": {
+"src": "report/data/deep.json",
+"v": "이익률 흔들림 80~90% + 금융여건지수 5주 평균 위이면 전부 현금"
+},
+"deep.US.h.t4.way": {
+"src": "report/data/deep.json",
+"v": "시총 작은 순, 20종목, 고점 대비 20% 하락"
+},
+"deep.US.h.t4.x2": {
+"src": "report/data/deep.json",
+"v": 21.36
+},
+"deep.US.h.t4.yr": {
+"src": "report/data/deep.json",
+"v": "2014"
+},
+"deep.US.h.t5.beat": {
+"src": "report/data/deep.json",
+"v": 96.9
+},
+"deep.US.h.t5.c": {
+"src": "report/data/deep.json",
+"v": 14.77
+},
+"deep.US.h.t5.c5": {
+"src": "report/data/deep.json",
+"v": 12.7
+},
+"deep.US.h.t5.ch": {
+"src": "report/data/deep.json",
+"v": 15.8
+},
+"deep.US.h.t5.cl": {
+"src": "report/data/deep.json",
+"v": 14.58
+},
+"deep.US.h.t5.dl": {
+"src": "report/data/deep.json",
+"v": -6.71
+},
+"deep.US.h.t5.ic": {
+"src": "report/data/deep.json",
+"v": 12.88
+},
+"deep.US.h.t5.id": {
+"src": "report/data/deep.json",
+"v": -31.66
+},
+"deep.US.h.t5.keep": {
+"src": "report/data/deep.json",
+"v": "17%"
+},
+"deep.US.h.t5.name": {
+"src": "report/data/deep.json",
+"v": "5주선 대비 괴리 60~70% + 미국 통화량 3개월 평균 아래이면 전부 현금"
+},
+"deep.US.h.t5.way": {
+"src": "report/data/deep.json",
+"v": "시총 큰 순, 20종목, 52주 뒤"
+},
+"deep.US.h.t5.x2": {
+"src": "report/data/deep.json",
+"v": 13.58
+},
+"deep.US.h.t5.yr": {
+"src": "report/data/deep.json",
+"v": "2014"
+},
+"deep.US.n": {
+"src": "report/data/deep.json",
+"v": 790864
 },
 "hold.KR.m3.all": {
 "src": "data/research/hold_map.json",
