@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-30",
+ "asof": "2026-12-31",
  "sleeves": {
   "KR": {
    "n": 8,
@@ -8,7 +8,7 @@
     {
      "sym": "092870",
      "name": "엑시콘",
-     "ret_pct": 11.29,
+     "ret_pct": 13.04,
      "from_peak_pct": 0.0,
      "opened": "2026-12-24",
      "adds": 0,
@@ -17,53 +17,53 @@
     {
      "sym": "129920",
      "name": "대성하이텍",
-     "ret_pct": 6.81,
-     "from_peak_pct": -3.4,
+     "ret_pct": 7.41,
+     "from_peak_pct": -2.86,
      "opened": "2026-12-01",
      "adds": 2,
-     "added": true
-    },
-    {
-     "sym": "010170",
-     "name": "대한광통신",
-     "ret_pct": -0.44,
-     "from_peak_pct": -9.25,
-     "opened": "2026-11-09",
-     "adds": 2,
-     "added": true
-    },
-    {
-     "sym": "035080",
-     "name": "그래디언트",
-     "ret_pct": -1.21,
-     "from_peak_pct": -8.51,
-     "opened": "2026-12-01",
-     "adds": 0,
-     "added": false
-    },
-    {
-     "sym": "036630",
-     "name": "세종텔레콤",
-     "ret_pct": -1.94,
-     "from_peak_pct": -6.52,
-     "opened": "2026-12-01",
-     "adds": 1,
      "added": true
     },
     {
      "sym": "089590",
      "name": "제주항공",
-     "ret_pct": -2.57,
-     "from_peak_pct": -2.57,
+     "ret_pct": 0.1,
+     "from_peak_pct": 0.0,
      "opened": "2026-12-24",
      "adds": 0,
      "added": false
     },
     {
+     "sym": "035080",
+     "name": "그래디언트",
+     "ret_pct": -1.53,
+     "from_peak_pct": -8.81,
+     "opened": "2026-12-01",
+     "adds": 0,
+     "added": false
+    },
+    {
+     "sym": "010170",
+     "name": "대한광통신",
+     "ret_pct": -2.1,
+     "from_peak_pct": -10.76,
+     "opened": "2026-11-09",
+     "adds": 2,
+     "added": true
+    },
+    {
+     "sym": "036630",
+     "name": "세종텔레콤",
+     "ret_pct": -2.45,
+     "from_peak_pct": -7.0,
+     "opened": "2026-12-01",
+     "adds": 1,
+     "added": true
+    },
+    {
      "sym": "228850",
      "name": "레이언스",
-     "ret_pct": -10.83,
-     "from_peak_pct": -13.8,
+     "ret_pct": -10.42,
+     "from_peak_pct": -13.4,
      "opened": "2026-11-09",
      "adds": 0,
      "added": false
@@ -71,19 +71,19 @@
     {
      "sym": "456010",
      "name": "아이씨티케이",
-     "ret_pct": -17.65,
-     "from_peak_pct": -19.77,
+     "ret_pct": -16.47,
+     "from_peak_pct": -18.62,
      "opened": "2026-12-24",
      "adds": 0,
      "added": false
     }
    ],
    "ytd": {
-    "pct": -1.9,
+    "pct": -1.73,
     "basis": "since",
     "base_date": "2026-12-07",
-    "asof": "2026-12-29",
-    "points": 6
+    "asof": "2026-12-30",
+    "points": 7
    }
   },
   "US": {
@@ -95,13 +95,13 @@
  },
  "note": "금액은 공개하지 않는다 — 비율과 종목만",
  "ytd": {
-  "pct": -1.9,
+  "pct": -1.73,
   "basis": "since",
   "base_date": "2026-12-07",
-  "asof": "2026-12-29",
-  "points": 6
+  "asof": "2026-12-30",
+  "points": 7
  },
  "ytd_note": "",
- "avg_ret_pct": -2.07,
- "win_n": 2
+ "avg_ret_pct": -1.55,
+ "win_n": 3
 }
