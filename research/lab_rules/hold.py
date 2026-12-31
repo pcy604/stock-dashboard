@@ -4,7 +4,7 @@ m,sh,ns,Q=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4];ARG=(sh,ns);
 src=open(f'{HERE}/pair.py').read().split('\nN=len(my)')[0].replace('sim3 as Z','simh as Z');sys.argv=['x',m,'0','1'];G=dict(__name__='g',__file__=f'{Q}/x.py');exec(src,G);globals().update({k:v for k,v in G.items() if k[:2]!='__' and k not in('m','sh','ns','Q','LIM')});assert (sh,ns)==ARG   # 조각 번호를 덮어쓰지 않게(12-31: 덮어써서 조각마다 전체를 돌았다)
 bad=np.array([t[0]=='R' and t[1] in(6,7,8,9) for t in IT]);k=~((P[:,:2]>=0)&bad[np.maximum(P[:,:2],0)]).any(1);my=np.flatnonzero(k)[sh::ns]
 if LIM:my=my[:LIM]
-SL=[(a,0) for a in range(1,6)]+[(0,b) for b in range(1,5)]+[(a,b) for a in range(1,6) for b in range(1,5)];WY=[(o,c,a,b) for o in(0,1,2) for c in range(1,6) for a,b in SL];NW=len(WY);assert NW==435
+SL=[(a,0) for a in range(1,6)];WY=[(o,c,a,b) for o in(0,1) for c in range(1,6) for a,b in SL];NW=len(WY);assert NW==50   # 2026-12-31 차니: RS 는 뺀다 — 담는 순서(RS 높은 순)와 매도(RS 미만) 둘 다. 매도는 고점 대비 10·15·20·25·30%만
 @nb.njit
 def win(e,a):                                           # a 부터 끝까지 연수익률·최대 낙폭
     y=(len(e)-1-a)/PY;b=e[-1]/e[a] if e[a]>0 else 0.;p=0.;d=0.
@@ -29,7 +29,7 @@ def met(EQ,s0,ix,ye):                                   # 0 전체수익 1 전�
 wy=np.array(WY);BS=8;od3=od[:3].copy();CA=np.full((BS,3,W,od.shape[2]),-1,od.dtype);OUT=[];ID=[];T0=time.time();ixm={};N=len(my);F=np.zeros((N,6),'float32');WC=np.zeros((len(KT),NW,3));FN=np.zeros(9,np.int64);FP=np.zeros(9,np.int64);PT={}
 for b in range(0,N,BS):
     g=my[b:b+BS];sp=[spec(P[x]) for x in g];L=len(g);PP=np.repeat(np.array([s[0] for s in sp]),NW,0);r=np.repeat(np.array([s[2] for s in sp]),NW,0);w=np.tile(wy,(L,1));r[:,0]=w[:,0];r[:,1]=w[:,1];r[:,2]=0;r[:,3]=0;r[:,7]=w[:,2];r[:,8]=w[:,3];s=np.where(PP>=0,S0[PP],0).max(1);t=len(PP);o=np.zeros((t,6));E=np.zeros((t,W));y=np.full((t,NY),np.nan);d=np.zeros((t,NY))
-    Z.cand(A,PP[::NW],np.array([s_[1] for s_ in sp]),od3,CA[:L]);nb.set_parallel_chunksize(12);Z.run(CA[:L],NW,r,D,cost,s,ye,o,y,d,E);nb.set_parallel_chunksize(0);v=met(E,s,ix,ye);assert np.allclose(v[:,:2],o[:,:2],atol=1e-6)
+    Z.cand(A,PP[::NW],np.array([s_[1] for s_ in sp]),od3,CA[:L]);nb.set_parallel_chunksize(10);Z.run(CA[:L],NW,r,D,cost,s,ye,o,y,d,E);nb.set_parallel_chunksize(0);v=met(E,s,ix,ye);assert np.allclose(v[:,:2],o[:,:2],atol=1e-6)
     for q in np.unique(s):
         if q not in ixm:ixm[int(q)]=met(ix[None],np.array([q]),ix,ye)[0]
     I=np.repeat(np.array([ixm[int(q)] for q in s[::NW]]),NW,0);up=v[:,0]>I[:,0];bo=up&(v[:,1]>I[:,1]);n5=o[:,4]>=5;C2=lambda x:x.reshape(L,NW);nbr=np.repeat(C2(up).mean(1),NW)
