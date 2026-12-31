@@ -10,7 +10,8 @@ def nm(t):
     if k=='R':return ['손절','고점 대비','RS 하락','보유','재매수 금지','불타기','상한'][a-6]+f' {b}'
     return '쉬는 달 '+'·'.join(str(x+1) for x in range(12) if a>>x&1)
 def nam(s,t):p=seed[s][0];return ('('*(p[2]>0))+(' 또는 ' if p[2] else ' + ').join(nm(x) for x in p[:2] if x>=0)+(')'*(p[2]>0))+(' + '+nm(t) if t>=0 else '')
-k=i[:,1]>=0;v,i=v[k],i[k];key=i[:,0]*5000+i[:,1];u,f,cn=np.unique(key,return_index=True,return_counts=True);sh=dict(zip(u.tolist(),cn.tolist()))   # 통과한 방법 수
+rs=np.array([(k=='R' and a==8) or (k=='C' and R[a][0].startswith('rs') and R[a][0][:3]!='rsi') for k,a,b in IT]+[False]);sr=np.array([any(rs[x] for x in q[0][:2] if x>=0) for q in seed])                       # RS 는 쓰지 않는다(2026-12-31 차니)
+k=(i[:,1]>=0)&~rs[i[:,1]]&~sr[i[:,0]];v,i=v[k],i[k];key=i[:,0]*5000+i[:,1];u,f,cn=np.unique(key,return_index=True,return_counts=True);sh=dict(zip(u.tolist(),cn.tolist()))   # 통과한 방법 수
 way=np.array([len(seed[a][2]) for a in i[:,0]]);frac=np.array([sh[x] for x in key.tolist()])/way
 row=lambda q:[nam(*i[q,:2]),WY[i[q,2]],*[round(float(x),2) for x in v[q]],round(float(frac[q]),2),int(way[q]),*map(int,i[q])]
 def best(k,s,n=60):
