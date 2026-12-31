@@ -1,0 +1,30 @@
+# 세 개 조합(한국, 교체 방식) 결과를 모아 요약만 커밋한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-trip-sum-kr
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-trip-sum-kr.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  sum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy
+      - name: 모으기
+        run: |
+          set -eo pipefail; W=/home/runner/w; mkdir -p $W/q
+          for i in 1 2 3 4; do gh run download 52699526833 -n Q -D $W/q && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download 52876689427 -p 't_R_KR_*' -D $W/t && break; sleep 20; done
+          python -W ignore research/lab_rules/tsum.py $W/t R KR $W/q research/lab_rules/out/grade_WKR.json 8; cp $W/t/trip_RKR.json research/lab_rules/out/; ls -la research/lab_rules/out
+      - name: 커밋
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out; git commit -m "요약: 세 개 조합 한국" && git pull --rebase && git push

@@ -1,0 +1,33 @@
+# 통과한 두 개 조합(교체일마다 바꾸는 방식)에 항목을 하나씩 더한 세 개 조합. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-trip-us
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-trip-us.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix:
+        job: ["R US 0 60", "R US 1 60", "R US 2 60", "R US 3 60", "R US 4 60", "R US 5 60", "R US 6 60", "R US 7 60", "R US 8 60", "R US 9 60", "R US 10 60", "R US 11 60", "R US 12 60", "R US 13 60", "R US 14 60", "R US 15 60", "R US 16 60", "R US 17 60", "R US 18 60", "R US 19 60", "R US 20 60", "R US 21 60", "R US 22 60", "R US 23 60", "R US 24 60", "R US 25 60", "R US 26 60", "R US 27 60", "R US 28 60", "R US 29 60", "R US 30 60", "R US 31 60", "R US 32 60", "R US 33 60", "R US 34 60", "R US 35 60", "R US 36 60", "R US 37 60", "R US 38 60", "R US 39 60", "R US 40 60", "R US 41 60", "R US 42 60", "R US 43 60", "R US 44 60", "R US 45 60", "R US 46 60", "R US 47 60", "R US 48 60", "R US 49 60", "R US 50 60", "R US 51 60", "R US 52 60", "R US 53 60", "R US 54 60", "R US 55 60", "R US 56 60", "R US 57 60", "R US 58 60", "R US 59 60"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy numba
+      - name: 재기
+        run: |
+          set -eo pipefail; set -- ${{ matrix.job }}; mkdir -p /home/runner/w/q; cd /home/runner/w
+          for i in 1 2 3 4; do gh run download 52699526833 -n Q -D q && break; sleep 20; done
+          python -u -W ignore $GITHUB_WORKSPACE/research/lab_rules/trip.py $1 $2 $3 $4 q $GITHUB_WORKSPACE/research/lab_rules/out/grade_W$2.json; echo "N=$1_$2_$3" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 't_${{ env.N }}', path: '/home/runner/w/t_*', retention-days: 30, compression-level: 0}
