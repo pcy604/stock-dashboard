@@ -25,6 +25,8 @@ for c,n in enumerate(('순서','종목수','고점대비','RS')):way[n]={int(x):
 PK={}
 for k in j[0]['pick']:
     u=sorted((tuple(x) for y in j for x in y['pick'].get(k,[])),reverse=True)[:100];nm_,y=k.rsplit('|',1);y=int(y);PK.setdefault(nm_,{})[yr[y]]=[round(float(np.mean([x[1] for x in u[:n]])),2) if u else None for n in (1,5,20,100)]+[round(float(ix[ye[y]]/ix[ye[y-1]]-1)*100,2)]
-seed=sorted({int(x) for x in i[A]//NW})                                    # 세 개로 넓힐 조합(조건 원래 이름으로 적어 다음 계산이 그대로 읽는다)
-O=dict(쌍=int(len(my)),전략=int(len(my)*NW),깔때기=F,종류별=T,담는방법=way,해마다고르기=PK,수익순=best(A,v[:,0]),낙폭대비=best(A,v[:,0]/np.maximum(-v[:,1],1)),최근5년순=best(A,v[:,2]),낙폭25이내=best(a,v[:,0]),마지막기준만빼고수익순=best(v[:,8]>-1e9,v[:,0],30),통과=[[P[str(s)],[IT[t] for t in P[str(s)][:2] if t>=0]] for s in seed],IT=IT)
-json.dump(O,open(f'{D}/hold_{m}.json','w'),ensure_ascii=False);print(m,len(my),'통과 조합',len(seed));[print('  ',*x) for x in F]
+def seeds(q,NW,P,IT):                                                       # [조합, 조건, 통과한 방법 번호] — 세 개로 넓힐 때 그대로 읽는다
+    if not len(q):return []
+    q=np.sort(q.astype(np.int64));u,a=np.unique(q//NW,return_index=True);return [[P[str(x)],[IT[t] for t in P[str(x)][:2] if t>=0],(y%NW).tolist()] for x,y in zip(u,np.split(q,a[1:]))]
+O=dict(쌍=int(len(my)),전략=int(len(my)*NW),깔때기=F,종류별=T,담는방법=way,해마다고르기=PK,수익순=best(A,v[:,0]),낙폭대비=best(A,v[:,0]/np.maximum(-v[:,1],1)),최근5년순=best(A,v[:,2]),낙폭25이내=best(a,v[:,0]),마지막기준만빼고수익순=best(v[:,8]>-1e9,v[:,0],30),통과=seeds(i[A],NW,P,IT),IT=IT,WY=WY)
+json.dump(O,open(f'{D}/hold_{m}.json','w'),ensure_ascii=False);print(m,len(my),'통과 조합',len(O['통과']));[print('  ',*x) for x in F]

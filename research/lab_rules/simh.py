@@ -182,5 +182,11 @@ def run(CA,NW,RL,D,cost,s0,ye,out,YO,DO,EQ):            # RL [쌍*NW,16]
     for g in nb.prange(len(RL)):
         I,X=buf(N);eq=EQ[g];q=sim(CA[g//NW,RL[g,0]],RL[g,1:],D,cost,1,eq,I,X);c,d=score(eq,s0[g],ye,YO[g],DO[g]);out[g,0]=c;out[g,1]=d
         for i in range(4):out[g,2+i]=q[i]
+@nb.njit(parallel=True)
+def runk(CA,KI,RL,D,cost,s0,ye,out,YO,DO,EQ):           # run 과 같되 줄마다 어느 후보를 쓸지 KI 로 준다(조합마다 규칙 수가 다를 때)
+    N=D[0].shape[0]
+    for g in nb.prange(len(RL)):
+        I,X=buf(N);eq=EQ[g];q=sim(CA[KI[g],RL[g,0]],RL[g,1:],D,cost,1,eq,I,X);c,d=score(eq,s0[g],ye,YO[g],DO[g]);out[g,0]=c;out[g,1]=d
+        for i in range(4):out[g,2+i]=q[i]
 def pack(z):                                            # 종목별로 한 줄에 모아 둔다(시가·종가·저가·평가값·RS·끊김·일봉 시작·끝) — 보유 종목을 따라갈 때 메모리를 덜 오간다
     return (np.ascontiguousarray(np.stack([z[k].T.astype('float32') for k in('O','C','L','F','rs','dead','fs','fe')],2)),z['st'],z['bl'],z['mo'].astype(np.int64),z['fd'],np.stack([z['bl'].all(2),~z['bl'].any(2)]))
