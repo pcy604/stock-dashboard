@@ -1,0 +1,33 @@
+# 통과한 두 개 조합(교체일마다 바꾸는 방식)에 항목을 하나씩 더한 세 개 조합. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-trip-kr
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-trip-kr.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        job: ["R KR 0 8", "R KR 1 8", "R KR 2 8", "R KR 3 8", "R KR 4 8", "R KR 5 8", "R KR 6 8", "R KR 7 8"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy numba
+      - name: 재기
+        run: |
+          set -eo pipefail; set -- ${{ matrix.job }}; mkdir -p /home/runner/w/q; cd /home/runner/w
+          for i in 1 2 3 4; do gh run download 52699526833 -n Q -D q && break; sleep 20; done
+          python -u -W ignore $GITHUB_WORKSPACE/research/lab_rules/trip.py $1 $2 $3 $4 q $GITHUB_WORKSPACE/research/lab_rules/out/grade_W$2.json; echo "N=$1_$2_$3" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 't_${{ env.N }}', path: '/home/runner/w/t_*', retention-days: 30, compression-level: 0}
