@@ -24,6 +24,7 @@ jobs:
           set -eo pipefail; W=/home/runner/w; mkdir -p $W/q
           for i in 1 2 3 4; do gh run download 52699526833 -n Q -D $W/q && break; sleep 20; done
           for i in 1 2 3 4; do gh run download 52699526833 -p 'p_*' -D $W/p && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download 52748024159 -n p_US_2 -D $W/p/p_US_2 && break; sleep 20; done
           cd research/lab_rules/out; python -W ignore ../cut2.py $W/p $W/q; ls -la
       - name: 커밋
         run: |
