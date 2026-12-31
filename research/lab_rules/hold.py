@@ -1,7 +1,7 @@
 # 추세가 꺾일 때까지 보유하는 방식으로 두 개 조합 전부. python hold.py KR|US 조각 조각수 입력폴더 [시험용 쌍 수]
 import sys,os,json,time,numpy as np,numba as nb
-m,sh,ns,Q=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4];LIM=int(sys.argv[5]) if len(sys.argv)>5 else 0;PY=52.1775;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
-src=open(f'{HERE}/pair.py').read().split('\nN=len(my)')[0].replace('sim3 as Z','simh as Z');sys.argv=['x',m,'0','1'];G=dict(__name__='g',__file__=f'{Q}/x.py');exec(src,G);globals().update({k:v for k,v in G.items() if k[:2]!='__'})
+m,sh,ns,Q=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4];ARG=(sh,ns);LIM=int(sys.argv[5]) if len(sys.argv)>5 else 0;PY=52.1775;HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
+src=open(f'{HERE}/pair.py').read().split('\nN=len(my)')[0].replace('sim3 as Z','simh as Z');sys.argv=['x',m,'0','1'];G=dict(__name__='g',__file__=f'{Q}/x.py');exec(src,G);globals().update({k:v for k,v in G.items() if k[:2]!='__' and k not in('m','sh','ns','Q','LIM')});assert (sh,ns)==ARG   # 조각 번호를 덮어쓰지 않게(12-31: 덮어써서 조각마다 전체를 돌았다)
 bad=np.array([t[0]=='R' and t[1] in(6,7,8,9) for t in IT]);k=~((P[:,:2]>=0)&bad[np.maximum(P[:,:2],0)]).any(1);my=np.flatnonzero(k)[sh::ns]
 if LIM:my=my[:LIM]
 SL=[(a,0) for a in range(1,6)]+[(0,b) for b in range(1,5)]+[(a,b) for a in range(1,6) for b in range(1,5)];WY=[(o,c,a,b) for o in(0,1,2) for c in range(1,6) for a,b in SL];NW=len(WY);assert NW==435

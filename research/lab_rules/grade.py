@@ -2,7 +2,7 @@
 #  앞선 결과 폴더가 있으면 '담는 방법을 바꿔도 절반 넘게 지수를 이긴 쌍'만 다시 잰다(건강도 기준 가운데 하나라 최종 통과 전략은 빠지지 않는다). 없으면 조건 하나짜리만 잰다.
 import sys,os,json,glob,time,numpy as np,numba as nb
 T,m,sh,ns,Q=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[5];PRE=sys.argv[6] if len(sys.argv)>6 else '';PY=dict(W=52.1775,M=12.)[T];HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
-src=open(f"{HERE}/{'pair' if T=='W' else 'pairm'}.py").read().split('\nN=len(my)')[0];sys.argv=['x',m,'0','1','0','' if PRE else '하나만,아무 조건 없음'] if T=='W' else ['x',m,'0','1'];G=dict(__name__='g',__file__=f'{Q}/x.py');exec(src,G);globals().update({k:v for k,v in G.items() if k[:2]!='__'})
+src=open(f"{HERE}/{'pair' if T=='W' else 'pairm'}.py").read().split('\nN=len(my)')[0];sys.argv=['x',m,'0','1','0','' if PRE else '하나만,아무 조건 없음'] if T=='W' else ['x',m,'0','1'];G=dict(__name__='g',__file__=f'{Q}/x.py');exec(src,G);globals().update({k:v for k,v in G.items() if k[:2]!='__' and k not in('m','sh','ns')})
 if PRE:
     k=[]
     for f in glob.glob(f"{PRE}/**/{'p' if T=='W' else 'q'}_{m}_*.npz",recursive=True):
