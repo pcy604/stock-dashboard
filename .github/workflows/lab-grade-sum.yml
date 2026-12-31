@@ -1,0 +1,30 @@
+# 두 개 조합 채점 결과를 모아 요약만 커밋한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-grade-sum
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-grade-sum.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  sum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy
+      - name: 모으기
+        run: |
+          set -eo pipefail; W=/home/runner/w; mkdir -p $W/q
+          for x in "52699526833 Q" "52719480498 QM"; do set -- $x; for i in 1 2 3 4; do gh run download $1 -n $2 -D $W/q && break; sleep 20; done; done
+          # 조각마다 전체를 다시 돌았으므로(조각 번호 오류) 첫 조각 하나가 전체다
+          for t in W_KR W_US M_KR M_US; do for i in 1 2 3 4; do gh run download 52840977564 -n g_${t}_0 -D $W/$t && break; sleep 20; done; python -W ignore research/lab_rules/gsum.py $W/$t ${t/_/} $W/q; cp $W/$t/grade_*.json research/lab_rules/out/; done; ls -la research/lab_rules/out
+      - name: 커밋
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out; git commit -m "요약: 두 개 조합 채점" && git pull --rebase && git push

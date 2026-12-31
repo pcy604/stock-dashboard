@@ -19,5 +19,5 @@ a=k&(v[:,1]>-25);F.append(['(참고) 여기에 낙폭 −25% 이내',int(a.sum()
 row=lambda q:[pn(P[str(i[q]//NW)]),WY[i[q]%NW],*[round(float(z),2) for z in v[q]],int(i[q])]
 def best(k,s,n=60):                                                         # 조건마다 하나씩만
     q=np.flatnonzero(k);q=q[np.argsort(-s[q])];_,f=np.unique(i[q]//NW,return_index=True);return [row(z) for z in q[np.sort(f)][:n]]
-O=dict(전략=len(v),쌍=sum(x['쌍'] for x in j),깔때기=F,수익순=best(k,v[:,0]),낙폭대비=best(k,v[:,0]/np.maximum(-v[:,1],1)),최근5년순=best(k,v[:,2]),낙폭25이내=best(a,v[:,0]))
+O=dict(전략=len(v),쌍=sum(x['쌍'] for x in j),깔때기=F,수익순=best(k,v[:,0]),낙폭대비=best(k,v[:,0]/np.maximum(-v[:,1],1)),최근5년순=best(k,v[:,2]),낙폭25이내=best(a,v[:,0]),통과=[[P[str(x)],[IT[t] for t in P[str(x)][:2] if t>=0]] for x in np.unique(i[k]//NW)],IT=IT)
 json.dump(O,open(f'{D}/grade_{tag}.json','w'),ensure_ascii=False);print(tag,len(v));[print('  ',*f) for f in F]
