@@ -32,7 +32,7 @@ def spec3(p):                                           # p=(i,j,또는,t) → �
         elif k=='R':r[a]=b
         else:r[13]|=a
     return A[U] if mk is None else mk,r,s0
-ixm={}
+ixm={};CLEAN=False   # True 면 측정 시작 주 전에는 사지 않는다('또는' 조합은 한쪽 자료가 먼저 시작해 미리 산 종목을 들고 출발하던 것)
 def IXM(q):
     if q not in ixm:ixm[q]=met(ix[None],np.array([q]),ix,ye)[0]
     return ixm[q]
@@ -40,7 +40,7 @@ od2=od[:2].copy();KM=od.shape[2]
 def measure(sp,wy,shift=0,CA=None):                      # sp=[spec3], wy=[(순서,종목 수,매도 칸,값)] → v,o,s,지수
     L=len(sp);NW=len(wy);s0=np.array([x[2] for x in sp]);r=np.repeat(np.array([x[1] for x in sp]),NW,0);w=np.tile(wy,(L,1));r[:,0]=w[:,0];r[:,1]=w[:,1];r[:,2:4]=0;r[np.arange(L*NW),w[:,2]]=w[:,3]
     if CA is None:CA=np.full((L,2,W,KM),-1,od.dtype);PP=np.full((L,1),0);PP[:,0]=np.arange(L);Z.cand(np.stack([x[0] for x in sp]),PP,np.zeros(L,int),od2,CA)
-    if shift:
+    if shift or CLEAN:
         for i in range(L):CA[i,:,:s0[i]+shift]=-1
     s=np.repeat(s0+shift,NW);t=L*NW;o=np.zeros((t,6));E=np.zeros((t,W));Z.run(CA,NW,r,D,cost,s,ye,o,np.full((t,NY),np.nan),np.zeros((t,NY)),E);v=met(E,s,ix,ye);return v,o,s,np.array([IXM(int(q)) for q in s]),CA,E
 W8=np.array([(o,3,kk,v) for o in(0,1) for kk,v in((7,3),(7,5),(9,4),(9,5))])

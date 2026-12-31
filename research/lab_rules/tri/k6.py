@@ -48,7 +48,7 @@ def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 �
     return eq,pnl
 wn=lambda e,s:[float(x) for x in win(np.asarray(e,float),s)]
 
-K_=int(sys.argv[1]);TT=json.load(open(f't3k_{m}.json'));AL=[];
+CLEAN=True;K_=int(sys.argv[1]);TT=json.load(open(f't3k_{m}.json'));AL=[];
 for l in TT:
     for p,w in TT[l]:
         if (p,w) not in AL:AL.append((p,w))
@@ -61,7 +61,7 @@ for p,w in AL[K_::3]:
     def go(X,ss_,c_):
         E=np.zeros((len(X),W));Z.run(X,1,np.repeat(r[None],len(X),0),D,c_,ss_,ye,np.zeros((len(X),6)),np.full((len(X),NY),np.nan),np.zeros((len(X),NY)),E);return E
     sv=np.array([s0+k for k in Ks]);E_=go(CB,sv,cost);a=np.array([wn(E_[i],sv[i]) for i in range(LL)]);I_=np.array([wn(ix,q) for q in sv]);E2=go(CA,np.array([s0]),2*cost)
-    se,pn=slow(p,w,0) if not rl_ else (E[0],{0:1,1:1,2:1});top3=sorted(pn,key=lambda j:-pn[j])[:3];x3=wn(slow(p,w,0,ban=top3)[0],s0) if not rl_ else (np.nan,np.nan)
+    se,pn=slow(p,w,s0) if not rl_ else (E[0],{0:1,1:1,2:1});top3=sorted(pn,key=lambda j:-pn[j])[:3];x3=wn(slow(p,w,s0,ban=top3)[0],s0) if not rl_ else (np.nan,np.nan)
     sub=[]                                             # 조건을 하나씩 뺐을 때(같은 담는 방법, 같은 시작 주)
     for q,lb in(((p[0],p[1],p[2],-1),nm(p[3])),)+((((p[0],p[3],0,-1),nm(p[1])),((p[1],p[3],0,-1),nm(p[0]))) if not p[2] else ()):
         q=list(q);q[:2]=sorted(q[:2]);x=measure([spec3(q)],wy1)[5];sub.append((lb,g(wn(x[0],s0))))
