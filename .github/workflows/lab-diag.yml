@@ -1,0 +1,20 @@
+name: lab-diag
+# 추세 보유 계산이 서버에서만 느린 원인을 재는 짧은 시험. 이 파일을 고쳐 올릴 때만 돈다.
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-diag.yml']
+permissions: {contents: read, actions: read}
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy numba py-spy; python -c "import numpy,numba;print(numpy.__version__,numba.__version__)"; lscpu | grep -E "Model name|^CPU\(s\)"; free -g
+      - run: |
+          mkdir -p /home/runner/w/q; cd /home/runner/w; gh run download 52699526833 -n Q -D q; ls -la q; md5sum q/*
+          timeout 240 python -u -W ignore $GITHUB_WORKSPACE/research/lab_rules/hold_t2.py KR 9 100 q > a.txt 2>&1 & sleep 60; sudo env PATH=$PATH py-spy dump --pid $(pgrep -f hold_t2 | tail -1) || true; wait; tail -30 a.txt | cut -c1-200
