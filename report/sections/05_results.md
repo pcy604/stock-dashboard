@@ -155,51 +155,51 @@
 - **한국**: {{corr.KR.n}}개 구간 중 {{corr.KR.ok}}개가 기준을 충족함. 시장 평균보다 좋은 구간 {{corr.KR.good}}개, 나쁜 구간 {{corr.KR.bad}}개임.
 - **미국**: {{corr.US.n}}개 구간 중 {{corr.US.ok}}개만 충족함. 시가총액 {{corr.US.b.i266.bin}} 구간의 [[13주]] 뒤 수익률은 시장 평균과 {{corr.US.b.i266.x13|+.1f}}%포인트 차이로 크기가 작음. 자료 기간이 한국보다 짧고 상장폐지 종목이 빠져 있어, 관계가 없다고 단정할 수는 없음.
 
-{tab 한국: 팩터의 순위와 [[13주]] 뒤 수익률 순위의 관계 (큰 순서) | 출처: research/lab_rules/corr.py(연구 브랜치). 2004년 8월~2026년 12월, 시가총액 1,000억 원 이상. 상관계수에 100을 곱한 값, 양수는 값이 높을수록 이후 수익률이 높았다는 뜻}
+{tab 한국: 팩터의 순위와 [[13주]] 뒤 수익률 순위의 관계 (큰 순서) | 출처: research/lab_rules/corr.py(연구 브랜치). 2004년 8월~2026년 12월, 시가총액 1,000억 원 이상. 상관계수에 100을 곱한 값, 양수는 값이 높을수록 이후 수익률이 높았다는 뜻. 색은 시험한 전체 가운데 가장 높은 5%(빨강)와 가장 낮은 5%(파랑)}
 | 팩터 | 상관 | t값 | 상관이 양수인 주의 비율 |
 |---|---:|---:|---:|
-| {{corr.KR.ic.turn4.name}} | {{corr.KR.ic.turn4.ic|+.1f}} | {{corr.KR.ic.turn4.t|+.1f}} | {{corr.KR.ic.turn4.w|.0f}}% |
-| {{corr.KR.ic.vol26.name}} | {{corr.KR.ic.vol26.ic|+.1f}} | {{corr.KR.ic.vol26.t|+.1f}} | {{corr.KR.ic.vol26.w|.0f}}% |
-| {{corr.KR.ic.dy.name}} | {{corr.KR.ic.dy.ic|+.1f}} | {{corr.KR.ic.dy.t|+.1f}} | {{corr.KR.ic.dy.w|.0f}}% |
-| {{corr.KR.ic.pbr.name}} | {{corr.KR.ic.pbr.ic|+.1f}} | {{corr.KR.ic.pbr.t|+.1f}} | {{corr.KR.ic.pbr.w|.0f}}% |
-| {{corr.KR.ic.maxw13.name}} | {{corr.KR.ic.maxw13.ic|+.1f}} | {{corr.KR.ic.maxw13.t|+.1f}} | {{corr.KR.ic.maxw13.w|.0f}}% |
-| {{corr.KR.ic.cb.name}} | {{corr.KR.ic.cb.ic|+.1f}} | {{corr.KR.ic.cb.t|+.1f}} | {{corr.KR.ic.cb.w|.0f}}% |
-| {{corr.KR.ic.psr.name}} | {{corr.KR.ic.psr.ic|+.1f}} | {{corr.KR.ic.psr.t|+.1f}} | {{corr.KR.ic.psr.w|.0f}}% |
-| {{corr.KR.ic.iss.name}} | {{corr.KR.ic.iss.ic|+.1f}} | {{corr.KR.ic.iss.t|+.1f}} | {{corr.KR.ic.iss.w|.0f}}% |
-| {{corr.KR.ic.roa.name}} | {{corr.KR.ic.roa.ic|+.1f}} | {{corr.KR.ic.roa.t|+.1f}} | {{corr.KR.ic.roa.w|.0f}}% |
-| {{corr.KR.ic.dist_hi52.name}} | {{corr.KR.ic.dist_hi52.ic|+.1f}} | {{corr.KR.ic.dist_hi52.t|+.1f}} | {{corr.KR.ic.dist_hi52.w|.0f}}% |
-| {{corr.KR.ic.roe.name}} | {{corr.KR.ic.roe.ic|+.1f}} | {{corr.KR.ic.roe.t|+.1f}} | {{corr.KR.ic.roe.w|.0f}}% |
-| {{corr.KR.ic.opm.name}} | {{corr.KR.ic.opm.ic|+.1f}} | {{corr.KR.ic.opm.t|+.1f}} | {{corr.KR.ic.opm.w|.0f}}% |
-| {{corr.KR.ic.streak.name}} | {{corr.KR.ic.streak.ic|+.1f}} | {{corr.KR.ic.streak.t|+.1f}} | {{corr.KR.ic.streak.w|.0f}}% |
-| {{corr.KR.ic.npm.name}} | {{corr.KR.ic.npm.ic|+.1f}} | {{corr.KR.ic.npm.t|+.1f}} | {{corr.KR.ic.npm.w|.0f}}% |
+| {{corr.KR.ic.turn4.name}} | {{corr.KR.ic.turn4.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.turn4.t|+.1f}} | {{corr.KR.ic.turn4.w|.0f}}% |
+| {{corr.KR.ic.vol26.name}} | {{corr.KR.ic.vol26.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.vol26.t|+.1f}} | {{corr.KR.ic.vol26.w|.0f}}% |
+| {{corr.KR.ic.dy.name}} | {{corr.KR.ic.dy.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.dy.t|+.1f}} | {{corr.KR.ic.dy.w|.0f}}% |
+| {{corr.KR.ic.pbr.name}} | {{corr.KR.ic.pbr.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.pbr.t|+.1f}} | {{corr.KR.ic.pbr.w|.0f}}% |
+| {{corr.KR.ic.maxw13.name}} | {{corr.KR.ic.maxw13.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.maxw13.t|+.1f}} | {{corr.KR.ic.maxw13.w|.0f}}% |
+| {{corr.KR.ic.cb.name}} | {{corr.KR.ic.cb.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.cb.t|+.1f}} | {{corr.KR.ic.cb.w|.0f}}% |
+| {{corr.KR.ic.psr.name}} | {{corr.KR.ic.psr.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.psr.t|+.1f}} | {{corr.KR.ic.psr.w|.0f}}% |
+| {{corr.KR.ic.iss.name}} | {{corr.KR.ic.iss.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.iss.t|+.1f}} | {{corr.KR.ic.iss.w|.0f}}% |
+| {{corr.KR.ic.roa.name}} | {{corr.KR.ic.roa.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.roa.t|+.1f}} | {{corr.KR.ic.roa.w|.0f}}% |
+| {{corr.KR.ic.dist_hi52.name}} | {{corr.KR.ic.dist_hi52.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.dist_hi52.t|+.1f}} | {{corr.KR.ic.dist_hi52.w|.0f}}% |
+| {{corr.KR.ic.roe.name}} | {{corr.KR.ic.roe.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.roe.t|+.1f}} | {{corr.KR.ic.roe.w|.0f}}% |
+| {{corr.KR.ic.opm.name}} | {{corr.KR.ic.opm.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.opm.t|+.1f}} | {{corr.KR.ic.opm.w|.0f}}% |
+| {{corr.KR.ic.streak.name}} | {{corr.KR.ic.streak.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.streak.t|+.1f}} | {{corr.KR.ic.streak.w|.0f}}% |
+| {{corr.KR.ic.npm.name}} | {{corr.KR.ic.npm.ic|+.1f|corr.KR.cut.ic}} | {{corr.KR.ic.npm.t|+.1f}} | {{corr.KR.ic.npm.w|.0f}}% |
 
-{tab 한국: 시장 평균보다 좋았던 구간 상위 [[10개]] | 출처: research/lab_rules/corr.py(연구 브랜치). 2004년 8월~2026년 12월, 시가총액 1,000억 원 이상. 기간별 값은 시장 전 종목 평균과의 수익률 차이(%포인트, 비용 반영 전), CAGR은 비용 반영}
+{tab 한국: 시장 평균보다 좋았던 구간 상위 [[10개]] | 출처: research/lab_rules/corr.py(연구 브랜치). 2004년 8월~2026년 12월, 시가총액 1,000억 원 이상. 기간별 값은 시장 전 종목 평균과의 수익률 차이(%포인트, 비용 반영 전), CAGR은 비용 반영. 색은 시험한 전체 가운데 가장 높은 5%(빨강)와 가장 낮은 5%(파랑)}
 | 팩터와 구간 | [[13주]] | [[52주]] | 최근 [[5년]] ([[13주]]) | 같은 방향인 해 | 전 기간 CAGR / MDD | 최근 [[5년]] CAGR |
 |---|---:|---:|---:|---:|---:|---:|
-| {{corr.KR.b.i468.name}} {{corr.KR.b.i468.bin}} | {{corr.KR.b.i468.x13|+.1f}} | {{corr.KR.b.i468.x52|+.1f}} | {{corr.KR.b.i468.r5|+.1f}} | {{corr.KR.b.i468.y}}/{{corr.KR.b.i468.yn}} | {{corr.KR.b.i468.c|.1f}} / {{corr.KR.b.i468.mdd|.0f}} | {{corr.KR.b.i468.c5|.1f}} |
-| {{corr.KR.b.i37.name}} {{corr.KR.b.i37.bin}} | {{corr.KR.b.i37.x13|+.1f}} | {{corr.KR.b.i37.x52|+.1f}} | {{corr.KR.b.i37.r5|+.1f}} | {{corr.KR.b.i37.y}}/{{corr.KR.b.i37.yn}} | {{corr.KR.b.i37.c|.1f}} / {{corr.KR.b.i37.mdd|.0f}} | {{corr.KR.b.i37.c5|.1f}} |
-| {{corr.KR.b.i469.name}} {{corr.KR.b.i469.bin}} | {{corr.KR.b.i469.x13|+.1f}} | {{corr.KR.b.i469.x52|+.1f}} | {{corr.KR.b.i469.r5|+.1f}} | {{corr.KR.b.i469.y}}/{{corr.KR.b.i469.yn}} | {{corr.KR.b.i469.c|.1f}} / {{corr.KR.b.i469.mdd|.0f}} | {{corr.KR.b.i469.c5|.1f}} |
-| {{corr.KR.b.i467.name}} {{corr.KR.b.i467.bin}} | {{corr.KR.b.i467.x13|+.1f}} | {{corr.KR.b.i467.x52|+.1f}} | {{corr.KR.b.i467.r5|+.1f}} | {{corr.KR.b.i467.y}}/{{corr.KR.b.i467.yn}} | {{corr.KR.b.i467.c|.1f}} / {{corr.KR.b.i467.mdd|.0f}} | {{corr.KR.b.i467.c5|.1f}} |
-| {{corr.KR.b.i511.name}} {{corr.KR.b.i511.bin}} | {{corr.KR.b.i511.x13|+.1f}} | {{corr.KR.b.i511.x52|+.1f}} | {{corr.KR.b.i511.r5|+.1f}} | {{corr.KR.b.i511.y}}/{{corr.KR.b.i511.yn}} | {{corr.KR.b.i511.c|.1f}} / {{corr.KR.b.i511.mdd|.0f}} | {{corr.KR.b.i511.c5|.1f}} |
-| {{corr.KR.b.i473.name}} {{corr.KR.b.i473.bin}} | {{corr.KR.b.i473.x13|+.1f}} | {{corr.KR.b.i473.x52|+.1f}} | {{corr.KR.b.i473.r5|+.1f}} | {{corr.KR.b.i473.y}}/{{corr.KR.b.i473.yn}} | {{corr.KR.b.i473.c|.1f}} / {{corr.KR.b.i473.mdd|.0f}} | {{corr.KR.b.i473.c5|.1f}} |
-| {{corr.KR.b.i349.name}} {{corr.KR.b.i349.bin}} | {{corr.KR.b.i349.x13|+.1f}} | {{corr.KR.b.i349.x52|+.1f}} | {{corr.KR.b.i349.r5|+.1f}} | {{corr.KR.b.i349.y}}/{{corr.KR.b.i349.yn}} | {{corr.KR.b.i349.c|.1f}} / {{corr.KR.b.i349.mdd|.0f}} | {{corr.KR.b.i349.c5|.1f}} |
-| {{corr.KR.b.i200.name}} {{corr.KR.b.i200.bin}} | {{corr.KR.b.i200.x13|+.1f}} | {{corr.KR.b.i200.x52|+.1f}} | {{corr.KR.b.i200.r5|+.1f}} | {{corr.KR.b.i200.y}}/{{corr.KR.b.i200.yn}} | {{corr.KR.b.i200.c|.1f}} / {{corr.KR.b.i200.mdd|.0f}} | {{corr.KR.b.i200.c5|.1f}} |
-| {{corr.KR.b.i75.name}} {{corr.KR.b.i75.bin}} | {{corr.KR.b.i75.x13|+.1f}} | {{corr.KR.b.i75.x52|+.1f}} | {{corr.KR.b.i75.r5|+.1f}} | {{corr.KR.b.i75.y}}/{{corr.KR.b.i75.yn}} | {{corr.KR.b.i75.c|.1f}} / {{corr.KR.b.i75.mdd|.0f}} | {{corr.KR.b.i75.c5|.1f}} |
-| {{corr.KR.b.i138.name}} {{corr.KR.b.i138.bin}} | {{corr.KR.b.i138.x13|+.1f}} | {{corr.KR.b.i138.x52|+.1f}} | {{corr.KR.b.i138.r5|+.1f}} | {{corr.KR.b.i138.y}}/{{corr.KR.b.i138.yn}} | {{corr.KR.b.i138.c|.1f}} / {{corr.KR.b.i138.mdd|.0f}} | {{corr.KR.b.i138.c5|.1f}} |
+| {{corr.KR.b.i468.name}} {{corr.KR.b.i468.bin}} | {{corr.KR.b.i468.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i468.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i468.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i468.y}}/{{corr.KR.b.i468.yn}} | {{corr.KR.b.i468.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i468.mdd|.0f}} | {{corr.KR.b.i468.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i37.name}} {{corr.KR.b.i37.bin}} | {{corr.KR.b.i37.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i37.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i37.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i37.y}}/{{corr.KR.b.i37.yn}} | {{corr.KR.b.i37.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i37.mdd|.0f}} | {{corr.KR.b.i37.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i469.name}} {{corr.KR.b.i469.bin}} | {{corr.KR.b.i469.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i469.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i469.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i469.y}}/{{corr.KR.b.i469.yn}} | {{corr.KR.b.i469.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i469.mdd|.0f}} | {{corr.KR.b.i469.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i467.name}} {{corr.KR.b.i467.bin}} | {{corr.KR.b.i467.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i467.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i467.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i467.y}}/{{corr.KR.b.i467.yn}} | {{corr.KR.b.i467.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i467.mdd|.0f}} | {{corr.KR.b.i467.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i511.name}} {{corr.KR.b.i511.bin}} | {{corr.KR.b.i511.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i511.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i511.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i511.y}}/{{corr.KR.b.i511.yn}} | {{corr.KR.b.i511.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i511.mdd|.0f}} | {{corr.KR.b.i511.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i473.name}} {{corr.KR.b.i473.bin}} | {{corr.KR.b.i473.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i473.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i473.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i473.y}}/{{corr.KR.b.i473.yn}} | {{corr.KR.b.i473.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i473.mdd|.0f}} | {{corr.KR.b.i473.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i349.name}} {{corr.KR.b.i349.bin}} | {{corr.KR.b.i349.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i349.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i349.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i349.y}}/{{corr.KR.b.i349.yn}} | {{corr.KR.b.i349.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i349.mdd|.0f}} | {{corr.KR.b.i349.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i200.name}} {{corr.KR.b.i200.bin}} | {{corr.KR.b.i200.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i200.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i200.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i200.y}}/{{corr.KR.b.i200.yn}} | {{corr.KR.b.i200.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i200.mdd|.0f}} | {{corr.KR.b.i200.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i75.name}} {{corr.KR.b.i75.bin}} | {{corr.KR.b.i75.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i75.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i75.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i75.y}}/{{corr.KR.b.i75.yn}} | {{corr.KR.b.i75.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i75.mdd|.0f}} | {{corr.KR.b.i75.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i138.name}} {{corr.KR.b.i138.bin}} | {{corr.KR.b.i138.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i138.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i138.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i138.y}}/{{corr.KR.b.i138.yn}} | {{corr.KR.b.i138.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i138.mdd|.0f}} | {{corr.KR.b.i138.c5|.1f|corr.KR.cut.c5}} |
 
-{tab 한국: 시장 평균보다 나빴던 구간 상위 [[10개]] | 출처: research/lab_rules/corr.py(연구 브랜치). 2004년 8월~2026년 12월, 시가총액 1,000억 원 이상. 기간별 값은 시장 전 종목 평균과의 수익률 차이(%포인트, 비용 반영 전), CAGR은 비용 반영}
+{tab 한국: 시장 평균보다 나빴던 구간 상위 [[10개]] | 출처: research/lab_rules/corr.py(연구 브랜치). 2004년 8월~2026년 12월, 시가총액 1,000억 원 이상. 기간별 값은 시장 전 종목 평균과의 수익률 차이(%포인트, 비용 반영 전), CAGR은 비용 반영. 색은 시험한 전체 가운데 가장 높은 5%(빨강)와 가장 낮은 5%(파랑)}
 | 팩터와 구간 | [[13주]] | [[52주]] | 최근 [[5년]] ([[13주]]) | 같은 방향인 해 | 전 기간 CAGR / MDD | 최근 [[5년]] CAGR |
 |---|---:|---:|---:|---:|---:|---:|
-| {{corr.KR.b.i330.name}} {{corr.KR.b.i330.bin}} | {{corr.KR.b.i330.x13|+.1f}} | {{corr.KR.b.i330.x52|+.1f}} | {{corr.KR.b.i330.r5|+.1f}} | {{corr.KR.b.i330.y}}/{{corr.KR.b.i330.yn}} | {{corr.KR.b.i330.c|.1f}} / {{corr.KR.b.i330.mdd|.0f}} | {{corr.KR.b.i330.c5|.1f}} |
-| {{corr.KR.b.i250.name}} {{corr.KR.b.i250.bin}} | {{corr.KR.b.i250.x13|+.1f}} | {{corr.KR.b.i250.x52|+.1f}} | {{corr.KR.b.i250.r5|+.1f}} | {{corr.KR.b.i250.y}}/{{corr.KR.b.i250.yn}} | {{corr.KR.b.i250.c|.1f}} / {{corr.KR.b.i250.mdd|.0f}} | {{corr.KR.b.i250.c5|.1f}} |
-| {{corr.KR.b.i310.name}} {{corr.KR.b.i310.bin}} | {{corr.KR.b.i310.x13|+.1f}} | {{corr.KR.b.i310.x52|+.1f}} | {{corr.KR.b.i310.r5|+.1f}} | {{corr.KR.b.i310.y}}/{{corr.KR.b.i310.yn}} | {{corr.KR.b.i310.c|.1f}} / {{corr.KR.b.i310.mdd|.0f}} | {{corr.KR.b.i310.c5|.1f}} |
-| {{corr.KR.b.i31.name}} {{corr.KR.b.i31.bin}} | {{corr.KR.b.i31.x13|+.1f}} | {{corr.KR.b.i31.x52|+.1f}} | {{corr.KR.b.i31.r5|+.1f}} | {{corr.KR.b.i31.y}}/{{corr.KR.b.i31.yn}} | {{corr.KR.b.i31.c|.1f}} / {{corr.KR.b.i31.mdd|.0f}} | {{corr.KR.b.i31.c5|.1f}} |
-| {{corr.KR.b.i482.name}} {{corr.KR.b.i482.bin}} | {{corr.KR.b.i482.x13|+.1f}} | {{corr.KR.b.i482.x52|+.1f}} | {{corr.KR.b.i482.r5|+.1f}} | {{corr.KR.b.i482.y}}/{{corr.KR.b.i482.yn}} | {{corr.KR.b.i482.c|.1f}} / {{corr.KR.b.i482.mdd|.0f}} | {{corr.KR.b.i482.c5|.1f}} |
-| {{corr.KR.b.i351.name}} {{corr.KR.b.i351.bin}} | {{corr.KR.b.i351.x13|+.1f}} | {{corr.KR.b.i351.x52|+.1f}} | {{corr.KR.b.i351.r5|+.1f}} | {{corr.KR.b.i351.y}}/{{corr.KR.b.i351.yn}} | {{corr.KR.b.i351.c|.1f}} / {{corr.KR.b.i351.mdd|.0f}} | {{corr.KR.b.i351.c5|.1f}} |
-| {{corr.KR.b.i98.name}} {{corr.KR.b.i98.bin}} | {{corr.KR.b.i98.x13|+.1f}} | {{corr.KR.b.i98.x52|+.1f}} | {{corr.KR.b.i98.r5|+.1f}} | {{corr.KR.b.i98.y}}/{{corr.KR.b.i98.yn}} | {{corr.KR.b.i98.c|.1f}} / {{corr.KR.b.i98.mdd|.0f}} | {{corr.KR.b.i98.c5|.1f}} |
-| {{corr.KR.b.i57.name}} {{corr.KR.b.i57.bin}} | {{corr.KR.b.i57.x13|+.1f}} | {{corr.KR.b.i57.x52|+.1f}} | {{corr.KR.b.i57.r5|+.1f}} | {{corr.KR.b.i57.y}}/{{corr.KR.b.i57.yn}} | {{corr.KR.b.i57.c|.1f}} / {{corr.KR.b.i57.mdd|.0f}} | {{corr.KR.b.i57.c5|.1f}} |
-| {{corr.KR.b.i30.name}} {{corr.KR.b.i30.bin}} | {{corr.KR.b.i30.x13|+.1f}} | {{corr.KR.b.i30.x52|+.1f}} | {{corr.KR.b.i30.r5|+.1f}} | {{corr.KR.b.i30.y}}/{{corr.KR.b.i30.yn}} | {{corr.KR.b.i30.c|.1f}} / {{corr.KR.b.i30.mdd|.0f}} | {{corr.KR.b.i30.c5|.1f}} |
-| {{corr.KR.b.i495.name}} {{corr.KR.b.i495.bin}} | {{corr.KR.b.i495.x13|+.1f}} | {{corr.KR.b.i495.x52|+.1f}} | {{corr.KR.b.i495.r5|+.1f}} | {{corr.KR.b.i495.y}}/{{corr.KR.b.i495.yn}} | {{corr.KR.b.i495.c|.1f}} / {{corr.KR.b.i495.mdd|.0f}} | {{corr.KR.b.i495.c5|.1f}} |
+| {{corr.KR.b.i330.name}} {{corr.KR.b.i330.bin}} | {{corr.KR.b.i330.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i330.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i330.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i330.y}}/{{corr.KR.b.i330.yn}} | {{corr.KR.b.i330.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i330.mdd|.0f}} | {{corr.KR.b.i330.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i250.name}} {{corr.KR.b.i250.bin}} | {{corr.KR.b.i250.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i250.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i250.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i250.y}}/{{corr.KR.b.i250.yn}} | {{corr.KR.b.i250.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i250.mdd|.0f}} | {{corr.KR.b.i250.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i310.name}} {{corr.KR.b.i310.bin}} | {{corr.KR.b.i310.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i310.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i310.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i310.y}}/{{corr.KR.b.i310.yn}} | {{corr.KR.b.i310.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i310.mdd|.0f}} | {{corr.KR.b.i310.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i31.name}} {{corr.KR.b.i31.bin}} | {{corr.KR.b.i31.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i31.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i31.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i31.y}}/{{corr.KR.b.i31.yn}} | {{corr.KR.b.i31.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i31.mdd|.0f}} | {{corr.KR.b.i31.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i482.name}} {{corr.KR.b.i482.bin}} | {{corr.KR.b.i482.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i482.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i482.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i482.y}}/{{corr.KR.b.i482.yn}} | {{corr.KR.b.i482.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i482.mdd|.0f}} | {{corr.KR.b.i482.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i351.name}} {{corr.KR.b.i351.bin}} | {{corr.KR.b.i351.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i351.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i351.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i351.y}}/{{corr.KR.b.i351.yn}} | {{corr.KR.b.i351.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i351.mdd|.0f}} | {{corr.KR.b.i351.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i98.name}} {{corr.KR.b.i98.bin}} | {{corr.KR.b.i98.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i98.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i98.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i98.y}}/{{corr.KR.b.i98.yn}} | {{corr.KR.b.i98.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i98.mdd|.0f}} | {{corr.KR.b.i98.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i57.name}} {{corr.KR.b.i57.bin}} | {{corr.KR.b.i57.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i57.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i57.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i57.y}}/{{corr.KR.b.i57.yn}} | {{corr.KR.b.i57.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i57.mdd|.0f}} | {{corr.KR.b.i57.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i30.name}} {{corr.KR.b.i30.bin}} | {{corr.KR.b.i30.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i30.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i30.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i30.y}}/{{corr.KR.b.i30.yn}} | {{corr.KR.b.i30.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i30.mdd|.0f}} | {{corr.KR.b.i30.c5|.1f|corr.KR.cut.c5}} |
+| {{corr.KR.b.i495.name}} {{corr.KR.b.i495.bin}} | {{corr.KR.b.i495.x13|+.1f|corr.KR.cut.x13}} | {{corr.KR.b.i495.x52|+.1f|corr.KR.cut.x52}} | {{corr.KR.b.i495.r5|+.1f|corr.KR.cut.r5}} | {{corr.KR.b.i495.y}}/{{corr.KR.b.i495.yn}} | {{corr.KR.b.i495.c|.1f|corr.KR.cut.c}} / {{corr.KR.b.i495.mdd|.0f}} | {{corr.KR.b.i495.c5|.1f|corr.KR.cut.c5}} |
 
 비교 기준: 코스피 CAGR {{corr.KR.idx.c|.1f}}%, MDD {{corr.KR.idx.mdd|.0f}}%, 최근 [[5년]] CAGR {{corr.KR.idx.c5|.1f}}%. 시장 전 종목을 같은 금액으로 담으면 각각 {{corr.KR.all.c|.1f}}%, {{corr.KR.all.mdd|.0f}}%, {{corr.KR.all.c5|.1f}}%임. CAGR과 MDD는 교체 주기 [[5가지]]의 중앙값임.
 

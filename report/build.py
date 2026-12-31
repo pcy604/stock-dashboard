@@ -2,6 +2,7 @@
 
 글 쓰는 법
   {{키}} · {{키|.1f}} · {{키|,}}   결과 파일에서 온 숫자. 결과가 바뀌면 같이 바뀐다.
+  {{키|형식|기준}}                 기준.hi 이상이면 빨강, 기준.lo 이하이면 파랑(튀는 숫자)
   [[2026-05-17]]                   바뀌지 않는 사실(날짜·개수). 표시 없는 숫자가 있으면 만들기가 실패한다.
   {% 키 > 키 %} 문장 {% end %}     그 조건이 깨지면 문장에 '재검토 필요'가 붙고 새 판이 확정되지 않는다.
   {fig 이름 | 제목 | 출처}         figs.py 의 그림 또는 fig/이름.webp
@@ -62,9 +63,13 @@ class Doc:
                 return m[2].strip()
             self.warn.append(re.sub(r'\{\{.*?\}\}', '…', m[2]).strip()[:80])
             return f'⟪{m[2].strip()}⟫'
+        def num(m):                                              # {{키|형식|기준}} = 기준.lo 이하는 파랑, 기준.hi 이상은 빨강
+            k, f, c = (re.split('[|\x01]', m[1]) + ['', ''])[:3]; v = self.val(k); c = c.strip()
+            t = '' if not c else ' up' if v > 0 and v >= self.val(c + '.hi') else ' dn' if v < 0 and v <= self.val(c + '.lo') else ''
+            return f'<span class="q{t}">' + fmt(v, f.strip()) + '</span>'
         s = re.sub(r'\{%(?!\s*end)(.*?)%\}(.*?)\{%\s*end\s*%\}', cond, s, flags=re.S)
         s = html.escape(s, quote=False)
-        s = re.sub(r'\{\{(.*?)\}\}', lambda m: '<span class="q">' + fmt(self.val(re.split('[|\x01]', m[1])[0]), (re.split('[|\x01]', m[1]) + [''])[1].strip()) + '</span>', s)
+        s = re.sub(r'\{\{(.*?)\}\}', num, s)
         s = re.sub(r'\[\[(.*?)\]\]', r'\1', s); s = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', s); s = re.sub(r'`(.+?)`', r'<code>\1</code>', s)
         return s.replace('⟪', '<mark class="re"><b>재검토 필요</b> ').replace('⟫', '</mark>')
 
