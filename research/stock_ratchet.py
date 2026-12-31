@@ -67,7 +67,7 @@ def kr():
     for y in range(yr - 7, yr + 1):
         f = os.path.join(dd, f"marcap-{y}.parquet")
         if not os.path.exists(f):
-            subprocess.run(["curl", "-sSfL", "-o", f,
+            subprocess.run(["curl", "-sSfL", "--retry", "3", "--retry-delay", "10", "-o", f,
                             f"https://raw.githubusercontent.com/FinanceData/marcap/master/data/marcap-{y}.parquet"], check=False)
     parts = []
     for f in sorted(glob.glob(os.path.join(dd, "marcap-*.parquet")))[-8:]:

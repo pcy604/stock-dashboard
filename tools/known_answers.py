@@ -782,9 +782,13 @@ def _():
     why = _paused()
     if why:
         return True, f'⏸ 계획된 운용 중지 — {why} (live/pause.json)'
-    line = (_live().text('bot_last.txt') or '').split('\n', 1)[0].strip()
-    if not line:
+    # 2026-12-31 — 첫 줄만 보면 안 된다. 봇이 원장 저장 때 공개본을 다시 쓰며(publish_live) '평가액 스냅샷 —'
+    #   을 **머리말보다 먼저** 찍어, 12-24 이후 정상 실행도 매일 빨간불이었다(토스 접속·수량 대조는 초록).
+    #   파일은 실행마다 통째로 덮이므로, 같은 실행 안의 '주문 봇' 머리말 줄을 찾는다. 장 밖·실패 실행엔 그 줄이 없다.
+    rows = [r.strip() for r in (_live().text('bot_last.txt') or '').split('\n') if r.strip()]
+    if not rows:
         return False, 'bot_last.txt 없음 · ' + _NO_PRIV
+    line = next((r for r in rows if '주문 봇' in r), rows[0])
     ses, src = _kr_session()
     import re as _re
     d = (_re.findall(r'\d{4}-\d{2}-\d{2}', line) or [''])[0]
