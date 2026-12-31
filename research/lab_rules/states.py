@@ -15,10 +15,10 @@ for n,s,l in DY:
     x=at(s,l)
     for k in(5,10,20,40):r=x.rolling(k,min_periods=k).mean();put(f'{n} {k}주 평균',(x>r).to_numpy(),(x-r).to_numpy())
 # 매달 나오는 값: 3·6·12개월 평균 위/아래(발표까지 걸리는 날을 더해 그때 알 수 있던 값만)
-yy=lambda s:(s/s.shift(12)-1)*100
+def yy(s):s=s.asfreq('MS');return (s/s.shift(12,freq='MS').reindex(s.index)-1)*100   # 달력으로 12달 전. 자리로 세면 빠진 달(2025-10 미국 물가) 뒤 1년이 13달 전과 견준 값이 된다(2026-12-31 고침)
 MO=[('미국 물가상승률',yy(fr('CPIAUCSL')),45),('미국 근원물가',yy(fr('CPILFESL')),45),('미국 기준금리',fr('FEDFUNDS'),33),('미국 실업률',fr('UNRATE'),38),('미국 고용 증가율',yy(fr('PAYEMS')),38),('미국 산업생산',yy(fr('INDPRO')),48),('미국 신규주문',yy(fr('NEWORDER')),65),('미국 통화량',yy(fr('M2SL')),58),('미국 경기활동지수',fr('CFNAI'),58),('한국 수출',yy(fr('XTEXVA01KRM667S')),65),('한국 10년 금리',fr('IRLTLT01KRM156N'),45)]
 for n,s,l in MO:
-    s=s.dropna()
-    for k in(3,6,12):r=s.rolling(k,min_periods=k).mean();put(f'{n} {k}개월 평균',at((s>r).astype(float),l).fillna(0).astype(bool).to_numpy(),at(s-r,l).to_numpy())
+    s=s.asfreq('MS')
+    for k in(3,6,12):r=s.rolling(k,min_periods=k-1).mean().where(s.notna());put(f'{n} {k}개월 평균',at((s>r).astype(float).where(s.notna()&r.notna()).dropna(),l).fillna(0).astype(bool).to_numpy(),at((s-r).dropna(),l).to_numpy())
 A=np.stack(ST);np.savez_compressed(f'{B}/S_{m}.npz',st=A);json.dump(NM,open(f'{B}/S_{m}.json','w'),ensure_ascii=False)
 print(m,A.shape,'빈 주 있는 상태',[x for x in na if x[1]],'해당 비율 최소/최대',A.mean(1).min().round(2),A.mean(1).max().round(2))
