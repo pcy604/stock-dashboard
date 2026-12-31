@@ -11,7 +11,7 @@ env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 jobs:
-  sum:
+  cut:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -19,13 +19,41 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
       - run: pip install -q numpy
-      - name: 모으기
-        run: |
-          set -eo pipefail; W=/home/runner/w; mkdir -p $W/q
+      - run: |
+          set -eo pipefail; W=/home/runner/w; mkdir -p $W/q $W/o
           for i in 1 2 3 4; do gh run download 52699526833 -n Q -D $W/q && break; sleep 20; done
           for i in 1 2 3 4; do gh run download 52699526833 -p 'p_*' -D $W/p && break; sleep 20; done
           for i in 1 2 3 4; do gh run download 52748024159 -n p_US_2 -D $W/p/p_US_2 && break; sleep 20; done
-          cd research/lab_rules/out; python -W ignore ../cut2.py $W/p $W/q; ls -la
-      - name: 커밋
-        run: |
-          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out; git commit -m "요약: 두 개 조합에서 다시 잴 후보" && git pull --rebase && git push
+          cd $W/o; python -W ignore $GITHUB_WORKSPACE/research/lab_rules/cut2.py $W/p $W/q
+      - uses: actions/upload-artifact@v4
+        with: {name: cut2, path: /home/runner/w/o}
+  measure:
+    needs: cut
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ["KR 0", "KR 1", "KR 2", "KR 3", "KR 4", "US 0", "US 1", "US 2", "US 3", "US 4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy numba
+      - run: |
+          set -eo pipefail; set -- ${{ matrix.job }}; W=/home/runner/w; mkdir -p $W/q $W/c; cd $W
+          for i in 1 2 3 4; do gh run download 52699526833 -n Q -D $W/q && break; sleep 20; done
+          for i in 1 2 3 4; do gh run download ${{ github.run_id }} -n cut2 -D $W/c && break; sleep 20; done
+          python -u -W ignore $GITHUB_WORKSPACE/research/lab_rules/meas2.py $1 m2_$1_$2.npz c/cut2_$1.npz $2 5 q; echo "N=$1_$2" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with: {name: 'm2_${{ env.N }}', path: '/home/runner/w/m2_*'}
+  save:
+    needs: measure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -eo pipefail; O=research/lab_rules/out
+          gh run download ${{ github.run_id }} -n cut2 -D $O; gh run download ${{ github.run_id }} -p 'm2_*' -D /tmp/m; cp /tmp/m/*/m2_*.npz $O/; ls -la $O | tail -20
+          git config user.name github-actions; git config user.email actions@github.com; git add $O; git commit -m "요약: 두 개 조합 다시 재기(RS 제외)"
+          for i in 1 2 3 4 5; do git pull --rebase && git push && exit 0; sleep 5; done; exit 1
