@@ -249,6 +249,101 @@
 
 {% corr.KR.b.i469.c > corr.KR.idx.c && corr.KR.b.i469.c5 < corr.KR.idx.c5 && corr.KR.b.i37.c5 < corr.KR.idx.c5 && corr.KR.b.i200.c5 < corr.KR.idx.c5 %}시장 평균보다 좋다는 것과 코스피를 이긴다는 것은 다름. 배당과 저PBR, [[52주]] 고점 구간은 전 기간 CAGR이 코스피보다 높았으나 최근 [[5년]]은 코스피에 못 미침.{% end %} 서로 비슷한 종목을 가리키는 팩터가 많아, 충족한 구간의 수만큼 서로 다른 효과가 있다고 볼 수 없음.
 
+## 조합 전략의 심층분석과 낙폭 축소
+
+조건을 [[두 개]]까지 조합한 전략에서 수익률 상위 [[5개]], 낙폭이 얕은 [[5개]], 둘을 함께 본 상위 [[5개]]를 시장마다 골라 여섯 가지를 점검함. 점검 기준은 결과를 보기 전에 정함. 상대강도(RS)는 조건, 순서, 매도 규칙 어디에도 쓰지 않음.
+
+- **조건의 몫**: 두 조건을 함께 쓴 성적이 하나씩만 쓴 성적보다 낙폭 대비 수익률이 높아야 함. 현금 신호가 있으면 신호만 지수에 쓴 것보다도 나아야 함.
+- **시기**: 지수를 이긴 해와 하락한 해에 덜 잃은 비율이 각각 절반을 넘고, 가장 좋은 해를 빼도 지수를 상회해야 함.
+- **종목 쏠림**: 가장 많이 번 [[3종목]]을 빼도 지수를 상회해야 함.
+- **담는 순서**: 순서 [[6가지]]와 무작위 [[20가지]] 가운데 [[3분의 2]] 이상이 지수를 상회해야 함.
+- **옆 구간**: 구간, 신호 기간, 종목 수, 교체 주기, 시작 주를 조금씩 바꾼 결과의 [[3분의 2]] 이상이 수익률과 낙폭 모두 지수보다 나아야 함.
+- **실제 운용**: 종목당 [[10%]] 상한과 비용 [[두 배]]에서도 지수를 상회하고 낙폭이 [[25%]] 이내여야 함.
+
+{tab 한국: 조건 두 개까지의 조합 상위 전략과 여섯 가지 점검 | 출처: research/lab_rules/deep(연구 브랜치). 2026년 12월 11일까지, 매매 비용 반영. 탈락은 통과하지 못한 점검의 번호(1 조건의 몫, 2 시기, 3 종목 쏠림, 4 담는 순서, 5 옆 구간, 6 실제 운용)}
+| 전략 | 담는 방법 | CAGR | MDD | 최근 [[5년]] | 탈락 |
+|---|---|---:|---:|---:|---|
+| {{deep.KR.s.r1.name}} | {{deep.KR.s.r1.way}} | {{deep.KR.s.r1.c|.1f}}% | {{deep.KR.s.r1.mdd|.0f}}% | {{deep.KR.s.r1.c5|.1f}}% | {{deep.KR.s.r1.p}} |
+| {{deep.KR.s.r2.name}} | {{deep.KR.s.r2.way}} | {{deep.KR.s.r2.c|.1f}}% | {{deep.KR.s.r2.mdd|.0f}}% | {{deep.KR.s.r2.c5|.1f}}% | {{deep.KR.s.r2.p}} |
+| {{deep.KR.s.r3.name}} | {{deep.KR.s.r3.way}} | {{deep.KR.s.r3.c|.1f}}% | {{deep.KR.s.r3.mdd|.0f}}% | {{deep.KR.s.r3.c5|.1f}}% | {{deep.KR.s.r3.p}} |
+| {{deep.KR.s.r4.name}} | {{deep.KR.s.r4.way}} | {{deep.KR.s.r4.c|.1f}}% | {{deep.KR.s.r4.mdd|.0f}}% | {{deep.KR.s.r4.c5|.1f}}% | {{deep.KR.s.r4.p}} |
+| {{deep.KR.s.r5.name}} | {{deep.KR.s.r5.way}} | {{deep.KR.s.r5.c|.1f}}% | {{deep.KR.s.r5.mdd|.0f}}% | {{deep.KR.s.r5.c5|.1f}}% | {{deep.KR.s.r5.p}} |
+| {{deep.KR.s.d1.name}} | {{deep.KR.s.d1.way}} | {{deep.KR.s.d1.c|.1f}}% | {{deep.KR.s.d1.mdd|.0f}}% | {{deep.KR.s.d1.c5|.1f}}% | {{deep.KR.s.d1.p}} |
+| {{deep.KR.s.d2.name}} | {{deep.KR.s.d2.way}} | {{deep.KR.s.d2.c|.1f}}% | {{deep.KR.s.d2.mdd|.0f}}% | {{deep.KR.s.d2.c5|.1f}}% | {{deep.KR.s.d2.p}} |
+| {{deep.KR.s.d3.name}} | {{deep.KR.s.d3.way}} | {{deep.KR.s.d3.c|.1f}}% | {{deep.KR.s.d3.mdd|.0f}}% | {{deep.KR.s.d3.c5|.1f}}% | {{deep.KR.s.d3.p}} |
+| {{deep.KR.s.d4.name}} | {{deep.KR.s.d4.way}} | {{deep.KR.s.d4.c|.1f}}% | {{deep.KR.s.d4.mdd|.0f}}% | {{deep.KR.s.d4.c5|.1f}}% | {{deep.KR.s.d4.p}} |
+| {{deep.KR.s.d5.name}} | {{deep.KR.s.d5.way}} | {{deep.KR.s.d5.c|.1f}}% | {{deep.KR.s.d5.mdd|.0f}}% | {{deep.KR.s.d5.c5|.1f}}% | {{deep.KR.s.d5.p}} |
+| {{deep.KR.s.t1.name}} | {{deep.KR.s.t1.way}} | {{deep.KR.s.t1.c|.1f}}% | {{deep.KR.s.t1.mdd|.0f}}% | {{deep.KR.s.t1.c5|.1f}}% | {{deep.KR.s.t1.p}} |
+| {{deep.KR.s.t2.name}} | {{deep.KR.s.t2.way}} | {{deep.KR.s.t2.c|.1f}}% | {{deep.KR.s.t2.mdd|.0f}}% | {{deep.KR.s.t2.c5|.1f}}% | {{deep.KR.s.t2.p}} |
+| {{deep.KR.s.t3.name}} | {{deep.KR.s.t3.way}} | {{deep.KR.s.t3.c|.1f}}% | {{deep.KR.s.t3.mdd|.0f}}% | {{deep.KR.s.t3.c5|.1f}}% | {{deep.KR.s.t3.p}} |
+| {{deep.KR.s.t4.name}} | {{deep.KR.s.t4.way}} | {{deep.KR.s.t4.c|.1f}}% | {{deep.KR.s.t4.mdd|.0f}}% | {{deep.KR.s.t4.c5|.1f}}% | {{deep.KR.s.t4.p}} |
+| {{deep.KR.s.t5.name}} | {{deep.KR.s.t5.way}} | {{deep.KR.s.t5.c|.1f}}% | {{deep.KR.s.t5.mdd|.0f}}% | {{deep.KR.s.t5.c5|.1f}}% | {{deep.KR.s.t5.p}} |
+
+{tab 미국: 조건 두 개까지의 조합 상위 전략과 여섯 가지 점검 | 출처: research/lab_rules/deep(연구 브랜치). 2026년 12월 11일까지, 매매 비용 반영. 탈락은 통과하지 못한 점검의 번호(1 조건의 몫, 2 시기, 3 종목 쏠림, 4 담는 순서, 5 옆 구간, 6 실제 운용)}
+| 전략 | 담는 방법 | CAGR | MDD | 최근 [[5년]] | 탈락 |
+|---|---|---:|---:|---:|---|
+| {{deep.US.s.r1.name}} | {{deep.US.s.r1.way}} | {{deep.US.s.r1.c|.1f}}% | {{deep.US.s.r1.mdd|.0f}}% | {{deep.US.s.r1.c5|.1f}}% | {{deep.US.s.r1.p}} |
+| {{deep.US.s.r2.name}} | {{deep.US.s.r2.way}} | {{deep.US.s.r2.c|.1f}}% | {{deep.US.s.r2.mdd|.0f}}% | {{deep.US.s.r2.c5|.1f}}% | {{deep.US.s.r2.p}} |
+| {{deep.US.s.r3.name}} | {{deep.US.s.r3.way}} | {{deep.US.s.r3.c|.1f}}% | {{deep.US.s.r3.mdd|.0f}}% | {{deep.US.s.r3.c5|.1f}}% | {{deep.US.s.r3.p}} |
+| {{deep.US.s.r4.name}} | {{deep.US.s.r4.way}} | {{deep.US.s.r4.c|.1f}}% | {{deep.US.s.r4.mdd|.0f}}% | {{deep.US.s.r4.c5|.1f}}% | {{deep.US.s.r4.p}} |
+| {{deep.US.s.r5.name}} | {{deep.US.s.r5.way}} | {{deep.US.s.r5.c|.1f}}% | {{deep.US.s.r5.mdd|.0f}}% | {{deep.US.s.r5.c5|.1f}}% | {{deep.US.s.r5.p}} |
+| {{deep.US.s.d1.name}} | {{deep.US.s.d1.way}} | {{deep.US.s.d1.c|.1f}}% | {{deep.US.s.d1.mdd|.0f}}% | {{deep.US.s.d1.c5|.1f}}% | {{deep.US.s.d1.p}} |
+| {{deep.US.s.d2.name}} | {{deep.US.s.d2.way}} | {{deep.US.s.d2.c|.1f}}% | {{deep.US.s.d2.mdd|.0f}}% | {{deep.US.s.d2.c5|.1f}}% | {{deep.US.s.d2.p}} |
+| {{deep.US.s.d3.name}} | {{deep.US.s.d3.way}} | {{deep.US.s.d3.c|.1f}}% | {{deep.US.s.d3.mdd|.0f}}% | {{deep.US.s.d3.c5|.1f}}% | {{deep.US.s.d3.p}} |
+| {{deep.US.s.d4.name}} | {{deep.US.s.d4.way}} | {{deep.US.s.d4.c|.1f}}% | {{deep.US.s.d4.mdd|.0f}}% | {{deep.US.s.d4.c5|.1f}}% | {{deep.US.s.d4.p}} |
+| {{deep.US.s.d5.name}} | {{deep.US.s.d5.way}} | {{deep.US.s.d5.c|.1f}}% | {{deep.US.s.d5.mdd|.0f}}% | {{deep.US.s.d5.c5|.1f}}% | {{deep.US.s.d5.p}} |
+| {{deep.US.s.t1.name}} | {{deep.US.s.t1.way}} | {{deep.US.s.t1.c|.1f}}% | {{deep.US.s.t1.mdd|.0f}}% | {{deep.US.s.t1.c5|.1f}}% | {{deep.US.s.t1.p}} |
+| {{deep.US.s.t2.name}} | {{deep.US.s.t2.way}} | {{deep.US.s.t2.c|.1f}}% | {{deep.US.s.t2.mdd|.0f}}% | {{deep.US.s.t2.c5|.1f}}% | {{deep.US.s.t2.p}} |
+| {{deep.US.s.t3.name}} | {{deep.US.s.t3.way}} | {{deep.US.s.t3.c|.1f}}% | {{deep.US.s.t3.mdd|.0f}}% | {{deep.US.s.t3.c5|.1f}}% | {{deep.US.s.t3.p}} |
+| {{deep.US.s.t4.name}} | {{deep.US.s.t4.way}} | {{deep.US.s.t4.c|.1f}}% | {{deep.US.s.t4.mdd|.0f}}% | {{deep.US.s.t4.c5|.1f}}% | {{deep.US.s.t4.p}} |
+| {{deep.US.s.t5.name}} | {{deep.US.s.t5.way}} | {{deep.US.s.t5.c|.1f}}% | {{deep.US.s.t5.mdd|.0f}}% | {{deep.US.s.t5.c5|.1f}}% | {{deep.US.s.t5.p}} |
+
+여섯 가지를 모두 통과한 전략은 한국 {{deep.KR.full}}개, 미국 {{deep.US.full}}개임. 수익률 상위 전략은 종목 수와 순서를 바꿔도 비슷하지만, 시작하는 주나 구간을 하나만 옮기면 대부분 지수에 못 미침.
+
+### 낙폭을 줄이는 항목
+
+담는 방법을 바꿔도 지수를 이긴 조합에 항목을 하나씩 더해 낙폭이 줄어드는지 측정함. 두 시장 모두 **전부 현금으로 바꾸는 것보다 절반만 줄이는 쪽**이 수익률을 지키면서 낙폭을 줄임.
+
+{tab 수익이 높은 조합에 하나씩 더했을 때 낙폭을 거듭 줄인 항목 | 출처: research/lab_rules/deep/c1.py(연구 브랜치). 담는 방법 12가지의 중앙값. 효과가 있던 비율은 낙폭이 5%포인트 이상 얕아지면서 지수보다 수익률이 높게 남은 조합의 비율}
+| 시장 | 더한 항목 | 효과가 있던 비율 | MDD 변화 | CAGR 변화 |
+|---|---|---:|---:|---:|
+| 한국 | {{deep.KR.cut.k1.name}} | {{deep.KR.cut.k1.share}}% | {{deep.KR.cut.k1.d|+d}}%p | {{deep.KR.cut.k1.c|+.1f}}%p |
+| 한국 | {{deep.KR.cut.k2.name}} | {{deep.KR.cut.k2.share}}% | {{deep.KR.cut.k2.d|+d}}%p | {{deep.KR.cut.k2.c|+.1f}}%p |
+| 한국 | {{deep.KR.cut.k3.name}} | {{deep.KR.cut.k3.share}}% | {{deep.KR.cut.k3.d|+d}}%p | {{deep.KR.cut.k3.c|+.1f}}%p |
+| 한국 | {{deep.KR.cut.k4.name}} | {{deep.KR.cut.k4.share}}% | {{deep.KR.cut.k4.d|+d}}%p | {{deep.KR.cut.k4.c|+.1f}}%p |
+| 한국 | {{deep.KR.cut.k5.name}} | {{deep.KR.cut.k5.share}}% | {{deep.KR.cut.k5.d|+d}}%p | {{deep.KR.cut.k5.c|+.1f}}%p |
+| 한국 | {{deep.KR.cut.k6.name}} | {{deep.KR.cut.k6.share}}% | {{deep.KR.cut.k6.d|+d}}%p | {{deep.KR.cut.k6.c|+.1f}}%p |
+| 미국 | {{deep.US.cut.k1.name}} | {{deep.US.cut.k1.share}}% | {{deep.US.cut.k1.d|+d}}%p | {{deep.US.cut.k1.c|+.1f}}%p |
+| 미국 | {{deep.US.cut.k2.name}} | {{deep.US.cut.k2.share}}% | {{deep.US.cut.k2.d|+d}}%p | {{deep.US.cut.k2.c|+.1f}}%p |
+| 미국 | {{deep.US.cut.k3.name}} | {{deep.US.cut.k3.share}}% | {{deep.US.cut.k3.d|+d}}%p | {{deep.US.cut.k3.c|+.1f}}%p |
+| 미국 | {{deep.US.cut.k4.name}} | {{deep.US.cut.k4.share}}% | {{deep.US.cut.k4.d|+d}}%p | {{deep.US.cut.k4.c|+.1f}}%p |
+| 미국 | {{deep.US.cut.k5.name}} | {{deep.US.cut.k5.share}}% | {{deep.US.cut.k5.d|+d}}%p | {{deep.US.cut.k5.c|+.1f}}%p |
+| 미국 | {{deep.US.cut.k6.name}} | {{deep.US.cut.k6.share}}% | {{deep.US.cut.k6.d|+d}}%p | {{deep.US.cut.k6.c|+.1f}}%p |
+
+### 한국 운용 후보
+
+영업이익률 변화가 상위 [[10~20%]]인 종목을 시가총액이 큰 순으로 [[10종목]] 또는 [[20종목]], 같은 금액으로 담고 [[52주]]마다 교체함. 미국 근원물가 상승률이 [[12개월]] 평균보다 높으면 전부 현금으로, 한국 [[10년]] 금리가 [[12개월]] 평균보다 높으면 절반만 보유함.
+
+{tab 한국 운용 후보의 성적 | 출처: research/lab_rules/deep(연구 브랜치). 2004년 8월~2026년 12월 11일. 종목당 상한 10%, 매매 비용 편도 0.5%}
+| 항목 | [[10종목]] | [[20종목]] | 코스피 |
+|---|---:|---:|---:|
+| CAGR | {{deep.cand.B.c|.1f}}% | {{deep.cand.C.c|.1f}}% | {{deep.KR.idx.c|.1f}}% |
+| MDD | {{deep.cand.B.mdd|.0f}}% | {{deep.cand.C.mdd|.0f}}% | {{deep.KR.idx.mdd|.0f}}% |
+| 최근 [[5년]] CAGR | {{deep.cand.B.c5|.1f}}% | {{deep.cand.C.c5|.1f}}% | {{deep.KR.idx.c5|.1f}}% |
+| 최근 [[3년]] CAGR | {{deep.cand.B.c3|.1f}}% | {{deep.cand.C.c3|.1f}}% | {{deep.cand.idx3|.1f}}% |
+| 비용 [[두 배]] CAGR / MDD | {{deep.cand.B.x2c|.1f}} / {{deep.cand.B.x2m|.0f}} | {{deep.cand.C.x2c|.1f}} / {{deep.cand.C.x2m|.0f}} | – |
+| 한 주 가격이 [[10만 원]] 이하인 종목만 담을 때 CAGR / MDD | {{deep.cand.B.w10c|.1f}} / {{deep.cand.B.w10m|.0f}} | {{deep.cand.C.w10c|.1f}} / {{deep.cand.C.w10m|.0f}} | – |
+| 시작 주를 바꿨을 때 MDD | {{deep.cand.B.sw0|.0f}}% ~ {{deep.cand.B.sw1|.0f}}% | {{deep.cand.C.sw0|.0f}}% ~ {{deep.cand.C.sw1|.0f}}% | – |
+| 물가 신호를 [[4주]] 늦게 반영할 때 CAGR / MDD | {{deep.cand.B.late|.1f}} / {{deep.cand.B.latem|.0f}} | {{deep.cand.C.late|.1f}} / {{deep.cand.C.latem|.0f}} | – |
+| 코스피를 이긴 해 | {{deep.cand.B.win}}/{{deep.cand.B.yrs}} | {{deep.cand.C.win}}/{{deep.cand.C.yrs}} | – |
+| [[5년]] 보유 시 코스피를 이긴 비율 | {{deep.cand.B.hold}}% | {{deep.cand.C.hold}}% | – |
+
+- **현금 기간이 김**: 전체 기간의 {{deep.cand.cash}}%는 전부 현금, {{deep.cand.half}}%는 절반, {{deep.cand.full}}%는 전부 투자 상태임.
+- **[[2026년]] 말 신호는 전부 현금임**: [[11월]] 미국 근원물가 상승률은 {{deep.cand.cpi|.2f}}%로 [[12개월]] 평균 {{deep.cand.cpiavg|.2f}}%보다 높음. [[1월]] 중순에 나오는 [[12월]] 값이 약 {{deep.cand.cpicut|.2f}}%보다 낮아야 신호가 풀림.
+- **물가 발표 직후에 반영해야 함**: 신호를 [[4주]] 늦게 반영하면 코스피의 수익률에 못 미침.
+- **수익이 몇 해에 몰림**: [[2009년]], [[2020년]], [[2025년]]의 몫이 큼. 매년 지수를 이기는 전략이 아님.
+- 결과를 본 뒤에 고른 후보임. 물가 자료는 나중에 수정된 값이 섞여 있을 수 있음. 발표 당시의 값으로는 아직 확인하지 못함.
+
 ## 보유 기간에 따라 달라지는 팩터의 힘
 
 매주 팩터의 순위와 이후 수익률의 순위가 얼마나 함께 움직였는지 계산함. [[0]]이면 관계가 없고, 음수이면 값이 낮을수록 이후 수익률이 높았다는 뜻임. 주식에서는 [[5]] 안팎도 의미 있는 크기로 봄. 괄호 안의 t값은 우연과 구별되는 정도이며 절댓값 [[2]] 이상을 기준으로 봄.
