@@ -1269,10 +1269,11 @@ import importlib as _il_ld
 if getattr(_LD, 'API_VERSION', 0) < 3:      # 2026-12-21 옛 live_data(_MEM 만료 없음)를 클라우드가 들고 있으면 다시 읽는다
     _LD = _il_ld.reload(_LD)
 import html as _html
-_UH_VER = '2026-12-25a'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
+_UH_VER = '2027-01-01a'                     # ui_home.VERSION 과 같아야 함(tests/test_ui_home_version)
 if getattr(_UH, 'VERSION', None) != _UH_VER:
     import importlib as _il
     _UH = _il.reload(_UH)
+_UH = _fresh_module(_UH)                     # 2027-01-01 — 판 번호를 안 올리고 배포해 고친 내용이 실사이트에 안 나왔다. 파일이 바뀌면 번호와 상관없이 다시 읽는다
 import market_panel as _MP
 if getattr(_MP, 'VERSION', None) != '2026-12-23a':
     _MP = _il_ld.reload(_MP)

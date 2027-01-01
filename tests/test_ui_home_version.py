@@ -11,6 +11,12 @@ def test_ui_home_version_matches_dashboard():
     assert m and m.group(1) == ui_home.VERSION
 
 
+def test_ui_home_is_reread_when_file_changes():
+    """판 번호를 깜빡해도 바뀐 파일을 다시 읽는다(2027-01-01 — 고친 '갱신 지연'이 실사이트에 그대로 남았다)."""
+    src = Path(__file__).resolve().parents[1].joinpath('dashboard.py').read_text(encoding='utf-8')
+    assert '_UH = _fresh_module(_UH)' in src
+
+
 def test_chatbot_version_matches_dashboard():
     import chatbot
     src = Path(__file__).resolve().parents[1].joinpath('dashboard.py').read_text(encoding='utf-8')

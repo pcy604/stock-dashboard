@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      matrix: {include: '${{ fromJson(needs.plan.outputs.prep) }}'}
+      matrix: {include: '${{ fromJSON(needs.plan.outputs.prep) }}'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -66,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       max-parallel: 6
-      matrix: {include: '${{ fromJson(needs.plan.outputs.site) }}'}
+      matrix: {include: '${{ fromJSON(needs.plan.outputs.site) }}'}
     env: {M: '${{ matrix.m }}', X: 'lab_fill_${{ matrix.m }}_${{ matrix.k }}'}
     steps:
       - uses: actions/checkout@v4
@@ -87,7 +87,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      matrix: {m: '${{ fromJson(needs.plan.outputs.tops) }}'}
+      matrix: {m: '${{ fromJSON(needs.plan.outputs.tops) }}'}
     env: {M: '${{ matrix.m }}'}
     steps:
       - uses: actions/checkout@v4
@@ -120,7 +120,7 @@ jobs:
         run: |
           if [ -n "$(cat w/done)" ]; then
             git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-            git add data/research/lab_fill_info.json data/research/lab_fill_log.jsonl data/research/fill_top3_*.npz data/research/factor_relation.json
+            for f in data/research/lab_fill_info.json data/research/lab_fill_log.jsonl data/research/fill_top3_*.npz data/research/factor_relation.json; do [ -f "$f" ] && git add "$f"; done
             git commit -qm "auto: 연구실 백테스트 주간 갱신 $(date -u +%F)"
             ok=; for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 10; done; [ -n "$ok" ]
             python research/lab_rules/sweep.py
