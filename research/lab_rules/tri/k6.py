@@ -24,10 +24,10 @@ def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 �
                 cash-=a*(1+cs);H[j]=[a/O[t,j],O[t,j],0.,t];pnl[j]=pnl.get(j,0)-a*(1+cs)/ep
         for j in list(H):
             u_,pk_,sp_,t0=H[j]
-            if sp_>0 and L_[t,j]<=sp_:
+            if sp_>0 and float(L_[t,j])<=sp_:
                 px=Z.lock(fd[fs[t,j]:fe[t,j]],sp_) if fe[t,j]>fs[t,j] else min(O[t,j],sp_) if O[t,j]>0 else sp_;v=u_*px*(1-cs);cash+=v;pnl[j]=pnl.get(j,0)+v/ep;del H[j];sell.discard(j);continue
             if C_[t,j]>0:
-                H[j][1]=max(pk_,C_[t,j])
+                H[j][1]=float(max(pk_,C_[t,j]))
                 if tr:H[j][2]=max(sp_,H[j][1]*(1-tr/100))
             elif dead[t,j]:v=u_*F_[t,j]*(1-cs);cash+=v;pnl[j]=pnl.get(j,0)+v/ep;del H[j];sell.discard(j)
         v=cash+sum(h[0]*F_[t,j] for j,h in H.items());ep=eq[t]=v
