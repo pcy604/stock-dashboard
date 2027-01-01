@@ -1,0 +1,31 @@
+# 사이트에 올릴 상위 조합(조건 3개 + 4개) 성적을 주간 갱신과 같은 입력·계산기로 잰다. 결과는 이 브랜치에만 둔다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-top4-site
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-top4-site.yml']
+permissions:
+  contents: write
+  actions: read
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', CLEAN: '1', IN: '53110468858'}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: {include: [{M: KR, F: f3_KR_fix}]}
+    env: {M: '${{ matrix.M }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; export Q=/home/runner/w/q; mkdir -p $Q; T=research/lab_rules/tri; O=research/lab_rules/out/quad
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_$M -D $Q && break; sleep 30; done
+          git fetch -q --depth 1 origin main; git show FETCH_HEAD:data/research/fill_top3_$M.npz > /tmp/a.npz
+          python $T/join4.py /tmp/a.npz $O/${{ matrix.F }}.npz /tmp/j.npz
+          python -u -W ignore $T/tops.py /tmp/j.npz $O/fill_top3_$M.npz
+          git config user.name github-actions; git config user.email actions@github.com; git add $O; git commit -m "사이트용 상위 조합 $M(조건 3·4개)"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1
