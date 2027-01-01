@@ -65,9 +65,22 @@ def test_받지_못하면_지어내지_않는다(tmp_path, monkeypatch):
 
 
 def test_세_개_조합_파일은_사이트_번호표와_짝이_맞는다():
-    for m, n, top in (('KR', 672, 381), ('US', 669, 531)):     # 매주 다시 재므로 최고 성적은 기준값 근처인지만 본다(측정 시작 주 전에는 사지 않는 기준)
+    for m, n, top in (('KR', 1605, 381), ('US', 669, 531)):     # 매주 다시 재므로 최고 성적은 기준값 근처인지만 본다(측정 시작 주 전에는 사지 않는 기준)
         t = np.load(F.TOP3.format(m))
         assert t['c'].shape == (n, 90) and len(t['P']) == n and abs(t['c'].max() - top) < 60 and len(json.loads(str(t['it']))) > 1000
+
+
+def test_조건_네_개_조합도_이름과_매도_규칙까지_나온다(lab, tmp_path, monkeypatch):
+    f = tmp_path / 't_KR.npz'
+    k = dict(c=[[200, 100]] * 2, d=[[100, 100]] * 2, c5=[[1, 1]] * 2, c3=[[1, 1]] * 2, n=[[40, 40]] * 2, s=[0, 0], u=[[15, 0]] * 2)
+    np.savez(f, P=np.array([[0, 2, 0, 4, -1], [0, 1, 1, 2, 4]]), it=np.array(json.dumps(META['it'])), **{x: np.array(v) for x, v in k.items()})
+    monkeypatch.setattr(F, 'TOP3', str(tmp_path / 't_{}.npz'))
+    (tmp_path / f"KR_b0_{F.ver('KR')}").rename(tmp_path / f"KR_all_{F.ver('KR')}")
+    F._load.clear()
+    L = F.load('KR', 'all')
+    assert [(x['k'], len(x['P'])) for x in L['src'][2:]] == [(3, 1), (4, 1)]
+    assert F.name(L, 4, 0) == '(PER 5~10배 또는 배당수익률 5% 이상) + 금리 하회 시 전량 현금화 + 5~10월 현금 보유'
+    assert F._line(L, 'KR', (20., -10., 4, 0, 0, True))['조건 수'] == 4
 
 
 def test_성적으로_거르고_1위를_뽑는다(lab):
