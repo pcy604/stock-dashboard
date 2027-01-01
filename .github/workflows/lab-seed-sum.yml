@@ -1,0 +1,33 @@
+# 네 개 조합 출발점 목록을 세고 세 개 조합 상위 결과와 견준 요약만 커밋한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-seed-sum
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-seed-sum.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  SEED: '53078704270'
+jobs:
+  sum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix: {include: [{M: KR, N: 8}, {M: US, N: 40}]}
+    env: {M: '${{ matrix.M }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy
+      - run: |
+          set -eo pipefail
+          for i in $(seq 180); do n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$SEED/artifacts?per_page=100" -q '.artifacts[].name' | sort -u | grep -c "^s3_${M}_" || true); echo "$n"; [ "$n" -ge "${{ matrix.N }}" ] && break; sleep 60; done
+          for i in 1 2 3 4; do gh run download $SEED -p "s3_${M}_*" -D /home/runner/w && break; rm -rf /home/runner/w; sleep 20; done
+          python -W ignore research/lab_rules/tri/seedsum.py /home/runner/w | tee research/lab_rules/out/tri/seed_$M.txt
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out/tri/seed_$M.txt; git commit -m "요약: 출발점 $M"; git pull --rebase; git push
