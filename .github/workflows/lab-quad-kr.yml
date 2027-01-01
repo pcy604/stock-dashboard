@@ -1,0 +1,45 @@
+# 네 개 조합 KR: 담는 방법 8가지 모두에서 지수를 이긴 세 개 조합에 항목 하나를 더한다(2027-01-01). 출발점 목록(53078704270)이 다 만들어질 때까지 기다렸다 시작한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-quad-kr
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-quad-kr.yml']
+permissions:
+  contents: read
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  Q: /home/runner/w/q
+  CLEAN: '1'
+  M: KR
+  NS3: '8'
+  SEED: '53078704270'
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - run: |
+          for i in $(seq 330); do n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$SEED/artifacts?per_page=100" -q '.artifacts[].name' | sort -u | grep -c "^s3_${M}_" || true); echo "$n/$NS3"; [ "$n" -ge "$NS3" ] && exit 0; sleep 60; done; exit 1
+  run:
+    needs: wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: {s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - name: 재기
+        run: |
+          set -eo pipefail; W=/home/runner/w; T=$GITHUB_WORKSPACE/research/lab_rules/tri; mkdir -p $Q; cd $W
+          for i in 1 2 3 4 5; do gh run download 52699526833 -n Q -D $Q && break; sleep 30; done; cp $T/S_* $Q/
+          for i in 1 2 3 4 5; do gh run download $SEED -p "s3_${M}_*" -D $W/s && break; rm -rf $W/s; sleep 30; done
+          python -u -W ignore $T/run4.py ${{ matrix.s }} 32 $W/s || python -u -W ignore $T/run4.py ${{ matrix.s }} 32 $W/s
+      - uses: actions/upload-artifact@v4
+        with: {name: 't4_KR_${{ matrix.s }}', path: '/home/runner/w/t3_*', retention-days: 30, overwrite: true}
