@@ -495,6 +495,12 @@ def _card(U, L: dict, m: str, a: tuple, at: str = 'dot'):
     st.dataframe(tb, hide_index=True, key=f'fill_card_{at}_{m}', src='수시 편입 방식 백테스트', asof=L['meta']['end'])
 
 
+def _asof(Ls: dict) -> str:
+    """자료의 마지막 주. 두 시장이 다르면 나눠 적는다(2027-01-01 — 미국이 한 주 늦은데 한국 날짜만 적혔다)."""
+    e = {m: L['meta']['end'] for m, L in Ls.items()}
+    return next(iter(e.values())) if len(set(e.values())) == 1 else ' · '.join(f"{'한국' if m == 'KR' else '미국'} {v}" for m, v in e.items())
+
+
 def _row(ev, keep: list):
     at = list(getattr(getattr(ev, 'selection', None), 'rows', None) or [])
     return keep[at[0]] if at and at[0] < len(keep) else None
@@ -514,7 +520,7 @@ def _best(U, Ls: dict, X: dict):
     if not rows:
         return
     st.markdown('#### 부문별 1위 전략')
-    ev = st.dataframe(pd.DataFrame(rows), hide_index=True, key='fill_best', on_select='rerun', selection_mode='single-row', src='수시 편입 방식 백테스트', asof=next(iter(Ls.values()))['meta']['end'],
+    ev = st.dataframe(pd.DataFrame(rows), hide_index=True, key='fill_best', on_select='rerun', selection_mode='single-row', src='수시 편입 방식 백테스트', asof=_asof(Ls),
                  column_config={'조건': st.column_config.Column('조건', width=420), '매매 규칙': st.column_config.Column('매매 규칙', width=270)})
     if k := _row(ev, keep):
         _card(U, Ls[k[0]], k[0], k[1], 'best')
@@ -541,7 +547,7 @@ def _table(U, Ls: dict, X: dict, tsrc):
     if not rows:
         return
     df = pd.DataFrame(rows)
-    tsrc('수시 편입 방식 백테스트 · 상위 30개 · 단위 %/건', asof=next(iter(Ls.values()))['meta']['end'])
+    tsrc('수시 편입 방식 백테스트 · 상위 30개 · 단위 %/건', asof=_asof(Ls))
     W = {'조건': 420, '매도 규칙': 130, '편입 순서': 100}
     ev = st.dataframe(df, hide_index=True, on_select='rerun', selection_mode='single-row', height=min(640, 60 + 30 * len(df)), key=f'fill_tab_{TOPS[kind]}',
                  column_config={c: st.column_config.NumberColumn(c, format='%.1f', width=78) if c.endswith('(%)') else st.column_config.Column(c, width=W.get(c, 70)) for c in df.columns})

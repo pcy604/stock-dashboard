@@ -92,3 +92,9 @@ def test_세_개_조합_파일이_바뀌면_바로_다시_읽는다(lab, monkeyp
     assert F.load('KR', 'b0') is a
     monkeypatch.setattr(F, '_top', lambda m: 123.)
     assert F.load('KR', 'b0') is not a
+
+
+def test_두_시장의_마지막_주가_다르면_나눠_적는다():
+    L = lambda e: {'meta': {'end': e}}
+    assert F._asof({'KR': L('2026-12-21'), 'US': L('2026-12-14')}) == '한국 2026-12-21 · 미국 2026-12-14'
+    assert F._asof({'KR': L('2026-12-21'), 'US': L('2026-12-21')}) == '2026-12-21'
