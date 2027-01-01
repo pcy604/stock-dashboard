@@ -1,0 +1,85 @@
+# 네 개 조합 2단계: 1단계 조각이 다 모이면(길게는 하루) 상위를 담는 방법 90가지 × 첫 매수일 12가지로 다시 재고 검산까지. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-quad-fin
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-quad-fin.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  Q: /home/runner/w/q
+  CLEAN: '1'
+  FD: quad
+jobs:
+  w1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: &s
+      fail-fast: false
+      matrix: {include: [{M: KR, N: 32, RUN: '53082109697'}, {M: US, N: 96, RUN: '53082109681'}]}
+    env: &e {M: '${{ matrix.M }}', N: '${{ matrix.N }}', RUN: '${{ matrix.RUN }}', NUMBA_NUM_THREADS: '4'}
+    steps:
+      - run: |
+          for i in $(seq 330); do st=$(gh run view $RUN --json status -q .status || true); n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[].name' | sort -u | grep -c "^t4_${M}_" || true); echo "$n/$N $st"; [ "$n" -ge "$N" ] && exit 0; [ "$st" = completed ] && exit 0; sleep 60; done; exit 0
+  w2:
+    needs: w1
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: *s
+    env: *e
+    steps:
+      - run: |
+          for i in $(seq 330); do st=$(gh run view $RUN --json status -q .status || true); n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[].name' | sort -u | grep -c "^t4_${M}_" || true); echo "$n/$N $st"; [ "$n" -ge "$N" ] && exit 0; [ "$st" = completed ] && exit 0; sleep 60; done; exit 0
+  w3:
+    needs: w2
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: *s
+    env: *e
+    steps:
+      - run: |
+          for i in $(seq 330); do st=$(gh run view $RUN --json status -q .status || true); n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[].name' | sort -u | grep -c "^t4_${M}_" || true); echo "$n/$N $st"; [ "$n" -ge "$N" ] && exit 0; [ "$st" = completed ] && exit 0; sleep 60; done; exit 0
+  w4:
+    needs: w3
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: *s
+    env: *e
+    steps:
+      - run: |
+          for i in $(seq 330); do st=$(gh run view $RUN --json status -q .status || true); n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[].name' | sort -u | grep -c "^t4_${M}_" || true); echo "$n/$N $st"; [ "$n" -ge "$N" ] && exit 0; [ "$st" = completed ] && exit 0; sleep 60; done; exit 0
+  w5:
+    needs: w4
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: *s
+    env: *e
+    steps:
+      - run: |
+          for i in $(seq 330); do st=$(gh run view $RUN --json status -q .status || true); n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$RUN/artifacts?per_page=100" -q '.artifacts[].name' | sort -u | grep -c "^t4_${M}_" || true); echo "$n/$N $st"; [ "$n" -ge "$N" ] && exit 0; [ "$st" = completed ] && exit 0; sleep 60; done; exit 0
+  fin:
+    needs: w5
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy: *s
+    env: *e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - name: 상위 조합 다시 재기·정리·검산
+        run: |
+          set -eo pipefail; W=/home/runner/w; T=$GITHUB_WORKSPACE/research/lab_rules/tri; O=$GITHUB_WORKSPACE/research/lab_rules/out/quad; mkdir -p $Q $W/t $O
+          for i in 1 2 3 4 5; do gh run download 52699526833 -n Q -D $Q && break; sleep 30; done; cp $T/S_* $Q/
+          for i in 1 2 3 4 5; do gh run download $RUN -p "t4_${M}_*" -D $W/t && break; rm -rf $W/t; sleep 30; done
+          cd $W; python -u -W ignore $T/fin3.py $W/t $N $O
+          python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_$M.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_$M.txt || true; grep -h Error k?.txt && exit 1; wc -l $O/*.txt
+      - name: 커밋
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out/quad; git commit -m "요약: 네 개 조합 $M"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1

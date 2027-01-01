@@ -57,9 +57,12 @@ for l in TT:
     for p,w in TT[l]:
         if (p,w) not in AL:AL.append((p,w))
 RES_={}
+def four(p):                                            # 네 개에서 하나씩 뺀 세 개(남은 것이 늘 모두 만족이 되는 것만)
+    L=[((p[0],p[1],p[2],p[4]),nm(p[3])),((p[0],p[1],p[2],p[3]),nm(p[4]))]
+    return L if p[2] else L+[((p[1],p[3],0,p[4]),nm(p[0])),((p[0],p[3],0,p[4]),nm(p[1]))]
 g=lambda y:f'{y[0]:.1f}/{y[1]:.0f}'
 for p,w in AL[K_::3]:
-    rl_=[t for t in(p[0],p[1],p[3]) if t>=0 and IT[t][0]=='R'];sp=spec3(p);s0=sp[2];wy1=np.array([w]);v,o,s,I,CA,E=measure([sp],wy1);base=wn(E[0],s0);Ks=list(range(0,W-s0-262,13));LL=len(Ks);CB=np.repeat(CA,LL,0)
+    rl_=[t for t in(p[0],p[1],*p[3:]) if t>=0 and IT[t][0]=='R'];sp=spec3(p);s0=sp[2];wy1=np.array([w]);v,o,s,I,CA,E=measure([sp],wy1);base=wn(E[0],s0);Ks=list(range(0,W-s0-262,13));LL=len(Ks);CB=np.repeat(CA,LL,0)
     for a,k in enumerate(Ks):CB[a,:,:s0+k]=-1
     r=sp[1].copy();r[0],r[1]=w[0],w[1];r[2:4]=0;r[w[2]]=w[3]
     def go(X,ss_,c_):
@@ -67,7 +70,7 @@ for p,w in AL[K_::3]:
     sv=np.array([s0+k for k in Ks]);E_=go(CB,sv,cost);a=np.array([wn(E_[i],sv[i]) for i in range(LL)]);I_=np.array([wn(ix,q) for q in sv]);E2=go(CA,np.array([s0]),2*cost);E4=go(CA,np.array([s0]),4*cost)
     se,pn=slow(p,w,s0) if not rl_ else (E[0],{0:1,1:1,2:1});top3=sorted(pn,key=lambda j:-pn[j])[:3];x3=wn(slow(p,w,s0,ban=top3)[0],s0) if not rl_ else (np.nan,np.nan)
     sub=[]                                             # 조건을 하나씩 뺐을 때(같은 담는 방법, 같은 시작 주)
-    for q,lb in((((p[0],-1,0,-1),nm(p[1])),((p[1],-1,0,-1),nm(p[0]))) if p[1]>=0 else ()) if p[3]<0 else ((((p[0],p[1],p[2],-1),nm(p[3])),)+((((p[0],p[3],0,-1),nm(p[1])),((p[1],p[3],0,-1),nm(p[0]))) if not p[2] else ())):
+    for q,lb in((((p[0],-1,0,-1),nm(p[1])),((p[1],-1,0,-1),nm(p[0]))) if p[1]>=0 else ()) if p[3]<0 else four(p) if len(p)>4 else ((((p[0],p[1],p[2],-1),nm(p[3])),)+((((p[0],p[3],0,-1),nm(p[1])),((p[1],p[3],0,-1),nm(p[0]))) if not p[2] else ())):
         q=list(q);q[:2]=sorted(q[:2]) if q[1]>=0 else q[:2];x=measure([spec3(q)],wy1)[5];sub.append((lb,g(wn(x[0],s0))))
     RES_[str((p,w))]=dict(n=nam(p),c=base,slow=wn(se,s0),cost2=wn(E2[0],s0),cost4=wn(E4[0],s0),x3=x3,beat=float((a[:,0]>I_[:,0]).mean()),worst=float(a[:,1].min()),sub=sub);x=RES_[str((p,w))]
     print(nam(p),w,'|',g(base),'검산',g(x['slow']),'(규칙 있어 생략)' if rl_ else '','| 비용2배',g(x['cost2']),'4배',g(x['cost4']),'| 3종목 뺌',g(x3),f"| 새 시작 {LL}번 이김 {x['beat']:.0%} 최악 {x['worst']:.0f} | 빼면",'; '.join(f'{a_}: {b_}' for a_,b_ in sub),flush=True)
