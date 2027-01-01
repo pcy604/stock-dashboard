@@ -65,7 +65,7 @@ def test_받지_못하면_지어내지_않는다(tmp_path, monkeypatch):
 
 
 def test_세_개_조합_파일은_사이트_번호표와_짝이_맞는다():
-    for m, n, top in (('KR', 1605, 381), ('US', 669, 531)):     # 매주 다시 재므로 최고 성적은 기준값 근처인지만 본다(측정 시작 주 전에는 사지 않는 기준)
+    for m, n, top in (('KR', 1605, 381), ('US', 1538, 620)):     # 매주 다시 재므로 최고 성적은 기준값 근처인지만 본다(측정 시작 주 전에는 사지 않는 기준)
         t = np.load(F.TOP3.format(m))
         assert t['c'].shape == (n, 90) and len(t['P']) == n and abs(t['c'].max() - top) < 60 and len(json.loads(str(t['it']))) > 1000
 
