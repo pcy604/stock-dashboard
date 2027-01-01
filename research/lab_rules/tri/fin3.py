@@ -12,4 +12,4 @@ for b in range(0,n,BS):
         v,o,s,I,CA,_=measure(sp,W2,k,CA);RES[b:b+L,:,a]=np.stack([v[:,0],v[:,1],v[:,2],v[:,4],I[:,0],I[:,1]],1).reshape(L,90,6)
         if a==0:X0[b:b+L]=np.column_stack([o[:,2],o[:,3],o[:,4],s,v[:,6],v[:,7],I[:,2],I[:,4],v[:,8],v[:,9]]).reshape(L,90,10)
     if b%(BS*10)==0:print(b,n,round(time.time()-T0),flush=True)
-np.savez_compressed(f'{O_}/f3_{m}.npz',P=SEL,best=B[u],res=RES,x=X0,W2=W2,H=H,cnt=cnt,miss=np.array(miss,int));print('끝',m,n,round(time.time()-T0),flush=True)
+np.savez_compressed(f'{O_}/f3_{m}{os.environ.get("TAG","")}.npz',IT=np.array(json.dumps(IT)),med=np.stack([f['med'] for f in F]) if 'med' in F[0] else 0,nu=F[0]['nu'] if 'nu' in F[0] else 0,P=SEL,best=B[u],res=RES,x=X0,W2=W2,H=H,cnt=cnt,miss=np.array(miss,int));print('끝',m,n,round(time.time()-T0),flush=True)

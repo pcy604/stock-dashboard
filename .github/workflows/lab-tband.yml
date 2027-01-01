@@ -1,0 +1,62 @@
+# 시총 구간마다 두 개 조합 전부를 '빈자리마다 그 주 신호로 채우는 방식'으로(2027-01-01). 요약만 커밋한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-tband
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-tband.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  Q: /home/runner/w/q
+  CLEAN: '1'
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        include: [{m: KR, b: "0 500", k: 0, s: 0}, {m: KR, b: "500 1000", k: 1, s: 0}, {m: KR, b: "1000 3000", k: 2, s: 0}, {m: KR, b: "3000 6000", k: 3, s: 0}, {m: KR, b: "6000 10000", k: 4, s: 0}, {m: KR, b: "10000 100000", k: 5, s: 0}, {m: KR, b: "100000 1e12", k: 6, s: 0}, {m: US, b: "0 3", k: 0, s: 0}, {m: US, b: "3 10", k: 1, s: 0}, {m: US, b: "10 30", k: 2, s: 0}, {m: US, b: "30 100", k: 3, s: 0}, {m: US, b: "100 1e12", k: 4, s: 0}, {m: KR, b: "0 500", k: 0, s: 1}, {m: KR, b: "500 1000", k: 1, s: 1}, {m: KR, b: "1000 3000", k: 2, s: 1}, {m: KR, b: "3000 6000", k: 3, s: 1}, {m: KR, b: "6000 10000", k: 4, s: 1}, {m: KR, b: "10000 100000", k: 5, s: 1}, {m: KR, b: "100000 1e12", k: 6, s: 1}, {m: US, b: "0 3", k: 0, s: 1}, {m: US, b: "3 10", k: 1, s: 1}, {m: US, b: "10 30", k: 2, s: 1}, {m: US, b: "30 100", k: 3, s: 1}, {m: US, b: "100 1e12", k: 4, s: 1}]
+    env: {M: '${{ matrix.m }}', BAND: '${{ matrix.b }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - name: 재기
+        run: |
+          set -eo pipefail; T=$GITHUB_WORKSPACE/research/lab_rules/tri; mkdir -p $Q; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download 52734932331 -n F_$M -D $Q && break; sleep 30; done; cp $T/S_$M.* $Q/; ls -la $Q
+          python -u -W ignore $T/runb.py ${{ matrix.s }} 2 || python -u -W ignore $T/runb.py ${{ matrix.s }} 2
+      - uses: actions/upload-artifact@v4
+        with: {name: 'tb_${{ matrix.m }}_${{ matrix.k }}_${{ matrix.s }}', path: '/home/runner/w/t3_*', retention-days: 30, overwrite: true}
+  fin:
+    needs: measure
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        include: [{m: KR, b: "0 500", k: 0}, {m: KR, b: "500 1000", k: 1}, {m: KR, b: "1000 3000", k: 2}, {m: KR, b: "3000 6000", k: 3}, {m: KR, b: "6000 10000", k: 4}, {m: KR, b: "10000 100000", k: 5}, {m: KR, b: "100000 1e12", k: 6}, {m: US, b: "0 3", k: 0}, {m: US, b: "3 10", k: 1}, {m: US, b: "10 30", k: 2}, {m: US, b: "30 100", k: 3}, {m: US, b: "100 1e12", k: 4}]
+    env: {M: '${{ matrix.m }}', BAND: '${{ matrix.b }}', TAG: '_b${{ matrix.k }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - name: 상위 조합 다시 재기
+        run: |
+          set -eo pipefail; W=/home/runner/w; T=$GITHUB_WORKSPACE/research/lab_rules/tri; O=$GITHUB_WORKSPACE/research/lab_rules/out/band; mkdir -p $Q $W/t $O
+          for i in 1 2 3 4 5; do gh run download 52734932331 -n F_$M -D $Q && break; sleep 30; done; cp $T/S_$M.* $Q/; ls -la $Q
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "tb_${M}_${{ matrix.k }}_*" -D $W/t && break; rm -rf $W/t; sleep 30; done
+          python -u -W ignore $T/fin3.py $W/t 2 $O; ls -la $O
+      - name: 커밋
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out/band; git commit -m "요약: 시총 구간 ${M}$TAG(빈자리마다 채우는 방식)"
+          for i in $(seq 15); do git pull --rebase && git push && exit 0; sleep $((RANDOM%15+3)); done; exit 1

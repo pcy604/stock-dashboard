@@ -32,7 +32,7 @@ def spec3(p):                                           # p=(i,j,또는,t) → �
         elif k=='R':r[a]=b
         else:r[13]|=a
     return A[U] if mk is None else mk,r,s0
-ixm={};CLEAN=False   # True 면 측정 시작 주 전에는 사지 않는다('또는' 조합은 한쪽 자료가 먼저 시작해 미리 산 종목을 들고 출발하던 것)
+ixm={};CLEAN=os.environ.get('CLEAN')=='1'   # True 면 측정 시작 주 전에는 사지 않는다('또는' 조합은 한쪽 자료가 먼저 시작해 미리 산 종목을 들고 출발하던 것)
 def IXM(q):
     if q not in ixm:ixm[q]=met(ix[None],np.array([q]),ix,ye)[0]
     return ixm[q]
