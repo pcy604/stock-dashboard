@@ -813,7 +813,7 @@ if not hasattr(_ac_dil, 'summarize_dilution'):   # 클라우드가 옛 모듈을
     import importlib as _il0
     _ac_dil = _il0.reload(_ac_dil)
 import table_ui as _tui
-_TUI_REQ = 16   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
+_TUI_REQ = 17   # table_ui 를 고치면 그 API_VERSION 으로 같이 올린다 — 2026-11-05: 7 로 두어 v9 모듈이 메모리에 남아 전 표 AgGrid 가 안 먹었다(실화면)
 if getattr(_tui, 'API_VERSION', 0) < _TUI_REQ:   # 클라우드가 옛 모듈을 메모리에 들고 있으면 다시 읽는다
     import importlib as _il
     _tui = _il.reload(_tui)
@@ -893,12 +893,13 @@ def _fresh_lab():
     import ui_quant
     import ui_steps
     import ui_hold
+    import fill_deals
     import ui_fill
     import ui_exhaustive
     if not hasattr(ui_steps, 'limit_mb'):             # 시각을 적어 두기 전에 읽힌 옛 모듈 — 위 비교가 못 잡는다
-        for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, ui_fill, ui_exhaustive):
+        for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, fill_deals, ui_fill, ui_exhaustive):
             importlib.reload(m)
-    for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, ui_fill, ui_exhaustive):
+    for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, fill_deals, ui_fill, ui_exhaustive):
         _fresh_module(m)
 
 

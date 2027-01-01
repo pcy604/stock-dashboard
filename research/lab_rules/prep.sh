@@ -19,4 +19,5 @@ else
 fi
 rm -rf $RW/raw; cp $L/sim2.py $RW/nf/; cp $L/sim2.py $RW/nf/pk/
 python -W ignore $L/newf.py $M $RW/db $RW/nf $U 2>&1 | q | tail -3 | cut -c1-300; python -W ignore $L/data2.py $M $RW/nf 2>&1 | q | grep -v 채움 | cut -c1-400; python -W ignore $L/fills.py $M 2>&1 | q; python -W ignore $L/pack3.py $M 2>&1 | q | cut -c1-300; python -W ignore $L/states.py $M $RW/nf/pk
+python -W ignore $L/deal.py $M $RW/nf/pk $RW/db/lab_panel_$M.parquet $O/lab_deal_${M}_${FULL:-0}.zip   # 화면에서 매매 내역을 다시 계산할 입력
 mv $RW/nf/pk/[LS]_$M.* $O/; ls -la $O

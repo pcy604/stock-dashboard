@@ -59,6 +59,8 @@ jobs:
         with: {name: 'c_${{ matrix.m }}', path: o/c/*, retention-days: 14}
       - uses: actions/upload-artifact@v4
         with: {name: 'L${{ matrix.f }}_${{ matrix.m }}', path: 'o/[LS]_*', retention-days: 14, compression-level: 0}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'd_${{ matrix.m }}_${{ matrix.f }}', path: 'o/lab_deal_*.zip', retention-days: 14, compression-level: 0}
   site:
     needs: [plan, prep]
     runs-on: ubuntu-latest
@@ -110,9 +112,9 @@ jobs:
         with: {ref: '${{ github.ref_name }}'}
       - uses: actions/setup-python@v5
         with: {python-version: '3.13'}
-      - run: pip install -q numpy
+      - run: pip install -q numpy pandas
       - uses: actions/download-artifact@v4
-        with: {pattern: '[cst]_*', path: w, merge-multiple: true}
+        with: {pattern: '[cdst]_*', path: w, merge-multiple: true}
       - name: 지난 판과 맞춰 보고 올리기
         env: {DRY: "${{ github.event.inputs.dry || (github.event_name == 'push' && '1') || '' }}"}
         run: python research/lab_rules/publish.py w $(python3 -c "import json,sys;print(*json.loads(sys.argv[1]))" '${{ needs.plan.outputs.tops }}')

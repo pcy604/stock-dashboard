@@ -44,7 +44,7 @@ A_MIN, A_MAX = 0.07, 0.48          # 0.48 보다 진하면 검정 글자가 배�
 #   (2026-12-06 전까지는 같은 기준으로 '🔎 필터·정렬' 팝오버를 붙였다. 팝오버는 폐지.)
 MIN_ROWS_FOR_FILTER = 6
 MIN_COLS_FOR_FILTER = 5
-API_VERSION = 16          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 14: 필터 팝오버 폐지(2026-12-06)
+API_VERSION = 17          # install() 동작·인자를 바꾸면 올린다(옛 래퍼 교체 신호) — 14: 필터 팝오버 폐지(2026-12-06)
 
 # 크기가 의미 없는 열 — 식별자·순번·날짜
 NO_COLOR = {'No.', '회차', '주차', '코드', '종목', '종목명', '연도', '달', '연월', '월', '시장', '섹터',
@@ -918,7 +918,7 @@ AG_LOCALE = {
 
 
 def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=True, select=False, navigate=True,
-                filt=False, spec=()):
+                filt=False, spec=(), groups=None):
     """select=True: st.dataframe(on_select, selection_mode='single-row') 대신 — 반환값 .selection.rows 가 같은 뜻
     (원래 표에서의 위치). 정렬해도 위치는 원래 행을 가리킨다(숨은 __pos 열)."""
     from st_aggrid import AgGrid, GridOptionsBuilder, JsCode
@@ -974,7 +974,7 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         _cw = int(min(360, 7.4 * _w + 30))
         opts = {'width': max(_cw, _hw), 'minWidth': max(_hw, min(_cw, 120))}
         _need = (cfg.get(c) or {}).get('width') if isinstance(cfg.get(c), dict) else None
-        if isinstance(_need, int) and _need > 360:             # 호출부가 '이 글은 다 보여야 한다'고 정한 열(전략 조건)만
+        if isinstance(_need, int) and (_need > 360 or groups and _need >= 200):             # 호출부가 '이 글은 다 보여야 한다'고 정한 열(전략 조건)만
             opts.update(width=_need, minWidth=_need)
         if _en:
             opts['headerName'] = _hn(str(c))
@@ -1054,7 +1054,22 @@ def render_grid(st, df: pd.DataFrame, cfg: dict, key: str, height: int, color=Tr
         for _cg in go.get('columnDefs') or []:
             if _cg.get('field') == '종목':
                 _cg['pinned'] = 'left'
-    _css = {'.grid-toolbar': {'display': 'none !important'},        # 떠다니는 툴바는 안 쓴다(위 주석)
+    if groups:               # 머리행 위에 묶음 이름 한 줄(2027-01-01 차니) — {묶음: (열, …)}. 묶이지 않은 열(No.)은 그대로 둔다
+        _by, _out = {c: g for g, cs in groups.items() for c in cs}, []
+        for d in go.get('columnDefs') or []:
+            g = _by.get(d.get('field'))
+            if not g:
+                _out.append(d)
+            elif _out and _out[-1].get('_g') == g:
+                _out[-1]['children'].append(d)
+            else:
+                _out.append({'_g': g, 'headerName': _hn(g), 'children': [d], 'marryChildren': True, 'headerClass': 'ag-grp'})
+        for d in _out:
+            d.pop('_g', None)
+        go['columnDefs'], go['groupHeaderHeight'] = _out, G_HEAD
+        h += G_HEAD if len(data) <= 25 else 0
+    _css = {'.ag-header-group-cell.ag-grp': {'background-color': '#E8ECF3 !important', 'border-left': '1px solid #C9D1DE', 'font-family': _FONT + ' !important', 'font-size': '13px !important', 'font-weight': '700 !important'},
+            '.grid-toolbar': {'display': 'none !important'},        # 떠다니는 툴바는 안 쓴다(위 주석)
             '.ag-header-cell.ag-spec-col': {'background-color': '#EFF6FF !important',
                                             'box-shadow': 'inset 2px 0 0 #BFDBFE'},
             '.ag-header-cell.ag-spec-col ~ .ag-header-cell.ag-spec-col': {'box-shadow': 'none'},
@@ -1109,7 +1124,7 @@ def install(st):
     _patch_blocks()
 
     def dataframe(data=None, *a, filters=None, color=True, src=None, asof=None, footer=True, tkey=None, grid=None,
-                  spec=None, **kw):
+                  spec=None, groups=None, **kw):
         # grid: AgGrid 로 그린다 — 머리글 클릭 정렬에도 No. 가 1부터 고정. 2026-11-04 카나리 1개 → 11-05 기본값(전 표, 사용자 요청).
         #   grid=False 로 끌 수 있고, Styler 표(행마다 서식·색이 다른 재무제표·계절성 행렬)는 자동으로 기존 표.
         kw['_grid'] = GRID_ON if grid is None else (bool(grid) and GRID_ON)
@@ -1117,12 +1132,12 @@ def install(st):
         #   같은 줄 번호 키를 써서 필터 위젯 키가 겹친다(2026-10-26 DuplicateElementKey)
         # footer=False: 바로 아래 이어지는 표(한 묶음)가 출처를 대신 단다 — 같은 줄이 두 번 뜨지 않게
         try:
-            return _dataframe(data, *a, filters=filters, color=color, _tkey=tkey, _spec=spec, **kw)
+            return _dataframe(data, *a, filters=filters, color=color, _tkey=tkey, _spec=spec, _groups=groups, **kw)
         finally:
             if footer:
                 _footer(st, src, asof)
 
-    def _dataframe(data=None, *a, filters=None, color=True, _tkey=None, _spec=None, **kw):
+    def _dataframe(data=None, *a, filters=None, color=True, _tkey=None, _spec=None, _groups=None, **kw):
         _grid = kw.pop('_grid', False)
         # '이 목록만의 근거' 열(common_metrics.frame 이 맨 오른쪽에 붙인다) — 머리글을 묶어 보이려고 받는다
         if _spec is None:
@@ -1246,7 +1261,7 @@ def install(st):
                     return render_grid(st, gdf, _cc, (_u_key or key) + '|grid',
                                        kw.get('height') or fit_height(min(len(gdf), 25)), color=color,
                                        select=_sel, navigate=_u_key is None, filt=_toolbar,
-                                       spec=[c for c in (_spec or ()) if c in gdf.columns])
+                                       spec=[c for c in (_spec or ()) if c in gdf.columns], groups=_groups)
                 except Exception as _ge:      # 그리드 실패 → 기존 표로(화면을 죽이지 않는다) — 조용히 넘기지 않고 화면에 남긴다
                     print(f'[table_ui] AgGrid 실패 → st.dataframe: {type(_ge).__name__}: {_ge}', file=sys.stderr)
                     st.session_state.setdefault('_tbl_errors', []).append(f'AgGrid {type(_ge).__name__}: {_ge}')

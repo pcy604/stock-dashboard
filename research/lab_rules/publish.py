@@ -29,10 +29,13 @@ for m in MS:
         g=(x>-32768)&(y>-32768);e=np.abs(x-y)[g]/10;L['상위3']=dict(수익률차이=[round(float(np.percentile(e,q)),2) for q in(50,99)]);print(m,'상위 조합',L['상위3'])
         if np.percentile(e,99)>4 or g.mean()<.97*(x>-32768).mean():fail.append(f'{m} 상위 조합 성적이 너무 많이 바뀌었다')
         if str(b['it'])!=json.dumps(json.loads(zipfile.ZipFile(Z['all']).read('meta.json'))['it']):fail.append(f'{m} 조건 번호가 서로 다르다')
+    for f,k in(('0','all'),('1','b2')):                     # 매매 내역 입력으로 다시 돌린 성적이 이번 성적과 같은가
+        if not os.path.exists(f'{W}/lab_deal_{m}_{f}.zip') or subprocess.run([sys.executable,'research/lab_rules/deal_check.py',f'{W}/lab_deal_{m}_{f}.zip',Z[k]]).returncode:fail.append(f'{m} 매매 내역 {f}: 저장된 성적과 다르다')
     if not fail and subprocess.run([sys.executable,'research/lab_rules/relation.py',m,W,'data/research/factor_relation.json']).returncode:fail.append(f'{m} 팩터 관계가 크게 바뀌었다')
     if fail:bad+=fail;subprocess.run(['git','checkout','--','data/research/factor_relation.json']) if not done else None;continue
     if os.environ.get('DRY'):print('시험이라 올리지 않는다',m,v);continue
     for k in ks:q=f'{W}/lab_fill_{m}_{k}_{v}.zip';os.rename(Z[k],q);sh('gh','release','upload','quant-panel',q,'--clobber')      # 새 이름으로 먼저 다 올린 뒤에야 사이트가 가리키는 판을 바꾼다
+    for f in '01':q=f'{W}/lab_deal_{m}_{f}_{v}.zip';os.rename(f'{W}/lab_deal_{m}_{f}.zip',q);sh('gh','release','upload','quant-panel',q,'--clobber')
     shutil.copy(f'{W}/fill_top3_{m}.npz',f'data/research/fill_top3_{m}.npz');prev=I[m]['ver'];I[m]=dict(ver=v,end=end,prev=prev,on=str(dt.date.today()));done.append(m)
     with open(LOG,'a') as f:f.write(json.dumps(dict(on=str(dt.date.today()),시장=m,판=v,검사=L),ensure_ascii=False)+'\n')
 if done:I['generated']=min(I[m].get('on',I['generated']) for m in N)      # 한 시장만 멈춰도 오래된 날짜가 남아 감시에 걸린다

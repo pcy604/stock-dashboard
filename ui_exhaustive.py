@@ -3966,13 +3966,13 @@ def render(tsrc, market: str | None = None):
 
     import ui_fill                               # 2027-01-01 차니 — 맨 위 = 수익률과 관계가 뚜렷했던 팩터, 그 아래 새 방식(빈자리마다 채우기) 결과
     U = sys.modules[__name__]
-    ui_fill.relation(U, tsrc)
-    bar = st.container(horizontal=True, vertical_alignment='center', gap='small', key='lab_bar2')      # 고르는 것은 모두 이 한 줄에(2027-01-01 차니 "필터 계속 줄 바꿈해서 만드는 거 지양")
-    bar.markdown('### 전략 성과', width='content')
-    way = bar.segmented_control('편입 방식', ['수시 편입', '정기 교체'], default='수시 편입', key='exh_way', width='content', label_visibility='collapsed') or '수시 편입'
-    if way == '수시 편입':
-        ui_fill.render(U, tsrc, market, bar)
+    B = ui_fill.bar(U, market)                   # 고르는 것은 모두 맨 위 한 줄에(2027-01-01 차니 "필터 둘 다 합치자")
+    ui_fill.relation(U, tsrc, B)
+    if B['way'] == '수시 편입':
+        ui_fill.render(U, tsrc, B)
         return
+    st.markdown('### 전략 성과')
+    market = B['mkts'][0] if len(B['mkts']) == 1 else None
     _bind()                                      # p2 장부가 치워졌으면 보관본(archive_p2)으로
     old_run = (ACTIVE == ARCH)
     if old_run:
@@ -4016,11 +4016,7 @@ def render(tsrc, market: str | None = None):
     T = D['tried']
     have_m = [m for m in ('KR', 'US') if len(T) and (T['market'] == m).any()]
     bar = st.container(horizontal=True, vertical_alignment='bottom', gap='medium')
-    # 기본값은 사이트 상단 시장 선택(_GMKT)을 따른다 — 탭을 옮길 때 보던 시장이 바뀌지 않게.
-    #   (CLAUDE.md '시장 선택은 _GMKT 하나'. 이 탭은 그 줄이 보이지 않는 자리라 칩을 두되 씨앗은 _GMKT 다.)
-    _opt = ['전체'] + [MK[m] for m in have_m]
-    _dflt = MK.get(market, '전체') if market in MK else '전체'
-    msel = bar.segmented_control('시장', _opt, default=_dflt if _dflt in _opt else '전체', key='exh_mkt', width='content') or '전체'
+    msel = MK.get(market, '전체')                 # 시장은 맨 위 한 줄(ui_fill.bar)에서 고른다
     mkts = have_m if msel == '전체' else [m for m in have_m if MK[m] == msel]
     st.session_state['exh_bd'] = None
     D0 = D                                       # 나라 전체 — 팩터별 성적·해석·측정 방법은 늘 이것으로
