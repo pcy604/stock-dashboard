@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: {include: [{M: KR, F: f3_KR_fix}]}
+      matrix: {include: [{M: US, F: f3_US}]}
     env: {M: '${{ matrix.M }}'}
     steps:
       - uses: actions/checkout@v4
