@@ -1,0 +1,38 @@
+# 잰 결과를 맞춰 보고 사이트에 건다. python publish.py 받은폴더 KR US …   한 시장이라도 한 구간이 비거나 검사에서 걸리면 그 시장은 아무것도 바꾸지 않고 실패로 끝낸다.
+import sys,os,io,re,json,glob,shutil,subprocess,zipfile,datetime as dt
+W=sys.argv[1];MS=sys.argv[2:];F='data/research/lab_fill_info.json';I=json.load(open(F));N={'KR':7,'US':5};bad=[];LOG='data/research/lab_fill_log.jsonl';done=[]
+def sh(*a,n=5):
+    import time
+    for i in range(n):
+        if subprocess.run(a).returncode==0:return
+        time.sleep(20)
+    raise SystemExit(f'실패: {a}')
+for m in MS:
+    ks=['all']+[f'b{i}' for i in range(N[m])];Z={k:f'{W}/lab_fill_{m}_{k}.zip' for k in ks};miss=[k for k in ks if not os.path.exists(Z[k])]
+    if miss or not os.path.exists(f'{W}/fill_top3_{m}.npz') or not os.path.exists(f'{W}/corr_{m}.json'):bad.append(f'{m} 빠진 것 {miss or "상위 조합·팩터 관계"}');continue
+    es={json.loads(zipfile.ZipFile(p).read('meta.json'))['end'] for p in Z.values()}
+    if len(es)!=1:bad.append(f'{m} 구간마다 끝 주가 다르다 {es}');continue
+    end=es.pop();v='w'+end.replace('-','');L={};fail=[]
+    if v==I[m]['ver']:v+='b' if not I[m]['ver'].endswith('b') else 'c'
+    for k in ks:
+        o=f'{W}/old_{m}_{k}.zip';sh('gh','release','download','quant-panel','-p',f"lab_fill_{m}_{k}_{I[m]['ver']}.zip",'-O',o,'--clobber');g=f'{W}/g.json';r=subprocess.run([sys.executable,'research/lab_rules/gate.py',o,Z[k],g]).returncode
+        L[k]=json.load(open(g)) if os.path.exists(g) else {};os.remove(o)
+        if r:fail.append(f"{m} {k}: {L[k].get('문제') or '검사가 멈춤'}")
+        if os.path.exists(g):os.remove(g)
+    import numpy as np
+    a,b=np.load(f'data/research/fill_top3_{m}.npz'),np.load(f'{W}/fill_top3_{m}.npz');x,y=a['c'].astype(float),b['c'].astype(float)
+    if x.shape!=y.shape:fail.append(f'{m} 상위 조합 수가 다르다')
+    else:
+        g=(x>-32768)&(y>-32768);e=np.abs(x-y)[g]/10;L['상위3']=dict(수익률차이=[round(float(np.percentile(e,q)),2) for q in(50,99)]);print(m,'상위 조합',L['상위3'])
+        if np.percentile(e,99)>4 or g.mean()<.97*(x>-32768).mean():fail.append(f'{m} 상위 조합 성적이 너무 많이 바뀌었다')
+        if str(b['it'])!=json.dumps(json.loads(zipfile.ZipFile(Z['all']).read('meta.json'))['it']):fail.append(f'{m} 조건 번호가 서로 다르다')
+    if not fail and subprocess.run([sys.executable,'research/lab_rules/relation.py',m,W,'data/research/factor_relation.json']).returncode:fail.append(f'{m} 팩터 관계가 크게 바뀌었다')
+    if fail:bad+=fail;subprocess.run(['git','checkout','--','data/research/factor_relation.json']) if not done else None;continue
+    if os.environ.get('DRY'):print('시험이라 올리지 않는다',m,v);continue
+    for k in ks:q=f'{W}/lab_fill_{m}_{k}_{v}.zip';os.rename(Z[k],q);sh('gh','release','upload','quant-panel',q,'--clobber')      # 새 이름으로 먼저 다 올린 뒤에야 사이트가 가리키는 판을 바꾼다
+    shutil.copy(f'{W}/fill_top3_{m}.npz',f'data/research/fill_top3_{m}.npz');prev=I[m]['ver'];I[m]=dict(ver=v,end=end,prev=prev,on=str(dt.date.today()));done.append(m)
+    with open(LOG,'a') as f:f.write(json.dumps(dict(on=str(dt.date.today()),시장=m,판=v,검사=L),ensure_ascii=False)+'\n')
+if done:I['generated']=min(I[m].get('on',I['generated']) for m in N)      # 한 시장만 멈춰도 오래된 날짜가 남아 감시에 걸린다
+if done:json.dump(I,open(F,'w'),ensure_ascii=False,indent=1)
+open(f'{W}/done','w').write(' '.join(done))
+if bad:print('::error title=연구실 주간 갱신::'+' / '.join(bad));open(f'{W}/bad','w').write('\n'.join(bad))

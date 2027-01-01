@@ -237,6 +237,10 @@ SOURCES = [
     dict(path='results/index_valuation_long.json', label='지수 PER 장기판(거래소·Shiller)', cycle='주 1회 (토)', max_age=9,
          producer='tools/index_valuation_long.py', job='index-valuation-long (토 14:23 KST)',
          used_by='🌍 매크로 → 지수 밸류에이션', getter=_key('made')),
+    # 2027-01-01 — 연구실 백테스트 성적. 매주 새 주를 덧붙여 다시 재고, 지난 판과 맞지 않으면 걸지 않는다(그때는 이 날짜가 멈춘다).
+    dict(path='data/research/lab_fill_info.json', label='연구실 백테스트 성적', cycle='주 1회 (토)', max_age=9,
+         producer='research/lab_rules/publish.py', job='lab-weekly (토 quant-panel 다음)',
+         used_by='🧪 연구실 → 백테스트 결과', getter=_key('generated')),
     # 2026-11-28 — 지수 밸류에이션(합산 PER·PBR 역사). 🌍 매크로 '지수 밸류에이션'.
     dict(path='results/index_valuation.json', label='지수 PER·PBR 역사', cycle='주 1회 (토)', max_age=9,
          producer='tools/index_valuation.py', job='quant-panel (토 13:41 KST)',

@@ -13,7 +13,7 @@ META = dict(it=[['C', 0, 0], ['C', 1, 0], ['S', 0, 3], ['R', 11, 2], ['M', 1008,
 
 @pytest.fixture
 def lab(tmp_path, monkeypatch):
-    d = tmp_path / f'KR_b0_{F.VER}'
+    d = tmp_path / f'KR_b0_{F.ver('KR')}'
     d.mkdir()
     json.dump(META, open(d / 'meta.json', 'w'))
     two = dict(p=[[0, -1, 0], [0, 1, 0], [1, 2, 1]], c=[[0, 0], [150, 100], [F.BAD, 300]], d=[[0, 0], [400, 503], [0, 200]], c5=[[0, 0], [100, 50], [0, 200]], c3=[[0, 0], [100, 50], [0, 200]], n=[[0, 0], [99, 99], [3, 99]], s=[0, 0, 0], u=[[0, 0], [15, 0], [0, 15]])
@@ -65,9 +65,9 @@ def test_받지_못하면_지어내지_않는다(tmp_path, monkeypatch):
 
 
 def test_세_개_조합_파일은_사이트_번호표와_짝이_맞는다():
-    for m, n, top in (('KR', 672, 381), ('US', 669, 531)):       # 측정 시작 주 전에는 사지 않는 기준으로 다시 잰 판(앞선 판은 676개, 미국 최고 62.3%)
+    for m, n, top in (('KR', 672, 381), ('US', 669, 531)):     # 매주 다시 재므로 최고 성적은 기준값 근처인지만 본다(측정 시작 주 전에는 사지 않는 기준)
         t = np.load(F.TOP3.format(m))
-        assert t['c'].shape == (n, 90) and len(t['P']) == n and t['c'].max() == top and len(json.loads(str(t['it']))) > 1000
+        assert t['c'].shape == (n, 90) and len(t['P']) == n and abs(t['c'].max() - top) < 60 and len(json.loads(str(t['it']))) > 1000
 
 
 def test_성적으로_거르고_1위를_뽑는다(lab):

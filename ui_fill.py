@@ -3,7 +3,7 @@
 
 매주 빈자리만 조건에 맞는 종목으로 채우고, 종목마다 따로 판다(RS 는 조건·순서·매도 어디에도 쓰지 않는다).
 성적은 미리 잰 값을 읽기만 한다. 만드는 곳 = claude/lab-rules-run 의 research/lab_rules/tri/site.py(1·2개), fin3.py(3개 상위).
-  · 1·2개 조합: quant-panel 릴리스의 lab_fill_<시장>_<구간>_v1.zip (낱개 성적 전부) — 처음 열 때 한 번 받는다
+  · 1·2개 조합: quant-panel 릴리스의 lab_fill_<시장>_<구간>_<판>.zip (낱개 성적 전부, 매주 토요일 lab-weekly 가 새로 잰다) — 처음 열 때 한 번 받는다
   · 3개 조합: data/research/fill_top3_<시장>.npz (기준마다 상위를 모은 한국 672개·미국 669개 × 담는 방법 90가지)
 그래프 모양·색은 ui_exhaustive 와 같다(U = 그 모듈).
 """
@@ -19,9 +19,9 @@ import plotly.graph_objects as go
 import streamlit as st
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VER = 'v2'
+INFO = os.path.join(ROOT, 'data', 'research', 'lab_fill_info.json')        # 지금 걸린 판(시장별 이름·마지막 주). lab-weekly 가 매주 새 판을 올린 뒤 고친다
 STORE = os.path.join(ROOT, 'results', 'lab_fill')
-URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/lab_fill_{}_{}_' + VER + '.zip'
+URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/lab_fill_{}_{}_{}.zip'
 TOP3 = os.path.join(ROOT, 'data', 'research', 'fill_top3_{}.npz')
 REL = os.path.join(ROOT, 'data', 'research', 'factor_relation.json')
 _LOCK = threading.Lock()
@@ -52,9 +52,24 @@ COST = {'KR': '0.5%', 'US': '0.3%'}
 
 
 # ── 자료 ────────────────────────────────────────────────────────────
+def ver(m: str) -> str:
+    return json.load(open(INFO, encoding='utf-8'))[m]['ver']
+
+
+def _sweep(m: str, band: str, keep: str):
+    """지난 판을 지운다(판마다 압축을 푼 크기가 약 100MB). 막 바뀐 순간 다른 접속이 읽고 있을 수 있어 1시간 지난 것만."""
+    import shutil
+    import time
+    for x in os.listdir(STORE):
+        p = os.path.join(STORE, x)
+        if x.startswith(f'{m}_{band}_') and p != keep and time.time() - os.path.getmtime(p) > 3600:
+            shutil.rmtree(p, ignore_errors=True)
+
+
 def fetch(m: str, band: str) -> str | None:
     """한 시장·구간의 성적을 받아 둔다(서버를 새로 띄운 뒤 한 번). 다 받은 뒤에만 제자리에 놓는다."""
-    d = os.path.join(STORE, f'{m}_{band}_{VER}')
+    v = ver(m)
+    d = os.path.join(STORE, f'{m}_{band}_{v}')
     if os.path.isdir(d):
         return d
     with _LOCK:
@@ -68,7 +83,7 @@ def fetch(m: str, band: str) -> str | None:
         t = tempfile.mkdtemp(dir=STORE, prefix='.part_')
         try:
             z = os.path.join(t, 'z')
-            with urllib.request.urlopen(URL.format(m, band), timeout=90) as r, open(z, 'wb') as f:
+            with urllib.request.urlopen(URL.format(m, band, v), timeout=90) as r, open(z, 'wb') as f:
                 shutil.copyfileobj(r, f, 1 << 20)
             with zipfile.ZipFile(z) as q:
                 for n in q.namelist():
@@ -76,6 +91,7 @@ def fetch(m: str, band: str) -> str | None:
                         q.extract(n, t)
             os.remove(z)
             os.rename(t, d)
+            _sweep(m, band, d)
             return d
         except Exception:
             shutil.rmtree(t, ignore_errors=True)
@@ -122,11 +138,11 @@ def _top(m: str) -> float:
 
 
 def load(m: str, band: str) -> dict | None:
-    return _load(m, band, _top(m))
+    return _load(m, band, _top(m), ver(m))
 
 
 @st.cache_resource(ttl=3600, show_spinner=False, max_entries=6)
-def _load(m: str, band: str, top: float) -> dict | None:
+def _load(m: str, band: str, top: float, ver_: str) -> dict | None:
     """낱개 성적. 배열은 디스크에 둔 채로 필요한 칸만 읽는다(mmap)."""
     d = fetch(m, band)
     if not d:
@@ -162,7 +178,7 @@ def way(w) -> str:
 
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=24)
-def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: tuple, sells: tuple, nf: int, rec: tuple, xr: tuple | None, lim: tuple = (None, None, 0), ver: str = VER, top: float = 0.) -> dict:
+def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: tuple, sells: tuple, nf: int, rec: tuple, xr: tuple | None, lim: tuple = (None, None, 0), ver_: str = '', top: float = 0.) -> dict:
     """고른 조건에 맞는 전략의 개수, 그림에 찍을 점, 목록. conds = 조건 번호 묶음들.
 
     점은 화면에서 겹치는 자리마다 하나만 남긴다(80만 개 × 8가지를 다 보내지 않는다). 개수는 전부 센 값이다.
@@ -563,7 +579,7 @@ def render(U, tsrc, market: str | None = None, bar=None):
     conds, logic, od, cn, sell, txt = _pick(U, Ls)
     xr = (-12., 40.)
     with st.spinner('전략을 집계하는 중입니다'):
-        X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim, top=_top(m)) for m in mkts}
+        X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim, ver_=ver(m), top=_top(m)) for m in mkts}
     n = sum(x['n'] for x in X.values())
     txt = ' · '.join(x for x in (txt, f'**조건 {nfi}개**' if nfi else '', f"**{'·'.join({'c5': '최근 5년', 'c3': '최근 3년'}[r] for r in rec)}도 지수 상회**" if rec else '',
                                   f'**연 수익률 {lim[0]}% 이상**' if lim[0] is not None else '', f'**낙폭 {lim[1]}% 이내**' if lim[1] is not None else '', f'**매도 {lim[2]}건 이상**' if lim[2] else '') if x)

@@ -1,0 +1,128 @@
+# 연구실 백테스트 성적 주간 갱신 (2027-01-01 차니 "주간 데이터 받아와서 업데이트 하는 것도 지금 구조 짜두자")
+#  토요일 주가표(quant-panel)가 새로 올라오면 이어서: 새 주를 덧붙여 입력을 만들고 → 조건 1·2개 조합 전부(시총 구간마다)와 뽑아 둔 상위 조합을 다시 재고
+#  → 지난 판과 맞춰 본 뒤 → 릴리스에 새 이름으로 올리고 사이트가 읽는 판을 바꾼다. 새 주가 없으면 바로 끝난다. 설명: research/lab_rules/주간갱신.md
+name: lab-weekly
+on:
+  workflow_run:
+    workflows: ['quant-panel']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 9 * * 6'        # 예비 — 토 18:23 KST
+    - cron: '23 1 * * 0'        # 예비 — 일 10:23 KST
+  workflow_dispatch:
+    inputs:
+      all: {description: '새 주가 없어도 다시 잰다(all)', default: ''}
+      dry: {description: '재고 맞춰 보기만 하고 올리지 않는다(1)', default: ''}
+  push:
+    branches: [claude/lab-weekly-test]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: lab-weekly-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  CLEAN: '1'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {go: '${{ steps.p.outputs.go }}', prep: '${{ steps.p.outputs.prep }}', site: '${{ steps.p.outputs.site }}', tops: '${{ steps.p.outputs.tops }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        run: python3 research/lab_rules/plan.py ${{ github.event.inputs.all }} ${{ github.event_name == 'push' && 'all' || '' }}
+  prep:
+    needs: plan
+    if: needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {include: '${{ fromJson(needs.plan.outputs.prep) }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13', cache: pip}
+      - run: for i in 1 2 3; do pip install -q -r requirements.txt numba && break; sleep 20; done
+      - name: 입력 만들기
+        run: |
+          if [ ${{ matrix.f }} = 1 ]; then export FULL=1; fi
+          bash research/lab_rules/prep.sh ${{ matrix.m }} $GITHUB_WORKSPACE/o
+      - name: 팩터와 이후 수익률의 관계
+        if: matrix.f == '0'
+        run: cd o && python -W ignore ../research/lab_rules/corr.py ${{ matrix.m }} . | tail -3 | cut -c1-300 && mkdir c && mv corr_*.json c/ && rm -f corr_*
+      - uses: actions/upload-artifact@v4
+        if: matrix.f == '0'
+        with: {name: 'c_${{ matrix.m }}', path: o/c/*, retention-days: 14}
+      - uses: actions/upload-artifact@v4
+        with: {name: 'L${{ matrix.f }}_${{ matrix.m }}', path: 'o/[LS]_*', retention-days: 14, compression-level: 0}
+  site:
+    needs: [plan, prep]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix: {include: '${{ fromJson(needs.plan.outputs.site) }}'}
+    env: {M: '${{ matrix.m }}', X: 'lab_fill_${{ matrix.m }}_${{ matrix.k }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - uses: actions/download-artifact@v4
+        with: {name: "L${{ matrix.b != '' && '1' || '0' }}_${{ matrix.m }}", path: q}
+      - name: 조건 1·2개 조합 전부 재기
+        run: |
+          set -eo pipefail; export Q=$GITHUB_WORKSPACE/q; if [ -n "${{ matrix.b }}" ]; then export BAND="${{ matrix.b }}"; fi
+          python -u -W ignore research/lab_rules/tri/site.py $X; cd $X; zip -q -9 ../$X.zip *; ls -la ../$X.zip
+      - uses: actions/upload-artifact@v4
+        with: {name: 's_${{ matrix.m }}_${{ matrix.k }}', path: '${{ env.X }}.zip', retention-days: 14, compression-level: 0}
+  tops:
+    needs: [plan, prep]
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: {m: '${{ fromJson(needs.plan.outputs.tops) }}'}
+    env: {M: '${{ matrix.m }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - uses: actions/download-artifact@v4
+        with: {name: 'L0_${{ matrix.m }}', path: q}
+      - name: 상위 조합 다시 재기
+        run: export Q=$GITHUB_WORKSPACE/q; python -u -W ignore research/lab_rules/tri/tops.py data/research/fill_top3_$M.npz fill_top3_$M.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: 't_${{ matrix.m }}', path: 'fill_top3_*.npz', retention-days: 14}
+  publish:
+    needs: [plan, site, tops]
+    if: always() && needs.plan.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: '${{ github.ref_name }}'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy
+      - uses: actions/download-artifact@v4
+        with: {pattern: '[cst]_*', path: w, merge-multiple: true}
+      - name: 지난 판과 맞춰 보고 올리기
+        env: {DRY: "${{ github.event.inputs.dry || (github.event_name == 'push' && '1') || '' }}"}
+        run: python research/lab_rules/publish.py w $(python3 -c "import json,sys;print(*json.loads(sys.argv[1]))" '${{ needs.plan.outputs.tops }}')
+      - name: 사이트에 걸기
+        run: |
+          if [ -n "$(cat w/done)" ]; then
+            git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add data/research/lab_fill_info.json data/research/lab_fill_log.jsonl data/research/fill_top3_*.npz data/research/factor_relation.json
+            git commit -qm "auto: 연구실 백테스트 주간 갱신 $(date -u +%F)"
+            ok=; for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 10; done; [ -n "$ok" ]
+            python research/lab_rules/sweep.py
+          fi
+          [ ! -f w/bad ]
