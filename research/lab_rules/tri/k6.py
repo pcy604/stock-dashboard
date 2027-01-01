@@ -2,10 +2,11 @@ import os,sys;_T=os.path.dirname(os.path.abspath(__file__))+'/';exec(open(_T+'t3
 O,C_,L_,F_,dead=[z[k] for k in('O','C','L','F','dead')];fs,fe,fd=z['fs'],z['fe'],z['fd'];st_=z['st'];mo=z['mo'];TR={1:10,2:15,3:20,4:25,5:30};HO={1:4,3:13,4:26,5:52};bl=z['bl']
 on=lambda g,t:bool(st_[g,t]) if g<nS else not st_[g-nS,t]
 def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 쉬운 계산기: 금요일 종가로 정하고 다음 주 시가에 산다
-    its=[IT[t] for t in p[:2] if t>=0];cc=[i for i in its if i[0]=='C'];M=F(U) if not cc else F(cc[0][1]);x3_=IT[p[3]] if p[3]>=0 else None
+    its=[IT[t] for t in p[:2] if t>=0];cc=[i for i in its if i[0]=='C'];XX=[IT[t] for t in p[3:] if t>=0];M=F(U) if not cc else F(cc[0][1])
     if len(cc)>1:M=M|F(cc[1][1]) if p[2] else M&F(cc[1][1])
-    if x3_:its.append(x3_)
-    if x3_ and x3_[0]=='C':M=M&F(x3_[1])
+    its+=XX
+    for x3_ in XX:
+        if x3_[0]=='C':M=M&F(x3_[1])
     M=M.copy();mwx=1.
     for j in ban:M[:,j]=False
     ss=[(i[1],i[2]) for i in its if i[0]=='S'];off=sum(i[1] for i in its if i[0]=='M');n=(0,5,10,20,30,50)[w[1]];tr=TR[w[3]] if w[2]==7 else 0;ho=HO[w[3]] if w[2]==9 else 0
@@ -31,12 +32,15 @@ def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 �
                 if tr:H[j][2]=max(sp_,H[j][1]*(1-tr/100))
             elif dead[t,j]:v=u_*F_[t,j]*(1-cs);cash+=v;pnl[j]=pnl.get(j,0)+v/ep;del H[j];sell.discard(j)
         v=cash+sum(h[0]*F_[t,j] for j,h in H.items());ep=eq[t]=v
-        tg=1.;stop=False
+        tg=1.;stop=False;SB=np.zeros(M.shape[1],bool)
         for g,a in ss:
-            if on(g,t):
+            b_=g if g<nS else g-nS
+            if a==1 and b_<4:SB=SB|(bl[b_,t] if g<nS else ~bl[b_,t])   # 코스피·코스닥을 따로 보는 신호
+            elif on(g,t):
                 if a==1:stop=True
                 else:tg=min(tg,.5 if a==2 else 0.)
         if off>>(int(mo[t])-1)&1:tg=0.
+        if tg>0:sell.clear()                       # 거래정지로 못 판 종목은 신호가 풀리면 다시 판단
         for j in H:
             if (ho and t-H[j][3]>=ho-1) or tg<=0:sell.add(j)
         buy=[]
@@ -44,7 +48,7 @@ def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 �
             room=n-sum(j not in sell for j in H)
             for j in od[w[0],t]:
                 if room<=0 or j<0:break
-                if M[t,j] and j not in H:buy.append((j,tg/n));room-=1
+                if M[t,j] and j not in H and not SB[j]:buy.append((j,tg/n));room-=1
     return eq,pnl
 wn=lambda e,s:[float(x) for x in win(np.asarray(e,float),s)]
 
