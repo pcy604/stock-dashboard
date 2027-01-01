@@ -10,3 +10,5 @@ svg{display:block;width:100%;height:auto}svg text{font-family:inherit}.lab{font-
 mark.re{background:#fff0d6;color:inherit;padding:1px 4px}code{font-size:.92em}footer{margin-top:44px;border-top:1px solid #d5d9df;padding-top:12px}
 @media screen and (max-width:560px){.sc>svg{width:620px}main{padding:26px 16px 44px}h1{font-size:25px}table{font-size:13px}th,td{padding:6px}}
 @media print{main{max-width:none;padding:0}body{font-size:10.4pt;line-height:1.62}h2{margin-top:26px;break-after:avoid}h3,h4{break-after:avoid}table{font-size:9.3pt}h1{font-size:22pt}nav{display:none}tr{break-inside:avoid}}
+
+th:first-child,td:first-child{word-break:keep-all;overflow-wrap:normal;min-width:4em}

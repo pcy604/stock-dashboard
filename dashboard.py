@@ -3832,12 +3832,12 @@ def _krx_sector_table(se: list, _mk: str):
     rows = [x for x in se if x.get('market') == ('KOSPI' if _mk == '코스피' else 'KOSDAQ') and x.get('per')]
     if rows:
         _tsrc('한국거래소 업종 지수 PER·PBR·배당수익률(tools/krx_extra.py)', path='results/krx_extra.json')
-        st.dataframe(pd.DataFrame([{'업종': x['name'], 'PER(배)': x.get('per'), '선행PER(배)': x.get('fper'), 'PER 10년 백분위(%)': x.get('per_pct10y'),
+        # 2027-01-01 선행PER 열 삭제 — 한국거래소가 업종 지수에는 선행PER 을 주지 않아 51줄이 모두 비어 있었다
+        st.dataframe(pd.DataFrame([{'업종': x['name'], 'PER(배)': x.get('per'), 'PER 10년 백분위(%)': x.get('per_pct10y'),
                                     'PER 10년 중앙(배)': x.get('per_med10y'), 'PBR(배)': x.get('pbr'),
                                     'PBR 10년 백분위(%)': x.get('pbr_pct10y'), '배당수익률(%)': x.get('div')} for x in rows]),
                      hide_index=True,
                      column_config={'PER(배)': st.column_config.NumberColumn(format='%.1f'),
-                                    '선행PER(배)': st.column_config.NumberColumn(format='%.1f', help='한국거래소 선행PER — 컨센서스 추정 이익 기준'),
                                     'PER 10년 중앙(배)': st.column_config.NumberColumn(format='%.1f'),
                                     'PBR(배)': st.column_config.NumberColumn(format='%.2f'),
                                     '배당수익률(%)': st.column_config.NumberColumn(format='%.2f'),

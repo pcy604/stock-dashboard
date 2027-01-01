@@ -101,7 +101,7 @@ def us_rows():
             g['period_end'] = pd.to_datetime(g.period_end, errors='coerce')
             g = g.dropna(subset=['period_end']).drop_duplicates('period_end').sort_values('period_end', ascending=False)
             r = _row(list(g.period_end), list(g.revenue), list(g.get('opinc', [None] * len(g))),
-                     list(g.get('netinc', [None] * len(g))))
+                     list(g.get('ni_fill', g.get('netinc', [None] * len(g)))))     # ni_fill = 항목 이름이 바뀐 분기까지 채운 순이익(2027-01-01)
             if r:
                 out[sym] = dict(market='US', **r)
         except Exception:

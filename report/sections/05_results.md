@@ -329,6 +329,71 @@
 | 미국 | {{deep.US.cut.k5.name}} | {{deep.US.cut.k5.share}}% | {{deep.US.cut.k5.d|+d}}%p | {{deep.US.cut.k5.c|+.1f}}%p |
 | 미국 | {{deep.US.cut.k6.name}} | {{deep.US.cut.k6.share}}% | {{deep.US.cut.k6.d|+d}}%p | {{deep.US.cut.k6.c|+.1f}}%p |
 
+## 조건 세 개 조합
+
+조건을 [[세 개]]까지 늘린 조합을 같은 방식으로 모두 측정함. 한국 {{tri.KR.n|,}}개, 미국 {{tri.US.n|,}}개 조합을 [[8가지]] 방법으로 측정해 전략 수는 {{tri.tot|,}}개임. 대상은 한국 시가총액 [[1,000억 원]] 이상, 미국 [[3억 달러]] 이상 종목임.
+
+수익률이 지수보다 높은 전략은 한국 {{tri.KR.win|.1f}}%, 미국 {{tri.US.win|.1f}}%이며, 낙폭까지 얕은 전략은 한국 {{tri.KR.both|.1f}}%, 미국 {{tri.US.both|.1f}}%임. [[8가지]] 방법 모두에서 수익률과 낙폭이 지수보다 좋았던 조합은 한국 {{tri.KR.all8|,}}개, 미국 {{tri.US.all8|,}}개임.
+
+{tab 한국: 조건 세 개를 조합한 상위 전략 | 출처: research/lab_rules/tri/t3k.py(연구 브랜치). 2026년 12월 11일까지, 매매 비용 반영. CAGR은 첫 매수일 12가지의 중앙값과 범위, MDD는 그중 가장 깊은 값}
+| 순위 기준 | 전략 | 담는 순서, 종목 수, 매도 | 시작 | CAGR (범위) | MDD | 지수 CAGR | 지수 MDD |
+|---|---|---|---:|---:|---:|---:|---:|
+| 수익 | {{tri.KR.h.r1.name}} | {{tri.KR.h.r1.way}} | {{tri.KR.h.r1.yr}} | {{tri.KR.h.r1.c|.1f}}% ({{tri.KR.h.r1.cl|.1f}}~{{tri.KR.h.r1.ch|.1f}}) | {{tri.KR.h.r1.dl|.0f}}% | {{tri.KR.h.r1.ic|.1f}}% | {{tri.KR.h.r1.id|.0f}}% |
+|  | {{tri.KR.h.r2.name}} | {{tri.KR.h.r2.way}} | {{tri.KR.h.r2.yr}} | {{tri.KR.h.r2.c|.1f}}% ({{tri.KR.h.r2.cl|.1f}}~{{tri.KR.h.r2.ch|.1f}}) | {{tri.KR.h.r2.dl|.0f}}% | {{tri.KR.h.r2.ic|.1f}}% | {{tri.KR.h.r2.id|.0f}}% |
+|  | {{tri.KR.h.r3.name}} | {{tri.KR.h.r3.way}} | {{tri.KR.h.r3.yr}} | {{tri.KR.h.r3.c|.1f}}% ({{tri.KR.h.r3.cl|.1f}}~{{tri.KR.h.r3.ch|.1f}}) | {{tri.KR.h.r3.dl|.0f}}% | {{tri.KR.h.r3.ic|.1f}}% | {{tri.KR.h.r3.id|.0f}}% |
+| 낙폭 | {{tri.KR.h.d1.name}} | {{tri.KR.h.d1.way}} | {{tri.KR.h.d1.yr}} | {{tri.KR.h.d1.c|.1f}}% ({{tri.KR.h.d1.cl|.1f}}~{{tri.KR.h.d1.ch|.1f}}) | {{tri.KR.h.d1.dl|.0f}}% | {{tri.KR.h.d1.ic|.1f}}% | {{tri.KR.h.d1.id|.0f}}% |
+|  | {{tri.KR.h.d2.name}} | {{tri.KR.h.d2.way}} | {{tri.KR.h.d2.yr}} | {{tri.KR.h.d2.c|.1f}}% ({{tri.KR.h.d2.cl|.1f}}~{{tri.KR.h.d2.ch|.1f}}) | {{tri.KR.h.d2.dl|.0f}}% | {{tri.KR.h.d2.ic|.1f}}% | {{tri.KR.h.d2.id|.0f}}% |
+|  | {{tri.KR.h.d3.name}} | {{tri.KR.h.d3.way}} | {{tri.KR.h.d3.yr}} | {{tri.KR.h.d3.c|.1f}}% ({{tri.KR.h.d3.cl|.1f}}~{{tri.KR.h.d3.ch|.1f}}) | {{tri.KR.h.d3.dl|.0f}}% | {{tri.KR.h.d3.ic|.1f}}% | {{tri.KR.h.d3.id|.0f}}% |
+| 종합 | {{tri.KR.h.t1.name}} | {{tri.KR.h.t1.way}} | {{tri.KR.h.t1.yr}} | {{tri.KR.h.t1.c|.1f}}% ({{tri.KR.h.t1.cl|.1f}}~{{tri.KR.h.t1.ch|.1f}}) | {{tri.KR.h.t1.dl|.0f}}% | {{tri.KR.h.t1.ic|.1f}}% | {{tri.KR.h.t1.id|.0f}}% |
+|  | {{tri.KR.h.t2.name}} | {{tri.KR.h.t2.way}} | {{tri.KR.h.t2.yr}} | {{tri.KR.h.t2.c|.1f}}% ({{tri.KR.h.t2.cl|.1f}}~{{tri.KR.h.t2.ch|.1f}}) | {{tri.KR.h.t2.dl|.0f}}% | {{tri.KR.h.t2.ic|.1f}}% | {{tri.KR.h.t2.id|.0f}}% |
+|  | {{tri.KR.h.t3.name}} | {{tri.KR.h.t3.way}} | {{tri.KR.h.t3.yr}} | {{tri.KR.h.t3.c|.1f}}% ({{tri.KR.h.t3.cl|.1f}}~{{tri.KR.h.t3.ch|.1f}}) | {{tri.KR.h.t3.dl|.0f}}% | {{tri.KR.h.t3.ic|.1f}}% | {{tri.KR.h.t3.id|.0f}}% |
+
+{tab 미국: 조건 세 개를 조합한 상위 전략 | 출처: research/lab_rules/tri/t3k.py(연구 브랜치). 2026년 12월 11일까지, 매매 비용 반영. CAGR은 첫 매수일 12가지의 중앙값과 범위, MDD는 그중 가장 깊은 값}
+| 순위 기준 | 전략 | 담는 순서, 종목 수, 매도 | 시작 | CAGR (범위) | MDD | 지수 CAGR | 지수 MDD |
+|---|---|---|---:|---:|---:|---:|---:|
+| 수익 | {{tri.US.h.r1.name}} | {{tri.US.h.r1.way}} | {{tri.US.h.r1.yr}} | {{tri.US.h.r1.c|.1f}}% ({{tri.US.h.r1.cl|.1f}}~{{tri.US.h.r1.ch|.1f}}) | {{tri.US.h.r1.dl|.0f}}% | {{tri.US.h.r1.ic|.1f}}% | {{tri.US.h.r1.id|.0f}}% |
+|  | {{tri.US.h.r2.name}} | {{tri.US.h.r2.way}} | {{tri.US.h.r2.yr}} | {{tri.US.h.r2.c|.1f}}% ({{tri.US.h.r2.cl|.1f}}~{{tri.US.h.r2.ch|.1f}}) | {{tri.US.h.r2.dl|.0f}}% | {{tri.US.h.r2.ic|.1f}}% | {{tri.US.h.r2.id|.0f}}% |
+|  | {{tri.US.h.r3.name}} | {{tri.US.h.r3.way}} | {{tri.US.h.r3.yr}} | {{tri.US.h.r3.c|.1f}}% ({{tri.US.h.r3.cl|.1f}}~{{tri.US.h.r3.ch|.1f}}) | {{tri.US.h.r3.dl|.0f}}% | {{tri.US.h.r3.ic|.1f}}% | {{tri.US.h.r3.id|.0f}}% |
+| 낙폭 | {{tri.US.h.d1.name}} | {{tri.US.h.d1.way}} | {{tri.US.h.d1.yr}} | {{tri.US.h.d1.c|.1f}}% ({{tri.US.h.d1.cl|.1f}}~{{tri.US.h.d1.ch|.1f}}) | {{tri.US.h.d1.dl|.0f}}% | {{tri.US.h.d1.ic|.1f}}% | {{tri.US.h.d1.id|.0f}}% |
+|  | {{tri.US.h.d2.name}} | {{tri.US.h.d2.way}} | {{tri.US.h.d2.yr}} | {{tri.US.h.d2.c|.1f}}% ({{tri.US.h.d2.cl|.1f}}~{{tri.US.h.d2.ch|.1f}}) | {{tri.US.h.d2.dl|.0f}}% | {{tri.US.h.d2.ic|.1f}}% | {{tri.US.h.d2.id|.0f}}% |
+|  | {{tri.US.h.d3.name}} | {{tri.US.h.d3.way}} | {{tri.US.h.d3.yr}} | {{tri.US.h.d3.c|.1f}}% ({{tri.US.h.d3.cl|.1f}}~{{tri.US.h.d3.ch|.1f}}) | {{tri.US.h.d3.dl|.0f}}% | {{tri.US.h.d3.ic|.1f}}% | {{tri.US.h.d3.id|.0f}}% |
+| 종합 | {{tri.US.h.t1.name}} | {{tri.US.h.t1.way}} | {{tri.US.h.t1.yr}} | {{tri.US.h.t1.c|.1f}}% ({{tri.US.h.t1.cl|.1f}}~{{tri.US.h.t1.ch|.1f}}) | {{tri.US.h.t1.dl|.0f}}% | {{tri.US.h.t1.ic|.1f}}% | {{tri.US.h.t1.id|.0f}}% |
+|  | {{tri.US.h.t2.name}} | {{tri.US.h.t2.way}} | {{tri.US.h.t2.yr}} | {{tri.US.h.t2.c|.1f}}% ({{tri.US.h.t2.cl|.1f}}~{{tri.US.h.t2.ch|.1f}}) | {{tri.US.h.t2.dl|.0f}}% | {{tri.US.h.t2.ic|.1f}}% | {{tri.US.h.t2.id|.0f}}% |
+|  | {{tri.US.h.t3.name}} | {{tri.US.h.t3.way}} | {{tri.US.h.t3.yr}} | {{tri.US.h.t3.c|.1f}}% ({{tri.US.h.t3.cl|.1f}}~{{tri.US.h.t3.ch|.1f}}) | {{tri.US.h.t3.dl|.0f}}% | {{tri.US.h.t3.ic|.1f}}% | {{tri.US.h.t3.id|.0f}}% |
+
+- 순위를 매기는 기준과 상위 조합의 재측정 방법은 위의 두 개 조합과 같음.
+- 백분율 구간은 시장 안 순위이며 [[0%]]가 가장 낮고 [[100%]]가 가장 높음. 배당수익률과 공매도 잔고 비율은 실제 값임.
+- '또는'은 두 조건 중 하나만 맞아도 담는 전략이고, '+'는 모두 맞아야 담는 전략임.
+- 시작 연도가 전략마다 다름. 자산 증가율은 [[2017년]], 공매도와 ROE, ROA는 [[2016년]], 미국 실적 발표 반응은 [[2018년]]부터 측정함. 지수 수치도 같은 기간으로 맞춤.
+- 결과를 본 뒤에 고른 순위임. 미국은 상장폐지 종목이 빠져 실제보다 높게 나왔을 수 있음.
+
+## 시가총액 구간별 결과
+
+한국을 [[7개]], 미국을 [[5개]] 시가총액 구간으로 나누고 구간마다 조건 두 개까지의 조합을 다시 측정함. 종목의 구간은 매주 그때의 시가총액으로 정함. 두 시장을 합해 전략 {{tri.btot|,}}개임.
+
+{tab 한국: 시가총액 구간별 결과와 종합 1위 전략 | 출처: research/lab_rules/band(연구 브랜치). 구간마다 조건 두 개까지의 조합을 모두 측정. 지수를 이긴 비율은 수익률이 높고 낙폭도 얕은 전략의 비율. 2026년 12월 11일까지, 매매 비용 반영}
+| 시가총액 | 지수를 이긴 비율 | 종합 [[1위]] 전략 | 담는 순서, 종목 수, 매도 | 시작 | CAGR | MDD |
+|---|---:|---|---|---:|---:|---:|
+| [[500억 원 이하]] | {{tri.KR.b.b0.both|.1f}}% | {{tri.KR.b.b0.t.name}} | {{tri.KR.b.b0.t.way}} | {{tri.KR.b.b0.t.yr}} | {{tri.KR.b.b0.t.c|.1f}}% | {{tri.KR.b.b0.t.dl|.0f}}% |
+| [[500억~1,000억 원]] | {{tri.KR.b.b1.both|.1f}}% | {{tri.KR.b.b1.t.name}} | {{tri.KR.b.b1.t.way}} | {{tri.KR.b.b1.t.yr}} | {{tri.KR.b.b1.t.c|.1f}}% | {{tri.KR.b.b1.t.dl|.0f}}% |
+| [[1,000억~3,000억 원]] | {{tri.KR.b.b2.both|.1f}}% | {{tri.KR.b.b2.t.name}} | {{tri.KR.b.b2.t.way}} | {{tri.KR.b.b2.t.yr}} | {{tri.KR.b.b2.t.c|.1f}}% | {{tri.KR.b.b2.t.dl|.0f}}% |
+| [[3,000억~6,000억 원]] | {{tri.KR.b.b3.both|.1f}}% | {{tri.KR.b.b3.t.name}} | {{tri.KR.b.b3.t.way}} | {{tri.KR.b.b3.t.yr}} | {{tri.KR.b.b3.t.c|.1f}}% | {{tri.KR.b.b3.t.dl|.0f}}% |
+| [[6,000억~1조 원]] | {{tri.KR.b.b4.both|.1f}}% | {{tri.KR.b.b4.t.name}} | {{tri.KR.b.b4.t.way}} | {{tri.KR.b.b4.t.yr}} | {{tri.KR.b.b4.t.c|.1f}}% | {{tri.KR.b.b4.t.dl|.0f}}% |
+| [[1조~10조 원]] | {{tri.KR.b.b5.both|.1f}}% | {{tri.KR.b.b5.t.name}} | {{tri.KR.b.b5.t.way}} | {{tri.KR.b.b5.t.yr}} | {{tri.KR.b.b5.t.c|.1f}}% | {{tri.KR.b.b5.t.dl|.0f}}% |
+| [[10조 원 초과]] | {{tri.KR.b.b6.both|.1f}}% | {{tri.KR.b.b6.t.name}} | {{tri.KR.b.b6.t.way}} | {{tri.KR.b.b6.t.yr}} | {{tri.KR.b.b6.t.c|.1f}}% | {{tri.KR.b.b6.t.dl|.0f}}% |
+
+{tab 미국: 시가총액 구간별 결과와 종합 1위 전략 | 출처: research/lab_rules/band(연구 브랜치). 구간마다 조건 두 개까지의 조합을 모두 측정. 지수를 이긴 비율은 수익률이 높고 낙폭도 얕은 전략의 비율. 2026년 12월 11일까지, 매매 비용 반영}
+| 시가총액 | 지수를 이긴 비율 | 종합 [[1위]] 전략 | 담는 순서, 종목 수, 매도 | 시작 | CAGR | MDD |
+|---|---:|---|---|---:|---:|---:|
+| [[3억 달러 이하]] | {{tri.US.b.b0.both|.1f}}% | {{tri.US.b.b0.t.name}} | {{tri.US.b.b0.t.way}} | {{tri.US.b.b0.t.yr}} | {{tri.US.b.b0.t.c|.1f}}% | {{tri.US.b.b0.t.dl|.0f}}% |
+| [[3억~10억 달러]] | {{tri.US.b.b1.both|.1f}}% | {{tri.US.b.b1.t.name}} | {{tri.US.b.b1.t.way}} | {{tri.US.b.b1.t.yr}} | {{tri.US.b.b1.t.c|.1f}}% | {{tri.US.b.b1.t.dl|.0f}}% |
+| [[10억~30억 달러]] | {{tri.US.b.b2.both|.1f}}% | {{tri.US.b.b2.t.name}} | {{tri.US.b.b2.t.way}} | {{tri.US.b.b2.t.yr}} | {{tri.US.b.b2.t.c|.1f}}% | {{tri.US.b.b2.t.dl|.0f}}% |
+| [[30억~100억 달러]] | {{tri.US.b.b3.both|.1f}}% | {{tri.US.b.b3.t.name}} | {{tri.US.b.b3.t.way}} | {{tri.US.b.b3.t.yr}} | {{tri.US.b.b3.t.c|.1f}}% | {{tri.US.b.b3.t.dl|.0f}}% |
+| [[100억 달러 초과]] | {{tri.US.b.b4.both|.1f}}% | {{tri.US.b.b4.t.name}} | {{tri.US.b.b4.t.way}} | {{tri.US.b.b4.t.yr}} | {{tri.US.b.b4.t.c|.1f}}% | {{tri.US.b.b4.t.dl|.0f}}% |
+
+- 한국은 가장 작은 구간의 비율이 가장 높고 가장 큰 구간이 가장 낮음. 작은 종목은 거래가 적어 실제 매매 비용이 가정한 값(편도 한국 [[0.5%]], 미국 [[0.3%]])보다 클 수 있음.
+- 미국의 작은 구간은 상장폐지 종목이 빠진 영향을 크게 받아 실제보다 높게 나왔을 수 있음.
+
 ## 보유 기간에 따라 달라지는 팩터의 힘
 
 매주 팩터의 순위와 이후 수익률의 순위가 얼마나 함께 움직였는지 계산함. [[0]]이면 관계가 없고, 음수이면 값이 낮을수록 이후 수익률이 높았다는 뜻임. 주식에서는 [[5]] 안팎도 의미 있는 크기로 봄. 괄호 안의 t값은 우연과 구별되는 정도이며 절댓값 [[2]] 이상을 기준으로 봄.

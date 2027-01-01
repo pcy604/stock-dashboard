@@ -20987,6 +20987,3006 @@
 "src": "report/data/pctfix.json",
 "v": 153997
 },
+"tri.KR.all8": {
+"src": "report/data/tri.json",
+"v": 60547
+},
+"tri.KR.b.b0.all8": {
+"src": "report/data/tri.json",
+"v": 12544
+},
+"tri.KR.b.b0.both": {
+"src": "report/data/tri.json",
+"v": 10.9
+},
+"tri.KR.b.b0.d.c": {
+"src": "report/data/tri.json",
+"v": 10.6
+},
+"tri.KR.b.b0.d.c3": {
+"src": "report/data/tri.json",
+"v": 1.1
+},
+"tri.KR.b.b0.d.c5": {
+"src": "report/data/tri.json",
+"v": 1.2
+},
+"tri.KR.b.b0.d.ch": {
+"src": "report/data/tri.json",
+"v": 11.2
+},
+"tri.KR.b.b0.d.cl": {
+"src": "report/data/tri.json",
+"v": 9.9
+},
+"tri.KR.b.b0.d.dl": {
+"src": "report/data/tri.json",
+"v": -9
+},
+"tri.KR.b.b0.d.ic": {
+"src": "report/data/tri.json",
+"v": 10.5
+},
+"tri.KR.b.b0.d.id": {
+"src": "report/data/tri.json",
+"v": -53
+},
+"tri.KR.b.b0.d.inv": {
+"src": "report/data/tri.json",
+"v": 26
+},
+"tri.KR.b.b0.d.name": {
+"src": "report/data/tri.json",
+"v": "주당배당금 증가율 순위 10~20% + 한국 10년 금리 6개월 평균 상회 시 투자 비중 50%"
+},
+"tri.KR.b.b0.d.ns": {
+"src": "report/data/tri.json",
+"v": 272
+},
+"tri.KR.b.b0.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 20종목, 26주 뒤"
+},
+"tri.KR.b.b0.d.yr": {
+"src": "report/data/tri.json",
+"v": "2004"
+},
+"tri.KR.b.b0.n": {
+"src": "report/data/tri.json",
+"v": 794431
+},
+"tri.KR.b.b0.r.c": {
+"src": "report/data/tri.json",
+"v": 64.1
+},
+"tri.KR.b.b0.r.c3": {
+"src": "report/data/tri.json",
+"v": 45.3
+},
+"tri.KR.b.b0.r.c5": {
+"src": "report/data/tri.json",
+"v": 31.9
+},
+"tri.KR.b.b0.r.ch": {
+"src": "report/data/tri.json",
+"v": 71.7
+},
+"tri.KR.b.b0.r.cl": {
+"src": "report/data/tri.json",
+"v": 55.9
+},
+"tri.KR.b.b0.r.dl": {
+"src": "report/data/tri.json",
+"v": -61
+},
+"tri.KR.b.b0.r.ic": {
+"src": "report/data/tri.json",
+"v": 10.5
+},
+"tri.KR.b.b0.r.id": {
+"src": "report/data/tri.json",
+"v": -53
+},
+"tri.KR.b.b0.r.inv": {
+"src": "report/data/tri.json",
+"v": 96
+},
+"tri.KR.b.b0.r.name": {
+"src": "report/data/tri.json",
+"v": "(영업이익 증가율(전년) 순위 90~100% 또는 변동성(26주) 순위 40~50%)"
+},
+"tri.KR.b.b0.r.ns": {
+"src": "report/data/tri.json",
+"v": 435
+},
+"tri.KR.b.b0.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 5종목, 13주 뒤"
+},
+"tri.KR.b.b0.r.yr": {
+"src": "report/data/tri.json",
+"v": "2004"
+},
+"tri.KR.b.b0.t.c": {
+"src": "report/data/tri.json",
+"v": 56.3
+},
+"tri.KR.b.b0.t.c3": {
+"src": "report/data/tri.json",
+"v": 86.2
+},
+"tri.KR.b.b0.t.c5": {
+"src": "report/data/tri.json",
+"v": 66.0
+},
+"tri.KR.b.b0.t.ch": {
+"src": "report/data/tri.json",
+"v": 60.8
+},
+"tri.KR.b.b0.t.cl": {
+"src": "report/data/tri.json",
+"v": 53.4
+},
+"tri.KR.b.b0.t.dl": {
+"src": "report/data/tri.json",
+"v": -24
+},
+"tri.KR.b.b0.t.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b0.t.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b0.t.inv": {
+"src": "report/data/tri.json",
+"v": 83
+},
+"tri.KR.b.b0.t.name": {
+"src": "report/data/tri.json",
+"v": "(4주 상승률 순위 10~20% 또는 유동비율 순위 30~40%)"
+},
+"tri.KR.b.b0.t.ns": {
+"src": "report/data/tri.json",
+"v": 445
+},
+"tri.KR.b.b0.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 고점 대비 15% 하락"
+},
+"tri.KR.b.b0.t.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b1.all8": {
+"src": "report/data/tri.json",
+"v": 2632
+},
+"tri.KR.b.b1.both": {
+"src": "report/data/tri.json",
+"v": 3.7
+},
+"tri.KR.b.b1.d.c": {
+"src": "report/data/tri.json",
+"v": 11.9
+},
+"tri.KR.b.b1.d.c3": {
+"src": "report/data/tri.json",
+"v": 9.2
+},
+"tri.KR.b.b1.d.c5": {
+"src": "report/data/tri.json",
+"v": 6.2
+},
+"tri.KR.b.b1.d.ch": {
+"src": "report/data/tri.json",
+"v": 12.7
+},
+"tri.KR.b.b1.d.cl": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.b.b1.d.dl": {
+"src": "report/data/tri.json",
+"v": -11
+},
+"tri.KR.b.b1.d.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b1.d.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b1.d.inv": {
+"src": "report/data/tri.json",
+"v": 36
+},
+"tri.KR.b.b1.d.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 50~60% + 달러지수 40주 평균 상회 시 전량 현금화"
+},
+"tri.KR.b.b1.d.ns": {
+"src": "report/data/tri.json",
+"v": 367
+},
+"tri.KR.b.b1.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 52주 뒤"
+},
+"tri.KR.b.b1.d.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b1.n": {
+"src": "report/data/tri.json",
+"v": 797490
+},
+"tri.KR.b.b1.r.c": {
+"src": "report/data/tri.json",
+"v": 41.7
+},
+"tri.KR.b.b1.r.c3": {
+"src": "report/data/tri.json",
+"v": 103.6
+},
+"tri.KR.b.b1.r.c5": {
+"src": "report/data/tri.json",
+"v": 53.6
+},
+"tri.KR.b.b1.r.ch": {
+"src": "report/data/tri.json",
+"v": 47.4
+},
+"tri.KR.b.b1.r.cl": {
+"src": "report/data/tri.json",
+"v": 40.7
+},
+"tri.KR.b.b1.r.dl": {
+"src": "report/data/tri.json",
+"v": -42
+},
+"tri.KR.b.b1.r.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.b.b1.r.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b1.r.inv": {
+"src": "report/data/tri.json",
+"v": 71
+},
+"tri.KR.b.b1.r.name": {
+"src": "report/data/tri.json",
+"v": "매출 증가율(전 분기) 순위 20~30% + 자산 증가율 순위 80~90%"
+},
+"tri.KR.b.b1.r.ns": {
+"src": "report/data/tri.json",
+"v": 224
+},
+"tri.KR.b.b1.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 고점 대비 20% 하락"
+},
+"tri.KR.b.b1.r.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.b.b1.t.c": {
+"src": "report/data/tri.json",
+"v": 25.4
+},
+"tri.KR.b.b1.t.c3": {
+"src": "report/data/tri.json",
+"v": 55.3
+},
+"tri.KR.b.b1.t.c5": {
+"src": "report/data/tri.json",
+"v": 34.9
+},
+"tri.KR.b.b1.t.ch": {
+"src": "report/data/tri.json",
+"v": 29.5
+},
+"tri.KR.b.b1.t.cl": {
+"src": "report/data/tri.json",
+"v": 24.9
+},
+"tri.KR.b.b1.t.dl": {
+"src": "report/data/tri.json",
+"v": -17
+},
+"tri.KR.b.b1.t.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b1.t.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b1.t.inv": {
+"src": "report/data/tri.json",
+"v": 79
+},
+"tri.KR.b.b1.t.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 50~60% + 이익가속"
+},
+"tri.KR.b.b1.t.ns": {
+"src": "report/data/tri.json",
+"v": 321
+},
+"tri.KR.b.b1.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 고점 대비 20% 하락"
+},
+"tri.KR.b.b1.t.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b2.all8": {
+"src": "report/data/tri.json",
+"v": 378
+},
+"tri.KR.b.b2.both": {
+"src": "report/data/tri.json",
+"v": 1.3
+},
+"tri.KR.b.b2.d.c": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b2.d.c3": {
+"src": "report/data/tri.json",
+"v": 15.9
+},
+"tri.KR.b.b2.d.c5": {
+"src": "report/data/tri.json",
+"v": 10.0
+},
+"tri.KR.b.b2.d.ch": {
+"src": "report/data/tri.json",
+"v": 11.7
+},
+"tri.KR.b.b2.d.cl": {
+"src": "report/data/tri.json",
+"v": 10.2
+},
+"tri.KR.b.b2.d.dl": {
+"src": "report/data/tri.json",
+"v": -11
+},
+"tri.KR.b.b2.d.ic": {
+"src": "report/data/tri.json",
+"v": 10.5
+},
+"tri.KR.b.b2.d.id": {
+"src": "report/data/tri.json",
+"v": -53
+},
+"tri.KR.b.b2.d.inv": {
+"src": "report/data/tri.json",
+"v": 42
+},
+"tri.KR.b.b2.d.name": {
+"src": "report/data/tri.json",
+"v": "배당수익률 5% 이상 + 미국 산업생산 6개월 평균 하회 시 신규 매수 중단"
+},
+"tri.KR.b.b2.d.ns": {
+"src": "report/data/tri.json",
+"v": 907
+},
+"tri.KR.b.b2.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 50종목, 26주 뒤"
+},
+"tri.KR.b.b2.d.yr": {
+"src": "report/data/tri.json",
+"v": "2004"
+},
+"tri.KR.b.b2.n": {
+"src": "report/data/tri.json",
+"v": 798703
+},
+"tri.KR.b.b2.r.c": {
+"src": "report/data/tri.json",
+"v": 24.5
+},
+"tri.KR.b.b2.r.c3": {
+"src": "report/data/tri.json",
+"v": 69.7
+},
+"tri.KR.b.b2.r.c5": {
+"src": "report/data/tri.json",
+"v": 37.4
+},
+"tri.KR.b.b2.r.ch": {
+"src": "report/data/tri.json",
+"v": 29.0
+},
+"tri.KR.b.b2.r.cl": {
+"src": "report/data/tri.json",
+"v": 24.0
+},
+"tri.KR.b.b2.r.dl": {
+"src": "report/data/tri.json",
+"v": -48
+},
+"tri.KR.b.b2.r.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b2.r.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b2.r.inv": {
+"src": "report/data/tri.json",
+"v": 73
+},
+"tri.KR.b.b2.r.name": {
+"src": "report/data/tri.json",
+"v": "자산회전율 순위 30~40% + 연속 흑자 3분기"
+},
+"tri.KR.b.b2.r.ns": {
+"src": "report/data/tri.json",
+"v": 163
+},
+"tri.KR.b.b2.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 26주 뒤"
+},
+"tri.KR.b.b2.r.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b2.t.c": {
+"src": "report/data/tri.json",
+"v": 17.9
+},
+"tri.KR.b.b2.t.c3": {
+"src": "report/data/tri.json",
+"v": 28.7
+},
+"tri.KR.b.b2.t.c5": {
+"src": "report/data/tri.json",
+"v": 16.5
+},
+"tri.KR.b.b2.t.ch": {
+"src": "report/data/tri.json",
+"v": 18.5
+},
+"tri.KR.b.b2.t.cl": {
+"src": "report/data/tri.json",
+"v": 16.6
+},
+"tri.KR.b.b2.t.dl": {
+"src": "report/data/tri.json",
+"v": -17
+},
+"tri.KR.b.b2.t.ic": {
+"src": "report/data/tri.json",
+"v": 10.5
+},
+"tri.KR.b.b2.t.id": {
+"src": "report/data/tri.json",
+"v": -53
+},
+"tri.KR.b.b2.t.inv": {
+"src": "report/data/tri.json",
+"v": 81
+},
+"tri.KR.b.b2.t.name": {
+"src": "report/data/tri.json",
+"v": "배당수익률 5% 이상 + 미국 산업생산 6개월 평균 하회 시 신규 매수 중단"
+},
+"tri.KR.b.b2.t.ns": {
+"src": "report/data/tri.json",
+"v": 151
+},
+"tri.KR.b.b2.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 20% 하락"
+},
+"tri.KR.b.b2.t.yr": {
+"src": "report/data/tri.json",
+"v": "2004"
+},
+"tri.KR.b.b3.all8": {
+"src": "report/data/tri.json",
+"v": 62
+},
+"tri.KR.b.b3.both": {
+"src": "report/data/tri.json",
+"v": 1.4
+},
+"tri.KR.b.b3.d.c": {
+"src": "report/data/tri.json",
+"v": 12.0
+},
+"tri.KR.b.b3.d.c3": {
+"src": "report/data/tri.json",
+"v": 22.6
+},
+"tri.KR.b.b3.d.c5": {
+"src": "report/data/tri.json",
+"v": 12.2
+},
+"tri.KR.b.b3.d.ch": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.KR.b.b3.d.cl": {
+"src": "report/data/tri.json",
+"v": 11.8
+},
+"tri.KR.b.b3.d.dl": {
+"src": "report/data/tri.json",
+"v": -12
+},
+"tri.KR.b.b3.d.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.b.b3.d.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b3.d.inv": {
+"src": "report/data/tri.json",
+"v": 32
+},
+"tri.KR.b.b3.d.name": {
+"src": "report/data/tri.json",
+"v": "자산 증가율 순위 20~30% + 10년-2년 금리차 40주 평균 하회 시 전량 현금화"
+},
+"tri.KR.b.b3.d.ns": {
+"src": "report/data/tri.json",
+"v": 529
+},
+"tri.KR.b.b3.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 50종목, 고점 대비 30% 하락"
+},
+"tri.KR.b.b3.d.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.b.b3.n": {
+"src": "report/data/tri.json",
+"v": 796236
+},
+"tri.KR.b.b3.r.c": {
+"src": "report/data/tri.json",
+"v": 29.0
+},
+"tri.KR.b.b3.r.c3": {
+"src": "report/data/tri.json",
+"v": 74.3
+},
+"tri.KR.b.b3.r.c5": {
+"src": "report/data/tri.json",
+"v": 48.4
+},
+"tri.KR.b.b3.r.ch": {
+"src": "report/data/tri.json",
+"v": 33.7
+},
+"tri.KR.b.b3.r.cl": {
+"src": "report/data/tri.json",
+"v": 28.6
+},
+"tri.KR.b.b3.r.dl": {
+"src": "report/data/tri.json",
+"v": -35
+},
+"tri.KR.b.b3.r.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b3.r.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b3.r.inv": {
+"src": "report/data/tri.json",
+"v": 84
+},
+"tri.KR.b.b3.r.name": {
+"src": "report/data/tri.json",
+"v": "자산회전율 순위 50~60% + 미국 근원물가 6개월 평균 상회 시 신규 매수 중단"
+},
+"tri.KR.b.b3.r.ns": {
+"src": "report/data/tri.json",
+"v": 90
+},
+"tri.KR.b.b3.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 52주 뒤"
+},
+"tri.KR.b.b3.r.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b3.t.c": {
+"src": "report/data/tri.json",
+"v": 14.3
+},
+"tri.KR.b.b3.t.c3": {
+"src": "report/data/tri.json",
+"v": 31.0
+},
+"tri.KR.b.b3.t.c5": {
+"src": "report/data/tri.json",
+"v": 19.8
+},
+"tri.KR.b.b3.t.ch": {
+"src": "report/data/tri.json",
+"v": 16.9
+},
+"tri.KR.b.b3.t.cl": {
+"src": "report/data/tri.json",
+"v": 14.0
+},
+"tri.KR.b.b3.t.dl": {
+"src": "report/data/tri.json",
+"v": -16
+},
+"tri.KR.b.b3.t.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b3.t.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b3.t.inv": {
+"src": "report/data/tri.json",
+"v": 46
+},
+"tri.KR.b.b3.t.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 10~20% + 미국 실업률 12개월 평균 하회 시 신규 매수 중단"
+},
+"tri.KR.b.b3.t.ns": {
+"src": "report/data/tri.json",
+"v": 249
+},
+"tri.KR.b.b3.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 고점 대비 20% 하락"
+},
+"tri.KR.b.b3.t.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b4.all8": {
+"src": "report/data/tri.json",
+"v": 75
+},
+"tri.KR.b.b4.both": {
+"src": "report/data/tri.json",
+"v": 0.9
+},
+"tri.KR.b.b4.d.c": {
+"src": "report/data/tri.json",
+"v": 13.2
+},
+"tri.KR.b.b4.d.c3": {
+"src": "report/data/tri.json",
+"v": 23.0
+},
+"tri.KR.b.b4.d.c5": {
+"src": "report/data/tri.json",
+"v": 13.8
+},
+"tri.KR.b.b4.d.ch": {
+"src": "report/data/tri.json",
+"v": 14.3
+},
+"tri.KR.b.b4.d.cl": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.KR.b.b4.d.dl": {
+"src": "report/data/tri.json",
+"v": -11
+},
+"tri.KR.b.b4.d.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.b.b4.d.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b4.d.inv": {
+"src": "report/data/tri.json",
+"v": 31
+},
+"tri.KR.b.b4.d.name": {
+"src": "report/data/tri.json",
+"v": "자산 증가율 순위 20~30% + 10년-2년 금리차 40주 평균 하회 시 전량 현금화"
+},
+"tri.KR.b.b4.d.ns": {
+"src": "report/data/tri.json",
+"v": 237
+},
+"tri.KR.b.b4.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 30종목, 52주 뒤"
+},
+"tri.KR.b.b4.d.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.b.b4.n": {
+"src": "report/data/tri.json",
+"v": 794471
+},
+"tri.KR.b.b4.r.c": {
+"src": "report/data/tri.json",
+"v": 31.2
+},
+"tri.KR.b.b4.r.c3": {
+"src": "report/data/tri.json",
+"v": 79.3
+},
+"tri.KR.b.b4.r.c5": {
+"src": "report/data/tri.json",
+"v": 44.0
+},
+"tri.KR.b.b4.r.ch": {
+"src": "report/data/tri.json",
+"v": 35.0
+},
+"tri.KR.b.b4.r.cl": {
+"src": "report/data/tri.json",
+"v": 30.3
+},
+"tri.KR.b.b4.r.dl": {
+"src": "report/data/tri.json",
+"v": -53
+},
+"tri.KR.b.b4.r.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.b.b4.r.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b4.r.inv": {
+"src": "report/data/tri.json",
+"v": 94
+},
+"tri.KR.b.b4.r.name": {
+"src": "report/data/tri.json",
+"v": "(자산 증가율 순위 0~10% 또는 이익률 흔들림 순위 80~90%)"
+},
+"tri.KR.b.b4.r.ns": {
+"src": "report/data/tri.json",
+"v": 142
+},
+"tri.KR.b.b4.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 고점 대비 30% 하락"
+},
+"tri.KR.b.b4.r.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.b.b4.t.c": {
+"src": "report/data/tri.json",
+"v": 23.2
+},
+"tri.KR.b.b4.t.c3": {
+"src": "report/data/tri.json",
+"v": 39.6
+},
+"tri.KR.b.b4.t.c5": {
+"src": "report/data/tri.json",
+"v": 35.6
+},
+"tri.KR.b.b4.t.ch": {
+"src": "report/data/tri.json",
+"v": 25.2
+},
+"tri.KR.b.b4.t.cl": {
+"src": "report/data/tri.json",
+"v": 22.7
+},
+"tri.KR.b.b4.t.dl": {
+"src": "report/data/tri.json",
+"v": -21
+},
+"tri.KR.b.b4.t.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.b.b4.t.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b4.t.inv": {
+"src": "report/data/tri.json",
+"v": 56
+},
+"tri.KR.b.b4.t.name": {
+"src": "report/data/tri.json",
+"v": "자산 증가율 순위 80~90% + 미국 실업률 12개월 평균 하회 시 신규 매수 중단"
+},
+"tri.KR.b.b4.t.ns": {
+"src": "report/data/tri.json",
+"v": 57
+},
+"tri.KR.b.b4.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 30% 하락"
+},
+"tri.KR.b.b4.t.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.b.b5.all8": {
+"src": "report/data/tri.json",
+"v": 63
+},
+"tri.KR.b.b5.both": {
+"src": "report/data/tri.json",
+"v": 0.5
+},
+"tri.KR.b.b5.d.c": {
+"src": "report/data/tri.json",
+"v": 13.4
+},
+"tri.KR.b.b5.d.c3": {
+"src": "report/data/tri.json",
+"v": 32.2
+},
+"tri.KR.b.b5.d.c5": {
+"src": "report/data/tri.json",
+"v": 22.6
+},
+"tri.KR.b.b5.d.ch": {
+"src": "report/data/tri.json",
+"v": 14.5
+},
+"tri.KR.b.b5.d.cl": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.KR.b.b5.d.dl": {
+"src": "report/data/tri.json",
+"v": -8
+},
+"tri.KR.b.b5.d.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b5.d.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b5.d.inv": {
+"src": "report/data/tri.json",
+"v": 30
+},
+"tri.KR.b.b5.d.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 80~90% + 미국 실업률 12개월 평균 하회 시 전량 현금화"
+},
+"tri.KR.b.b5.d.ns": {
+"src": "report/data/tri.json",
+"v": 440
+},
+"tri.KR.b.b5.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 50종목, 52주 뒤"
+},
+"tri.KR.b.b5.d.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b5.n": {
+"src": "report/data/tri.json",
+"v": 794266
+},
+"tri.KR.b.b5.r.c": {
+"src": "report/data/tri.json",
+"v": 27.5
+},
+"tri.KR.b.b5.r.c3": {
+"src": "report/data/tri.json",
+"v": 71.7
+},
+"tri.KR.b.b5.r.c5": {
+"src": "report/data/tri.json",
+"v": 47.2
+},
+"tri.KR.b.b5.r.ch": {
+"src": "report/data/tri.json",
+"v": 29.2
+},
+"tri.KR.b.b5.r.cl": {
+"src": "report/data/tri.json",
+"v": 26.9
+},
+"tri.KR.b.b5.r.dl": {
+"src": "report/data/tri.json",
+"v": -42
+},
+"tri.KR.b.b5.r.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b5.r.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b5.r.inv": {
+"src": "report/data/tri.json",
+"v": 85
+},
+"tri.KR.b.b5.r.name": {
+"src": "report/data/tri.json",
+"v": "자산회전율 순위 60~70% + 공매도 잔고 변화 순위 80~90%"
+},
+"tri.KR.b.b5.r.ns": {
+"src": "report/data/tri.json",
+"v": 89
+},
+"tri.KR.b.b5.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 고점 대비 30% 하락"
+},
+"tri.KR.b.b5.r.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b5.t.c": {
+"src": "report/data/tri.json",
+"v": 13.4
+},
+"tri.KR.b.b5.t.c3": {
+"src": "report/data/tri.json",
+"v": 32.2
+},
+"tri.KR.b.b5.t.c5": {
+"src": "report/data/tri.json",
+"v": 22.6
+},
+"tri.KR.b.b5.t.ch": {
+"src": "report/data/tri.json",
+"v": 14.5
+},
+"tri.KR.b.b5.t.cl": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.KR.b.b5.t.dl": {
+"src": "report/data/tri.json",
+"v": -8
+},
+"tri.KR.b.b5.t.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b5.t.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b5.t.inv": {
+"src": "report/data/tri.json",
+"v": 30
+},
+"tri.KR.b.b5.t.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 80~90% + 미국 실업률 12개월 평균 하회 시 전량 현금화"
+},
+"tri.KR.b.b5.t.ns": {
+"src": "report/data/tri.json",
+"v": 440
+},
+"tri.KR.b.b5.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 50종목, 52주 뒤"
+},
+"tri.KR.b.b5.t.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b6.all8": {
+"src": "report/data/tri.json",
+"v": 4
+},
+"tri.KR.b.b6.both": {
+"src": "report/data/tri.json",
+"v": 0.2
+},
+"tri.KR.b.b6.d.c": {
+"src": "report/data/tri.json",
+"v": 11.4
+},
+"tri.KR.b.b6.d.c3": {
+"src": "report/data/tri.json",
+"v": 37.2
+},
+"tri.KR.b.b6.d.c5": {
+"src": "report/data/tri.json",
+"v": 21.4
+},
+"tri.KR.b.b6.d.ch": {
+"src": "report/data/tri.json",
+"v": 12.4
+},
+"tri.KR.b.b6.d.cl": {
+"src": "report/data/tri.json",
+"v": 11.1
+},
+"tri.KR.b.b6.d.dl": {
+"src": "report/data/tri.json",
+"v": -10
+},
+"tri.KR.b.b6.d.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b6.d.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b6.d.inv": {
+"src": "report/data/tri.json",
+"v": 22
+},
+"tri.KR.b.b6.d.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 10~20% + 미국 실업률 12개월 평균 하회 시 전량 현금화"
+},
+"tri.KR.b.b6.d.ns": {
+"src": "report/data/tri.json",
+"v": 237
+},
+"tri.KR.b.b6.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 30종목, 26주 뒤"
+},
+"tri.KR.b.b6.d.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b6.n": {
+"src": "report/data/tri.json",
+"v": 766692
+},
+"tri.KR.b.b6.r.c": {
+"src": "report/data/tri.json",
+"v": 23.6
+},
+"tri.KR.b.b6.r.c3": {
+"src": "report/data/tri.json",
+"v": 73.0
+},
+"tri.KR.b.b6.r.c5": {
+"src": "report/data/tri.json",
+"v": 39.9
+},
+"tri.KR.b.b6.r.ch": {
+"src": "report/data/tri.json",
+"v": 25.5
+},
+"tri.KR.b.b6.r.cl": {
+"src": "report/data/tri.json",
+"v": 23.1
+},
+"tri.KR.b.b6.r.dl": {
+"src": "report/data/tri.json",
+"v": -14
+},
+"tri.KR.b.b6.r.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b6.r.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b6.r.inv": {
+"src": "report/data/tri.json",
+"v": 57
+},
+"tri.KR.b.b6.r.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 10~20% + 미국 물가상승률 12개월 평균 상회 시 신규 매수 중단"
+},
+"tri.KR.b.b6.r.ns": {
+"src": "report/data/tri.json",
+"v": 125
+},
+"tri.KR.b.b6.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 26주 뒤"
+},
+"tri.KR.b.b6.r.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.b.b6.t.c": {
+"src": "report/data/tri.json",
+"v": 23.6
+},
+"tri.KR.b.b6.t.c3": {
+"src": "report/data/tri.json",
+"v": 73.0
+},
+"tri.KR.b.b6.t.c5": {
+"src": "report/data/tri.json",
+"v": 39.9
+},
+"tri.KR.b.b6.t.ch": {
+"src": "report/data/tri.json",
+"v": 25.5
+},
+"tri.KR.b.b6.t.cl": {
+"src": "report/data/tri.json",
+"v": 23.1
+},
+"tri.KR.b.b6.t.dl": {
+"src": "report/data/tri.json",
+"v": -14
+},
+"tri.KR.b.b6.t.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.b.b6.t.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.b.b6.t.inv": {
+"src": "report/data/tri.json",
+"v": 57
+},
+"tri.KR.b.b6.t.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 변화 순위 10~20% + 미국 물가상승률 12개월 평균 상회 시 신규 매수 중단"
+},
+"tri.KR.b.b6.t.ns": {
+"src": "report/data/tri.json",
+"v": 125
+},
+"tri.KR.b.b6.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 26주 뒤"
+},
+"tri.KR.b.b6.t.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.both": {
+"src": "report/data/tri.json",
+"v": 16.0
+},
+"tri.KR.h.d1.c": {
+"src": "report/data/tri.json",
+"v": 13.3
+},
+"tri.KR.h.d1.c3": {
+"src": "report/data/tri.json",
+"v": 17.3
+},
+"tri.KR.h.d1.c5": {
+"src": "report/data/tri.json",
+"v": 9.9
+},
+"tri.KR.h.d1.ch": {
+"src": "report/data/tri.json",
+"v": 14.4
+},
+"tri.KR.h.d1.cl": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.KR.h.d1.dl": {
+"src": "report/data/tri.json",
+"v": -5
+},
+"tri.KR.h.d1.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.h.d1.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.d1.inv": {
+"src": "report/data/tri.json",
+"v": 34
+},
+"tri.KR.h.d1.name": {
+"src": "report/data/tri.json",
+"v": "배당수익률 5% 이상 + 한국 10년 금리 6개월 평균 상회 시 신규 매수 중단 + 자산 증가율 순위 40~50%"
+},
+"tri.KR.h.d1.ns": {
+"src": "report/data/tri.json",
+"v": 131
+},
+"tri.KR.h.d1.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 26주 뒤"
+},
+"tri.KR.h.d1.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.h.d2.c": {
+"src": "report/data/tri.json",
+"v": 12.0
+},
+"tri.KR.h.d2.c3": {
+"src": "report/data/tri.json",
+"v": 15.4
+},
+"tri.KR.h.d2.c5": {
+"src": "report/data/tri.json",
+"v": 10.8
+},
+"tri.KR.h.d2.ch": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.KR.h.d2.cl": {
+"src": "report/data/tri.json",
+"v": 11.8
+},
+"tri.KR.h.d2.dl": {
+"src": "report/data/tri.json",
+"v": -6
+},
+"tri.KR.h.d2.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.h.d2.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.d2.inv": {
+"src": "report/data/tri.json",
+"v": 29
+},
+"tri.KR.h.d2.name": {
+"src": "report/data/tri.json",
+"v": "배당수익률 5% 이상 + 한국 10년 금리 6개월 평균 상회 시 전량 현금화 + ROE 10~20"
+},
+"tri.KR.h.d2.ns": {
+"src": "report/data/tri.json",
+"v": 279
+},
+"tri.KR.h.d2.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 20종목, 13주 뒤"
+},
+"tri.KR.h.d2.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.h.d3.c": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.h.d3.c3": {
+"src": "report/data/tri.json",
+"v": 17.5
+},
+"tri.KR.h.d3.c5": {
+"src": "report/data/tri.json",
+"v": 12.1
+},
+"tri.KR.h.d3.ch": {
+"src": "report/data/tri.json",
+"v": 12.7
+},
+"tri.KR.h.d3.cl": {
+"src": "report/data/tri.json",
+"v": 11.4
+},
+"tri.KR.h.d3.dl": {
+"src": "report/data/tri.json",
+"v": -6
+},
+"tri.KR.h.d3.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.h.d3.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.d3.inv": {
+"src": "report/data/tri.json",
+"v": 42
+},
+"tri.KR.h.d3.name": {
+"src": "report/data/tri.json",
+"v": "배당수익률 5% 이상 + 한국 10년 금리 6개월 평균 상회 시 신규 매수 중단 + ROA 순위 80~90%"
+},
+"tri.KR.h.d3.ns": {
+"src": "report/data/tri.json",
+"v": 103
+},
+"tri.KR.h.d3.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 30종목, 고점 대비 20% 하락"
+},
+"tri.KR.h.d3.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.h.r1.c": {
+"src": "report/data/tri.json",
+"v": 36.9
+},
+"tri.KR.h.r1.c3": {
+"src": "report/data/tri.json",
+"v": 74.9
+},
+"tri.KR.h.r1.c5": {
+"src": "report/data/tri.json",
+"v": 58.0
+},
+"tri.KR.h.r1.ch": {
+"src": "report/data/tri.json",
+"v": 40.9
+},
+"tri.KR.h.r1.cl": {
+"src": "report/data/tri.json",
+"v": 36.1
+},
+"tri.KR.h.r1.dl": {
+"src": "report/data/tri.json",
+"v": -37
+},
+"tri.KR.h.r1.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.h.r1.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.r1.inv": {
+"src": "report/data/tri.json",
+"v": 90
+},
+"tri.KR.h.r1.name": {
+"src": "report/data/tri.json",
+"v": "(PER 20~25 또는 52주 고점 근접도 순위 90~100%) + 자산 증가율 순위 70~80%"
+},
+"tri.KR.h.r1.ns": {
+"src": "report/data/tri.json",
+"v": 226
+},
+"tri.KR.h.r1.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 고점 대비 20% 하락"
+},
+"tri.KR.h.r1.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.h.r2.c": {
+"src": "report/data/tri.json",
+"v": 35.3
+},
+"tri.KR.h.r2.c3": {
+"src": "report/data/tri.json",
+"v": 55.4
+},
+"tri.KR.h.r2.c5": {
+"src": "report/data/tri.json",
+"v": 51.0
+},
+"tri.KR.h.r2.ch": {
+"src": "report/data/tri.json",
+"v": 36.6
+},
+"tri.KR.h.r2.cl": {
+"src": "report/data/tri.json",
+"v": 33.3
+},
+"tri.KR.h.r2.dl": {
+"src": "report/data/tri.json",
+"v": -44
+},
+"tri.KR.h.r2.ic": {
+"src": "report/data/tri.json",
+"v": 11.6
+},
+"tri.KR.h.r2.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.r2.inv": {
+"src": "report/data/tri.json",
+"v": 86
+},
+"tri.KR.h.r2.name": {
+"src": "report/data/tri.json",
+"v": "MACD 순위 60~70% + 10월 현금 보유 + 자산 증가율 순위 70~80%"
+},
+"tri.KR.h.r2.ns": {
+"src": "report/data/tri.json",
+"v": 176
+},
+"tri.KR.h.r2.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 30% 하락"
+},
+"tri.KR.h.r2.yr": {
+"src": "report/data/tri.json",
+"v": "2017"
+},
+"tri.KR.h.r3.c": {
+"src": "report/data/tri.json",
+"v": 32.8
+},
+"tri.KR.h.r3.c3": {
+"src": "report/data/tri.json",
+"v": 66.6
+},
+"tri.KR.h.r3.c5": {
+"src": "report/data/tri.json",
+"v": 56.1
+},
+"tri.KR.h.r3.ch": {
+"src": "report/data/tri.json",
+"v": 34.5
+},
+"tri.KR.h.r3.cl": {
+"src": "report/data/tri.json",
+"v": 32.3
+},
+"tri.KR.h.r3.dl": {
+"src": "report/data/tri.json",
+"v": -43
+},
+"tri.KR.h.r3.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.h.r3.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.r3.inv": {
+"src": "report/data/tri.json",
+"v": 73
+},
+"tri.KR.h.r3.name": {
+"src": "report/data/tri.json",
+"v": "업종 기계·전기장비 + 한국 10년 금리 6개월 평균 상회 시 신규 매수 중단 + 공매도 잔고 비율 0.25% 미만"
+},
+"tri.KR.h.r3.ns": {
+"src": "report/data/tri.json",
+"v": 116
+},
+"tri.KR.h.r3.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 25% 하락"
+},
+"tri.KR.h.r3.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.h.t1.c": {
+"src": "report/data/tri.json",
+"v": 17.5
+},
+"tri.KR.h.t1.c3": {
+"src": "report/data/tri.json",
+"v": 39.5
+},
+"tri.KR.h.t1.c5": {
+"src": "report/data/tri.json",
+"v": 26.1
+},
+"tri.KR.h.t1.ch": {
+"src": "report/data/tri.json",
+"v": 18.8
+},
+"tri.KR.h.t1.cl": {
+"src": "report/data/tri.json",
+"v": 17.1
+},
+"tri.KR.h.t1.dl": {
+"src": "report/data/tri.json",
+"v": -10
+},
+"tri.KR.h.t1.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.h.t1.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.t1.inv": {
+"src": "report/data/tri.json",
+"v": 51
+},
+"tri.KR.h.t1.name": {
+"src": "report/data/tri.json",
+"v": "52주 고점 근접도 순위 90~100% + 미국 근원물가 12개월 평균 상회 시 전량 현금화 + 공매도 잔고 변화 순위 40~50%"
+},
+"tri.KR.h.t1.ns": {
+"src": "report/data/tri.json",
+"v": 93
+},
+"tri.KR.h.t1.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 25% 하락"
+},
+"tri.KR.h.t1.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.h.t2.c": {
+"src": "report/data/tri.json",
+"v": 13.3
+},
+"tri.KR.h.t2.c3": {
+"src": "report/data/tri.json",
+"v": 28.7
+},
+"tri.KR.h.t2.c5": {
+"src": "report/data/tri.json",
+"v": 19.6
+},
+"tri.KR.h.t2.ch": {
+"src": "report/data/tri.json",
+"v": 14.3
+},
+"tri.KR.h.t2.cl": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.KR.h.t2.dl": {
+"src": "report/data/tri.json",
+"v": -8
+},
+"tri.KR.h.t2.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.h.t2.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.t2.inv": {
+"src": "report/data/tri.json",
+"v": 21
+},
+"tri.KR.h.t2.name": {
+"src": "report/data/tri.json",
+"v": "공매도 잔고 비율 0.25% 미만 + 미국 근원물가 12개월 평균 상회 시 전량 현금화 + VIX 25 미만 시 신규 매수 중단"
+},
+"tri.KR.h.t2.ns": {
+"src": "report/data/tri.json",
+"v": 298
+},
+"tri.KR.h.t2.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 50종목, 26주 뒤"
+},
+"tri.KR.h.t2.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.h.t3.c": {
+"src": "report/data/tri.json",
+"v": 29.4
+},
+"tri.KR.h.t3.c3": {
+"src": "report/data/tri.json",
+"v": 103.4
+},
+"tri.KR.h.t3.c5": {
+"src": "report/data/tri.json",
+"v": 53.7
+},
+"tri.KR.h.t3.ch": {
+"src": "report/data/tri.json",
+"v": 31.8
+},
+"tri.KR.h.t3.cl": {
+"src": "report/data/tri.json",
+"v": 28.8
+},
+"tri.KR.h.t3.dl": {
+"src": "report/data/tri.json",
+"v": -17
+},
+"tri.KR.h.t3.ic": {
+"src": "report/data/tri.json",
+"v": 11.3
+},
+"tri.KR.h.t3.id": {
+"src": "report/data/tri.json",
+"v": -46
+},
+"tri.KR.h.t3.inv": {
+"src": "report/data/tri.json",
+"v": 54
+},
+"tri.KR.h.t3.name": {
+"src": "report/data/tri.json",
+"v": "52주 고점 근접도 순위 80~90% + 미국 근원물가 12개월 평균 상회 시 전량 현금화 + 공매도 잔고 변화 순위 10~20%"
+},
+"tri.KR.h.t3.ns": {
+"src": "report/data/tri.json",
+"v": 148
+},
+"tri.KR.h.t3.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 20% 하락"
+},
+"tri.KR.h.t3.yr": {
+"src": "report/data/tri.json",
+"v": "2016"
+},
+"tri.KR.n": {
+"src": "report/data/tri.json",
+"v": 5736007
+},
+"tri.KR.s": {
+"src": "report/data/tri.json",
+"v": 45888056
+},
+"tri.KR.win": {
+"src": "report/data/tri.json",
+"v": 18.6
+},
+"tri.US.all8": {
+"src": "report/data/tri.json",
+"v": 43089
+},
+"tri.US.b.b0.all8": {
+"src": "report/data/tri.json",
+"v": 3026
+},
+"tri.US.b.b0.both": {
+"src": "report/data/tri.json",
+"v": 8.7
+},
+"tri.US.b.b0.d.c": {
+"src": "report/data/tri.json",
+"v": 16.9
+},
+"tri.US.b.b0.d.c3": {
+"src": "report/data/tri.json",
+"v": 13.8
+},
+"tri.US.b.b0.d.c5": {
+"src": "report/data/tri.json",
+"v": 9.5
+},
+"tri.US.b.b0.d.ch": {
+"src": "report/data/tri.json",
+"v": 18.3
+},
+"tri.US.b.b0.d.cl": {
+"src": "report/data/tri.json",
+"v": 16.5
+},
+"tri.US.b.b0.d.dl": {
+"src": "report/data/tri.json",
+"v": -6
+},
+"tri.US.b.b0.d.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b0.d.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b0.d.inv": {
+"src": "report/data/tri.json",
+"v": 28
+},
+"tri.US.b.b0.d.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 60~70% + 금융여건지수 5주 평균 상회 시 전량 현금화"
+},
+"tri.US.b.b0.d.ns": {
+"src": "report/data/tri.json",
+"v": 817
+},
+"tri.US.b.b0.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 50종목, 고점 대비 20% 하락"
+},
+"tri.US.b.b0.d.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.b.b0.n": {
+"src": "report/data/tri.json",
+"v": 735175
+},
+"tri.US.b.b0.r.c": {
+"src": "report/data/tri.json",
+"v": 89.6
+},
+"tri.US.b.b0.r.c3": {
+"src": "report/data/tri.json",
+"v": 139.3
+},
+"tri.US.b.b0.r.c5": {
+"src": "report/data/tri.json",
+"v": 114.7
+},
+"tri.US.b.b0.r.ch": {
+"src": "report/data/tri.json",
+"v": 100.7
+},
+"tri.US.b.b0.r.cl": {
+"src": "report/data/tri.json",
+"v": 86.7
+},
+"tri.US.b.b0.r.dl": {
+"src": "report/data/tri.json",
+"v": -41
+},
+"tri.US.b.b0.r.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b0.r.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b0.r.inv": {
+"src": "report/data/tri.json",
+"v": 90
+},
+"tri.US.b.b0.r.name": {
+"src": "report/data/tri.json",
+"v": "(영업이익률 변화 순위 10~20% 또는 실적 발표 반응 순위 90~100%)"
+},
+"tri.US.b.b0.r.ns": {
+"src": "report/data/tri.json",
+"v": 452
+},
+"tri.US.b.b0.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 고점 대비 20% 하락"
+},
+"tri.US.b.b0.r.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.b.b0.t.c": {
+"src": "report/data/tri.json",
+"v": 35.6
+},
+"tri.US.b.b0.t.c3": {
+"src": "report/data/tri.json",
+"v": 41.9
+},
+"tri.US.b.b0.t.c5": {
+"src": "report/data/tri.json",
+"v": 34.0
+},
+"tri.US.b.b0.t.ch": {
+"src": "report/data/tri.json",
+"v": 38.4
+},
+"tri.US.b.b0.t.cl": {
+"src": "report/data/tri.json",
+"v": 34.7
+},
+"tri.US.b.b0.t.dl": {
+"src": "report/data/tri.json",
+"v": -8
+},
+"tri.US.b.b0.t.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b0.t.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b0.t.inv": {
+"src": "report/data/tri.json",
+"v": 50
+},
+"tri.US.b.b0.t.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 40~50% + 금융여건지수 5주 평균 상회 시 전량 현금화"
+},
+"tri.US.b.b0.t.ns": {
+"src": "report/data/tri.json",
+"v": 472
+},
+"tri.US.b.b0.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 20종목, 고점 대비 25% 하락"
+},
+"tri.US.b.b0.t.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.b.b1.all8": {
+"src": "report/data/tri.json",
+"v": 493
+},
+"tri.US.b.b1.both": {
+"src": "report/data/tri.json",
+"v": 3.3
+},
+"tri.US.b.b1.d.c": {
+"src": "report/data/tri.json",
+"v": 13.3
+},
+"tri.US.b.b1.d.c3": {
+"src": "report/data/tri.json",
+"v": 6.9
+},
+"tri.US.b.b1.d.c5": {
+"src": "report/data/tri.json",
+"v": 5.2
+},
+"tri.US.b.b1.d.ch": {
+"src": "report/data/tri.json",
+"v": 13.9
+},
+"tri.US.b.b1.d.cl": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.US.b.b1.d.dl": {
+"src": "report/data/tri.json",
+"v": -7
+},
+"tri.US.b.b1.d.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.b.b1.d.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b1.d.inv": {
+"src": "report/data/tri.json",
+"v": 35
+},
+"tri.US.b.b1.d.name": {
+"src": "report/data/tri.json",
+"v": "금융여건지수 5주 평균 상회 시 전량 현금화 + 지수 10주선 상회 시 투자 비중 50%"
+},
+"tri.US.b.b1.d.ns": {
+"src": "report/data/tri.json",
+"v": 1023
+},
+"tri.US.b.b1.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 30종목, 고점 대비 25% 하락"
+},
+"tri.US.b.b1.d.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.b.b1.n": {
+"src": "report/data/tri.json",
+"v": 740775
+},
+"tri.US.b.b1.r.c": {
+"src": "report/data/tri.json",
+"v": 41.1
+},
+"tri.US.b.b1.r.c3": {
+"src": "report/data/tri.json",
+"v": 87.6
+},
+"tri.US.b.b1.r.c5": {
+"src": "report/data/tri.json",
+"v": 51.5
+},
+"tri.US.b.b1.r.ch": {
+"src": "report/data/tri.json",
+"v": 43.7
+},
+"tri.US.b.b1.r.cl": {
+"src": "report/data/tri.json",
+"v": 40.6
+},
+"tri.US.b.b1.r.dl": {
+"src": "report/data/tri.json",
+"v": -47
+},
+"tri.US.b.b1.r.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.b.b1.r.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b1.r.inv": {
+"src": "report/data/tri.json",
+"v": 78
+},
+"tri.US.b.b1.r.name": {
+"src": "report/data/tri.json",
+"v": "변동성(26주) 순위 90~100% + 부채비율 순위 80~90%"
+},
+"tri.US.b.b1.r.ns": {
+"src": "report/data/tri.json",
+"v": 205
+},
+"tri.US.b.b1.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 26주 뒤"
+},
+"tri.US.b.b1.r.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.b.b1.t.c": {
+"src": "report/data/tri.json",
+"v": 26.7
+},
+"tri.US.b.b1.t.c3": {
+"src": "report/data/tri.json",
+"v": 17.7
+},
+"tri.US.b.b1.t.c5": {
+"src": "report/data/tri.json",
+"v": 14.7
+},
+"tri.US.b.b1.t.ch": {
+"src": "report/data/tri.json",
+"v": 28.5
+},
+"tri.US.b.b1.t.cl": {
+"src": "report/data/tri.json",
+"v": 26.1
+},
+"tri.US.b.b1.t.dl": {
+"src": "report/data/tri.json",
+"v": -11
+},
+"tri.US.b.b1.t.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.b.b1.t.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b1.t.inv": {
+"src": "report/data/tri.json",
+"v": 53
+},
+"tri.US.b.b1.t.name": {
+"src": "report/data/tri.json",
+"v": "이익률 흔들림 순위 80~90% + 금융여건지수 5주 평균 상회 시 전량 현금화"
+},
+"tri.US.b.b1.t.ns": {
+"src": "report/data/tri.json",
+"v": 656
+},
+"tri.US.b.b1.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 20종목, 고점 대비 30% 하락"
+},
+"tri.US.b.b1.t.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.b.b2.all8": {
+"src": "report/data/tri.json",
+"v": 213
+},
+"tri.US.b.b2.both": {
+"src": "report/data/tri.json",
+"v": 1.6
+},
+"tri.US.b.b2.d.c": {
+"src": "report/data/tri.json",
+"v": 13.3
+},
+"tri.US.b.b2.d.c3": {
+"src": "report/data/tri.json",
+"v": 14.9
+},
+"tri.US.b.b2.d.c5": {
+"src": "report/data/tri.json",
+"v": 9.5
+},
+"tri.US.b.b2.d.ch": {
+"src": "report/data/tri.json",
+"v": 14.0
+},
+"tri.US.b.b2.d.cl": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b2.d.dl": {
+"src": "report/data/tri.json",
+"v": -8
+},
+"tri.US.b.b2.d.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.b.b2.d.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b2.d.inv": {
+"src": "report/data/tri.json",
+"v": 44
+},
+"tri.US.b.b2.d.name": {
+"src": "report/data/tri.json",
+"v": "미국 2년 금리 40주 평균 상회 시 투자 비중 50% + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.b.b2.d.ns": {
+"src": "report/data/tri.json",
+"v": 984
+},
+"tri.US.b.b2.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 50종목, 고점 대비 30% 하락"
+},
+"tri.US.b.b2.d.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.b.b2.n": {
+"src": "report/data/tri.json",
+"v": 741378
+},
+"tri.US.b.b2.r.c": {
+"src": "report/data/tri.json",
+"v": 35.2
+},
+"tri.US.b.b2.r.c3": {
+"src": "report/data/tri.json",
+"v": 107.5
+},
+"tri.US.b.b2.r.c5": {
+"src": "report/data/tri.json",
+"v": 58.2
+},
+"tri.US.b.b2.r.ch": {
+"src": "report/data/tri.json",
+"v": 39.8
+},
+"tri.US.b.b2.r.cl": {
+"src": "report/data/tri.json",
+"v": 34.6
+},
+"tri.US.b.b2.r.dl": {
+"src": "report/data/tri.json",
+"v": -50
+},
+"tri.US.b.b2.r.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.b.b2.r.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b2.r.inv": {
+"src": "report/data/tri.json",
+"v": 90
+},
+"tri.US.b.b2.r.name": {
+"src": "report/data/tri.json",
+"v": "베타 순위 90~100% + 금 40주 평균 하회 시 신규 매수 중단"
+},
+"tri.US.b.b2.r.ns": {
+"src": "report/data/tri.json",
+"v": 110
+},
+"tri.US.b.b2.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 52주 뒤"
+},
+"tri.US.b.b2.r.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.b.b2.t.c": {
+"src": "report/data/tri.json",
+"v": 23.7
+},
+"tri.US.b.b2.t.c3": {
+"src": "report/data/tri.json",
+"v": 21.0
+},
+"tri.US.b.b2.t.c5": {
+"src": "report/data/tri.json",
+"v": 13.7
+},
+"tri.US.b.b2.t.ch": {
+"src": "report/data/tri.json",
+"v": 25.5
+},
+"tri.US.b.b2.t.cl": {
+"src": "report/data/tri.json",
+"v": 23.1
+},
+"tri.US.b.b2.t.dl": {
+"src": "report/data/tri.json",
+"v": -10
+},
+"tri.US.b.b2.t.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b2.t.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b2.t.inv": {
+"src": "report/data/tri.json",
+"v": 55
+},
+"tri.US.b.b2.t.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 70~80% + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.b.b2.t.ns": {
+"src": "report/data/tri.json",
+"v": 268
+},
+"tri.US.b.b2.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 고점 대비 25% 하락"
+},
+"tri.US.b.b2.t.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.b.b3.all8": {
+"src": "report/data/tri.json",
+"v": 74
+},
+"tri.US.b.b3.both": {
+"src": "report/data/tri.json",
+"v": 1.0
+},
+"tri.US.b.b3.d.c": {
+"src": "report/data/tri.json",
+"v": 13.3
+},
+"tri.US.b.b3.d.c3": {
+"src": "report/data/tri.json",
+"v": 21.1
+},
+"tri.US.b.b3.d.c5": {
+"src": "report/data/tri.json",
+"v": 15.6
+},
+"tri.US.b.b3.d.ch": {
+"src": "report/data/tri.json",
+"v": 13.8
+},
+"tri.US.b.b3.d.cl": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.US.b.b3.d.dl": {
+"src": "report/data/tri.json",
+"v": -8
+},
+"tri.US.b.b3.d.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.b.b3.d.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b3.d.inv": {
+"src": "report/data/tri.json",
+"v": 38
+},
+"tri.US.b.b3.d.name": {
+"src": "report/data/tri.json",
+"v": "금융여건지수 5주 평균 상회 시 전량 현금화 + 달러지수 40주 평균 상회 시 신규 매수 중단"
+},
+"tri.US.b.b3.d.ns": {
+"src": "report/data/tri.json",
+"v": 406
+},
+"tri.US.b.b3.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 고점 대비 30% 하락"
+},
+"tri.US.b.b3.d.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.b.b3.n": {
+"src": "report/data/tri.json",
+"v": 741262
+},
+"tri.US.b.b3.r.c": {
+"src": "report/data/tri.json",
+"v": 28.2
+},
+"tri.US.b.b3.r.c3": {
+"src": "report/data/tri.json",
+"v": 33.0
+},
+"tri.US.b.b3.r.c5": {
+"src": "report/data/tri.json",
+"v": 20.7
+},
+"tri.US.b.b3.r.ch": {
+"src": "report/data/tri.json",
+"v": 30.2
+},
+"tri.US.b.b3.r.cl": {
+"src": "report/data/tri.json",
+"v": 27.5
+},
+"tri.US.b.b3.r.dl": {
+"src": "report/data/tri.json",
+"v": -16
+},
+"tri.US.b.b3.r.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b3.r.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b3.r.inv": {
+"src": "report/data/tri.json",
+"v": 56
+},
+"tri.US.b.b3.r.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 0~10% + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.b.b3.r.ns": {
+"src": "report/data/tri.json",
+"v": 110
+},
+"tri.US.b.b3.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 52주 뒤"
+},
+"tri.US.b.b3.r.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.b.b3.t.c": {
+"src": "report/data/tri.json",
+"v": 28.2
+},
+"tri.US.b.b3.t.c3": {
+"src": "report/data/tri.json",
+"v": 33.0
+},
+"tri.US.b.b3.t.c5": {
+"src": "report/data/tri.json",
+"v": 20.7
+},
+"tri.US.b.b3.t.ch": {
+"src": "report/data/tri.json",
+"v": 30.2
+},
+"tri.US.b.b3.t.cl": {
+"src": "report/data/tri.json",
+"v": 27.5
+},
+"tri.US.b.b3.t.dl": {
+"src": "report/data/tri.json",
+"v": -16
+},
+"tri.US.b.b3.t.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b3.t.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b3.t.inv": {
+"src": "report/data/tri.json",
+"v": 56
+},
+"tri.US.b.b3.t.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 0~10% + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.b.b3.t.ns": {
+"src": "report/data/tri.json",
+"v": 110
+},
+"tri.US.b.b3.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 52주 뒤"
+},
+"tri.US.b.b3.t.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.b.b4.all8": {
+"src": "report/data/tri.json",
+"v": 107
+},
+"tri.US.b.b4.both": {
+"src": "report/data/tri.json",
+"v": 3.9
+},
+"tri.US.b.b4.d.c": {
+"src": "report/data/tri.json",
+"v": 14.1
+},
+"tri.US.b.b4.d.c3": {
+"src": "report/data/tri.json",
+"v": 17.9
+},
+"tri.US.b.b4.d.c5": {
+"src": "report/data/tri.json",
+"v": 11.2
+},
+"tri.US.b.b4.d.ch": {
+"src": "report/data/tri.json",
+"v": 15.2
+},
+"tri.US.b.b4.d.cl": {
+"src": "report/data/tri.json",
+"v": 13.7
+},
+"tri.US.b.b4.d.dl": {
+"src": "report/data/tri.json",
+"v": -6
+},
+"tri.US.b.b4.d.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b4.d.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b4.d.inv": {
+"src": "report/data/tri.json",
+"v": 54
+},
+"tri.US.b.b4.d.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 40~50% + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.b.b4.d.ns": {
+"src": "report/data/tri.json",
+"v": 411
+},
+"tri.US.b.b4.d.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 고점 대비 10% 하락"
+},
+"tri.US.b.b4.d.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.b.b4.n": {
+"src": "report/data/tri.json",
+"v": 740861
+},
+"tri.US.b.b4.r.c": {
+"src": "report/data/tri.json",
+"v": 30.4
+},
+"tri.US.b.b4.r.c3": {
+"src": "report/data/tri.json",
+"v": 76.4
+},
+"tri.US.b.b4.r.c5": {
+"src": "report/data/tri.json",
+"v": 46.8
+},
+"tri.US.b.b4.r.ch": {
+"src": "report/data/tri.json",
+"v": 31.4
+},
+"tri.US.b.b4.r.cl": {
+"src": "report/data/tri.json",
+"v": 30.1
+},
+"tri.US.b.b4.r.dl": {
+"src": "report/data/tri.json",
+"v": -42
+},
+"tri.US.b.b4.r.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.b.b4.r.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b4.r.inv": {
+"src": "report/data/tri.json",
+"v": 76
+},
+"tri.US.b.b4.r.name": {
+"src": "report/data/tri.json",
+"v": "변동성(26주) 순위 70~80% + 총자산 대비 매출총이익 순위 60~70%"
+},
+"tri.US.b.b4.r.ns": {
+"src": "report/data/tri.json",
+"v": 94
+},
+"tri.US.b.b4.r.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 52주 뒤"
+},
+"tri.US.b.b4.r.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.b.b4.t.c": {
+"src": "report/data/tri.json",
+"v": 17.2
+},
+"tri.US.b.b4.t.c3": {
+"src": "report/data/tri.json",
+"v": 20.5
+},
+"tri.US.b.b4.t.c5": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b4.t.ch": {
+"src": "report/data/tri.json",
+"v": 18.5
+},
+"tri.US.b.b4.t.cl": {
+"src": "report/data/tri.json",
+"v": 16.7
+},
+"tri.US.b.b4.t.dl": {
+"src": "report/data/tri.json",
+"v": -7
+},
+"tri.US.b.b4.t.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.b.b4.t.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.b.b4.t.inv": {
+"src": "report/data/tri.json",
+"v": 56
+},
+"tri.US.b.b4.t.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 60~70% + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.b.b4.t.ns": {
+"src": "report/data/tri.json",
+"v": 110
+},
+"tri.US.b.b4.t.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 25% 하락"
+},
+"tri.US.b.b4.t.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.both": {
+"src": "report/data/tri.json",
+"v": 9.1
+},
+"tri.US.h.d1.c": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.h.d1.c3": {
+"src": "report/data/tri.json",
+"v": 13.7
+},
+"tri.US.h.d1.c5": {
+"src": "report/data/tri.json",
+"v": 8.6
+},
+"tri.US.h.d1.ch": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.US.h.d1.cl": {
+"src": "report/data/tri.json",
+"v": 12.7
+},
+"tri.US.h.d1.dl": {
+"src": "report/data/tri.json",
+"v": -5
+},
+"tri.US.h.d1.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.h.d1.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.d1.inv": {
+"src": "report/data/tri.json",
+"v": 40
+},
+"tri.US.h.d1.name": {
+"src": "report/data/tri.json",
+"v": "부채비율 순위 90~100% + 금융여건지수 5주 평균 상회 시 전량 현금화 + 미국 산업생산 12개월 평균 하회 시 투자 비중 50%"
+},
+"tri.US.h.d1.ns": {
+"src": "report/data/tri.json",
+"v": 1209
+},
+"tri.US.h.d1.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 30종목, 고점 대비 10% 하락"
+},
+"tri.US.h.d1.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.h.d2.c": {
+"src": "report/data/tri.json",
+"v": 13.5
+},
+"tri.US.h.d2.c3": {
+"src": "report/data/tri.json",
+"v": 21.6
+},
+"tri.US.h.d2.c5": {
+"src": "report/data/tri.json",
+"v": 13.3
+},
+"tri.US.h.d2.ch": {
+"src": "report/data/tri.json",
+"v": 13.9
+},
+"tri.US.h.d2.cl": {
+"src": "report/data/tri.json",
+"v": 13.3
+},
+"tri.US.h.d2.dl": {
+"src": "report/data/tri.json",
+"v": -5
+},
+"tri.US.h.d2.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.h.d2.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.d2.inv": {
+"src": "report/data/tri.json",
+"v": 47
+},
+"tri.US.h.d2.name": {
+"src": "report/data/tri.json",
+"v": "미국 통화량 3개월 평균 하회 시 전량 현금화 + 미국 통화량 6개월 평균 하회 시 투자 비중 50% + 5주선 위"
+},
+"tri.US.h.d2.ns": {
+"src": "report/data/tri.json",
+"v": 360
+},
+"tri.US.h.d2.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 52주 뒤"
+},
+"tri.US.h.d2.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.h.d3.c": {
+"src": "report/data/tri.json",
+"v": 13.2
+},
+"tri.US.h.d3.c3": {
+"src": "report/data/tri.json",
+"v": 15.2
+},
+"tri.US.h.d3.c5": {
+"src": "report/data/tri.json",
+"v": 10.1
+},
+"tri.US.h.d3.ch": {
+"src": "report/data/tri.json",
+"v": 14.1
+},
+"tri.US.h.d3.cl": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.h.d3.dl": {
+"src": "report/data/tri.json",
+"v": -6
+},
+"tri.US.h.d3.ic": {
+"src": "report/data/tri.json",
+"v": 12.9
+},
+"tri.US.h.d3.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.d3.inv": {
+"src": "report/data/tri.json",
+"v": 26
+},
+"tri.US.h.d3.name": {
+"src": "report/data/tri.json",
+"v": "베타 순위 80~90% + 금융여건지수 5주 평균 상회 시 전량 현금화 + 미국 산업생산 12개월 평균 하회 시 신규 매수 중단"
+},
+"tri.US.h.d3.ns": {
+"src": "report/data/tri.json",
+"v": 436
+},
+"tri.US.h.d3.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 30종목, 고점 대비 20% 하락"
+},
+"tri.US.h.d3.yr": {
+"src": "report/data/tri.json",
+"v": "2014"
+},
+"tri.US.h.r1.c": {
+"src": "report/data/tri.json",
+"v": 56.4
+},
+"tri.US.h.r1.c3": {
+"src": "report/data/tri.json",
+"v": 56.6
+},
+"tri.US.h.r1.c5": {
+"src": "report/data/tri.json",
+"v": 37.5
+},
+"tri.US.h.r1.ch": {
+"src": "report/data/tri.json",
+"v": 63.9
+},
+"tri.US.h.r1.cl": {
+"src": "report/data/tri.json",
+"v": 50.4
+},
+"tri.US.h.r1.dl": {
+"src": "report/data/tri.json",
+"v": -39
+},
+"tri.US.h.r1.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.h.r1.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.r1.inv": {
+"src": "report/data/tri.json",
+"v": 130
+},
+"tri.US.h.r1.name": {
+"src": "report/data/tri.json",
+"v": "(이익 개선폭 순위 80~90% 또는 실적 발표 반응 순위 10~20%) + 실질금리 40주 평균 하회 시 신규 매수 중단"
+},
+"tri.US.h.r1.ns": {
+"src": "report/data/tri.json",
+"v": 55
+},
+"tri.US.h.r1.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 5종목, 52주 뒤"
+},
+"tri.US.h.r1.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.h.r2.c": {
+"src": "report/data/tri.json",
+"v": 53.0
+},
+"tri.US.h.r2.c3": {
+"src": "report/data/tri.json",
+"v": 89.6
+},
+"tri.US.h.r2.c5": {
+"src": "report/data/tri.json",
+"v": 58.7
+},
+"tri.US.h.r2.ch": {
+"src": "report/data/tri.json",
+"v": 60.1
+},
+"tri.US.h.r2.cl": {
+"src": "report/data/tri.json",
+"v": 49.2
+},
+"tri.US.h.r2.dl": {
+"src": "report/data/tri.json",
+"v": -42
+},
+"tri.US.h.r2.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.h.r2.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.r2.inv": {
+"src": "report/data/tri.json",
+"v": 100
+},
+"tri.US.h.r2.name": {
+"src": "report/data/tri.json",
+"v": "(ROA 순위 0~10% 또는 실적 발표 반응 순위 80~90%) + 미국 물가상승률 12개월 평균 상회 시 신규 매수 중단"
+},
+"tri.US.h.r2.ns": {
+"src": "report/data/tri.json",
+"v": 180
+},
+"tri.US.h.r2.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 26주 뒤"
+},
+"tri.US.h.r2.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.h.r3.c": {
+"src": "report/data/tri.json",
+"v": 50.6
+},
+"tri.US.h.r3.c3": {
+"src": "report/data/tri.json",
+"v": 85.7
+},
+"tri.US.h.r3.c5": {
+"src": "report/data/tri.json",
+"v": 68.6
+},
+"tri.US.h.r3.ch": {
+"src": "report/data/tri.json",
+"v": 56.6
+},
+"tri.US.h.r3.cl": {
+"src": "report/data/tri.json",
+"v": 49.0
+},
+"tri.US.h.r3.dl": {
+"src": "report/data/tri.json",
+"v": -36
+},
+"tri.US.h.r3.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.h.r3.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.r3.inv": {
+"src": "report/data/tri.json",
+"v": 74
+},
+"tri.US.h.r3.name": {
+"src": "report/data/tri.json",
+"v": "실적 발표 반응 순위 90~100% + 금융여건지수 10주 평균 하회 시 신규 매수 중단 + 10년-3개월 금리차 10주 평균 하회 시 신규 매수 중단"
+},
+"tri.US.h.r3.ns": {
+"src": "report/data/tri.json",
+"v": 131
+},
+"tri.US.h.r3.way": {
+"src": "report/data/tri.json",
+"v": "시총 작은 순, 10종목, 26주 뒤"
+},
+"tri.US.h.r3.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.h.t1.c": {
+"src": "report/data/tri.json",
+"v": 22.8
+},
+"tri.US.h.t1.c3": {
+"src": "report/data/tri.json",
+"v": 22.6
+},
+"tri.US.h.t1.c5": {
+"src": "report/data/tri.json",
+"v": 13.1
+},
+"tri.US.h.t1.ch": {
+"src": "report/data/tri.json",
+"v": 24.8
+},
+"tri.US.h.t1.cl": {
+"src": "report/data/tri.json",
+"v": 22.3
+},
+"tri.US.h.t1.dl": {
+"src": "report/data/tri.json",
+"v": -8
+},
+"tri.US.h.t1.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.h.t1.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.t1.inv": {
+"src": "report/data/tri.json",
+"v": 76
+},
+"tri.US.h.t1.name": {
+"src": "report/data/tri.json",
+"v": "(실적 발표 반응 순위 10~20% 또는 13주 수익률이 양수) + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.h.t1.ns": {
+"src": "report/data/tri.json",
+"v": 165
+},
+"tri.US.h.t1.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 10종목, 고점 대비 30% 하락"
+},
+"tri.US.h.t1.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.h.t2.c": {
+"src": "report/data/tri.json",
+"v": 20.2
+},
+"tri.US.h.t2.c3": {
+"src": "report/data/tri.json",
+"v": 24.7
+},
+"tri.US.h.t2.c5": {
+"src": "report/data/tri.json",
+"v": 15.0
+},
+"tri.US.h.t2.ch": {
+"src": "report/data/tri.json",
+"v": 22.1
+},
+"tri.US.h.t2.cl": {
+"src": "report/data/tri.json",
+"v": 19.7
+},
+"tri.US.h.t2.dl": {
+"src": "report/data/tri.json",
+"v": -7
+},
+"tri.US.h.t2.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.h.t2.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.t2.inv": {
+"src": "report/data/tri.json",
+"v": 79
+},
+"tri.US.h.t2.name": {
+"src": "report/data/tri.json",
+"v": "(부채비율 순위 80~90% 또는 실적 발표 반응 순위 10~20%) + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.h.t2.ns": {
+"src": "report/data/tri.json",
+"v": 440
+},
+"tri.US.h.t2.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 26주 뒤"
+},
+"tri.US.h.t2.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.h.t3.c": {
+"src": "report/data/tri.json",
+"v": 18.6
+},
+"tri.US.h.t3.c3": {
+"src": "report/data/tri.json",
+"v": 22.3
+},
+"tri.US.h.t3.c5": {
+"src": "report/data/tri.json",
+"v": 13.8
+},
+"tri.US.h.t3.ch": {
+"src": "report/data/tri.json",
+"v": 19.9
+},
+"tri.US.h.t3.cl": {
+"src": "report/data/tri.json",
+"v": 18.1
+},
+"tri.US.h.t3.dl": {
+"src": "report/data/tri.json",
+"v": -6
+},
+"tri.US.h.t3.ic": {
+"src": "report/data/tri.json",
+"v": 13.0
+},
+"tri.US.h.t3.id": {
+"src": "report/data/tri.json",
+"v": -32
+},
+"tri.US.h.t3.inv": {
+"src": "report/data/tri.json",
+"v": 73
+},
+"tri.US.h.t3.name": {
+"src": "report/data/tri.json",
+"v": "(베타 순위 60~70% 또는 실적 발표 반응 순위 60~70%) + 미국 통화량 3개월 평균 하회 시 전량 현금화"
+},
+"tri.US.h.t3.ns": {
+"src": "report/data/tri.json",
+"v": 312
+},
+"tri.US.h.t3.way": {
+"src": "report/data/tri.json",
+"v": "시총 큰 순, 20종목, 고점 대비 30% 하락"
+},
+"tri.US.h.t3.yr": {
+"src": "report/data/tri.json",
+"v": "2018"
+},
+"tri.US.n": {
+"src": "report/data/tri.json",
+"v": 35296537
+},
+"tri.US.s": {
+"src": "report/data/tri.json",
+"v": 282372296
+},
+"tri.US.win": {
+"src": "report/data/tri.json",
+"v": 20.8
+},
+"tri.btot": {
+"src": "report/data/tri.json",
+"v": 73933920
+},
+"tri.tot": {
+"src": "report/data/tri.json",
+"v": 328260352
+},
 "ways.KR.best": {
 "src": "data/research/lab_ways.json",
 "v": 12.8058

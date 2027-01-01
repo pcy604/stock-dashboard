@@ -294,24 +294,55 @@ def _use(key: str):
     S['rel_n'] = S.get('rel_n', 0) + 1                       # 그림 열쇠를 바꿔 같은 막대를 다시 누를 수 있게 한다
 
 
-def _rel_bars(U, X: list, m: str, h: int, lim: float, key: str, by_bin: bool = False):
+def _wrap(t: str, n: int = 7) -> str:
+    """막대 아래 이름을 좁은 칸에 맞춰 줄바꿈한다. 낱말 사이에서 나누고, 한 낱말이 길면 그 안에서 나눈다."""
+    o = ['']
+    for w in t.replace('(', ' (').split():
+        while len(w) > n + 1:
+            o.append(w[:n])
+            w = w[n:]
+        if o[-1] and len(o[-1]) + len(w) < n:
+            o[-1] += ' ' + w
+        else:
+            o.append(w)
+    return '<br>'.join(x for x in o if x)
+
+
+def _rel_bars(U, X: list, m: str, h: int, key: str, by_bin: bool = False, flat: bool = False):
+    """세로 막대(2027-01-01 차니 "오른쪽 공백 넘 많은데, 차라리 가로형으로"). flat=True 는 폰용 가로 막대(막대 아래 이름이 들어갈 폭이 없다)."""
     k = HOLD[h]
-    X = X[::-1]
+    X = X[::-1] if flat else X
     on = lambda x: x['b'] in (st.session_state.get(f"fillb|{x['f']}") or [])
     v = [x['x'][k] for x in X]
+    bt = [_bin_txt(x['f'], x['b']).replace('순위 ', '') for x in X]
+    nm = [NM[x['f']][0].split('(최근')[0] for x in X]
+    lab = bt if by_bin else [f'{a} <b>{b}</b>' if flat else f'{_wrap(a)}<br><b>{b}</b>' for a, b in zip(nm, bt)]
+    lo, hi = min(v + [0]), max(v + [0])
+    pad = (hi - lo) * (.3 if flat else .12)
+    rng = [lo - (pad if lo < 0 else 0), hi + (pad if hi > 0 else 0)]
+    num = dict(visible=False, range=rng)
     fig = go.Figure(go.Bar(
-        x=v if by_bin else [abs(a) for a in v], orientation='h', customdata=[f"{m}|{x['f']}|{x['b']}" for x in X],
-        y=[_bin_txt(x['f'], x['b']).replace('순위 ', '') if by_bin else f"{NM[x['f']][0].split('(최근')[0]} <b>{_bin_txt(x['f'], x['b']).replace('순위 ', '')}</b>" for x in X],
+        x=v if flat else lab, y=lab if flat else v, orientation='h' if flat else 'v', customdata=[f"{m}|{x['f']}|{x['b']}" for x in X],
         marker=dict(color=[U.COL[m] if a > 0 else U.NEG[m] for a in v], opacity=[1 if on(x) or not by_bin and not any(on(y) for y in X) or by_bin and x['ok'] else .5 for x in X],
                     line=dict(width=[2 if on(x) else 0 for x in X], color='#111827')),
         hovertext=[f"{NM[x['f']][0]} {_bin_txt(x['f'], x['b'])}<br>" + ' · '.join(f'{q}주 {x["x"][w]:+.1f}%p' for q, w in HOLD.items() if x['x'][w] is not None) + f"<br>같은 방향이던 해 {x['y'][0]}/{x['y'][1]} · 주당 평균 {x['n'] or 0:,.0f}종목<br>네 기준 {'모두 통과' if x['ok'] else '미통과'}" for x in X], hoverinfo='text'))
-    fig.update_layout(height=260, margin=dict(l=8, r=8, t=4, b=4), xaxis=dict(visible=False, range=[-lim if by_bin and min(v) < 0 else 0, lim if not by_bin or max(v) > 0 else 0]),
-                      yaxis=dict(automargin=True, tickfont=dict(size=12), type='category'), showlegend=False, clickmode='event+select')
+    cat = dict(automargin=True, tickfont=dict(size=12), type='category', fixedrange=True)
+    fig.update_layout(height=max(150, 26 * len(X) + 12) if flat else 290, margin=dict(l=8, r=8, t=4, b=4), bargap=.28, showlegend=False, clickmode='event+select',
+                      xaxis=num if flat else dict(cat, tickangle=0, side='bottom'), yaxis=cat if flat else num)
     for i, a in enumerate(v):                                # 숫자는 막대의 text 로 달면 누르기가 안 먹는다(streamlit 1.67 실측) — 주석으로 그린다
-        q = a if by_bin else abs(a)
-        fig.add_annotation(x=q, y=i, text=f'{a:+.1f}', showarrow=False, xanchor='left' if q >= 0 else 'right', xshift=5 if q >= 0 else -5, font=dict(size=12, color='#374151'))
-    key = f"{key}_{st.session_state.get('rel_n', 0)}"
-    st.plotly_chart(fig, use_container_width=True, key=key, on_select=lambda: _use(key), selection_mode='points', config={'displayModeBar': False})
+        t = dict(text=f'<b>{a:+.1f}</b>', showarrow=False, font=dict(size=13, color='#374151'))
+        if flat:
+            fig.add_annotation(x=a, y=i, xanchor='left' if a >= 0 else 'right', xshift=5 if a >= 0 else -5, **t)
+        else:
+            fig.add_annotation(x=i, y=a, yanchor='bottom' if a >= 0 else 'top', yshift=2 if a >= 0 else -2, **t)
+    key = f"{key}_{'f' if flat else 'v'}_{st.session_state.get('rel_n', 0)}"
+    with st.container(key=f"rel{'phone' if flat else 'wide'}_{key}"):
+        st.plotly_chart(fig, use_container_width=True, key=key, on_select=lambda: _use(key), selection_mode='points', config={'displayModeBar': False})
+
+
+def _rel_both(*a, **k):
+    for flat in (False, True):                               # 넓은 화면 = 세로 막대, 폰 = 가로 막대. 안 맞는 쪽은 CSS 로 감춘다
+        _rel_bars(*a, flat=flat, **k)
 
 
 def relation(U, tsrc):
@@ -320,7 +351,7 @@ def relation(U, tsrc):
         return
     d = _rel(os.path.getmtime(REL))
     st.html('<style>@media(max-width:640px){.st-key-lab_bar1>div:has([data-testid=stSelectbox]),.st-key-lab_bar2>div:has([data-testid=stSelectbox]),.st-key-lab_bar2>div:has([data-testid=stPopover])'
-            '{width:calc(50% - .5rem)!important;min-width:0!important;flex:0 0 calc(50% - .5rem)!important}}</style>')        # 폰에서는 선택 칸을 한 줄에 둘씩
+            '{width:calc(50% - .5rem)!important;min-width:0!important;flex:0 0 calc(50% - .5rem)!important}[class*="st-key-relwide"]{display:none!important}}@media(min-width:641px){[class*="st-key-relphone"]{display:none!important}}</style>')        # 폰에서는 선택 칸을 한 줄에 둘씩
     bar = st.container(horizontal=True, vertical_alignment='center', gap='small', key='lab_bar1')
     bar.markdown('### 팩터별 초과수익', width='content')
     m = bar.segmented_control('시장', ['KR', 'US'], default='KR', format_func=U.MK.get, key='rel_m', width='content', label_visibility='collapsed') or 'KR'
@@ -338,24 +369,23 @@ def relation(U, tsrc):
         X = [x for x in R if x['f'] == f and x['x'][HOLD[h]] is not None and (x['n'] or 0) >= 5]
         if X:
             st.markdown(f"**{U._mn(m)} {NM[f][0]}** — 구간별 {h}주 초과수익(%p) · 연한 막대는 기준 미통과")
-            _rel_bars(U, X, m, h, max(abs(x['x'][HOLD[h]]) for x in X) * 1.3, f'rel_one_{m}_{h}_{f}', True)
+            _rel_both(U, X, m, h, f'rel_one_{m}_{h}_{f}', by_bin=True)
     else:
         A, B = rel_pick(R, h, ok, g, 10, 1), rel_pick(R, h, ok, g, 10, -1)
         if not A and not B:
             st.info('기준을 통과한 구간이 없습니다. 「모든 구간」에서 전체 결과를 확인할 수 있습니다.')
-        lim = max([abs(x['x'][HOLD[h]]) for x in A + B] or [1]) * 1.2
         for box, X, t in zip(st.columns(2, gap='small'), (A, B), ('초과수익 상위', '초과수익 하위')):
             with box:
                 st.markdown(f'**{U._mn(m)}** — {h}주 {t} 구간 (%p)')
                 if X:
-                    _rel_bars(U, X, m, h, lim, f'rel_{m}_{h}_{g}_{ok}_{t[-2:]}')
+                    _rel_both(U, X, m, h, f'rel_{m}_{h}_{g}_{ok}_{t[-2:]}')
                 else:
                     st.caption('해당 구간 없음')
     if last := st.session_state.get('rel_last'):
         _, a, b, added = last
         st.markdown(f"**{NM[a][0]} {_bin_txt(a, b)}** 조건 {'적용' if added else '해제'}".replace('~', '\\~'))
     k = d[m]
-    st.caption(f"막대를 선택하면 해당 조건이 아래 전략 성과에 적용되고, 다시 선택하면 해제됩니다. 초과수익은 조건을 충족한 종목의 동일가중 수익률에서 시장 평균을 뺀 값입니다(비용 차감 전). 통과 기준: 4·13·26·52주 방향 일치, 통계적 유의성, 최근 5년·3년 방향 일치, 과반 연도 방향 일치. "
+    st.caption(f"막대를 선택하면 해당 조건이 아래 전략 성과에 적용되고, 다시 선택하면 해제됩니다. 초과수익은 조건 충족 종목의 평균 수익률에서 같은 기간 대상 종목 전체의 평균 수익률을 뺀 값입니다(지수 대비가 아님). 매주 말 조건을 판정해 다음 주 시가에 사고 {h}주 뒤 시가에 판 결과를 모든 주에 걸쳐 평균했으며, 종목당 비중은 같고 비용은 차감하지 않았습니다. 통과 기준: 4·13·26·52주 방향 일치, 통계적 유의성, 최근 5년·3년 방향 일치, 과반 연도 방향 일치. "
                f"{k['n']}개 구간 중 {k['ok']}개 통과. 팩터 전체 보기는 팩터별로 차이가 가장 큰 구간만 표시합니다. 대상: 시가총액 {'1,000억 원' if m == 'KR' else '3억 달러'} 이상, {k['start'][:4]}–{k['end'][:4]}년, 주당 평균 5종목 이상.")
 
 
@@ -557,11 +587,11 @@ def render(U, tsrc, market: str | None = None, bar=None):
         fig.update_layout(height=420, margin=dict(l=8, r=8, t=4, b=4), legend=dict(orientation='h', yanchor='top', y=-0.13, x=0, itemsizing='constant'),
                           xaxis=dict(title='연 수익률 (%)', range=[lo, hi], zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1), yaxis=dict(title='최대 낙폭 (%)', range=[ylo, 3]))
         with box:
-            st.markdown(f"**{U._mn(m)}** — " + (f"전략 {x['n']:,}개 중 지수 대비 우수 **{x['win']:,}개** ({x['win'] / x['n'] * 100:.1f}%) · 수익률 중앙값 {x['med']:.1f}% · {L['start'][0][:4]}–{L['meta']['end'][:4]}" if x['n'] else '해당 전략 없음'))
+            st.markdown(f"**{U._mn(m)}** — " + (f"표시 전략 {x['n']:,}개 중 지수 대비 우수 **{x['win']:,}개** ({x['win'] / x['n'] * 100:.1f}%) · 수익률 중앙값 {x['med']:.1f}% · {L['start'][0][:4]}–{L['meta']['end'][:4]}" if x['n'] else '해당 전략 없음'))
             evs.append(st.plotly_chart(U._axfit(fig), use_container_width=True, on_select='rerun', selection_mode='points', key=f'fill_scatter_{m}'))
     out = sum(1 for x in X.values() for a in x['best'] if a[0] > hi)
     st.caption('색칠한 영역은 수익률과 MDD가 모두 지수보다 우수한 구간이며, 점을 선택하면 상세 성과가 표시됩니다. 주황은 더 높은 수익률과 더 얕은 낙폭을 함께 가진 전략이 없는 최상위 전략입니다. 수시 편입은 매주 빈자리를 조건 충족 종목으로 채우고 매도 규칙에 도달할 때까지 보유하는 방식입니다. '
-               f"비용은 편도 한국 {COST['KR']}, 미국 {COST['US']}를 반영했습니다. 매도 30건, 평균 5종목, 8년 미만은 제외했습니다. 조건 1·2개는 전체 결과, 조건 3개는 한국 5,736,007개와 미국 35,296,537개 중 상위 676개 조합입니다(시가총액 전체 기준). "
+               f"비용은 편도 한국 {COST['KR']}, 미국 {COST['US']}를 반영했습니다. 매도 30건, 평균 5종목, 8년 미만은 제외했습니다. 조건 1~3개로 측정한 전략은 두 시장 합계 약 3억 4,000만 개입니다(조합 수 × 매매 방법 8가지, 시가총액 전체 기준). 이 화면은 조건 1·2개의 전체 결과와, 조건 3개(한국 5,736,007개, 미국 35,296,537개 조합) 중 상위 676개 조합을 표시합니다. "
                '미국은 상장폐지 종목이 빠져 있어 성과가 과대평가될 수 있습니다. 시작이 늦은 전략은 동기간 지수와 비교합니다. 과거 성과이며 미래 수익을 보장하지 않습니다.'
                + (f' 표시 범위를 벗어난 최상위 전략 {out}개는 목록에서 확인할 수 있습니다.' if out else ''))
     for e, m in zip(evs, mkts):

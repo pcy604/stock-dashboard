@@ -73,6 +73,8 @@ REV = us_revenue.BASE + [us_revenue.BANK]      # 고르는 규칙은 us_revenue 
 REV_RULE = 3        # 매출 고르는 규칙의 판. fq_ 캐시에 열로 남겨 옛 규칙으로 받은 파일을 다시 받게 한다
 TAGS = {'revenue': REV, 'gross': ['GrossProfit'],
         'opinc': ['OperatingIncomeLoss'], 'netinc': ['NetIncomeLoss']}
+# 화면 PER 전용(ni_fill 열). netinc 는 매매 후보(흑자전환)가 읽으므로 그대로 둔다 — 뒤 항목은 앞 항목이 빈 분기만 채운다
+NI_FILL = ['NetIncomeLoss', 'NetIncomeLossAvailableToCommonStockholdersBasic', 'ProfitLoss']
 
 # 2026-11-22 — 재무상태표(순간값). 여기까지 안 받아서 미국 PBR·ROE·부채비율이 패널에서 0% 였다.
 #   ⚠️ 손익계산서(TAGS)는 기간(start~end) 사실이고 이쪽은 **시점(end) 사실**이라 추출 함수가 다르다(_inst).
@@ -316,6 +318,27 @@ def qseries(facts, tags):
     return m
 
 
+def filled_series(facts, tags):
+    """항목 이름마다 따로 분기 값을 구하고(4분기 역산도 같은 이름끼리), 앞 이름이 빈 분기만 뒤 이름으로 채운다.
+
+    2027-01-01 — 브로드컴·마스터카드·캐터필러 등이 2026년 보고서부터 분기 순이익을 NetIncomeLoss 대신
+    ProfitLoss 로 태깅해 최근 4분기 합이 비었고, 화면의 PER 이 '-' 로 나왔다(시총 상위 300종 중 20여 종)."""
+    m = {}
+    for t in tags:
+        for en, v in qseries(facts, [t]).items():
+            m.setdefault(en, v)
+    return m
+
+
+def _ni_gap(p):
+    """최근 4분기 순이익에 빈칸이 있고 새 규칙(ni_fill)으로 받은 적이 없는 캐시인가."""
+    try:
+        d = pd.read_csv(p)
+        return 'ni_fill' not in d.columns and bool(d.sort_values('period_end').netinc.tail(4).isna().any())
+    except Exception:
+        return False
+
+
 def rev_series(facts):
     """매출 전용 qseries — 가장 먼저 나온 공시 안에서 us_revenue 규칙으로 고르고, 4분기는 같은 항목끼리 뺀다."""
     tags = us_revenue.tags_for(facts.get('cik'), REV)
@@ -402,7 +425,7 @@ def fetch_fund(sym, cik):
     p = os.path.join(CACHE, f"fq_{sym}.csv")
     # 최신 분기 말 + 다음 분기(91일) + 대부분의 10-Q 제출(~30일) ≈ 120일.
     #   그 전에 다시 받아도 같은 내용이라 SEC 요청만 낭비한다.
-    if not _cache_due(p, "period_end", gap_days=120, need_cols=("equity", "liabilities", f"rev_rule{REV_RULE}")):
+    if not _cache_due(p, "period_end", gap_days=120, need_cols=("equity", "liabilities", f"rev_rule{REV_RULE}")) and not _ni_gap(p):
         return True
     raw = get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json", _sua())
     if not raw:
@@ -410,6 +433,7 @@ def fetch_fund(sym, cik):
     try:
         facts = json.loads(raw)
         ser = {k: (rev_series(facts) if k == 'revenue' else qseries(facts, v)) for k, v in TAGS.items()}
+        ni_all = filled_series(facts, NI_FILL)
         bs = {k: _inst(facts, v) for k, v in TAGS_INST.items()}      # 2026-11-22 재무상태표
         ends = sorted(ser['revenue'])
         if len(ends) < 8:
@@ -435,6 +459,7 @@ def fetch_fund(sym, cik):
                 if _v is not None and str(_v[1]) > str(fl):
                     r[_k] = None
             r[f'rev_rule{REV_RULE}'] = 1
+            r['ni_fill'] = ni_all[en][0] if en in ni_all else None
             rows.append(r)
         pd.DataFrame(rows).to_csv(p, index=False)
         return True
