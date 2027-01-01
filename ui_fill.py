@@ -116,8 +116,17 @@ def item_text(meta: dict, i: int) -> str:
     return f'{_months(a)} 현금 보유'
 
 
-@st.cache_resource(ttl=3600, show_spinner=False, max_entries=6)
+def _top(m: str) -> float:
+    """세 개 조합 파일이 바뀐 때. 기억해 둔 값의 열쇠에 넣어, 새 결과를 올리면 1시간을 기다리지 않고 바로 다시 읽는다(2027-01-01)."""
+    return os.path.getmtime(TOP3.format(m)) if os.path.exists(TOP3.format(m)) else 0.
+
+
 def load(m: str, band: str) -> dict | None:
+    return _load(m, band, _top(m))
+
+
+@st.cache_resource(ttl=3600, show_spinner=False, max_entries=6)
+def _load(m: str, band: str, top: float) -> dict | None:
     """낱개 성적. 배열은 디스크에 둔 채로 필요한 칸만 읽는다(mmap)."""
     d = fetch(m, band)
     if not d:
@@ -153,7 +162,7 @@ def way(w) -> str:
 
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=24)
-def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: tuple, sells: tuple, nf: int, rec: tuple, xr: tuple | None, lim: tuple = (None, None, 0), ver: str = VER) -> dict:
+def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: tuple, sells: tuple, nf: int, rec: tuple, xr: tuple | None, lim: tuple = (None, None, 0), ver: str = VER, top: float = 0.) -> dict:
     """고른 조건에 맞는 전략의 개수, 그림에 찍을 점, 목록. conds = 조건 번호 묶음들.
 
     점은 화면에서 겹치는 자리마다 하나만 남긴다(80만 개 × 8가지를 다 보내지 않는다). 개수는 전부 센 값이다.
@@ -544,7 +553,7 @@ def render(U, tsrc, market: str | None = None, bar=None):
         for m in mkts:
             L = load(m, bands[m])
             if L is None:
-                load.clear()
+                _load.clear()
                 st.warning(f'{U._mn(m)} {BANDS[m][bands[m]]} 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
             else:
                 Ls[m] = L
@@ -554,7 +563,7 @@ def render(U, tsrc, market: str | None = None, bar=None):
     conds, logic, od, cn, sell, txt = _pick(U, Ls)
     xr = (-12., 40.)
     with st.spinner('전략을 집계하는 중입니다'):
-        X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim) for m in mkts}
+        X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim, top=_top(m)) for m in mkts}
     n = sum(x['n'] for x in X.values())
     txt = ' · '.join(x for x in (txt, f'**조건 {nfi}개**' if nfi else '', f"**{'·'.join({'c5': '최근 5년', 'c3': '최근 3년'}[r] for r in rec)}도 지수 상회**" if rec else '',
                                   f'**연 수익률 {lim[0]}% 이상**' if lim[0] is not None else '', f'**낙폭 {lim[1]}% 이내**' if lim[1] is not None else '', f'**매도 {lim[2]}건 이상**' if lim[2] else '') if x)

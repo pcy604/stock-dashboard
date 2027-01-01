@@ -23,9 +23,9 @@ def lab(tmp_path, monkeypatch):
     for k, v in one.items():
         np.save(d / f'one_{k}.npy', np.array(v))
     monkeypatch.setattr(F, 'STORE', str(tmp_path))
-    F.load.clear()
+    F._load.clear()
     yield F.load('KR', 'b0')
-    F.load.clear()
+    F._load.clear()
 
 
 def go(*a, **k):
@@ -84,3 +84,11 @@ def test_팩터_관계는_고른_보유_기간으로_줄_세운다():
     assert g(13, False, None, 9, 1) == [('dy', '5% 이상'), ('per', '0~5')]          # 팩터마다 하나, 5종목 미만과 RS 는 빠진다
     assert g(13, True, None, 9, 1) == [('per', '0~5')] and g(52, True, None, 9, 1) == [('per', '5~10')]
     assert g(26, False, None, 9, -1) == [('dy', '5% 이상')] and g(13, False, '수급', 9, 1) == []
+
+
+def test_세_개_조합_파일이_바뀌면_바로_다시_읽는다(lab, monkeypatch):
+    """새 결과를 배포했는데 화면이 최대 1시간 동안 옛 값을 보인 일(2027-01-01)."""
+    a = F.load('KR', 'b0')
+    assert F.load('KR', 'b0') is a
+    monkeypatch.setattr(F, '_top', lambda m: 123.)
+    assert F.load('KR', 'b0') is not a
