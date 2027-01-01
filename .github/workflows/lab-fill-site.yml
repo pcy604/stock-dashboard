@@ -1,0 +1,39 @@
+# 연구실 화면용 낱개 성적(조건 1·2개 전부 × 담는 방법 8가지). quant-panel 릴리스에 lab_fill_* 로 올린다(기존 파일은 건드리지 않는다). 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-fill-site
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-fill-site.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  Q: /home/runner/w/q
+  CLEAN: '1'
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: [{m: KR, b: "", k: all}, {m: US, b: "", k: all}, {m: KR, b: "0 500", k: b0}, {m: KR, b: "500 1000", k: b1}, {m: KR, b: "1000 3000", k: b2}, {m: KR, b: "3000 6000", k: b3}, {m: KR, b: "6000 10000", k: b4}, {m: KR, b: "10000 100000", k: b5}, {m: KR, b: "100000 1e12", k: b6}, {m: US, b: "0 3", k: b0}, {m: US, b: "3 10", k: b1}, {m: US, b: "10 30", k: b2}, {m: US, b: "30 100", k: b3}, {m: US, b: "100 1e12", k: b4}]
+    env: {M: '${{ matrix.m }}', X: 'lab_fill_${{ matrix.m }}_${{ matrix.k }}_v1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - name: 재기
+        run: |
+          set -eo pipefail; T=$GITHUB_WORKSPACE/research/lab_rules/tri; mkdir -p $Q; cd /home/runner/w
+          if [ -n "${{ matrix.b }}" ]; then export BAND="${{ matrix.b }}"; A="52734932331 -n F_$M"; else A="52699526833 -n Q"; fi
+          for i in 1 2 3 4 5; do gh run download $A -D $Q && break; sleep 30; done; cp $T/S_$M.* $Q/; ls -la $Q
+          python -u -W ignore $T/site.py $X; cd $X; ls -la; zip -q -9 ../$X.zip *; ls -la ../$X.zip
+      - uses: actions/upload-artifact@v4
+        with: {name: '${{ env.X }}', path: '/home/runner/w/*.zip', retention-days: 30, overwrite: true}
+      - name: 올리기
+        run: for i in 1 2 3 4 5; do gh release upload quant-panel /home/runner/w/$X.zip --clobber && exit 0; sleep 30; done; exit 1
