@@ -87,6 +87,9 @@ def test_holiday_short_last_week_counted_once_week_is_over():
     d = daily('2026-12-07', '2026-12-24')
     assert str(LB.to_weekly(d, now='2026-12-27').index[-1].date()) == '2026-12-21'
     assert str(LB.to_weekly(d, now='2026-12-24 12:00').index[-1].date()) == '2026-12-14'   # 아직 그 주 안
+    for thu, sat, mon in (('2026-12-31', '2027-01-02', '2026-12-28'), ('2027-03-25', '2027-03-27', '2027-03-22'),      # 신정 · 성금요일
+                          ('2027-06-17', '2027-06-19', '2027-06-14'), ('2027-12-23', '2027-12-25', '2027-12-20')):    # 노예해방일·성탄절이 토요일 → 금요일 대체 휴장
+        assert str(LB.to_weekly(daily('2026-12-07', thu), now=sat).index[-1].date()) == mon
     n = daily('2026-11-02', '2026-11-19')                         # 보통 주에 금요일 봉만 안 왔다 — 여전히 버린다
     assert str(LB.to_weekly(n, now='2026-11-21').index[-1].date()) == '2026-11-09'
 

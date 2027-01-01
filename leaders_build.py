@@ -271,11 +271,11 @@ def to_weekly(d, now=None):
 
 
 def _fri_closed(fri) -> bool:
-    """한국·미국이 함께 쉬는 금요일 — 성탄·신정, 미국 성금요일. 그 밖의 금요일 결측은 '아직 안 옴'으로 본다
+    """미국이 쉬는 금요일(정기 휴장과 대체 휴장 — 2027-06-18·12-24 처럼 휴일이 토요일이면 금요일에 쉰다). 그 밖의 금요일 결측은 '아직 안 옴'으로 본다
     (11-07·11-14 토 새벽 1/3 종목이 금요일 봉 없이 왔다 — 그걸 목요일 종가 주봉으로 받으면 틀린다)."""
-    from dateutil.easter import easter
+    from tools.us_days import holidays
     f = pd.Timestamp(fri).date()
-    return (f.month, f.day) in ((12, 25), (1, 1)) or f == easter(f.year) - pd.Timedelta(days=2).to_pytimedelta()
+    return f in holidays(f.year)
 
 
 # ─────────────────── 2) 재무 + 공시일 (EDGAR) ───────────────────
