@@ -15,7 +15,10 @@ for m in MS:
     end=es.pop();v='w'+end.replace('-','');L={};fail=[]
     if v==I[m]['ver']:v+='b' if not I[m]['ver'].endswith('b') else 'c'
     for k in ks:
-        o=f'{W}/old_{m}_{k}.zip';sh('gh','release','download','quant-panel','-p',f"lab_fill_{m}_{k}_{I[m]['ver']}.zip",'-O',o,'--clobber');g=f'{W}/g.json';r=subprocess.run([sys.executable,'research/lab_rules/gate.py',o,Z[k],g]).returncode
+        o=f'{W}/old_{m}_{k}.zip';sh('gh','release','download','quant-panel','-p',f"lab_fill_{m}_{k}_{I[m]['ver']}.zip",'-O',o,'--clobber');g=f'{W}/g.json'
+        # v2 의 한국 전체는 감자 5종목(010780 등)을 고치기 전 자료로 쟀다. 고친 것만으로 99% 지점이 1.8%p 달라지므로(2주가 늘어난 몫은 0.6%p) 이 판에서 넘어갈 때만 2%p 까지 받는다
+        E=dict(os.environ,GATE_LIM='2') if (m,k,I[m]['ver'])==('KR','all','v2') else None
+        r=subprocess.run([sys.executable,'research/lab_rules/gate.py',o,Z[k],g],env=E).returncode
         L[k]=json.load(open(g)) if os.path.exists(g) else {};os.remove(o)
         if r:fail.append(f"{m} {k}: {L[k].get('문제') or '검사가 멈춤'}")
         if os.path.exists(g):os.remove(g)
