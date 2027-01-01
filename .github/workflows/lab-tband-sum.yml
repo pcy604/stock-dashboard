@@ -1,0 +1,39 @@
+# 시총 구간마다 상위 전략 정리·검산·비용 2배와 4배(2027-01-01). 요약만 커밋한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-tband-sum
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-tband-sum.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  Q: /home/runner/w/q
+  CLEAN: '1'
+jobs:
+  fin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        include: [{m: KR, b: "0 500", k: 0}, {m: KR, b: "500 1000", k: 1}, {m: KR, b: "1000 3000", k: 2}, {m: KR, b: "3000 6000", k: 3}, {m: KR, b: "6000 10000", k: 4}, {m: KR, b: "10000 100000", k: 5}, {m: KR, b: "100000 1e12", k: 6}, {m: US, b: "0 3", k: 0}, {m: US, b: "3 10", k: 1}, {m: US, b: "10 30", k: 2}, {m: US, b: "30 100", k: 3}, {m: US, b: "100 1e12", k: 4}]
+    env: {M: '${{ matrix.m }}', BAND: '${{ matrix.b }}', TAG: '_b${{ matrix.k }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - name: 정리와 검산
+        run: |
+          set -eo pipefail; W=/home/runner/w; T=$GITHUB_WORKSPACE/research/lab_rules/tri; O=$GITHUB_WORKSPACE/research/lab_rules/out/band; mkdir -p $Q $W/t $O
+          for i in 1 2 3 4 5; do gh run download 52734932331 -n F_$M -D $Q && break; sleep 30; done; cp $T/S_$M.* $Q/; ls -la $Q
+          cd $W; X=${M}${TAG}; python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_$X.txt; python -W ignore $T/bx.py | grep -E '^없음|^같은' >> $O/t3k_$X.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_$X.txt || true; grep -h Error k?.txt && exit 1; wc -l $O/*.txt
+      - name: 커밋
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out/band; git commit -m "정리: 시총 구간 ${M}$TAG(빈자리마다 채우는 방식)"
+          for i in $(seq 15); do git pull --rebase && git push && exit 0; sleep $((RANDOM%15+3)); done; exit 1

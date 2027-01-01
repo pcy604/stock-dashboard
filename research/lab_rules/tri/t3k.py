@@ -1,6 +1,7 @@
-import os,sys;T='/tmp/claude-0/s/669558434916/scratchpad/wt_rules/research/lab_rules/tri/';sys.path.insert(0,T);exec(open(T+'core3.py').read().replace("os.path.abspath(__file__)","T+'x'"))
+# 상위 조합 정리. M Q [BAND TAG CLEAN] python t3k.py → t3k_<시장><TAG>.json
+import os,sys;T=os.path.dirname(os.path.abspath(__file__))+'/';sys.path.insert(0,T);TG=os.environ.get('TAG','');FD='band' if TG else 'tri';exec(open(T+'core3.py').read())
 F=lambda i:np.unpackbits(A[i].view('uint8'),axis=1,bitorder='little')[:,:N_].astype(bool);N_=z['C'].shape[1];ST=json.load(open(T+f'S_{m}.json'))
-q=np.load(T+f'../out/tri/f3_{m}.npz');P5=q['P'];r5=q['res'].astype(float);x5=q['x'].astype(float);W2=q['W2'];H=q['H']
+q=np.load(T+f'../out/{FD}/f3_{m}{TG}.npz');P5=q['P'];r5=q['res'].astype(float);x5=q['x'].astype(float);W2=q['W2'];H=q['H']
 def nm(t):
     k,a,b=IT[t]
     if k=='C':return f'{R[a][0]}[{R[a][2]}]'
@@ -22,6 +23,7 @@ def top(t,k,s,n=5):
         a=b[i];w=W2[a];o.append((P5[i].tolist(),w.tolist()));print(nam(P5[i]),'|',('큰','작')[w[0]],(0,5,10,20,30,50)[w[1]],EN[(w[2],w[3])],f"| {c[i,a]:.1f}({cl[i,a]:.1f}~{ch[i,a]:.1f})/{dl[i,a]:.0f} 5y{y5[i,a]:.1f} 3y{y3[i,a]:.1f} 지수{I[i,a,0]:.1f}/{I[i,a,1]:.0f} 5y{x5[i,a,6]:.1f} 3y{x5[i,a,7]:.1f}|시작{str(z['D'][int(x5[i,a,3])])[:4]} 매도{x5[i,a,0]:.0f} 투자{x5[i,a,1]*W/(W-x5[i,a,3]):.2f} 종목{x5[i,a,2]*W/(W-x5[i,a,3]):.1f} 이긴해{x5[i,a,4]:.0f}/{x5[i,a,5]:.0f} 90방법{(c[i]>I[i,:,0]).mean():.0%} 유지{keep(P5[i]):.0%}")
     OUT[t]=o
 if __name__=='__main__':
+    if TG:assert str(q['IT'])==json.dumps(IT);nu=q['nu'];print('종목 수 평균·처음·끝',round(float(nu.mean())),int(nu[0]),int(nu[-1]),'지수와 차이(10·25·50·75·90% 자리) 수익',np.round(q['med'].mean(0)[:,0],1).tolist(),'낙폭',np.round(q['med'].mean(0)[:,1],1).tolist())
     print(m,'잰 것',q['cnt'][:,1].sum(),q['cnt'][0,0],'빠진 조각',q['miss'],'이긴 방법 수별',H[:,0].tolist(),'낙폭까지',H[:,1].tolist())
     top('수익',ok,cl);top('낙폭',be,dl);top('종합',g,c/-dl);top('수익 긴',ok&full,cl);top('낙폭 긴',be&full,dl);top('종합 긴',g&full,c/-dl)
-    json.dump(OUT,open(f't3k_{m}.json','w'),ensure_ascii=False,default=int)
+    json.dump(OUT,open(f't3k_{m}{TG}.json','w'),ensure_ascii=False,default=int)

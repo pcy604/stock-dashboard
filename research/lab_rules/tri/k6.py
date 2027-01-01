@@ -1,4 +1,4 @@
-exec(open('/tmp/claude-0/s/669558434916/scratchpad/gr/dp/t3k.py').read().split("if __name__=='__main__'")[0])
+import os,sys;_T=os.path.dirname(os.path.abspath(__file__))+'/';exec(open(_T+'t3k.py').read().split("if __name__=='__main__'")[0])
 O,C_,L_,F_,dead=[z[k] for k in('O','C','L','F','dead')];fs,fe,fd=z['fs'],z['fe'],z['fd'];st_=z['st'];mo=z['mo'];TR={1:10,2:15,3:20,4:25,5:30};HO={1:4,3:13,4:26,5:52};bl=z['bl']
 on=lambda g,t:bool(st_[g,t]) if g<nS else not st_[g-nS,t]
 def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 쉬운 계산기: 금요일 종가로 정하고 다음 주 시가에 산다
@@ -48,7 +48,7 @@ def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 �
     return eq,pnl
 wn=lambda e,s:[float(x) for x in win(np.asarray(e,float),s)]
 
-CLEAN=True;K_=int(sys.argv[1]);TT=json.load(open(f't3k_{m}.json'));AL=[];
+CLEAN=True;K_=int(sys.argv[1]);TT=json.load(open(f't3k_{m}{TG}.json'));AL=[];
 for l in TT:
     for p,w in TT[l]:
         if (p,w) not in AL:AL.append((p,w))
@@ -60,11 +60,11 @@ for p,w in AL[K_::3]:
     r=sp[1].copy();r[0],r[1]=w[0],w[1];r[2:4]=0;r[w[2]]=w[3]
     def go(X,ss_,c_):
         E=np.zeros((len(X),W));Z.run(X,1,np.repeat(r[None],len(X),0),D,c_,ss_,ye,np.zeros((len(X),6)),np.full((len(X),NY),np.nan),np.zeros((len(X),NY)),E);return E
-    sv=np.array([s0+k for k in Ks]);E_=go(CB,sv,cost);a=np.array([wn(E_[i],sv[i]) for i in range(LL)]);I_=np.array([wn(ix,q) for q in sv]);E2=go(CA,np.array([s0]),2*cost)
+    sv=np.array([s0+k for k in Ks]);E_=go(CB,sv,cost);a=np.array([wn(E_[i],sv[i]) for i in range(LL)]);I_=np.array([wn(ix,q) for q in sv]);E2=go(CA,np.array([s0]),2*cost);E4=go(CA,np.array([s0]),4*cost)
     se,pn=slow(p,w,s0) if not rl_ else (E[0],{0:1,1:1,2:1});top3=sorted(pn,key=lambda j:-pn[j])[:3];x3=wn(slow(p,w,s0,ban=top3)[0],s0) if not rl_ else (np.nan,np.nan)
     sub=[]                                             # 조건을 하나씩 뺐을 때(같은 담는 방법, 같은 시작 주)
-    for q,lb in(((p[0],p[1],p[2],-1),nm(p[3])),)+((((p[0],p[3],0,-1),nm(p[1])),((p[1],p[3],0,-1),nm(p[0]))) if not p[2] else ()):
-        q=list(q);q[:2]=sorted(q[:2]);x=measure([spec3(q)],wy1)[5];sub.append((lb,g(wn(x[0],s0))))
-    RES_[str((p,w))]=dict(n=nam(p),c=base,slow=wn(se,s0),cost2=wn(E2[0],s0),x3=x3,beat=float((a[:,0]>I_[:,0]).mean()),worst=float(a[:,1].min()),sub=sub);x=RES_[str((p,w))]
-    print(nam(p),w,'|',g(base),'검산',g(x['slow']),'(규칙 있어 생략)' if rl_ else '','| 비용2배',g(x['cost2']),'| 3종목 뺌',g(x3),f"| 새 시작 {LL}번 이김 {x['beat']:.0%} 최악 {x['worst']:.0f} | 빼면",'; '.join(f'{a_}: {b_}' for a_,b_ in sub),flush=True)
-json.dump(RES_,open(f'k6_{m}_{K_}.json','w'),ensure_ascii=False,default=float)
+    for q,lb in((((p[0],-1,0,-1),nm(p[1])),((p[1],-1,0,-1),nm(p[0]))) if p[1]>=0 else ()) if p[3]<0 else ((((p[0],p[1],p[2],-1),nm(p[3])),)+((((p[0],p[3],0,-1),nm(p[1])),((p[1],p[3],0,-1),nm(p[0]))) if not p[2] else ())):
+        q=list(q);q[:2]=sorted(q[:2]) if q[1]>=0 else q[:2];x=measure([spec3(q)],wy1)[5];sub.append((lb,g(wn(x[0],s0))))
+    RES_[str((p,w))]=dict(n=nam(p),c=base,slow=wn(se,s0),cost2=wn(E2[0],s0),cost4=wn(E4[0],s0),x3=x3,beat=float((a[:,0]>I_[:,0]).mean()),worst=float(a[:,1].min()),sub=sub);x=RES_[str((p,w))]
+    print(nam(p),w,'|',g(base),'검산',g(x['slow']),'(규칙 있어 생략)' if rl_ else '','| 비용2배',g(x['cost2']),'4배',g(x['cost4']),'| 3종목 뺌',g(x3),f"| 새 시작 {LL}번 이김 {x['beat']:.0%} 최악 {x['worst']:.0f} | 빼면",'; '.join(f'{a_}: {b_}' for a_,b_ in sub),flush=True)
+json.dump(RES_,open(f'k6_{m}{TG}_{K_}.json','w'),ensure_ascii=False,default=float)
