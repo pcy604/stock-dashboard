@@ -1,0 +1,39 @@
+# 세 개 조합 2단계를 다시 잰다: 측정 시작 주 전에는 사지 않는 기준(CLEAN)으로 모은 1단계 결과(53078704270)에서 상위를 다시 뽑고 정리·검산까지. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-tri-refin
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-tri-refin.yml']
+permissions:
+  contents: write
+  actions: read
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  Q: /home/runner/w/q
+  CLEAN: '1'
+jobs:
+  fin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: {include: [{M: KR, N: 8}, {M: US, N: 40}]}
+    env: {M: '${{ matrix.M }}', NUMBA_NUM_THREADS: '4'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - name: 상위 조합 다시 재기·정리·검산
+        run: |
+          set -eo pipefail; W=/home/runner/w; T=$GITHUB_WORKSPACE/research/lab_rules/tri; O=$GITHUB_WORKSPACE/research/lab_rules/out/tri; mkdir -p $Q $W/t
+          for i in 1 2 3 4 5; do gh run download 52699526833 -n Q -D $Q && break; sleep 30; done; cp $T/S_* $Q/
+          for i in 1 2 3 4 5; do gh run download 53078704270 -p "s3_${M}_*" -D $W/t && break; rm -rf $W/t; sleep 30; done
+          cd $W; python -u -W ignore $T/fin3.py $W/t ${{ matrix.N }} $O
+          python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_$M.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_$M.txt || true; grep -h Error k?.txt && exit 1; wc -l $O/*.txt
+      - name: 커밋
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out/tri; git commit -m "요약: 세 개 조합 $M(측정 시작 주 전 매수 금지 반영)"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1
