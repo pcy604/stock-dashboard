@@ -1,5 +1,5 @@
 {
- "asof": "2026-12-31",
+ "asof": "2027-01-01",
  "sleeves": {
   "KR": {
    "n": 8,
@@ -78,13 +78,7 @@
      "added": false
     }
    ],
-   "ytd": {
-    "pct": -1.73,
-    "basis": "since",
-    "base_date": "2026-12-07",
-    "asof": "2026-12-30",
-    "points": 7
-   }
+   "ytd": null
   },
   "US": {
    "n": 0,
@@ -94,13 +88,7 @@
   }
  },
  "note": "금액은 공개하지 않는다 — 비율과 종목만",
- "ytd": {
-  "pct": -1.73,
-  "basis": "since",
-  "base_date": "2026-12-07",
-  "asof": "2026-12-30",
-  "points": 7
- },
+ "ytd": null,
  "ytd_note": "",
  "avg_ret_pct": -1.55,
  "win_n": 3
