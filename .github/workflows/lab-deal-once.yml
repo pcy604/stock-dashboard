@@ -1,0 +1,21 @@
+name: lab-deal-once
+on: {push: {branches: [claude/lab-deal-once]}}
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {m: [KR, US], f: ['0', '1']}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas pyarrow
+      - run: |
+          set -eo pipefail; M=${{ matrix.m }}; F=${{ matrix.f }}; V=$(python -c "import json;print(json.load(open('data/research/lab_fill_info.json'))['$M']['ver'])")
+          gh run download 53110468858 -n L${F}_$M -D q; gh release download quant-panel -p lab_panel_$M.parquet -D n
+          Z=lab_deal_${M}_${F}_$V.zip; python research/lab_rules/deal.py $M q n/lab_panel_$M.parquet $Z
+          if [ $F = 0 ]; then K="all"; elif [ $M = KR ]; then K="b0 b2 b6"; else K="b0 b2 b4"; fi
+          for k in $K; do gh release download quant-panel -p lab_fill_${M}_${k}_$V.zip -D s; python research/lab_rules/deal_check.py $Z s/lab_fill_${M}_${k}_$V.zip 200; done
+          gh release upload quant-panel $Z --clobber; ls -la $Z
