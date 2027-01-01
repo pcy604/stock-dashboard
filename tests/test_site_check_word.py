@@ -23,7 +23,8 @@ def _at(minutes):
 @pytest.mark.parametrize('rec, warn', [
     (dict(at=_at(20), results=[dict(item='a', ok=True)]), False),
     (dict(at=_at(20), results=[dict(item='a', ok=False)]), True),
-    (dict(at=_at(200), results=[dict(item='a', ok=True)]), True),
+    (dict(at=_at(11 * 60), results=[dict(item='a', ok=True)]), False),      # 실제 점검 간격 최대 10.6시간(최근 65회)
+    (dict(at=_at(13 * 60), results=[dict(item='a', ok=True)]), True),
     ({}, True)])
 def test_word_only_when_wrong_or_stopped(rec, warn):
     assert bool(_word(rec)) is warn

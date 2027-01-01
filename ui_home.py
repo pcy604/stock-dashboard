@@ -1245,11 +1245,34 @@ def last_session(now) -> str:
     return str(d)
 
 
+SOLAR_CLOSED = ('01-01', '03-01', '05-01', '05-05', '08-15', '10-03', '10-09', '12-25', '12-31')   # 날짜가 정해진 휴장일(설·추석·대체공휴일은 거래일 기록으로 가린다)
+
+
+def last_open(now, flow: dict | None = None) -> str:
+    """last_session 에서 휴장일을 뺀 것(2027-01-01 — 12-31 휴장을 거래일로 세어 '갱신 지연'이 잘못 떴다).
+    거래일 기록 = results/kr_flow.json 의 코스피 수급 날짜. 그날 18시 뒤에 받은 기록에도 날짜가 없으면 장이 서지 않은 날이다."""
+    import datetime as _dt
+    d = _dt.date.fromisoformat(last_session(now))
+    try:
+        if flow is None:
+            flow = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'results', 'kr_flow.json'), encoding='utf-8'))
+        days = {str(r.get('date'))[:10] for r in flow['investor']['KOSPI']}
+        seen = _dt.datetime.strptime(flow['generated'][:16], '%Y-%m-%d %H:%M')
+    except Exception:
+        days, seen = set(), _dt.datetime.min
+    for _ in range(12):
+        known = bool(days) and str(d) not in days and seen >= _dt.datetime.combine(d, _dt.time(18))
+        if d.weekday() < 5 and str(d)[5:] not in SOLAR_CLOSED and not known:
+            break
+        d -= _dt.timedelta(days=1)
+    return str(d)
+
+
 def date_items(now, kr: str, us: str, plan: str, bot: str | None = None) -> list[tuple]:
     """홈 '기준 시각' 한 줄(2026-11-12) — 상자마다 흩어진 날짜를 한 곳에. (라벨, 값, 낡음 여부).
     낡음 = 한국 종가가 마지막 장보다 앞 / 계획표가 8일+ / 봇이 평일 09:20 이후인데 오늘 안 돎."""
     import datetime as _dt
-    ls = last_session(now)
+    ls = last_open(now)
     today = str(now.date())
     kr10, pl10, bt10 = str(kr or '')[:10], str(plan or '')[:10], str(bot or '')[:10]
     try:
@@ -1266,7 +1289,7 @@ def date_items(now, kr: str, us: str, plan: str, bot: str | None = None) -> list
 
 def base_line(kr: str, us: str, now, warn: str = '') -> None:
     """기준 날짜 한 줄(2026-12-22 차니 — 공개는 이것만). 한국 종가가 마지막 장보다 앞이면 늦었다고 말한다."""
-    old = not kr or str(kr)[:10] < last_session(now)
+    old = not kr or str(kr)[:10] < last_open(now)
     note = ' · ⚠️ 갱신 지연' if old else ''
     _html(CSS + f"<div class='hm'><div class='hm-date'>한국 {_e(str(kr or '-')[5:10])} · 미국 {_e(str(us or '-')[5:10])} 종가 기준{note}{f' · {_e(warn)}' if warn else ''}</div></div>")
 

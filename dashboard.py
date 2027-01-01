@@ -9310,7 +9310,7 @@ def _site_check_state():
     except Exception:
         at = None
     now = pd.Timestamp.now(tz='Asia/Seoul').tz_localize(None)
-    dead = at is None or (now - at) > pd.Timedelta(hours=2, minutes=30)
+    dead = at is None or (now - at) > pd.Timedelta(hours=12)       # 매시 예약이지만 GitHub 이 미뤄 실제 간격은 중앙 4.6·최대 10.6시간(최근 65회, 2027-01-01)
     bad = [r for r in d.get('results', []) if not r.get('ok')]
     return at, dead, bad
 
@@ -9328,7 +9328,7 @@ def _site_check_line():
         return
     at, dead, bad = _site_check_state()
     if dead:
-        st.caption("🔒 ⚪ **실사이트 검증 기록 없음/2시간 넘게 멈춤** — 점검기가 멈췄을 수 있습니다.")
+        st.caption("🔒 ⚪ **실사이트 검증 기록 없음/12시간 넘게 멈춤** — 점검기가 멈췄을 수 있습니다.")
     elif bad:
         st.caption(f"🔒 🔴 **실사이트 검증 {at:%m-%d %H:%M} KST — 불일치 {len(bad)}건**: " +
                    ' · '.join(f"{r['item']}({r.get('why', '')})" for r in bad[:4]) + (' …' if len(bad) > 4 else ''))

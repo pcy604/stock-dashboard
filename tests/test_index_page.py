@@ -90,3 +90,14 @@ def test_site_check_reads_the_index_page_and_its_canary_works():
     s = S.parse_index(f'코스피\n밸류에이션\nPER 거래소 · 26.12\n{per:.1f}배\n2000년 이후\nPBR 거래소 · 26.12\n{pbr:.2f}배\n')
     assert all(x['ok'] for x in S.compare_index(s, LONG)) and S.canary_index(s, LONG) == []
     assert not any(x['ok'] for x in S.compare_index(S.parse_index('빈 화면'), LONG))
+
+
+def test_휴장일은_갱신_지연으로_세지_않는다():
+    import datetime as dt
+    import ui_home as U
+    f = lambda gen, *d: dict(generated=gen + ' KST', investor=dict(KOSPI=[dict(date=x) for x in d]))
+    at = lambda *a: dt.datetime(*a)
+    assert U.last_open(at(2027, 1, 1, 14, 0), f('2027-01-01 12:15', '2026-12-29', '2026-12-30')) == '2026-12-30'      # 12-31·1-1 휴장
+    assert U.last_open(at(2027, 1, 4, 9, 0), {}) == '2026-12-30'                                                     # 기록을 못 읽어도 정해진 휴장일은 안다
+    assert U.last_open(at(2027, 2, 9, 20, 0), f('2027-02-09 19:00', '2027-02-04', '2027-02-05')) == '2027-02-05'      # 설 연휴
+    assert U.last_open(at(2027, 1, 5, 20, 0), f('2027-01-05 12:00', '2027-01-04')) == '2027-01-05'                    # 그날 받은 기록이 아직 없으면 거래일로 본다 → 늦으면 늦었다고 말한다
