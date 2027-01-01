@@ -1,0 +1,70 @@
+"""빈자리마다 채우기 결과(ui_fill) — 작은 가짜 성적으로 세는 법과 이름을 확인한다."""
+import json
+
+import numpy as np
+import pytest
+
+import ui_fill as F
+
+META = dict(it=[['C', 0, 0], ['C', 1, 0], ['S', 0, 3], ['R', 11, 2], ['M', 1008, 0], ['C', 2, 0], ['R', 7, 1]],
+            R=[['per', '3', '5~10'], ['dy', '6', '5% 이상'], ['rs', '1', '0~10']], st=[['금리 아래', '금리 위']], nS=1,
+            w8=[[0, 3, 7, 3], [0, 3, 9, 5]], w90=[[0, 3, 7, 3], [1, 1, 9, 5]], ix={'0': [10., -50., 9., 8., '2004-08-02']}, end='2026-12-07')
+
+
+@pytest.fixture
+def lab(tmp_path, monkeypatch):
+    d = tmp_path / f'KR_b0_{F.VER}'
+    d.mkdir()
+    json.dump(META, open(d / 'meta.json', 'w'))
+    two = dict(p=[[0, -1, 0], [0, 1, 0], [1, 2, 1]], c=[[0, 0], [150, 100], [F.BAD, 300]], d=[[0, 0], [400, 503], [0, 200]], c5=[[0, 0], [100, 50], [0, 200]], c3=[[0, 0], [100, 50], [0, 200]], n=[[0, 0], [99, 99], [3, 99]], s=[0, 0, 0], u=[[0, 0], [15, 0], [0, 15]])
+    one = dict(p=[0], c=[[120, 90]], d=[[300, 600]], c5=[[95, 10]], c3=[[70, 10]], n=[[50, 50]], s=[0], u=[[7, 0]])
+    for k, v in two.items():
+        np.save(d / f'{k}.npy', np.array(v))
+    for k, v in one.items():
+        np.save(d / f'one_{k}.npy', np.array(v))
+    monkeypatch.setattr(F, 'STORE', str(tmp_path))
+    F.load.clear()
+    yield F.load('KR', 'b0')
+    F.load.clear()
+
+
+def go(*a, **k):
+    q = dict(conds=(), logic='AND', orders=(), counts=(), sells=(), nf=0, rec=(), xr=None)
+    q.update(k)
+    return F.collect.__wrapped__('KR', 'b0', *q.values())
+
+
+def test_기준_미달은_세지_않고_지수보다_나은_것만_따로_센다(lab):
+    x = go()
+    assert (x['n'], x['win']) == (5, 3)                       # 한 개짜리 2 + 두 개짜리 3(미달 1 제외)
+    assert x['by'] == {1: [2, 1], 2: [3, 2]}
+
+
+def test_52주_보유만_골라도_성적이_나온다(lab):
+    x = go(sells=((9, 5),))
+    assert (x['n'], x['win']) == (3, 1) and x['pts'] and x['ret'][0][0] == 30.
+
+
+def test_조건과_최근_성적으로_거른다(lab):
+    assert go(conds=((1,),))['n'] == 3
+    assert go(conds=((0,), (1,)))['n'] == 2
+    assert go(conds=((0,), (1,)), logic='OR')['n'] == 5
+    assert go(rec=('c3',))['n'] == 2                          # 지수보다 최근 3년이 나은 것
+    assert go(nf=2)['n'] == 3
+
+
+def test_이름(lab):
+    assert lab['text'] == ['PER 5~10배', '배당수익률 5% 이상', '금리 아래일 때 전부 현금', '오르면 더 삼(+10·20%)', '5~10월에는 사지 않고 현금', '', '']
+    assert F.name(lab, 2, 2) == '배당수익률 5% 이상 또는 금리 아래일 때 전부 현금'
+
+
+def test_받지_못하면_지어내지_않는다(tmp_path, monkeypatch):
+    monkeypatch.setattr(F, 'STORE', str(tmp_path))
+    monkeypatch.setattr(F, 'URL', 'file:///nope/{}_{}.zip')
+    assert F.fetch('US', 'b9') is None and not [p for p in tmp_path.iterdir()]
+
+
+def test_세_개_조합_파일은_사이트_번호표와_짝이_맞는다():
+    for m in ('KR', 'US'):
+        t = np.load(F.TOP3.format(m))
+        assert t['c'].shape == (676, 90) and len(t['P']) == 676 and len(json.loads(str(t['it']))) > 1000

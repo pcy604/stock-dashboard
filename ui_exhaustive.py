@@ -2357,7 +2357,8 @@ def _charts(D: dict, mkts: list, min_sell: int, tsrc, period: tuple = (None, Non
         v = pool()
     if none:
         #   0개는 성적이 나쁘다는 뜻이 아니라 미리 재 두지 않았다는 뜻이다. 지어내지 않는다.
-        st.caption('미리 측정해 둔 결과에는 이 조합이 없어 아래 산점도와 전략 목록은 표시되지 않습니다. 위의 계산 결과를 보면 됩니다.')
+        st.caption('미리 측정해 둔 결과에는 이 조합이 없어 아래 산점도와 전략 목록은 표시되지 않습니다. 위의 계산 결과를 보면 됩니다.'
+                   + (' 몇 주 동안 보유하고 파는 전략은 위 「종목을 바꾸는 방식」의 「빈자리마다 채우기」에서 산점도로 볼 수 있습니다.' if '보유 기간' in str(cond) else ''))
         return v[hit]
     #   팩터 개수별로 나눠 보기(2026-12-29 차니) — 고르면 산점도와 아래 목록이 함께 따른다
     st.markdown(f'#### 수익과 낙폭{_ptxt(period)}')
@@ -3963,6 +3964,14 @@ def render(tsrc, market: str | None = None):
     # ⚠️ 2026-12-21 — '연구 기록 · 과거 성적 · 권유 아님' 캡션은 **바깥 🔬 연구실 탭이 한 번** 적는다.
     #   여기서 또 적으면 같은 문장이 두 줄 연속으로 나온다(차니: 중복되는 내용 모두 합칠 것).
 
+    import ui_fill                               # 2027-01-01 차니 — 맨 위 = 수익률과 관계가 뚜렷했던 팩터, 그 아래 새 방식(빈자리마다 채우기) 결과
+    U = sys.modules[__name__]
+    ui_fill.relation(U, tsrc)
+    st.divider()
+    way = st.segmented_control('종목을 바꾸는 방식', ['빈자리마다 채우기', '정해진 주기마다 교체'], default='빈자리마다 채우기', key='exh_way', width='content') or '빈자리마다 채우기'
+    if way == '빈자리마다 채우기':
+        ui_fill.render(U, tsrc, market)
+        return
     _bind()                                      # p2 장부가 치워졌으면 보관본(archive_p2)으로
     old_run = (ACTIVE == ARCH)
     if old_run:
