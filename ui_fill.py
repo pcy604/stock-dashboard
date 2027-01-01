@@ -2,9 +2,9 @@
 """연구실 백테스트 결과 — '빈자리마다 채우기' 방식(2027-01-01 차니 "지금 연구실 UI에서 크게 안 바꿔도 될 듯").
 
 매주 빈자리만 조건에 맞는 종목으로 채우고, 종목마다 따로 판다(RS 는 조건·순서·매도 어디에도 쓰지 않는다).
-성적은 미리 잰 값을 읽기만 한다. 만드는 곳 = claude/lab-rules-run 의 research/lab_rules/tri/site.py(1·2개), fin3.py(3개 상위).
+성적은 미리 잰 값을 읽기만 한다. 만드는 곳 = claude/lab-rules-run 의 research/lab_rules/tri/site.py(1·2개), fin3.py(3·4개 상위).
   · 1·2개 조합: quant-panel 릴리스의 lab_fill_<시장>_<구간>_<판>.zip (낱개 성적 전부, 매주 토요일 lab-weekly 가 새로 잰다) — 처음 열 때 한 번 받는다
-  · 3개 조합: data/research/fill_top3_<시장>.npz (기준마다 상위를 모은 한국 672개·미국 669개 × 담는 방법 90가지)
+  · 3·4개 조합: data/research/fill_top3_<시장>.npz (기준마다 상위를 모은 조합 × 담는 방법 90가지. 조건 수는 P 의 다섯째 칸으로 나눈다)
 그래프 모양·색은 ui_exhaustive 와 같다(U = 그 모듈).
 """
 from __future__ import annotations
@@ -135,7 +135,7 @@ def item_text(meta: dict, i: int) -> str:
 
 
 def _top(m: str) -> float:
-    """세 개 조합 파일이 바뀐 때. 기억해 둔 값의 열쇠에 넣어, 새 결과를 올리면 1시간을 기다리지 않고 바로 다시 읽는다(2027-01-01)."""
+    """3·4개 조합 파일이 바뀐 때. 기억해 둔 값의 열쇠에 넣어, 새 결과를 올리면 1시간을 기다리지 않고 바로 다시 읽는다(2027-01-01)."""
     return os.path.getmtime(TOP3.format(m)) if os.path.exists(TOP3.format(m)) else 0.
 
 
@@ -158,7 +158,11 @@ def _load(m: str, band: str, top: float, ver_: str) -> dict | None:
     if band == 'all' and os.path.exists(TOP3.format(m)):
         t = np.load(TOP3.format(m))
         if str(t['it']) == json.dumps(meta['it']):           # 조건 번호가 같은 판일 때만 붙인다
-            src.append(dict(k=3, P=t['P'][:, [0, 1, 3]], orr=t['P'][:, 2] > 0, W=meta['w90'], row=None, **{q: t[q] for q in ('c', 'd', 'c5', 'c3', 'n', 's', 'u')}))
+            P = t['P']                                       # (조건, 조건, 또는, 조건[, 조건]) — 다섯째 칸이 -1 이면 조건 3개짜리
+            four = P[:, 4] >= 0 if P.shape[1] > 4 else np.zeros(len(P), bool)
+            for k, g, cols in ((3, ~four, [0, 1, 3]), (4, four, [0, 1, 3, 4])):
+                if g.any():
+                    src.append(dict(k=k, P=P[g][:, cols], orr=P[g, 2] > 0, W=meta['w90'], row=None, **{q: t[q][g] for q in ('c', 'd', 'c5', 'c3', 'n', 's', 'u')}))
     L = max(int(k) for k in meta['ix']) + 1
     ix = np.full((L, 4), np.nan)
     for k, v in meta['ix'].items():
@@ -172,7 +176,7 @@ def name(L: dict, k: int, row: int) -> str:
     if k == 1:
         return p[0]
     a = p[0] + (' 또는 ' if S['orr'][row] else ' + ') + p[1]
-    return a if k == 2 else (f'({a})' if S['orr'][row] else a) + ' + ' + p[2]
+    return a if k == 2 else ' + '.join([f'({a})' if S['orr'][row] else a, *p[2:]])
 
 
 def way(w) -> str:
@@ -330,7 +334,7 @@ def bar(U, market: str | None = None) -> dict:
     B['f'] = h.selectbox('팩터', ['', *fs], format_func=lambda x: NM[x][0] if x else '팩터 전체', key='rel_f', width=168, on_change=_set_f, **hide)
     B['g'] = None if B['f'] else h.selectbox('분류', ['', *GROUPS], format_func=lambda x: x or '분류 전체', key='rel_g', width=122, **hide) or None
     if fill:
-        B['nf'] = h.selectbox('조건 개수', [0, 1, 2, 3], format_func=lambda x: f'조건 {x}개' if x else '조건 개수 전체', key='fill_nf', width=142, **hide) or 0
+        B['nf'] = h.selectbox('조건 개수', [0, 1, 2, 3, 4], format_func=lambda x: f'조건 {x}개' if x else '조건 개수 전체', key='fill_nf', width=142, **hide) or 0
     with h.popover('상세 필터'):
         B['h'] = st.segmented_control('팩터와 수익률 — 보유 기간', list(HOLD), default=13, format_func=lambda x: f'{x}주', key='rel_h', width='content') or 13
         B['sc'] = None if B['f'] else st.segmented_control('팩터와 수익률 — 표시 구간', ['기준 통과 구간', '모든 구간'], default='모든 구간' if msel == U.MK['US'] else '기준 통과 구간', key=f'rel_ok_{msel}', width='content') or '모든 구간'
@@ -452,7 +456,7 @@ def _deals(L: dict, m: str, a: tuple, at: str):
             T, eq, _ = _deal(m, L['meta'].get('band') or '', ver(m), it, bool(S['orr'][a[3]]), tuple(int(x) for x in S['W'][a[4]]), int(S['s'][a[3]]))
     except Exception as e:
         return st.warning(str(e) if isinstance(e, (OSError, ValueError)) and str(e) else f'매매 내역을 계산하지 못했습니다 — {type(e).__name__}')
-    st.markdown('**백테스트 매매 내역**' + (' · 첫 번째 시작 시점 기준' if a[2] == 3 else ''))
+    st.markdown('**백테스트 매매 내역**' + (' · 첫 번째 시작 시점 기준' if a[2] >= 3 else ''))
     if not len(T):
         return st.caption('매매가 없습니다.')
     UQ._trades(T, eq, m, lambda _, asof=None: table_ui.src('수시 편입 방식 백테스트 · 수익률은 거래 비용 차감 전', asof), key=f'fill_deal_{at}_{m}')

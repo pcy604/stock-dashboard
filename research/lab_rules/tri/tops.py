@@ -4,7 +4,7 @@ import sys;FI,FO=sys.argv[1:3];LIM=int(sys.argv[3]) if len(sys.argv)>3 else 0
 import os;exec(open(os.path.dirname(os.path.abspath(__file__))+'/core3.py').read());assert CLEAN
 with np.load(FI) as f:old={k:f[k] for k in f.files}
 key=lambda t:(t[0],tuple(R[t[1]][:3]) if t[0]=='C' else t[1],t[2]);oi=json.loads(str(old['it']));IL=[list(map(lambda v:v.item() if hasattr(v,'item') else v,t)) for t in IT];at={key(t):i for i,t in enumerate(IL)}
-P3=old['P'].astype(int);mp=np.array([at.get(key(t),-9) for t in oi]+[-1]);P3[:,[0,1,3]]=mp[P3[:,[0,1,3]]];assert (P3>-9).all(),'없어진 조건이 있다'     # 조건 번호가 바뀌었으면 새 번호로
+P3=old['P'].astype(int);mp=np.array([at.get(key(t),-9) for t in oi]+[-1]);cl=[i for i in range(P3.shape[1]) if i!=2];P3[:,cl]=mp[P3[:,cl]];assert (P3>-9).all(),'없어진 조건이 있다'     # 조건 번호가 바뀌었으면 새 번호로
 if LIM:P3=P3[:LIM]
 W90=np.array([(o,c,a,b) for o in(0,1) for c in(1,2,3,4,5) for a,b in((7,1),(7,2),(7,3),(7,4),(7,5),(9,1),(9,3),(9,4),(9,5))]);KS=(0,1,2,3,5,8,13,21,26,34,39,47);n=len(P3);r=np.zeros((n,90,12,4));x=np.zeros((n,90,4));b=np.zeros((n,4));T0=time.time()
 for i in range(0,n,16):
