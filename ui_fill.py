@@ -4,7 +4,7 @@
 매주 빈자리만 조건에 맞는 종목으로 채우고, 종목마다 따로 판다(RS 는 조건·순서·매도 어디에도 쓰지 않는다).
 성적은 미리 잰 값을 읽기만 한다. 만드는 곳 = claude/lab-rules-run 의 research/lab_rules/tri/site.py(1·2개), fin3.py(3개 상위).
   · 1·2개 조합: quant-panel 릴리스의 lab_fill_<시장>_<구간>_v1.zip (낱개 성적 전부) — 처음 열 때 한 번 받는다
-  · 3개 조합: data/research/fill_top3_<시장>.npz (기준마다 상위를 모은 676개 × 담는 방법 90가지)
+  · 3개 조합: data/research/fill_top3_<시장>.npz (기준마다 상위를 모은 한국 672개·미국 669개 × 담는 방법 90가지)
 그래프 모양·색은 ui_exhaustive 와 같다(U = 그 모듈).
 """
 from __future__ import annotations

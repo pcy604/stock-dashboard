@@ -11377,23 +11377,23 @@
 },
 "deep.KR.h.d1.c": {
 "src": "report/data/deep.json",
-"v": 13.03
+"v": 13.09
 },
 "deep.KR.h.d1.c5": {
 "src": "report/data/deep.json",
-"v": 18.4
+"v": 21.09
 },
 "deep.KR.h.d1.ch": {
 "src": "report/data/deep.json",
-"v": 14.19
+"v": 14.48
 },
 "deep.KR.h.d1.cl": {
 "src": "report/data/deep.json",
-"v": 12.78
+"v": 12.84
 },
 "deep.KR.h.d1.dl": {
 "src": "report/data/deep.json",
-"v": -10.78
+"v": -10.41
 },
 "deep.KR.h.d1.ic": {
 "src": "report/data/deep.json",
@@ -11405,19 +11405,19 @@
 },
 "deep.KR.h.d1.keep": {
 "src": "report/data/deep.json",
-"v": "56%"
+"v": "75%"
 },
 "deep.KR.h.d1.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 변화 80~90% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "공매도 잔고 변화 50~60% + 미국 실업률 12개월 평균 아래이면 전부 현금"
 },
 "deep.KR.h.d1.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 50종목, 고점 대비 15% 하락"
+"v": "시총 큰 순, 30종목, 고점 대비 15% 하락"
 },
 "deep.KR.h.d1.x2": {
 "src": "report/data/deep.json",
-"v": 11.36
+"v": 11.34
 },
 "deep.KR.h.d1.yr": {
 "src": "report/data/deep.json",
@@ -11425,31 +11425,31 @@
 },
 "deep.KR.h.d2.beat": {
 "src": "report/data/deep.json",
-"v": 100.0
+"v": 90.0
 },
 "deep.KR.h.d2.c": {
 "src": "report/data/deep.json",
-"v": 14.75
+"v": 13.6
 },
 "deep.KR.h.d2.c5": {
 "src": "report/data/deep.json",
-"v": 24.12
+"v": 18.48
 },
 "deep.KR.h.d2.ch": {
 "src": "report/data/deep.json",
-"v": 15.91
+"v": 14.73
 },
 "deep.KR.h.d2.cl": {
 "src": "report/data/deep.json",
-"v": 14.46
+"v": 13.31
 },
 "deep.KR.h.d2.dl": {
 "src": "report/data/deep.json",
-"v": -10.86
+"v": -10.77
 },
 "deep.KR.h.d2.ic": {
 "src": "report/data/deep.json",
-"v": 11.32
+"v": 11.6
 },
 "deep.KR.h.d2.id": {
 "src": "report/data/deep.json",
@@ -11457,23 +11457,23 @@
 },
 "deep.KR.h.d2.keep": {
 "src": "report/data/deep.json",
-"v": "79%"
+"v": "90%"
 },
 "deep.KR.h.d2.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 비율 0.25~0.5% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "자산 증가율 50~60% + 미국 실업률 12개월 평균 아래이면 전부 현금"
 },
 "deep.KR.h.d2.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 고점 대비 10% 하락"
+"v": "시총 큰 순, 50종목, 고점 대비 30% 하락"
 },
 "deep.KR.h.d2.x2": {
 "src": "report/data/deep.json",
-"v": 12.0
+"v": 12.36
 },
 "deep.KR.h.d2.yr": {
 "src": "report/data/deep.json",
-"v": "2016"
+"v": "2017"
 },
 "deep.KR.h.d3.beat": {
 "src": "report/data/deep.json",
@@ -11481,23 +11481,23 @@
 },
 "deep.KR.h.d3.c": {
 "src": "report/data/deep.json",
-"v": 13.3
+"v": 13.03
 },
 "deep.KR.h.d3.c5": {
 "src": "report/data/deep.json",
-"v": 17.4
+"v": 18.4
 },
 "deep.KR.h.d3.ch": {
 "src": "report/data/deep.json",
-"v": 14.28
+"v": 14.19
 },
 "deep.KR.h.d3.cl": {
 "src": "report/data/deep.json",
-"v": 13.04
+"v": 12.78
 },
 "deep.KR.h.d3.dl": {
 "src": "report/data/deep.json",
-"v": -11.06
+"v": -10.78
 },
 "deep.KR.h.d3.ic": {
 "src": "report/data/deep.json",
@@ -11509,19 +11509,19 @@
 },
 "deep.KR.h.d3.keep": {
 "src": "report/data/deep.json",
-"v": "58%"
+"v": "56%"
 },
 "deep.KR.h.d3.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 변화 10~20% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "공매도 잔고 변화 80~90% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
 "deep.KR.h.d3.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 30종목, 고점 대비 10% 하락"
+"v": "시총 큰 순, 50종목, 고점 대비 15% 하락"
 },
 "deep.KR.h.d3.x2": {
 "src": "report/data/deep.json",
-"v": 10.48
+"v": 11.36
 },
 "deep.KR.h.d3.yr": {
 "src": "report/data/deep.json",
@@ -11533,23 +11533,23 @@
 },
 "deep.KR.h.d4.c": {
 "src": "report/data/deep.json",
-"v": 12.19
+"v": 14.75
 },
 "deep.KR.h.d4.c5": {
 "src": "report/data/deep.json",
-"v": 19.62
+"v": 24.12
 },
 "deep.KR.h.d4.ch": {
 "src": "report/data/deep.json",
-"v": 12.97
+"v": 15.91
 },
 "deep.KR.h.d4.cl": {
 "src": "report/data/deep.json",
-"v": 11.95
+"v": 14.46
 },
 "deep.KR.h.d4.dl": {
 "src": "report/data/deep.json",
-"v": -11.41
+"v": -10.86
 },
 "deep.KR.h.d4.ic": {
 "src": "report/data/deep.json",
@@ -11561,11 +11561,11 @@
 },
 "deep.KR.h.d4.keep": {
 "src": "report/data/deep.json",
-"v": "75%"
+"v": "79%"
 },
 "deep.KR.h.d4.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 변화 50~60% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "공매도 잔고 비율 0.25~0.5% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
 "deep.KR.h.d4.way": {
 "src": "report/data/deep.json",
@@ -11573,7 +11573,7 @@
 },
 "deep.KR.h.d4.x2": {
 "src": "report/data/deep.json",
-"v": 9.84
+"v": 12.0
 },
 "deep.KR.h.d4.yr": {
 "src": "report/data/deep.json",
@@ -11585,23 +11585,23 @@
 },
 "deep.KR.h.d5.c": {
 "src": "report/data/deep.json",
-"v": 12.93
+"v": 14.02
 },
 "deep.KR.h.d5.c5": {
 "src": "report/data/deep.json",
-"v": 21.46
+"v": 25.26
 },
 "deep.KR.h.d5.ch": {
 "src": "report/data/deep.json",
-"v": 13.96
+"v": 15.78
 },
 "deep.KR.h.d5.cl": {
 "src": "report/data/deep.json",
-"v": 12.67
+"v": 13.74
 },
 "deep.KR.h.d5.dl": {
 "src": "report/data/deep.json",
-"v": -11.48
+"v": -10.93
 },
 "deep.KR.h.d5.ic": {
 "src": "report/data/deep.json",
@@ -11613,19 +11613,19 @@
 },
 "deep.KR.h.d5.keep": {
 "src": "report/data/deep.json",
-"v": "96%"
+"v": "92%"
 },
 "deep.KR.h.d5.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 비율 0.25% 미만 + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "ROA 50~60% + 미국 실업률 12개월 평균 아래이면 전부 현금"
 },
 "deep.KR.h.d5.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 50종목, 고점 대비 10% 하락"
+"v": "시총 큰 순, 20종목, 52주 뒤"
 },
 "deep.KR.h.d5.x2": {
 "src": "report/data/deep.json",
-"v": 10.2
+"v": 12.7
 },
 "deep.KR.h.d5.yr": {
 "src": "report/data/deep.json",
@@ -12209,23 +12209,23 @@
 },
 "deep.KR.h.t2.c": {
 "src": "report/data/deep.json",
-"v": 15.53
+"v": 14.02
 },
 "deep.KR.h.t2.c5": {
 "src": "report/data/deep.json",
-"v": 23.08
+"v": 25.26
 },
 "deep.KR.h.t2.ch": {
 "src": "report/data/deep.json",
-"v": 16.43
+"v": 15.78
 },
 "deep.KR.h.t2.cl": {
 "src": "report/data/deep.json",
-"v": 15.22
+"v": 13.74
 },
 "deep.KR.h.t2.dl": {
 "src": "report/data/deep.json",
-"v": -12.42
+"v": -10.93
 },
 "deep.KR.h.t2.ic": {
 "src": "report/data/deep.json",
@@ -12237,19 +12237,19 @@
 },
 "deep.KR.h.t2.keep": {
 "src": "report/data/deep.json",
-"v": "75%"
+"v": "92%"
 },
 "deep.KR.h.t2.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 변화 50~60% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "ROA 50~60% + 미국 실업률 12개월 평균 아래이면 전부 현금"
 },
 "deep.KR.h.t2.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 20종목, 고점 대비 15% 하락"
+"v": "시총 큰 순, 20종목, 52주 뒤"
 },
 "deep.KR.h.t2.x2": {
 "src": "report/data/deep.json",
-"v": 13.98
+"v": 12.7
 },
 "deep.KR.h.t2.yr": {
 "src": "report/data/deep.json",
@@ -12261,23 +12261,23 @@
 },
 "deep.KR.h.t3.c": {
 "src": "report/data/deep.json",
-"v": 19.25
+"v": 13.09
 },
 "deep.KR.h.t3.c5": {
 "src": "report/data/deep.json",
-"v": 24.87
+"v": 21.09
 },
 "deep.KR.h.t3.ch": {
 "src": "report/data/deep.json",
-"v": 20.39
+"v": 14.48
 },
 "deep.KR.h.t3.cl": {
 "src": "report/data/deep.json",
-"v": 18.86
+"v": 12.84
 },
 "deep.KR.h.t3.dl": {
 "src": "report/data/deep.json",
-"v": -15.86
+"v": -10.41
 },
 "deep.KR.h.t3.ic": {
 "src": "report/data/deep.json",
@@ -12289,19 +12289,19 @@
 },
 "deep.KR.h.t3.keep": {
 "src": "report/data/deep.json",
-"v": "60%"
+"v": "75%"
 },
 "deep.KR.h.t3.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 변화 40~50% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "공매도 잔고 변화 50~60% + 미국 실업률 12개월 평균 아래이면 전부 현금"
 },
 "deep.KR.h.t3.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 10종목, 고점 대비 20% 하락"
+"v": "시총 큰 순, 30종목, 고점 대비 15% 하락"
 },
 "deep.KR.h.t3.x2": {
 "src": "report/data/deep.json",
-"v": 18.04
+"v": 11.34
 },
 "deep.KR.h.t3.yr": {
 "src": "report/data/deep.json",
@@ -12313,23 +12313,23 @@
 },
 "deep.KR.h.t4.c": {
 "src": "report/data/deep.json",
-"v": 13.03
+"v": 15.53
 },
 "deep.KR.h.t4.c5": {
 "src": "report/data/deep.json",
-"v": 18.4
+"v": 23.08
 },
 "deep.KR.h.t4.ch": {
 "src": "report/data/deep.json",
-"v": 14.19
+"v": 16.43
 },
 "deep.KR.h.t4.cl": {
 "src": "report/data/deep.json",
-"v": 12.78
+"v": 15.22
 },
 "deep.KR.h.t4.dl": {
 "src": "report/data/deep.json",
-"v": -10.78
+"v": -12.42
 },
 "deep.KR.h.t4.ic": {
 "src": "report/data/deep.json",
@@ -12341,19 +12341,19 @@
 },
 "deep.KR.h.t4.keep": {
 "src": "report/data/deep.json",
-"v": "56%"
+"v": "75%"
 },
 "deep.KR.h.t4.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 변화 80~90% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "공매도 잔고 변화 50~60% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
 "deep.KR.h.t4.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 50종목, 고점 대비 15% 하락"
+"v": "시총 큰 순, 20종목, 고점 대비 15% 하락"
 },
 "deep.KR.h.t4.x2": {
 "src": "report/data/deep.json",
-"v": 11.36
+"v": 13.98
 },
 "deep.KR.h.t4.yr": {
 "src": "report/data/deep.json",
@@ -12365,23 +12365,23 @@
 },
 "deep.KR.h.t5.c": {
 "src": "report/data/deep.json",
-"v": 13.3
+"v": 19.25
 },
 "deep.KR.h.t5.c5": {
 "src": "report/data/deep.json",
-"v": 17.4
+"v": 24.87
 },
 "deep.KR.h.t5.ch": {
 "src": "report/data/deep.json",
-"v": 14.28
+"v": 20.39
 },
 "deep.KR.h.t5.cl": {
 "src": "report/data/deep.json",
-"v": 13.04
+"v": 18.86
 },
 "deep.KR.h.t5.dl": {
 "src": "report/data/deep.json",
-"v": -11.06
+"v": -15.86
 },
 "deep.KR.h.t5.ic": {
 "src": "report/data/deep.json",
@@ -12393,19 +12393,19 @@
 },
 "deep.KR.h.t5.keep": {
 "src": "report/data/deep.json",
-"v": "58%"
+"v": "60%"
 },
 "deep.KR.h.t5.name": {
 "src": "report/data/deep.json",
-"v": "공매도 잔고 변화 10~20% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
+"v": "공매도 잔고 변화 40~50% + 미국 실업률 12개월 평균 아래이면 새로 사지 않음"
 },
 "deep.KR.h.t5.way": {
 "src": "report/data/deep.json",
-"v": "시총 큰 순, 30종목, 고점 대비 10% 하락"
+"v": "시총 큰 순, 10종목, 고점 대비 20% 하락"
 },
 "deep.KR.h.t5.x2": {
 "src": "report/data/deep.json",
-"v": 10.48
+"v": 18.04
 },
 "deep.KR.h.t5.yr": {
 "src": "report/data/deep.json",
@@ -21021,7 +21021,7 @@
 },
 "tri.KR.all8": {
 "src": "report/data/tri.json",
-"v": 60547
+"v": 58903
 },
 "tri.KR.b.b0.all8": {
 "src": "report/data/tri.json",
@@ -22201,7 +22201,7 @@
 },
 "tri.KR.both": {
 "src": "report/data/tri.json",
-"v": 16.0
+"v": 15.8
 },
 "tri.KR.h.d1.c": {
 "src": "report/data/tri.json",
@@ -22681,11 +22681,11 @@
 },
 "tri.KR.win": {
 "src": "report/data/tri.json",
-"v": 18.6
+"v": 18.4
 },
 "tri.US.all8": {
 "src": "report/data/tri.json",
-"v": 43089
+"v": 43055
 },
 "tri.US.b.b0.all8": {
 "src": "report/data/tri.json",
@@ -23529,7 +23529,7 @@
 },
 "tri.US.both": {
 "src": "report/data/tri.json",
-"v": 9.1
+"v": 9.0
 },
 "tri.US.h.d1.c": {
 "src": "report/data/tri.json",
@@ -23689,11 +23689,11 @@
 },
 "tri.US.h.r1.c": {
 "src": "report/data/tri.json",
-"v": 56.4
+"v": 53.1
 },
 "tri.US.h.r1.c3": {
 "src": "report/data/tri.json",
-"v": 56.6
+"v": 57.2
 },
 "tri.US.h.r1.c5": {
 "src": "report/data/tri.json",
@@ -23701,15 +23701,15 @@
 },
 "tri.US.h.r1.ch": {
 "src": "report/data/tri.json",
-"v": 63.9
+"v": 58.1
 },
 "tri.US.h.r1.cl": {
 "src": "report/data/tri.json",
-"v": 50.4
+"v": 49.6
 },
 "tri.US.h.r1.dl": {
 "src": "report/data/tri.json",
-"v": -39
+"v": -28
 },
 "tri.US.h.r1.ic": {
 "src": "report/data/tri.json",
@@ -23721,7 +23721,7 @@
 },
 "tri.US.h.r1.inv": {
 "src": "report/data/tri.json",
-"v": 130
+"v": 97
 },
 "tri.US.h.r1.name": {
 "src": "report/data/tri.json",
@@ -23729,11 +23729,11 @@
 },
 "tri.US.h.r1.ns": {
 "src": "report/data/tri.json",
-"v": 55
+"v": 80
 },
 "tri.US.h.r1.way": {
 "src": "report/data/tri.json",
-"v": "시총 작은 순, 5종목, 52주 뒤"
+"v": "시총 작은 순, 10종목, 52주 뒤"
 },
 "tri.US.h.r1.yr": {
 "src": "report/data/tri.json",
@@ -23741,27 +23741,27 @@
 },
 "tri.US.h.r2.c": {
 "src": "report/data/tri.json",
-"v": 53.0
+"v": 50.6
 },
 "tri.US.h.r2.c3": {
 "src": "report/data/tri.json",
-"v": 89.6
+"v": 85.7
 },
 "tri.US.h.r2.c5": {
 "src": "report/data/tri.json",
-"v": 58.7
+"v": 68.6
 },
 "tri.US.h.r2.ch": {
 "src": "report/data/tri.json",
-"v": 60.1
+"v": 56.6
 },
 "tri.US.h.r2.cl": {
 "src": "report/data/tri.json",
-"v": 49.2
+"v": 49.0
 },
 "tri.US.h.r2.dl": {
 "src": "report/data/tri.json",
-"v": -42
+"v": -36
 },
 "tri.US.h.r2.ic": {
 "src": "report/data/tri.json",
@@ -23773,15 +23773,15 @@
 },
 "tri.US.h.r2.inv": {
 "src": "report/data/tri.json",
-"v": 100
+"v": 74
 },
 "tri.US.h.r2.name": {
 "src": "report/data/tri.json",
-"v": "(ROA 순위 0~10% 또는 실적 발표 반응 순위 80~90%) + 미국 물가상승률 12개월 평균 상회 시 신규 매수 중단"
+"v": "실적 발표 반응 순위 90~100% + 금융여건지수 10주 평균 하회 시 신규 매수 중단 + 10년-3개월 금리차 10주 평균 하회 시 신규 매수 중단"
 },
 "tri.US.h.r2.ns": {
 "src": "report/data/tri.json",
-"v": 180
+"v": 131
 },
 "tri.US.h.r2.way": {
 "src": "report/data/tri.json",
@@ -23793,27 +23793,27 @@
 },
 "tri.US.h.r3.c": {
 "src": "report/data/tri.json",
-"v": 50.6
+"v": 48.7
 },
 "tri.US.h.r3.c3": {
 "src": "report/data/tri.json",
-"v": 85.7
+"v": 70.1
 },
 "tri.US.h.r3.c5": {
 "src": "report/data/tri.json",
-"v": 68.6
+"v": 42.0
 },
 "tri.US.h.r3.ch": {
 "src": "report/data/tri.json",
-"v": 56.6
+"v": 56.7
 },
 "tri.US.h.r3.cl": {
 "src": "report/data/tri.json",
-"v": 49.0
+"v": 45.6
 },
 "tri.US.h.r3.dl": {
 "src": "report/data/tri.json",
-"v": -36
+"v": -35
 },
 "tri.US.h.r3.ic": {
 "src": "report/data/tri.json",
@@ -23825,19 +23825,19 @@
 },
 "tri.US.h.r3.inv": {
 "src": "report/data/tri.json",
-"v": 74
+"v": 61
 },
 "tri.US.h.r3.name": {
 "src": "report/data/tri.json",
-"v": "실적 발표 반응 순위 90~100% + 금융여건지수 10주 평균 하회 시 신규 매수 중단 + 10년-3개월 금리차 10주 평균 하회 시 신규 매수 중단"
+"v": "(실적 발표 반응 순위 0~10% 또는 주식 수 증가율 20% 이상) + 미국 물가상승률 12개월 평균 상회 시 신규 매수 중단"
 },
 "tri.US.h.r3.ns": {
 "src": "report/data/tri.json",
-"v": 131
+"v": 221
 },
 "tri.US.h.r3.way": {
 "src": "report/data/tri.json",
-"v": "시총 작은 순, 10종목, 26주 뒤"
+"v": "시총 작은 순, 10종목, 13주 뒤"
 },
 "tri.US.h.r3.yr": {
 "src": "report/data/tri.json",
@@ -23877,7 +23877,7 @@
 },
 "tri.US.h.t1.inv": {
 "src": "report/data/tri.json",
-"v": 76
+"v": 55
 },
 "tri.US.h.t1.name": {
 "src": "report/data/tri.json",
@@ -23885,7 +23885,7 @@
 },
 "tri.US.h.t1.ns": {
 "src": "report/data/tri.json",
-"v": 165
+"v": 105
 },
 "tri.US.h.t1.way": {
 "src": "report/data/tri.json",
@@ -23929,7 +23929,7 @@
 },
 "tri.US.h.t2.inv": {
 "src": "report/data/tri.json",
-"v": 79
+"v": 56
 },
 "tri.US.h.t2.name": {
 "src": "report/data/tri.json",
@@ -23937,7 +23937,7 @@
 },
 "tri.US.h.t2.ns": {
 "src": "report/data/tri.json",
-"v": 440
+"v": 280
 },
 "tri.US.h.t2.way": {
 "src": "report/data/tri.json",
@@ -23981,7 +23981,7 @@
 },
 "tri.US.h.t3.inv": {
 "src": "report/data/tri.json",
-"v": 73
+"v": 56
 },
 "tri.US.h.t3.name": {
 "src": "report/data/tri.json",
@@ -23989,7 +23989,7 @@
 },
 "tri.US.h.t3.ns": {
 "src": "report/data/tri.json",
-"v": 312
+"v": 210
 },
 "tri.US.h.t3.way": {
 "src": "report/data/tri.json",
@@ -24009,7 +24009,7 @@
 },
 "tri.US.win": {
 "src": "report/data/tri.json",
-"v": 20.8
+"v": 20.5
 },
 "tri.btot": {
 "src": "report/data/tri.json",

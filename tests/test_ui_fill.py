@@ -65,9 +65,9 @@ def test_받지_못하면_지어내지_않는다(tmp_path, monkeypatch):
 
 
 def test_세_개_조합_파일은_사이트_번호표와_짝이_맞는다():
-    for m in ('KR', 'US'):
+    for m, n, top in (('KR', 672, 381), ('US', 669, 531)):       # 측정 시작 주 전에는 사지 않는 기준으로 다시 잰 판(앞선 판은 676개, 미국 최고 62.3%)
         t = np.load(F.TOP3.format(m))
-        assert t['c'].shape == (676, 90) and len(t['P']) == 676 and len(json.loads(str(t['it']))) > 1000
+        assert t['c'].shape == (n, 90) and len(t['P']) == n and t['c'].max() == top and len(json.loads(str(t['it']))) > 1000
 
 
 def test_성적으로_거르고_1위를_뽑는다(lab):
