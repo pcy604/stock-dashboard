@@ -21,7 +21,7 @@ jobs:
       max-parallel: 4
       matrix:
         include: [{m: KR, b: "", k: all}, {m: US, b: "", k: all}, {m: KR, b: "0 500", k: b0}, {m: KR, b: "500 1000", k: b1}, {m: KR, b: "1000 3000", k: b2}, {m: KR, b: "3000 6000", k: b3}, {m: KR, b: "6000 10000", k: b4}, {m: KR, b: "10000 100000", k: b5}, {m: KR, b: "100000 1e12", k: b6}, {m: US, b: "0 3", k: b0}, {m: US, b: "3 10", k: b1}, {m: US, b: "10 30", k: b2}, {m: US, b: "30 100", k: b3}, {m: US, b: "100 1e12", k: b4}]
-    env: {M: '${{ matrix.m }}', X: 'lab_fill_${{ matrix.m }}_${{ matrix.k }}_v1'}
+    env: {M: '${{ matrix.m }}', X: 'lab_fill_${{ matrix.m }}_${{ matrix.k }}_v2'}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
