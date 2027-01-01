@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import threading
 
 import numpy as np
@@ -292,83 +293,7 @@ def _rel(mt: float) -> dict:
     return json.load(open(REL, encoding='utf-8'))
 
 
-HOLD = {4: 0, 13: 1, 26: 2, 52: 3}
-
-
-def rel_pick(rows: list, h: int, ok: bool, group: str | None, n: int, sign: int) -> list:
-    """시장 평균보다 높았던(+1)·낮았던(-1) 구간을 차이가 큰 순서로. 팩터마다 차이가 가장 큰 구간 하나."""
-    o = {}
-    for x in sorted((x for x in rows if x['x'][HOLD[h]] is not None and x['x'][HOLD[h]] * sign > 0 and x['f'] in NM and (x['ok'] or not ok)
-                     and (x['n'] or 0) >= 5 and (not group or x['f'] in GROUPS[group])), key=lambda x: -abs(x['x'][HOLD[h]])):
-        o.setdefault(x['f'], x)
-    return list(o.values())[:n]
-
-
-def _use(key: str):
-    """막대를 누르면 그 구간을 아래 조건 조합에 넣는다(다시 누르면 뺀다)."""
-    S = st.session_state
-    p = ((S.get(key) or {}).get('selection') or {}).get('points') or []
-    cd = next((q.get('customdata') for q in p if q.get('customdata')), None)
-    cd = cd[0] if isinstance(cd, (list, tuple)) else cd
-    if not isinstance(cd, str) or '|' not in cd:
-        return
-    m, f, b = cd.split('|')
-    now = list(S.get(f'fillb|{f}') or [])
-    now = [x for x in now if x != b] if b in now else now + [b]
-    S[f'fillb|{f}'], S[f'fillv|{f}'] = now, bool(now)
-    S['rel_last'] = (m, f, b, b in now)
-    S['rel_n'] = S.get('rel_n', 0) + 1                       # 그림 열쇠를 바꿔 같은 막대를 다시 누를 수 있게 한다
-
-
-def _wrap(t: str, n: int = 7) -> str:
-    """막대 아래 이름을 좁은 칸에 맞춰 줄바꿈한다. 낱말 사이에서 나누고, 한 낱말이 길면 그 안에서 나눈다."""
-    o = ['']
-    for w in t.replace('(', ' (').split():
-        while len(w) > n + 1:
-            o.append(w[:n])
-            w = w[n:]
-        if o[-1] and len(o[-1]) + len(w) < n:
-            o[-1] += ' ' + w
-        else:
-            o.append(w)
-    return '<br>'.join(x for x in o if x)
-
-
-def _rel_bars(U, X: list, m: str, h: int, key: str, by_bin: bool = False, flat: bool = False):
-    """세로 막대(2027-01-01 차니 "오른쪽 공백 넘 많은데, 차라리 가로형으로"). flat=True 는 폰용 가로 막대(막대 아래 이름이 들어갈 폭이 없다)."""
-    k = HOLD[h]
-    X = X[::-1] if flat else X
-    on = lambda x: x['b'] in (st.session_state.get(f"fillb|{x['f']}") or [])
-    v = [x['x'][k] for x in X]
-    bt = [_bin_txt(x['f'], x['b']).replace('순위 ', '') for x in X]
-    nm = [NM[x['f']][0].split('(최근')[0] for x in X]
-    lab = bt if by_bin else [f'{a} <b>{b}</b>' if flat else f'{_wrap(a)}<br><b>{b}</b>' for a, b in zip(nm, bt)]
-    lo, hi = min(v + [0]), max(v + [0])
-    pad = (hi - lo) * (.3 if flat else .12)
-    rng = [lo - (pad if lo < 0 else 0), hi + (pad if hi > 0 else 0)]
-    num = dict(visible=False, range=rng)
-    fig = go.Figure(go.Bar(
-        x=v if flat else lab, y=lab if flat else v, orientation='h' if flat else 'v', customdata=[f"{m}|{x['f']}|{x['b']}" for x in X],
-        marker=dict(color=[U.COL[m] if a > 0 else U.NEG[m] for a in v], opacity=[1 if on(x) or not by_bin and not any(on(y) for y in X) or by_bin and x['ok'] else .5 for x in X],
-                    line=dict(width=[2 if on(x) else 0 for x in X], color='#111827')),
-        hovertext=[f"{NM[x['f']][0]} {_bin_txt(x['f'], x['b'])}<br>" + ' · '.join(f'{q}주 {x["x"][w]:+.1f}%p' for q, w in HOLD.items() if x['x'][w] is not None) + f"<br>같은 방향이던 해 {x['y'][0]}/{x['y'][1]} · 주당 평균 {x['n'] or 0:,.0f}종목<br>네 기준 {'모두 통과' if x['ok'] else '미통과'}" for x in X], hoverinfo='text'))
-    cat = dict(automargin=True, tickfont=dict(size=12), type='category', fixedrange=True)
-    fig.update_layout(height=max(150, 26 * len(X) + 12) if flat else 190, margin=dict(l=8, r=8, t=4, b=4), bargap=.28, showlegend=False, clickmode='event+select',
-                      xaxis=num if flat else dict(cat, tickangle=0, side='bottom'), yaxis=cat if flat else num)
-    for i, a in enumerate(v):                                # 숫자는 막대의 text 로 달면 누르기가 안 먹는다(streamlit 1.67 실측) — 주석으로 그린다
-        t = dict(text=f'<b>{a:+.1f}</b>', showarrow=False, font=dict(size=13, color='#374151'))
-        if flat:
-            fig.add_annotation(x=a, y=i, xanchor='left' if a >= 0 else 'right', xshift=5 if a >= 0 else -5, **t)
-        else:
-            fig.add_annotation(x=i, y=a, yanchor='bottom' if a >= 0 else 'top', yshift=2 if a >= 0 else -2, **t)
-    key = f"{key}_{'f' if flat else 'v'}_{st.session_state.get('rel_n', 0)}"
-    with st.container(key=f"rel{'phone' if flat else 'wide'}_{key}"):
-        st.plotly_chart(fig, use_container_width=True, key=key, on_select=lambda: _use(key), selection_mode='points', config={'displayModeBar': False})
-
-
-def _rel_both(*a, **k):
-    for flat in (False, True):                               # 넓은 화면 = 세로 막대, 폰 = 가로 막대. 안 맞는 쪽은 CSS 로 감춘다
-        _rel_bars(*a, flat=flat, **k)
+HOLD = (4, 13, 26, 52)
 
 
 def _set_f():
@@ -385,7 +310,7 @@ def _set_f():
 def bar(U, market: str | None = None) -> dict:
     """화면 전체의 필터 한 줄(2027-01-01 차니 "필터 이거 둘 다 합치자. 지금은 독립적으로 되는 거 같은데"). 시장·팩터·분류는 위 그림과 아래 전략에 함께 걸린다."""
     st.html('<style>@media(max-width:640px){.st-key-lab_bar>div:has([data-testid=stSelectbox]),.st-key-lab_bar>div:has([data-testid=stPopover])'
-            '{width:calc(50% - .5rem)!important;min-width:0!important;flex:0 0 calc(50% - .5rem)!important}[class*="st-key-relwide"]{display:none!important}}@media(min-width:641px){[class*="st-key-relphone"]{display:none!important}}</style>')        # 폰에서는 선택 칸을 한 줄에 둘씩
+            '{width:calc(50% - .5rem)!important;min-width:0!important;flex:0 0 calc(50% - .5rem)!important}}</style>')        # 폰에서는 선택 칸을 한 줄에 둘씩
     S, hide = st.session_state, dict(label_visibility='collapsed')
     h = st.container(horizontal=True, vertical_alignment='center', gap='small', key='lab_bar')
     B = dict(nf=0, rec=[], lim=(None, None, 0), bands={})
@@ -407,8 +332,8 @@ def bar(U, market: str | None = None) -> dict:
     if fill:
         B['nf'] = h.selectbox('조건 개수', [0, 1, 2, 3], format_func=lambda x: f'조건 {x}개' if x else '조건 개수 전체', key='fill_nf', width=142, **hide) or 0
     with h.popover('상세 필터'):
-        B['h'] = st.segmented_control('팩터별 초과수익 — 보유 기간', list(HOLD), default=13, format_func=lambda x: f'{x}주', key='rel_h', width='content') or 13
-        B['sc'] = None if B['f'] else st.segmented_control('팩터별 초과수익 — 표시 구간', ['기준 통과 구간', '모든 구간'], default='모든 구간' if msel == U.MK['US'] else '기준 통과 구간', key=f'rel_ok_{msel}', width='content') or '모든 구간'
+        B['h'] = st.segmented_control('팩터와 수익률 — 보유 기간', list(HOLD), default=13, format_func=lambda x: f'{x}주', key='rel_h', width='content') or 13
+        B['sc'] = None if B['f'] else st.segmented_control('팩터와 수익률 — 표시 구간', ['기준 통과 구간', '모든 구간'], default='모든 구간' if msel == U.MK['US'] else '기준 통과 구간', key=f'rel_ok_{msel}', width='content') or '모든 구간'
         if fill:
             B['rec'] = st.pills('전략 성과 — 지수 상회 기간', ['c5', 'c3'], selection_mode='multi', format_func={'c5': '최근 5년', 'c3': '최근 3년'}.get, key='fill_rec') or []
             a = st.slider('전략 성과 — 최소 연 수익률 (%)', -20, 40, -20, key='fill_cmin')
@@ -422,34 +347,12 @@ def relation(U, tsrc, B: dict):
     """팩터 구간별 이후 수익률(2027-01-01 차니 "제일 상단에 정리", "이것저것 눌러볼 수 있음 좋겠어"). 매수·매도 규칙을 섞지 않고 조건만 본 값이다."""
     if not os.path.exists(REL):
         return
-    d = _rel(os.path.getmtime(REL))
-    st.markdown('### 팩터별 초과수익')
-    h, f, g = B['h'], B['f'], B['g']
-    n = 10 // len(B['mkts'])                                 # 그림은 늘 한 줄(2027-01-01 차니 "저렇게까지 많은 공간이 할애되는게 맞나") — 두 시장이면 좌우로 나눠 5개씩, 한 시장이면 10개씩
-    for box, m in zip(st.columns(len(B['mkts']), gap='small'), B['mkts']):
-        R = d[m]['rows']
-        ok = B['sc'] == '기준 통과 구간' and not (m == 'US' and len(B['mkts']) > 1)      # 미국은 통과 구간이 1개뿐이라 두 시장을 함께 볼 때는 모든 구간을 보인다
-        with box:
-            if f:
-                X = [x for x in R if x['f'] == f and x['x'][HOLD[h]] is not None and (x['n'] or 0) >= 5]
-                if X:
-                    st.markdown(f"**{U._mn(m)} {NM[f][0]}** — 구간별 {h}주 초과수익(%p) · 연한 막대는 기준 미통과")
-                    _rel_both(U, X, m, h, f'rel_one_{m}_{h}_{f}', by_bin=True)
-                else:
-                    st.caption(f'{U._mn(m)}: 측정된 구간 없음')
-                continue
-            P, Q = rel_pick(R, h, ok, g, n, 1), rel_pick(R, h, ok, g, n, -1)
-            if not P and not Q:
-                st.info(f"{U._mn(m)}: 기준을 통과한 구간이 없습니다. 상세 필터의 「모든 구간」에서 전체 결과를 확인할 수 있습니다.")
-                continue
-            st.markdown(f"**{U._mn(m)}** — {h}주 초과수익 상위 {len(P)}개 · 하위 {len(Q)}개 구간 (%p) · {'기준 통과 구간' if ok else '모든 구간'}")
-            _rel_both(U, P + Q[::-1], m, h, f'rel_{m}_{h}_{g}_{ok}_{n}')
-    if last := st.session_state.get('rel_last'):
-        _, a, b, added = last
-        st.markdown(f"**{NM[a][0]} {_bin_txt(a, b)}** 조건 {'적용' if added else '해제'}".replace('~', '\\~'))
+    import ui_factor
+    d, h = _rel(os.path.getmtime(REL)), B['h']
+    ui_factor.render(U, sys.modules[__name__], d, B)
     K = {m: d[m] for m in B['mkts']}
-    st.caption(f"막대를 선택하면 해당 조건이 아래 전략 성과에 적용되고, 다시 선택하면 해제됩니다. 초과수익은 조건 충족 종목의 평균 수익률에서 같은 기간 대상 종목 전체의 평균 수익률을 뺀 값입니다(지수 대비가 아님). 매주 말 조건을 판정해 다음 주 시가에 사고 {h}주 뒤 시가에 판 결과를 모든 주에 걸쳐 평균했으며, 종목당 비중은 같고 비용은 차감하지 않았습니다. 통과 기준: 4·13·26·52주 방향 일치, 통계적 유의성, 최근 5년·3년 방향 일치, 과반 연도 방향 일치. "
-               + ' · '.join(f"{U._mn(m)} {k['n']}개 구간 중 {k['ok']}개 통과" for m, k in K.items()) + '. 팩터 전체 보기는 팩터별로 차이가 가장 큰 구간만 표시합니다. 대상: ' + ' · '.join(f"{U._mn(m)} 시가총액 {'1,000억 원' if m == 'KR' else '3억 달러'} 이상, {k['start'][:4]}–{k['end'][:4]}년" for m, k in K.items()) + '. 주당 평균 5종목 이상.')
+    st.caption(f"팩터를 선택하면 구간별·연도별·집단별 결과가 표시되고, 구간별 막대를 선택하면 해당 조건이 아래 전략 성과에 적용됩니다(다시 선택하면 해제). 팩터마다 전체 종목 평균을 가장 크게 상회한 구간을 표시하므로 결과를 확인한 뒤 고른 구간입니다. 평균 대비는 조건 충족 종목의 평균 수익률에서 같은 주에 매수한 대상 종목 전체의 평균 수익률을 뺀 값입니다(지수 대비가 아님). 반복성은 평균을 상회한 해의 수(26주 이상 측정된 해만, 8년 미만인 구간은 팩터를 직접 선택할 때만 표시), 재현성은 시가총액 구간과 상장 시장별로 나눠 다시 측정했을 때 평균을 상회한 집단의 수입니다. 매주 말 조건을 판정해 다음 주 시가에 사고 {h}주 뒤 시가에 판 결과를 모든 주에 걸쳐 평균했으며, 종목당 비중은 같고 비용은 차감하지 않았습니다. 통과 기준: 4·13·26·52주 방향 일치, 통계적 유의성, 최근 5년·3년 방향 일치, 과반 연도 방향 일치. "
+               + ' · '.join(f"{U._mn(m)} {k['n']}개 구간 중 {k['ok']}개 통과" for m, k in K.items()) + '. 대상: ' + ' · '.join(f"{U._mn(m)} 시가총액 {'1,000억 원' if m == 'KR' else '3억 달러'} 이상, {k['start'][:4]}–{k['end'][:4]}년" for m, k in K.items()) + '. 주당 평균 5종목 이상.')
 
 
 # ── 조건 고르기 ─────────────────────────────────────────────────────

@@ -77,13 +77,29 @@ def test_성적으로_거르고_1위를_뽑는다(lab):
     assert x['ret'][0][0] == 30. and x['mdd'][0][1] == -20.
 
 
-def test_팩터_관계는_고른_보유_기간으로_줄_세운다():
-    r = lambda f, b, *x, ok=True, n=50: dict(f=f, b=b, x=list(x), ok=ok, n=n)
-    R = [r('per', '0~5', 1, 2, 3, None), r('per', '5~10', 2, 1, 4, 9), r('dy', '5% 이상', 3, 3, -1, 1, ok=False), r('pbr', '0~0.5', 9, 9, 9, 9, n=2), r('rs', '0~10', 9, 9, 9, 9)]
-    g = lambda *a: [(x['f'], x['b']) for x in F.rel_pick(R, *a)]
-    assert g(13, False, None, 9, 1) == [('dy', '5% 이상'), ('per', '0~5')]          # 팩터마다 하나, 5종목 미만과 RS 는 빠진다
-    assert g(13, True, None, 9, 1) == [('per', '0~5')] and g(52, True, None, 9, 1) == [('per', '5~10')]
-    assert g(26, False, None, 9, -1) == [('dy', '5% 이상')] and g(13, False, '수급', 9, 1) == []
+def test_팩터마다_평균을_가장_크게_웃돈_구간을_고른다():
+    import ui_factor as P
+    r = lambda f, b, *x, ok=True, n=50, y=9: dict(f=f, b=b, x=list(x), ok=ok, n=n, w=[[1.] * y + [None]] * 4)
+    R = [r('per', '0~5', 1, 2, 3, None), r('per', '5~10', 2, 1, 4, 9), r('dy', '5% 이상', 3, 3, -1, 1, ok=False), r('pbr', '0~0.5', 9, 9, 9, 9, n=2), r('psr', '0~1', 9, 9, 9, 9, y=7), r('rs', '0~10', 9, 9, 9, 9)]
+    g = lambda *a: [(x['f'], x['b']) for x in P.pick(R, *a, F.NM)[0]]
+    assert g(1, False) == [('dy', '5% 이상'), ('per', '0~5')]                    # 팩터마다 하나, 5종목 미만·8년 미만·RS 는 빠진다
+    assert g(1, True) == [('per', '0~5')] and g(3, True) == [('per', '5~10')]
+    assert P.pick(R[2:3], 1, True, F.NM) == ([R[2]], False)                     # 통과한 구간이 없으면 모든 구간으로 넓히고 그렇다고 알린다
+    assert P.wins([1, -1, None, .01]) == [2, 3]
+
+
+def test_팩터_표_숫자는_자료와_맞는다():
+    import types
+    import ui_factor as P
+    d = F._rel(0.)
+    U = types.SimpleNamespace(_mn=lambda m: m, COL={'KR': '#1', 'US': '#2'}, NEG={'KR': '#3', 'US': '#4'})
+    for h in P.HOLD:
+        for m in P.payload(U, F, d, ['KR', 'US'], h, True, None, None, [])['m']:
+            k = P.HOLD.index(h)
+            assert m['list'] and all(len(b['w']) == len(m['years']) and len(b['g']) == len(m['groups']) for v in m['bins'].values() for b in v)
+            for f, j in m['list']:
+                b = m['bins'][f][j]
+                assert b['x'][k] > 0 and abs(b['a'][k] - b['s'] - b['x'][k]) < .03          # 수익률 − 같은 기간 평균 = 평균 대비
 
 
 def test_세_개_조합_파일이_바뀌면_바로_다시_읽는다(lab, monkeypatch):

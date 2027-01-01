@@ -894,12 +894,13 @@ def _fresh_lab():
     import ui_steps
     import ui_hold
     import fill_deals
+    import ui_factor
     import ui_fill
     import ui_exhaustive
     if not hasattr(ui_steps, 'limit_mb'):             # 시각을 적어 두기 전에 읽힌 옛 모듈 — 위 비교가 못 잡는다
-        for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, fill_deals, ui_fill, ui_exhaustive):
+        for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, fill_deals, ui_factor, ui_fill, ui_exhaustive):
             importlib.reload(m)
-    for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, fill_deals, ui_fill, ui_exhaustive):
+    for m in (lab_start, quant_engine, ui_quant, ui_steps, ui_hold, fill_deals, ui_factor, ui_fill, ui_exhaustive):
         _fresh_module(m)
 
 
