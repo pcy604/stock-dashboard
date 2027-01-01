@@ -21,7 +21,7 @@ def triples(SD):                                        # SD [n,3] = (항목,항
     return np.concatenate(o)
 def spec3(p):                                           # p=(i,j,또는,t) → 종목 표시·규칙·시작 주
     r=np.zeros(16,int);r[4]=r[14]=-1;s=0;mk=None;s0=0
-    for c,x in enumerate((p[0],p[1],p[3])):
+    for c,x in enumerate((p[0],p[1],*p[3:])):
         if x<0:continue
         k,a,b=IT[x]
         if k=='C':mk=A[a] if mk is None else (mk|A[a] if p[2] and c==1 else mk&A[a]);s0=max(s0,S0[a])
