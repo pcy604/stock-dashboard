@@ -37,3 +37,4 @@ jobs:
         run: |
           git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out/band; git commit -m "정리: 시총 구간 ${M}$TAG(빈자리마다 채우는 방식)"
           for i in $(seq 15); do git pull --rebase && git push && exit 0; sleep $((RANDOM%15+3)); done; exit 1
+# 재실행: 검산 소수점 처리 맞춤
