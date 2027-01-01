@@ -1,6 +1,6 @@
 {
-  "date": "2026-12-31",
-  "total": 3830,
+  "date": "2027-01-01",
+  "total": 3829,
   "kr_regular_pct": 100.0,
   "stocks": [
     {
@@ -65,12 +65,12 @@
       "market": "US",
       "sym": "BRLL",
       "name": "Barrel Energy Inc.",
-      "marcap": 408131348,
-      "ret_4w": 177.95,
-      "ret_1w": 179.69,
-      "curr_price": 0.45,
+      "marcap": 417251621,
+      "ret_4w": 184.16,
+      "ret_1w": 185.94,
+      "curr_price": 0.46,
       "hi52": 1.36,
-      "dist52": -67.1,
+      "dist52": -66.36,
       "new_high": false,
       "wk_since_hi": 47,
       "nh": [],
@@ -81,7 +81,7 @@
       ],
       "nh_8w": 0,
       "young": false,
-      "ret_12w": -10.5,
+      "ret_12w": -8.5,
       "sigs_past": [],
       "sigs_now": [
         "RSI/MACD"
@@ -10632,46 +10632,6 @@
       "now_sig_rsimacd": true
     },
     {
-      "market": "US",
-      "sym": "PALX",
-      "name": "Palomino Laboratories Inc.",
-      "marcap": 480875768,
-      "ret_4w": 24.29,
-      "ret_1w": 24.29,
-      "curr_price": 17.4,
-      "hi52": 18.1,
-      "dist52": -3.87,
-      "new_high": false,
-      "wk_since_hi": 12,
-      "nh": [
-        [
-          "2026-09-11",
-          15.9
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 0,
-      "young": true,
-      "ret_12w": 9.43,
-      "sigs_past": [],
-      "sigs_now": [
-        "RSI/MACD"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": true
-    },
-    {
       "market": "KR",
       "sym": "011780",
       "name": "금호석유화학",
@@ -10883,6 +10843,50 @@
       "now_sig_cup": false,
       "now_sig_maconv": true,
       "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "PALX",
+      "name": "Palomino Laboratories Inc.",
+      "marcap": 480875768,
+      "ret_4w": 23.86,
+      "ret_1w": 23.86,
+      "curr_price": 17.34,
+      "hi52": 40.0,
+      "dist52": -56.65,
+      "new_high": true,
+      "wk_since_hi": 0,
+      "nh": [
+        [
+          "2026-09-11",
+          15.9
+        ],
+        [
+          "2027-01-01",
+          17.34
+        ]
+      ],
+      "nh_streak": 1,
+      "nl": [],
+      "nh_8w": 1,
+      "young": true,
+      "ret_12w": 9.06,
+      "sigs_past": [],
+      "sigs_now": [
+        "RSI/MACD"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": true
     },
     {
       "market": "KR",
@@ -19895,9 +19899,9 @@
       "sym": "FLEX",
       "name": "FLEX LTD.",
       "marcap": 31760696662,
-      "ret_4w": 16.2,
+      "ret_4w": 16.21,
       "ret_1w": 0.77,
-      "curr_price": 85.96,
+      "curr_price": 85.97,
       "hi52": 166.86,
       "dist52": -48.48,
       "new_high": false,
@@ -21604,96 +21608,6 @@
       "now_sig_rsimacd": false
     },
     {
-      "market": "US",
-      "sym": "LOGC",
-      "name": "ContextLogic Holdings Inc.",
-      "marcap": 709182598,
-      "ret_4w": 14.81,
-      "ret_1w": -2.21,
-      "curr_price": 15.5,
-      "hi52": 16.9,
-      "dist52": -8.28,
-      "new_high": false,
-      "wk_since_hi": 1,
-      "nh": [
-        [
-          "2026-03-20",
-          8.1
-        ],
-        [
-          "2026-04-17",
-          8.75
-        ],
-        [
-          "2026-06-05",
-          9.15
-        ],
-        [
-          "2026-06-12",
-          10.1
-        ],
-        [
-          "2026-06-19",
-          9.32
-        ],
-        [
-          "2026-08-07",
-          10.05
-        ],
-        [
-          "2026-08-14",
-          11.2
-        ],
-        [
-          "2026-08-21",
-          11.34
-        ],
-        [
-          "2026-08-28",
-          12.84
-        ],
-        [
-          "2026-09-11",
-          14.45
-        ],
-        [
-          "2026-09-25",
-          14.75
-        ],
-        [
-          "2026-10-02",
-          15.06
-        ],
-        [
-          "2026-10-30",
-          15.45
-        ],
-        [
-          "2026-12-25",
-          15.85
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 1,
-      "young": false,
-      "ret_12w": 1.71,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
       "market": "KR",
       "sym": "036540",
       "name": "SFA반도체",
@@ -22080,8 +21994,8 @@
       "ret_4w": 14.63,
       "ret_1w": 11.92,
       "curr_price": 135.7,
-      "hi52": 139.37,
-      "dist52": -2.63,
+      "hi52": 139.38,
+      "dist52": -2.64,
       "new_high": true,
       "wk_since_hi": 0,
       "nh": [
@@ -26737,6 +26651,62 @@
       "now_sig_rsimacd": false
     },
     {
+      "market": "US",
+      "sym": "SBGI",
+      "name": "Sinclair, Inc.",
+      "marcap": 1287856965,
+      "ret_4w": 12.1,
+      "ret_1w": 0.11,
+      "curr_price": 17.97,
+      "hi52": 18.66,
+      "dist52": -3.7,
+      "new_high": false,
+      "wk_since_hi": 1,
+      "nh": [
+        [
+          "2026-12-04",
+          16.03
+        ],
+        [
+          "2026-12-18",
+          17.39
+        ],
+        [
+          "2026-12-25",
+          17.95
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [
+        "2026-10-02",
+        "2026-10-09",
+        "2026-10-30"
+      ],
+      "nh_8w": 3,
+      "young": false,
+      "ret_12w": 41.16,
+      "sigs_past": [
+        "5일라이딩",
+        "이평수렴",
+        "RSI/MACD"
+      ],
+      "sigs_now": [
+        "5일라이딩"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": true,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": true,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
       "market": "KR",
       "sym": "378340",
       "name": "필에너지",
@@ -26836,62 +26806,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": true,
       "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "SBGI",
-      "name": "Sinclair, Inc.",
-      "marcap": 1287856965,
-      "ret_4w": 12.07,
-      "ret_1w": 0.08,
-      "curr_price": 17.97,
-      "hi52": 18.66,
-      "dist52": -3.72,
-      "new_high": false,
-      "wk_since_hi": 1,
-      "nh": [
-        [
-          "2026-12-04",
-          16.03
-        ],
-        [
-          "2026-12-18",
-          17.39
-        ],
-        [
-          "2026-12-25",
-          17.95
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [
-        "2026-10-02",
-        "2026-10-09",
-        "2026-10-30"
-      ],
-      "nh_8w": 3,
-      "young": false,
-      "ret_12w": 41.12,
-      "sigs_past": [
-        "5일라이딩",
-        "이평수렴",
-        "RSI/MACD"
-      ],
-      "sigs_now": [
-        "5일라이딩"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": true,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": true,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
     },
     {
       "market": "US",
@@ -27613,6 +27527,94 @@
       "now_sig_rsimacd": true
     },
     {
+      "market": "US",
+      "sym": "ATRO",
+      "name": "ASTRONICS CORP",
+      "marcap": 3490592323,
+      "ret_4w": 11.85,
+      "ret_1w": -4.04,
+      "curr_price": 71.93,
+      "hi52": 94.46,
+      "dist52": -23.85,
+      "new_high": false,
+      "wk_since_hi": 20,
+      "nh": [
+        [
+          "2026-01-09",
+          52.79
+        ],
+        [
+          "2026-01-16",
+          59.62
+        ],
+        [
+          "2026-01-23",
+          60.93
+        ],
+        [
+          "2026-01-30",
+          60.45
+        ],
+        [
+          "2026-02-06",
+          61.12
+        ],
+        [
+          "2026-03-06",
+          60.65
+        ],
+        [
+          "2026-05-22",
+          64.53
+        ],
+        [
+          "2026-05-29",
+          69.43
+        ],
+        [
+          "2026-06-12",
+          76.62
+        ],
+        [
+          "2026-06-19",
+          80.56
+        ],
+        [
+          "2026-06-26",
+          84.32
+        ],
+        [
+          "2026-08-14",
+          93.45
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": 12.01,
+      "sigs_past": [
+        "RSI/MACD"
+      ],
+      "sigs_now": [
+        "5일라이딩",
+        "이평수렴",
+        "RSI/MACD"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": true,
+      "now_sig_cup": false,
+      "now_sig_maconv": true,
+      "now_sig_rsimacd": true
+    },
+    {
       "market": "KR",
       "sym": "092230",
       "name": "KPX홀딩스",
@@ -27686,94 +27688,6 @@
       "now_sig_ma5": false,
       "now_sig_cup": false,
       "now_sig_maconv": false,
-      "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "ATRO",
-      "name": "ASTRONICS CORP",
-      "marcap": 3490592323,
-      "ret_4w": 11.84,
-      "ret_1w": -4.05,
-      "curr_price": 71.93,
-      "hi52": 94.46,
-      "dist52": -23.86,
-      "new_high": false,
-      "wk_since_hi": 20,
-      "nh": [
-        [
-          "2026-01-09",
-          52.79
-        ],
-        [
-          "2026-01-16",
-          59.62
-        ],
-        [
-          "2026-01-23",
-          60.93
-        ],
-        [
-          "2026-01-30",
-          60.45
-        ],
-        [
-          "2026-02-06",
-          61.12
-        ],
-        [
-          "2026-03-06",
-          60.65
-        ],
-        [
-          "2026-05-22",
-          64.53
-        ],
-        [
-          "2026-05-29",
-          69.43
-        ],
-        [
-          "2026-06-12",
-          76.62
-        ],
-        [
-          "2026-06-19",
-          80.56
-        ],
-        [
-          "2026-06-26",
-          84.32
-        ],
-        [
-          "2026-08-14",
-          93.45
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": 12.0,
-      "sigs_past": [
-        "RSI/MACD"
-      ],
-      "sigs_now": [
-        "5일라이딩",
-        "이평수렴",
-        "RSI/MACD"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": true,
-      "now_sig_cup": false,
-      "now_sig_maconv": true,
       "now_sig_rsimacd": true
     },
     {
@@ -28368,6 +28282,47 @@
       "now_sig_rsimacd": true
     },
     {
+      "market": "US",
+      "sym": "CMCSA",
+      "name": "COMCAST CORP",
+      "marcap": 97171362445,
+      "ret_4w": 11.57,
+      "ret_1w": -0.29,
+      "curr_price": 27.28,
+      "hi52": 32.86,
+      "dist52": -16.98,
+      "new_high": false,
+      "wk_since_hi": 46,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-06-05",
+        "2026-06-19",
+        "2026-06-26",
+        "2026-07-24",
+        "2026-10-09"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": 32.04,
+      "sigs_past": [
+        "이평수렴"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
       "market": "KR",
       "sym": "004000",
       "name": "롯데정밀화학",
@@ -28475,47 +28430,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "CMCSA",
-      "name": "COMCAST CORP",
-      "marcap": 97153548641,
-      "ret_4w": 11.55,
-      "ret_1w": -0.31,
-      "curr_price": 27.27,
-      "hi52": 32.86,
-      "dist52": -17.0,
-      "new_high": false,
-      "wk_since_hi": 46,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-06-05",
-        "2026-06-19",
-        "2026-06-26",
-        "2026-07-24",
-        "2026-10-09"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": 32.02,
-      "sigs_past": [
-        "이평수렴"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
     },
     {
       "market": "KR",
@@ -32752,7 +32666,7 @@
       "marcap": 35156267907,
       "ret_4w": 10.33,
       "ret_1w": -0.1,
-      "curr_price": 232.51,
+      "curr_price": 232.52,
       "hi52": 309.35,
       "dist52": -24.84,
       "new_high": false,
@@ -35654,76 +35568,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "QNCX",
-      "name": "Quince Therapeutics, Inc.",
-      "marcap": 630431497,
-      "ret_4w": 9.2,
-      "ret_1w": -19.83,
-      "curr_price": 58.15,
-      "hi52": 74.81,
-      "dist52": -22.27,
-      "new_high": true,
-      "wk_since_hi": 0,
-      "nh": [
-        [
-          "2026-10-09",
-          31.73
-        ],
-        [
-          "2026-10-23",
-          33.08
-        ],
-        [
-          "2026-11-13",
-          39.8
-        ],
-        [
-          "2026-11-27",
-          41.61
-        ],
-        [
-          "2026-12-04",
-          53.25
-        ],
-        [
-          "2026-12-11",
-          48.51
-        ],
-        [
-          "2026-12-18",
-          69.97
-        ],
-        [
-          "2026-12-25",
-          72.53
-        ],
-        [
-          "2027-01-01",
-          58.15
-        ]
-      ],
-      "nh_streak": 6,
-      "nl": [],
-      "nh_8w": 7,
-      "young": true,
-      "ret_12w": 83.27,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
     },
     {
       "market": "US",
@@ -62365,7 +62209,7 @@
       "market": "US",
       "sym": "CBOE",
       "name": "Cboe Global Markets, Inc.",
-      "marcap": 40251647710,
+      "marcap": 40153577035,
       "ret_4w": 3.67,
       "ret_1w": 3.08,
       "curr_price": 384.87,
@@ -65229,56 +65073,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": true,
       "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "MSGS",
-      "name": "Madison Square Garden Sports Corp.",
-      "marcap": 8052574366,
-      "ret_4w": 3.24,
-      "ret_1w": -1.71,
-      "curr_price": 333.04,
-      "hi52": 340.94,
-      "dist52": -2.32,
-      "new_high": false,
-      "wk_since_hi": 1,
-      "nh": [
-        [
-          "2026-11-06",
-          311.22
-        ],
-        [
-          "2026-12-11",
-          334.7
-        ],
-        [
-          "2026-12-25",
-          338.85
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 2,
-      "young": true,
-      "ret_12w": 9.94,
-      "sigs_past": [
-        "RSI/MACD"
-      ],
-      "sigs_now": [
-        "5일라이딩"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": true,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
     },
     {
       "market": "KR",
@@ -73169,6 +72963,76 @@
     },
     {
       "market": "US",
+      "sym": "QNCX",
+      "name": "Quince Therapeutics, Inc.",
+      "marcap": 589559150,
+      "ret_4w": 2.12,
+      "ret_1w": -25.02,
+      "curr_price": 54.38,
+      "hi52": 74.81,
+      "dist52": -27.31,
+      "new_high": true,
+      "wk_since_hi": 0,
+      "nh": [
+        [
+          "2026-10-09",
+          31.73
+        ],
+        [
+          "2026-10-23",
+          33.08
+        ],
+        [
+          "2026-11-13",
+          39.8
+        ],
+        [
+          "2026-11-27",
+          41.61
+        ],
+        [
+          "2026-12-04",
+          53.25
+        ],
+        [
+          "2026-12-11",
+          48.51
+        ],
+        [
+          "2026-12-18",
+          69.97
+        ],
+        [
+          "2026-12-25",
+          72.53
+        ],
+        [
+          "2027-01-01",
+          54.38
+        ]
+      ],
+      "nh_streak": 6,
+      "nl": [],
+      "nh_8w": 7,
+      "young": true,
+      "ret_12w": 71.38,
+      "sigs_past": [],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "PPHC",
       "name": "Public Policy Holding Company, Inc.",
       "marcap": 324709873,
@@ -74228,47 +74092,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": true,
       "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "HKHC",
-      "name": "Horizon Kinetics Holding Corp",
-      "marcap": 337299317,
-      "ret_4w": 1.97,
-      "ret_1w": 8.51,
-      "curr_price": 18.1,
-      "hi52": 34.99,
-      "dist52": -48.27,
-      "new_high": false,
-      "wk_since_hi": 41,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-10-09",
-        "2026-10-16",
-        "2026-10-23",
-        "2026-11-06",
-        "2026-11-20",
-        "2026-12-18",
-        "2026-12-25"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -11.66,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
     },
     {
       "market": "KR",
@@ -75793,6 +75616,54 @@
       "past_sig_cup": false,
       "past_sig_maconv": true,
       "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "MSGS",
+      "name": "Madison Square Garden Sports Corp.",
+      "marcap": 8052574366,
+      "ret_4w": 1.7,
+      "ret_1w": -3.18,
+      "curr_price": 328.07,
+      "hi52": 340.94,
+      "dist52": -3.77,
+      "new_high": false,
+      "wk_since_hi": 1,
+      "nh": [
+        [
+          "2026-11-06",
+          311.22
+        ],
+        [
+          "2026-12-11",
+          334.7
+        ],
+        [
+          "2026-12-25",
+          338.85
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [],
+      "nh_8w": 2,
+      "young": true,
+      "ret_12w": 8.3,
+      "sigs_past": [
+        "RSI/MACD"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": true,
       "now_sig_52w": false,
       "now_sig_vol": false,
       "now_sig_ma5": false,
@@ -78693,6 +78564,46 @@
       "now_sig_rsimacd": false
     },
     {
+      "market": "US",
+      "sym": "CRMD",
+      "name": "CorMedix Inc.",
+      "marcap": 459329797,
+      "ret_4w": 1.4,
+      "ret_1w": -3.02,
+      "curr_price": 5.78,
+      "hi52": 13.02,
+      "dist52": -55.61,
+      "new_high": false,
+      "wk_since_hi": 52,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-10-30",
+        "2026-11-06",
+        "2026-11-13",
+        "2026-11-20"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -21.68,
+      "sigs_past": [],
+      "sigs_now": [
+        "RSI/MACD"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": true
+    },
+    {
       "market": "KR",
       "sym": "002100",
       "name": "경농",
@@ -79321,46 +79232,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
-      "sym": "CRMD",
-      "name": "CorMedix Inc.",
-      "marcap": 459329797,
-      "ret_4w": 1.32,
-      "ret_1w": -3.1,
-      "curr_price": 5.78,
-      "hi52": 13.02,
-      "dist52": -55.65,
-      "new_high": false,
-      "wk_since_hi": 52,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-10-30",
-        "2026-11-06",
-        "2026-11-13",
-        "2026-11-20"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -21.75,
-      "sigs_past": [],
-      "sigs_now": [
-        "RSI/MACD"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": true
     },
     {
       "market": "KR",
@@ -84795,7 +84666,7 @@
       "market": "US",
       "sym": "BRK-A",
       "name": "BERKSHIRE HATHAWAY INC",
-      "marcap": 828588013290,
+      "marcap": 828032539500,
       "ret_4w": 0.72,
       "ret_1w": -0.28,
       "curr_price": 879500.0,
@@ -87809,6 +87680,54 @@
     },
     {
       "market": "US",
+      "sym": "TMUS",
+      "name": "T-Mobile US, Inc.",
+      "marcap": 178821101659,
+      "ret_4w": 0.39,
+      "ret_1w": -2.35,
+      "curr_price": 168.82,
+      "hi52": 224.75,
+      "dist52": -24.89,
+      "new_high": false,
+      "wk_since_hi": 44,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-01-16",
+        "2026-01-23",
+        "2026-06-05",
+        "2026-07-03",
+        "2026-09-18",
+        "2026-09-25",
+        "2026-10-02",
+        "2026-10-09",
+        "2026-10-23",
+        "2026-10-30"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": 13.62,
+      "sigs_past": [
+        "5일라이딩"
+      ],
+      "sigs_now": [
+        "RSI/MACD"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": true,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": true
+    },
+    {
+      "market": "US",
       "sym": "AMRZ",
       "name": "Amrize Ltd",
       "marcap": 23446517567,
@@ -88028,54 +87947,6 @@
       "past_sig_52w": false,
       "past_sig_vol": false,
       "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "TMUS",
-      "name": "T-Mobile US, Inc.",
-      "marcap": 178821101659,
-      "ret_4w": 0.38,
-      "ret_1w": -2.36,
-      "curr_price": 168.82,
-      "hi52": 224.75,
-      "dist52": -24.89,
-      "new_high": false,
-      "wk_since_hi": 44,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-01-16",
-        "2026-01-23",
-        "2026-06-05",
-        "2026-07-03",
-        "2026-09-18",
-        "2026-09-25",
-        "2026-10-02",
-        "2026-10-09",
-        "2026-10-23",
-        "2026-10-30"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": 13.62,
-      "sigs_past": [
-        "5일라이딩"
-      ],
-      "sigs_now": [
-        "RSI/MACD"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": true,
       "past_sig_cup": false,
       "past_sig_maconv": false,
       "past_sig_rsimacd": false,
@@ -88365,6 +88236,52 @@
       "past_sig_ma5": false,
       "past_sig_cup": false,
       "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "IIIV",
+      "name": "i3 Verticals, Inc.",
+      "marcap": 415925749,
+      "ret_4w": 0.35,
+      "ret_1w": -1.13,
+      "curr_price": 20.13,
+      "hi52": 27.86,
+      "dist52": -27.75,
+      "new_high": false,
+      "wk_since_hi": 51,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-01-30",
+        "2026-02-06",
+        "2026-05-15",
+        "2026-08-07",
+        "2026-08-14",
+        "2026-08-21",
+        "2026-09-11",
+        "2026-09-18",
+        "2026-10-02"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": 25.97,
+      "sigs_past": [
+        "5일라이딩",
+        "이평수렴"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": true,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
       "past_sig_rsimacd": false,
       "now_sig_52w": false,
       "now_sig_vol": false,
@@ -88677,52 +88594,6 @@
       "now_sig_52w": true,
       "now_sig_vol": false,
       "now_sig_ma5": true,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
-      "sym": "IIIV",
-      "name": "i3 Verticals, Inc.",
-      "marcap": 415925749,
-      "ret_4w": 0.32,
-      "ret_1w": -1.15,
-      "curr_price": 20.12,
-      "hi52": 27.86,
-      "dist52": -27.76,
-      "new_high": false,
-      "wk_since_hi": 51,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-01-30",
-        "2026-02-06",
-        "2026-05-15",
-        "2026-08-07",
-        "2026-08-14",
-        "2026-08-21",
-        "2026-09-11",
-        "2026-09-18",
-        "2026-10-02"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": 25.94,
-      "sigs_past": [
-        "5일라이딩",
-        "이평수렴"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": true,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": false
@@ -89709,6 +89580,54 @@
       "now_sig_rsimacd": true
     },
     {
+      "market": "US",
+      "sym": "MBLY",
+      "name": "Mobileye Global Inc.",
+      "marcap": 3778040031,
+      "ret_4w": 0.22,
+      "ret_1w": -3.97,
+      "curr_price": 4.59,
+      "hi52": 14.33,
+      "dist52": -67.97,
+      "new_high": false,
+      "wk_since_hi": 51,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-01-23",
+        "2026-01-30",
+        "2026-02-06",
+        "2026-03-06",
+        "2026-03-13",
+        "2026-03-20",
+        "2026-03-27",
+        "2026-04-03",
+        "2026-10-23",
+        "2026-10-30",
+        "2026-11-06",
+        "2026-11-20",
+        "2026-11-27",
+        "2026-12-11"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -35.35,
+      "sigs_past": [],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
       "market": "KR",
       "sym": "023760",
       "name": "한국캐피탈",
@@ -90648,54 +90567,6 @@
     },
     {
       "market": "US",
-      "sym": "MBLY",
-      "name": "Mobileye Global Inc.",
-      "marcap": 3778040031,
-      "ret_4w": 0.11,
-      "ret_1w": -4.08,
-      "curr_price": 4.59,
-      "hi52": 14.33,
-      "dist52": -68.0,
-      "new_high": false,
-      "wk_since_hi": 51,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-01-23",
-        "2026-01-30",
-        "2026-02-06",
-        "2026-03-06",
-        "2026-03-13",
-        "2026-03-20",
-        "2026-03-27",
-        "2026-04-03",
-        "2026-10-23",
-        "2026-10-30",
-        "2026-11-06",
-        "2026-11-20",
-        "2026-11-27",
-        "2026-12-11"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -35.42,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
       "sym": "LNTH",
       "name": "Lantheus Holdings, Inc.",
       "marcap": 6693834520,
@@ -91294,63 +91165,6 @@
     },
     {
       "market": "KR",
-      "sym": "009420",
-      "name": "한올바이오파마",
-      "marcap": 3265039875000,
-      "ret_4w": 0.0,
-      "ret_1w": 8.89,
-      "curr_price": 62500.0,
-      "hi52": 73000.0,
-      "dist52": -14.38,
-      "new_high": false,
-      "wk_since_hi": 31,
-      "nh": [
-        [
-          "2026-02-20",
-          55100.0
-        ],
-        [
-          "2026-02-27",
-          61700.0
-        ],
-        [
-          "2026-03-27",
-          63300.0
-        ],
-        [
-          "2026-05-29",
-          62500.0
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [
-        "2026-11-06"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": 42.05,
-      "sigs_past": [
-        "이평수렴",
-        "RSI/MACD"
-      ],
-      "sigs_now": [
-        "이평수렴"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": true,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "KR",
       "sym": "000990",
       "name": "DB하이텍",
       "marcap": 3218444100000,
@@ -91421,6 +91235,63 @@
       "now_sig_ma5": false,
       "now_sig_cup": false,
       "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "KR",
+      "sym": "009420",
+      "name": "한올바이오파마",
+      "marcap": 3265039875000,
+      "ret_4w": 0.0,
+      "ret_1w": 8.89,
+      "curr_price": 62500.0,
+      "hi52": 73000.0,
+      "dist52": -14.38,
+      "new_high": false,
+      "wk_since_hi": 31,
+      "nh": [
+        [
+          "2026-02-20",
+          55100.0
+        ],
+        [
+          "2026-02-27",
+          61700.0
+        ],
+        [
+          "2026-03-27",
+          63300.0
+        ],
+        [
+          "2026-05-29",
+          62500.0
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [
+        "2026-11-06"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": 42.05,
+      "sigs_past": [
+        "이평수렴",
+        "RSI/MACD"
+      ],
+      "sigs_now": [
+        "이평수렴"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": true,
       "now_sig_rsimacd": false
     },
     {
@@ -92057,6 +91928,47 @@
       "nh_8w": 0,
       "young": false,
       "ret_12w": -11.85,
+      "sigs_past": [],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "HKHC",
+      "name": "Horizon Kinetics Holding Corp",
+      "marcap": 337299317,
+      "ret_4w": 0.0,
+      "ret_1w": 6.41,
+      "curr_price": 17.75,
+      "hi52": 34.99,
+      "dist52": -49.27,
+      "new_high": false,
+      "wk_since_hi": 41,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-10-09",
+        "2026-10-16",
+        "2026-10-23",
+        "2026-11-06",
+        "2026-11-20",
+        "2026-12-18",
+        "2026-12-25"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -13.37,
       "sigs_past": [],
       "sigs_now": [],
       "past_sig_52w": false,
@@ -94751,7 +94663,7 @@
       "market": "US",
       "sym": "CBRE",
       "name": "CBRE GROUP, INC.",
-      "marcap": 39093820096,
+      "marcap": 39108230788,
       "ret_4w": -0.28,
       "ret_1w": -2.93,
       "curr_price": 135.7,
@@ -98180,6 +98092,51 @@
     },
     {
       "market": "US",
+      "sym": "IRWD",
+      "name": "IRONWOOD PHARMACEUTICALS INC",
+      "marcap": 997443344,
+      "ret_4w": -0.66,
+      "ret_1w": -4.89,
+      "curr_price": 6.03,
+      "hi52": 6.64,
+      "dist52": -9.19,
+      "new_high": false,
+      "wk_since_hi": 1,
+      "nh": [
+        [
+          "2026-12-04",
+          6.07
+        ],
+        [
+          "2026-12-25",
+          6.34
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [],
+      "nh_8w": 2,
+      "young": false,
+      "ret_12w": 57.85,
+      "sigs_past": [
+        "52주신고가",
+        "이평수렴"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": true,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "CAL",
       "name": "CALERES INC",
       "marcap": 313032518,
@@ -98643,51 +98600,6 @@
       "past_sig_ma5": false,
       "past_sig_cup": false,
       "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
-      "sym": "IRWD",
-      "name": "IRONWOOD PHARMACEUTICALS INC",
-      "marcap": 997443344,
-      "ret_4w": -0.74,
-      "ret_1w": -4.97,
-      "curr_price": 6.03,
-      "hi52": 6.64,
-      "dist52": -9.26,
-      "new_high": false,
-      "wk_since_hi": 1,
-      "nh": [
-        [
-          "2026-12-04",
-          6.07
-        ],
-        [
-          "2026-12-25",
-          6.34
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 2,
-      "young": false,
-      "ret_12w": 57.72,
-      "sigs_past": [
-        "52주신고가",
-        "이평수렴"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": true,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
       "past_sig_rsimacd": false,
       "now_sig_52w": false,
       "now_sig_vol": false,
@@ -112835,6 +112747,39 @@
     },
     {
       "market": "US",
+      "sym": "CMRF",
+      "name": "CIM GROUP, INC.",
+      "marcap": 850791398,
+      "ret_4w": -2.36,
+      "ret_1w": 0.13,
+      "curr_price": 1.95,
+      "hi52": 3.33,
+      "dist52": -41.43,
+      "new_high": false,
+      "wk_since_hi": 50,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": 7.0,
+      "sigs_past": [],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "EXE",
       "name": "EXPAND ENERGY Corp",
       "marcap": 19097863669,
@@ -114232,39 +114177,6 @@
       "now_sig_ma5": false,
       "now_sig_cup": false,
       "now_sig_maconv": true,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
-      "sym": "CMRF",
-      "name": "CIM GROUP, INC.",
-      "marcap": 849702123,
-      "ret_4w": -2.49,
-      "ret_1w": 0.0,
-      "curr_price": 1.95,
-      "hi52": 3.33,
-      "dist52": -41.51,
-      "new_high": false,
-      "wk_since_hi": 50,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": 6.86,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
       "now_sig_rsimacd": false
     },
     {
@@ -119869,6 +119781,43 @@
     },
     {
       "market": "US",
+      "sym": "GERN",
+      "name": "GERON CORP",
+      "marcap": 623236681,
+      "ret_4w": -3.0,
+      "ret_1w": -2.02,
+      "curr_price": 0.97,
+      "hi52": 2.01,
+      "dist52": -51.74,
+      "new_high": false,
+      "wk_since_hi": 45,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-10-30"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -21.14,
+      "sigs_past": [],
+      "sigs_now": [
+        "RSI/MACD"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": true
+    },
+    {
+      "market": "US",
       "sym": "WLY",
       "name": "JOHN WILEY & SONS, INC.",
       "marcap": 2343946386,
@@ -121825,43 +121774,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
-      "sym": "GERN",
-      "name": "GERON CORP",
-      "marcap": 623236681,
-      "ret_4w": -3.26,
-      "ret_1w": -2.28,
-      "curr_price": 0.97,
-      "hi52": 2.01,
-      "dist52": -51.87,
-      "new_high": false,
-      "wk_since_hi": 45,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-10-30"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -21.35,
-      "sigs_past": [],
-      "sigs_now": [
-        "RSI/MACD"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": true
     },
     {
       "market": "US",
@@ -125575,6 +125487,46 @@
     },
     {
       "market": "US",
+      "sym": "GNTX",
+      "name": "GENTEX CORP",
+      "marcap": 4054172230,
+      "ret_4w": -3.61,
+      "ret_1w": -1.74,
+      "curr_price": 19.75,
+      "hi52": 26.48,
+      "dist52": -25.42,
+      "new_high": false,
+      "wk_since_hi": 28,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-10-23",
+        "2026-10-30",
+        "2026-11-13",
+        "2026-11-20"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -6.13,
+      "sigs_past": [
+        "RSI/MACD"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "ACEL",
       "name": "Accel Entertainment",
       "marcap": 1046428022,
@@ -125853,46 +125805,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "GNTX",
-      "name": "GENTEX CORP",
-      "marcap": 4054172230,
-      "ret_4w": -3.64,
-      "ret_1w": -1.77,
-      "curr_price": 19.75,
-      "hi52": 26.48,
-      "dist52": -25.43,
-      "new_high": false,
-      "wk_since_hi": 28,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-10-23",
-        "2026-10-30",
-        "2026-11-13",
-        "2026-11-20"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -6.15,
-      "sigs_past": [
-        "RSI/MACD"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
     },
     {
       "market": "US",
@@ -139902,7 +139814,7 @@
       "market": "US",
       "sym": "CMG",
       "name": "CHIPOTLE MEXICAN GRILL INC",
-      "marcap": 46399283386,
+      "marcap": 46424583465,
       "ret_4w": -5.05,
       "ret_1w": -1.26,
       "curr_price": 36.7,
@@ -140283,7 +140195,7 @@
       "market": "US",
       "sym": "BNY",
       "name": "Bank of New York Mellon Corp",
-      "marcap": 93314200154,
+      "marcap": 93317557664,
       "ret_4w": -5.1,
       "ret_1w": -2.37,
       "curr_price": 138.68,
@@ -146097,6 +146009,50 @@
     },
     {
       "market": "US",
+      "sym": "CELH",
+      "name": "Celsius Holdings, Inc.",
+      "marcap": 7997757402,
+      "ret_4w": -5.67,
+      "ret_1w": -7.16,
+      "curr_price": 31.92,
+      "hi52": 59.31,
+      "dist52": -46.18,
+      "new_high": false,
+      "wk_since_hi": 44,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-04-24",
+        "2026-05-01",
+        "2026-05-08",
+        "2026-05-15",
+        "2026-06-05",
+        "2026-07-24",
+        "2026-08-07"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": 11.69,
+      "sigs_past": [
+        "이평수렴",
+        "RSI/MACD"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "TSHA",
       "name": "Taysha Gene Therapies, Inc.",
       "marcap": 1300921667,
@@ -146144,50 +146100,6 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
-      "sym": "CELH",
-      "name": "Celsius Holdings, Inc.",
-      "marcap": 7996504831,
-      "ret_4w": -5.69,
-      "ret_1w": -7.17,
-      "curr_price": 31.92,
-      "hi52": 59.31,
-      "dist52": -46.19,
-      "new_high": false,
-      "wk_since_hi": 44,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-04-24",
-        "2026-05-01",
-        "2026-05-08",
-        "2026-05-15",
-        "2026-06-05",
-        "2026-07-24",
-        "2026-08-07"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": 11.67,
-      "sigs_past": [
-        "이평수렴",
-        "RSI/MACD"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
     },
     {
       "market": "US",
@@ -148634,7 +148546,7 @@
       "market": "US",
       "sym": "C",
       "name": "CITIGROUP INC",
-      "marcap": 191882806368,
+      "marcap": 191900289948,
       "ret_4w": -5.91,
       "ret_1w": -2.25,
       "curr_price": 109.7,
@@ -160235,6 +160147,47 @@
     },
     {
       "market": "US",
+      "sym": "ALK",
+      "name": "Alaska Airlines",
+      "marcap": 3862591837,
+      "ret_4w": -7.01,
+      "ret_1w": -7.93,
+      "curr_price": 34.25,
+      "hi52": 60.63,
+      "dist52": -43.51,
+      "new_high": false,
+      "wk_since_hi": 46,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-03-13",
+        "2026-03-20",
+        "2026-03-27",
+        "2026-04-03",
+        "2026-10-23"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -12.98,
+      "sigs_past": [
+        "RSI/MACD"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "FIGS",
       "name": "FIGS, Inc.",
       "marcap": 3998873922,
@@ -160300,47 +160253,6 @@
       "past_sig_cup": false,
       "past_sig_maconv": false,
       "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
-      "sym": "ALK",
-      "name": "Alaska Airlines",
-      "marcap": 3862591837,
-      "ret_4w": -7.01,
-      "ret_1w": -7.93,
-      "curr_price": 34.25,
-      "hi52": 60.63,
-      "dist52": -43.51,
-      "new_high": false,
-      "wk_since_hi": 46,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-03-13",
-        "2026-03-20",
-        "2026-03-27",
-        "2026-04-03",
-        "2026-10-23"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -12.98,
-      "sigs_past": [
-        "RSI/MACD"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": true,
       "now_sig_52w": false,
       "now_sig_vol": false,
       "now_sig_ma5": false,
@@ -174235,7 +174147,7 @@
       "market": "US",
       "sym": "BX",
       "name": "Blackstone Inc.",
-      "marcap": 83644202159,
+      "marcap": 83704292760,
       "ret_4w": -8.57,
       "ret_1w": -3.66,
       "curr_price": 111.44,
@@ -174615,69 +174527,6 @@
     },
     {
       "market": "US",
-      "sym": "NWN",
-      "name": "Northwest Natural Holding Co",
-      "marcap": 2002389589,
-      "ret_4w": -8.62,
-      "ret_1w": -2.26,
-      "curr_price": 47.57,
-      "hi52": 55.99,
-      "dist52": -15.04,
-      "new_high": false,
-      "wk_since_hi": 38,
-      "nh": [
-        [
-          "2026-02-13",
-          50.35
-        ],
-        [
-          "2026-02-20",
-          50.11
-        ],
-        [
-          "2026-02-27",
-          53.04
-        ],
-        [
-          "2026-03-06",
-          52.1
-        ],
-        [
-          "2026-04-03",
-          54.66
-        ],
-        [
-          "2026-04-10",
-          55.6
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -0.34,
-      "sigs_past": [
-        "5일라이딩",
-        "이평수렴"
-      ],
-      "sigs_now": [
-        "RSI/MACD"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": true,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
       "sym": "MBIN",
       "name": "Merchants Bancorp",
       "marcap": 1980948748,
@@ -174739,6 +174588,69 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "NWN",
+      "name": "Northwest Natural Holding Co",
+      "marcap": 2002389589,
+      "ret_4w": -8.62,
+      "ret_1w": -2.26,
+      "curr_price": 47.57,
+      "hi52": 55.99,
+      "dist52": -15.04,
+      "new_high": false,
+      "wk_since_hi": 38,
+      "nh": [
+        [
+          "2026-02-13",
+          50.35
+        ],
+        [
+          "2026-02-20",
+          50.11
+        ],
+        [
+          "2026-02-27",
+          53.04
+        ],
+        [
+          "2026-03-06",
+          52.1
+        ],
+        [
+          "2026-04-03",
+          54.66
+        ],
+        [
+          "2026-04-10",
+          55.6
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -0.34,
+      "sigs_past": [
+        "5일라이딩",
+        "이평수렴"
+      ],
+      "sigs_now": [
+        "RSI/MACD"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": true,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": true
     },
     {
       "market": "US",
@@ -179507,51 +179419,6 @@
     },
     {
       "market": "US",
-      "sym": "LEU",
-      "name": "CENTRUS ENERGY CORP",
-      "marcap": 1698829668,
-      "ret_4w": -9.22,
-      "ret_1w": -4.86,
-      "curr_price": 75.8,
-      "hi52": 345.6,
-      "dist52": -78.07,
-      "new_high": false,
-      "wk_since_hi": 49,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-07-17",
-        "2026-09-18",
-        "2026-10-02",
-        "2026-10-16",
-        "2026-10-23",
-        "2026-10-30",
-        "2026-11-06",
-        "2026-11-20",
-        "2026-11-27",
-        "2026-12-11",
-        "2026-12-18"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -46.78,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
       "sym": "MTX",
       "name": "MINERALS TECHNOLOGIES INC",
       "marcap": 1668054246,
@@ -179589,6 +179456,51 @@
       "nh_8w": 0,
       "young": false,
       "ret_12w": -15.58,
+      "sigs_past": [],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "LEU",
+      "name": "CENTRUS ENERGY CORP",
+      "marcap": 1698829668,
+      "ret_4w": -9.22,
+      "ret_1w": -4.86,
+      "curr_price": 75.8,
+      "hi52": 345.6,
+      "dist52": -78.07,
+      "new_high": false,
+      "wk_since_hi": 49,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-07-17",
+        "2026-09-18",
+        "2026-10-02",
+        "2026-10-16",
+        "2026-10-23",
+        "2026-10-30",
+        "2026-11-06",
+        "2026-11-20",
+        "2026-11-27",
+        "2026-12-11",
+        "2026-12-18"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -46.78,
       "sigs_past": [],
       "sigs_now": [],
       "past_sig_52w": false,
@@ -192314,6 +192226,76 @@
     },
     {
       "market": "US",
+      "sym": "CFNB",
+      "name": "CALIFORNIA FIRST LEASING CORP",
+      "marcap": 12135284020,
+      "ret_4w": -10.94,
+      "ret_1w": 2.61,
+      "curr_price": 1180.0,
+      "hi52": 1621.0,
+      "dist52": -27.21,
+      "new_high": false,
+      "wk_since_hi": 11,
+      "nh": [
+        [
+          "2026-01-23",
+          28.2
+        ],
+        [
+          "2026-01-30",
+          27.78
+        ],
+        [
+          "2026-05-08",
+          31.31
+        ],
+        [
+          "2026-05-15",
+          30.81
+        ],
+        [
+          "2026-06-05",
+          32.5
+        ],
+        [
+          "2026-06-12",
+          33.95
+        ],
+        [
+          "2026-09-25",
+          1334.0
+        ],
+        [
+          "2026-10-09",
+          1580.0
+        ],
+        [
+          "2026-10-16",
+          1586.17
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -25.32,
+      "sigs_past": [],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "CPB",
       "name": "CAMPBELL'S Co",
       "marcap": 6227578696,
@@ -194212,76 +194194,6 @@
     },
     {
       "market": "US",
-      "sym": "CFNB",
-      "name": "CALIFORNIA FIRST LEASING CORP",
-      "marcap": 12083863325,
-      "ret_4w": -11.32,
-      "ret_1w": 2.17,
-      "curr_price": 1175.0,
-      "hi52": 1621.0,
-      "dist52": -27.51,
-      "new_high": false,
-      "wk_since_hi": 11,
-      "nh": [
-        [
-          "2026-01-23",
-          28.2
-        ],
-        [
-          "2026-01-30",
-          27.78
-        ],
-        [
-          "2026-05-08",
-          31.31
-        ],
-        [
-          "2026-05-15",
-          30.81
-        ],
-        [
-          "2026-06-05",
-          32.5
-        ],
-        [
-          "2026-06-12",
-          33.95
-        ],
-        [
-          "2026-09-25",
-          1334.0
-        ],
-        [
-          "2026-10-09",
-          1580.0
-        ],
-        [
-          "2026-10-16",
-          1586.17
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -25.63,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
       "sym": "MPB",
       "name": "MID PENN BANCORP INC",
       "marcap": 730893162,
@@ -195771,44 +195683,6 @@
     },
     {
       "market": "US",
-      "sym": "FMCC",
-      "name": "FEDERAL HOME LOAN MORTGAGE CORP",
-      "marcap": 2054188243,
-      "ret_4w": -11.48,
-      "ret_1w": -8.67,
-      "curr_price": 3.16,
-      "hi52": 10.6,
-      "dist52": -70.19,
-      "new_high": false,
-      "wk_since_hi": 51,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-03-20",
-        "2026-10-16"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -14.13,
-      "sigs_past": [],
-      "sigs_now": [
-        "RSI/MACD"
-      ],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": true
-    },
-    {
-      "market": "US",
       "sym": "SBC",
       "name": "SBC Medical Group Holdings Inc",
       "marcap": 602683099,
@@ -196662,6 +196536,90 @@
     },
     {
       "market": "US",
+      "sym": "PEBO",
+      "name": "PEOPLES BANCORP INC",
+      "marcap": 1139380191,
+      "ret_4w": -11.6,
+      "ret_1w": -2.79,
+      "curr_price": 31.69,
+      "hi52": 42.29,
+      "dist52": -25.07,
+      "new_high": false,
+      "wk_since_hi": 22,
+      "nh": [
+        [
+          "2026-02-06",
+          34.18
+        ],
+        [
+          "2026-02-13",
+          33.56
+        ],
+        [
+          "2026-04-10",
+          34.31
+        ],
+        [
+          "2026-04-17",
+          34.36
+        ],
+        [
+          "2026-04-24",
+          34.13
+        ],
+        [
+          "2026-06-12",
+          36.6
+        ],
+        [
+          "2026-06-19",
+          36.23
+        ],
+        [
+          "2026-06-26",
+          38.53
+        ],
+        [
+          "2026-07-03",
+          38.71
+        ],
+        [
+          "2026-07-17",
+          39.39
+        ],
+        [
+          "2026-07-24",
+          40.31
+        ],
+        [
+          "2026-07-31",
+          41.66
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -11.48,
+      "sigs_past": [
+        "RSI/MACD"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
       "sym": "CBNK",
       "name": "Capital Bancorp Inc",
       "marcap": 568064956,
@@ -196796,90 +196754,6 @@
       "nh_8w": 0,
       "young": false,
       "ret_12w": -19.76,
-      "sigs_past": [
-        "RSI/MACD"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
-      "sym": "PEBO",
-      "name": "PEOPLES BANCORP INC",
-      "marcap": 1139380191,
-      "ret_4w": -11.62,
-      "ret_1w": -2.81,
-      "curr_price": 31.68,
-      "hi52": 42.29,
-      "dist52": -25.08,
-      "new_high": false,
-      "wk_since_hi": 22,
-      "nh": [
-        [
-          "2026-02-06",
-          34.18
-        ],
-        [
-          "2026-02-13",
-          33.56
-        ],
-        [
-          "2026-04-10",
-          34.31
-        ],
-        [
-          "2026-04-17",
-          34.36
-        ],
-        [
-          "2026-04-24",
-          34.13
-        ],
-        [
-          "2026-06-12",
-          36.6
-        ],
-        [
-          "2026-06-19",
-          36.23
-        ],
-        [
-          "2026-06-26",
-          38.53
-        ],
-        [
-          "2026-07-03",
-          38.71
-        ],
-        [
-          "2026-07-17",
-          39.39
-        ],
-        [
-          "2026-07-24",
-          40.31
-        ],
-        [
-          "2026-07-31",
-          41.66
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -11.49,
       "sigs_past": [
         "RSI/MACD"
       ],
@@ -199821,33 +199695,25 @@
     },
     {
       "market": "US",
-      "sym": "AKTS",
-      "name": "Aktis Oncology, Inc.",
-      "marcap": 858214790,
+      "sym": "FMCC",
+      "name": "FEDERAL HOME LOAN MORTGAGE CORP",
+      "marcap": 2054188243,
       "ret_4w": -12.04,
-      "ret_1w": -10.26,
-      "curr_price": 15.92,
-      "hi52": 34.19,
-      "dist52": -53.44,
+      "ret_1w": -9.25,
+      "curr_price": 3.14,
+      "hi52": 10.6,
+      "dist52": -70.38,
       "new_high": false,
-      "wk_since_hi": 26,
-      "nh": [
-        [
-          "2026-06-26",
-          29.44
-        ],
-        [
-          "2026-07-03",
-          31.76
-        ]
-      ],
+      "wk_since_hi": 51,
+      "nh": [],
       "nh_streak": 0,
       "nl": [
-        "2026-11-06"
+        "2026-03-20",
+        "2026-10-16"
       ],
       "nh_8w": 0,
-      "young": true,
-      "ret_12w": -12.29,
+      "young": false,
+      "ret_12w": -14.67,
       "sigs_past": [],
       "sigs_now": [
         "RSI/MACD"
@@ -199934,6 +199800,52 @@
       "now_sig_cup": false,
       "now_sig_maconv": false,
       "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "AKTS",
+      "name": "Aktis Oncology, Inc.",
+      "marcap": 858214790,
+      "ret_4w": -12.04,
+      "ret_1w": -10.26,
+      "curr_price": 15.92,
+      "hi52": 34.19,
+      "dist52": -53.44,
+      "new_high": false,
+      "wk_since_hi": 26,
+      "nh": [
+        [
+          "2026-06-26",
+          29.44
+        ],
+        [
+          "2026-07-03",
+          31.76
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [
+        "2026-11-06"
+      ],
+      "nh_8w": 0,
+      "young": true,
+      "ret_12w": -12.29,
+      "sigs_past": [],
+      "sigs_now": [
+        "RSI/MACD"
+      ],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": true
     },
     {
       "market": "US",
@@ -211596,7 +211508,7 @@
       "marcap": 6226149628,
       "ret_4w": -15.47,
       "ret_1w": -4.19,
-      "curr_price": 136.16,
+      "curr_price": 136.17,
       "hi52": 167.99,
       "dist52": -18.94,
       "new_high": false,
@@ -211655,7 +211567,7 @@
       "nl": [],
       "nh_8w": 3,
       "young": false,
-      "ret_12w": 18.42,
+      "ret_12w": 18.43,
       "sigs_past": [
         "52주신고가",
         "5일라이딩",
@@ -216819,55 +216731,6 @@
     },
     {
       "market": "US",
-      "sym": "UWMC",
-      "name": "UWM Holdings Corp",
-      "marcap": 320040213,
-      "ret_4w": -18.22,
-      "ret_1w": -6.77,
-      "curr_price": 0.93,
-      "hi52": 6.15,
-      "dist52": -84.84,
-      "new_high": false,
-      "wk_since_hi": 50,
-      "nh": [],
-      "nh_streak": 0,
-      "nl": [
-        "2026-02-27",
-        "2026-03-13",
-        "2026-03-20",
-        "2026-03-27",
-        "2026-05-08",
-        "2026-05-15",
-        "2026-05-22",
-        "2026-06-05",
-        "2026-06-12",
-        "2026-06-19",
-        "2026-06-26",
-        "2026-07-10",
-        "2026-07-24",
-        "2026-08-07",
-        "2027-01-01"
-      ],
-      "nh_8w": 0,
-      "young": false,
-      "ret_12w": -13.68,
-      "sigs_past": [],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": false,
-      "past_sig_rsimacd": false,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
       "sym": "SNDK",
       "name": "Sandisk Corp",
       "marcap": 95356637027,
@@ -216995,6 +216858,55 @@
       "nh_8w": 0,
       "young": false,
       "ret_12w": -39.93,
+      "sigs_past": [],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": false,
+      "past_sig_rsimacd": false,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "UWMC",
+      "name": "UWM Holdings Corp",
+      "marcap": 320040213,
+      "ret_4w": -18.25,
+      "ret_1w": -6.8,
+      "curr_price": 0.93,
+      "hi52": 6.15,
+      "dist52": -84.85,
+      "new_high": false,
+      "wk_since_hi": 50,
+      "nh": [],
+      "nh_streak": 0,
+      "nl": [
+        "2026-02-27",
+        "2026-03-13",
+        "2026-03-20",
+        "2026-03-27",
+        "2026-05-08",
+        "2026-05-15",
+        "2026-05-22",
+        "2026-06-05",
+        "2026-06-12",
+        "2026-06-19",
+        "2026-06-26",
+        "2026-07-10",
+        "2026-07-24",
+        "2026-08-07",
+        "2027-01-01"
+      ],
+      "nh_8w": 0,
+      "young": false,
+      "ret_12w": -13.7,
       "sigs_past": [],
       "sigs_now": [],
       "past_sig_52w": false,
@@ -220127,52 +220039,6 @@
     },
     {
       "market": "US",
-      "sym": "NWBO",
-      "name": "NORTHWEST BIOTHERAPEUTICS INC",
-      "marcap": 349710365,
-      "ret_4w": -22.8,
-      "ret_1w": 7.22,
-      "curr_price": 0.19,
-      "hi52": 0.36,
-      "dist52": -46.39,
-      "new_high": false,
-      "wk_since_hi": 4,
-      "nh": [
-        [
-          "2026-12-04",
-          0.25
-        ]
-      ],
-      "nh_streak": 0,
-      "nl": [
-        "2026-04-24",
-        "2026-06-05",
-        "2026-07-17",
-        "2026-11-20"
-      ],
-      "nh_8w": 1,
-      "young": false,
-      "ret_12w": 20.63,
-      "sigs_past": [
-        "이평수렴",
-        "RSI/MACD"
-      ],
-      "sigs_now": [],
-      "past_sig_52w": false,
-      "past_sig_vol": false,
-      "past_sig_ma5": false,
-      "past_sig_cup": false,
-      "past_sig_maconv": true,
-      "past_sig_rsimacd": true,
-      "now_sig_52w": false,
-      "now_sig_vol": false,
-      "now_sig_ma5": false,
-      "now_sig_cup": false,
-      "now_sig_maconv": false,
-      "now_sig_rsimacd": false
-    },
-    {
-      "market": "US",
       "sym": "CLDT",
       "name": "Chatham Lodging Trust",
       "marcap": 583071858,
@@ -220586,6 +220452,52 @@
       "past_sig_ma5": false,
       "past_sig_cup": false,
       "past_sig_maconv": false,
+      "past_sig_rsimacd": true,
+      "now_sig_52w": false,
+      "now_sig_vol": false,
+      "now_sig_ma5": false,
+      "now_sig_cup": false,
+      "now_sig_maconv": false,
+      "now_sig_rsimacd": false
+    },
+    {
+      "market": "US",
+      "sym": "NWBO",
+      "name": "NORTHWEST BIOTHERAPEUTICS INC",
+      "marcap": 349710365,
+      "ret_4w": -24.0,
+      "ret_1w": 5.56,
+      "curr_price": 0.19,
+      "hi52": 0.36,
+      "dist52": -47.22,
+      "new_high": false,
+      "wk_since_hi": 4,
+      "nh": [
+        [
+          "2026-12-04",
+          0.25
+        ]
+      ],
+      "nh_streak": 0,
+      "nl": [
+        "2026-04-24",
+        "2026-06-05",
+        "2026-07-17",
+        "2026-11-20"
+      ],
+      "nh_8w": 1,
+      "young": false,
+      "ret_12w": 18.75,
+      "sigs_past": [
+        "이평수렴",
+        "RSI/MACD"
+      ],
+      "sigs_now": [],
+      "past_sig_52w": false,
+      "past_sig_vol": false,
+      "past_sig_ma5": false,
+      "past_sig_cup": false,
+      "past_sig_maconv": true,
       "past_sig_rsimacd": true,
       "now_sig_52w": false,
       "now_sig_vol": false,
@@ -221581,9 +221493,9 @@
       "sym": "EMAT",
       "name": "Evolution Metals & Technologies Corp.",
       "marcap": 437274117,
-      "ret_4w": -26.1,
-      "ret_1w": -0.09,
-      "curr_price": 0.7,
+      "ret_4w": -26.14,
+      "ret_1w": -0.14,
+      "curr_price": 0.69,
       "hi52": 24.08,
       "dist52": -97.11,
       "new_high": false,
@@ -221605,7 +221517,7 @@
       ],
       "nh_8w": 0,
       "young": true,
-      "ret_12w": -57.6,
+      "ret_12w": -57.62,
       "sigs_past": [],
       "sigs_now": [],
       "past_sig_52w": false,
