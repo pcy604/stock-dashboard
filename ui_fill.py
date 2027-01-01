@@ -479,7 +479,7 @@ def _best(U, Ls: dict, X: dict):
     """고른 범위에서 1위인 전략 — 아무것도 고르지 않으면 전체에서의 1위."""
     rows, keep = [], []
     for m, L in Ls.items():
-        for t, k in (('수익÷낙폭', 'all'), ('수익률', 'ret'), ('낙폭', 'mdd')):
+        for t, k in (('종합', 'all'), ('수익률', 'ret'), ('낙폭', 'mdd')):
             if X[m][k]:
                 a = X[m][k][0]
                 x = detail(L, a)
@@ -493,7 +493,7 @@ def _best(U, Ls: dict, X: dict):
                  column_config={'조건': st.column_config.Column('조건', width=420), '매매 규칙': st.column_config.Column('매매 규칙', width=270)})
     if k := _row(ev, keep):
         _card(U, Ls[k[0]], k[0], k[1], 'best')
-    st.caption('행을 선택하면 전체 조건과 성과가 표시됩니다. 수익÷낙폭은 전체·최근 5년·최근 3년 수익률과 MDD가 모두 지수보다 우수한 전략, 낙폭은 수익률이 지수를 상회한 전략이 대상입니다. 과거 성과이며 미래 수익을 보장하지 않습니다.')
+    st.caption('행을 선택하면 전체 조건과 성과가 표시됩니다. 종합은 전체·최근 5년·최근 3년 수익률과 MDD가 모두 지수보다 우수한 전략 중 수익÷낙폭 1위, 낙폭은 수익률이 지수를 상회한 전략이 대상입니다. 과거 성과이며 미래 수익을 보장하지 않습니다.')
 
 
 TOPS = {'수익÷낙폭': 'eff', '수익률': 'ret', '낙폭': 'mdd', '최근 5년': 'r5', '최근 3년': 'r3', '최상위': 'best'}

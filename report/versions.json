@@ -25655,6 +25655,65 @@
   },
   "claims": [],
   "text": "53c2307ee915",
+  "numbers": null
+ },
+ {
+  "ver": 10,
+  "date": "2027-01-01",
+  "asof": "2026-12-11",
+  "status": "확정",
+  "changed": {
+   "count.KR.all": [
+    14029483,
+    111065243
+   ],
+   "count.KR.band": [
+    null,
+    44338312
+   ],
+   "count.KR.fill2": [
+    null,
+    6809392
+   ],
+   "count.KR.fill3": [
+    null,
+    45888056
+   ],
+   "count.US.all": [
+    20548889,
+    338843705
+   ],
+   "count.US.band": [
+    null,
+    29595608
+   ],
+   "count.US.fill2": [
+    null,
+    6326912
+   ],
+   "count.US.fill3": [
+    null,
+    282372296
+   ],
+   "count.all": [
+    34578372,
+    449908948
+   ],
+   "count.allm": [
+    3457.8372,
+    835.2951
+   ],
+   "count.eok": [
+    null,
+    4
+   ],
+   "count.man": [
+    null,
+    4990
+   ]
+  },
+  "claims": [],
+  "text": "487ea0f84464",
   "numbers": {
    "alloc.idx.cagr": {
     "src": "report/data/alloc.json",
@@ -36822,11 +36881,23 @@
    },
    "count.KR.all": {
     "src": "계산",
-    "v": 14029483
+    "v": 111065243
+   },
+   "count.KR.band": {
+    "src": "계산",
+    "v": 44338312
    },
    "count.KR.blank": {
     "src": "report/data/count.json",
     "v": 2835520
+   },
+   "count.KR.fill2": {
+    "src": "계산",
+    "v": 6809392
+   },
+   "count.KR.fill3": {
+    "src": "계산",
+    "v": 45888056
    },
    "count.KR.ledger": {
     "src": "report/data/count.json",
@@ -36846,11 +36917,23 @@
    },
    "count.US.all": {
     "src": "계산",
-    "v": 20548889
+    "v": 338843705
+   },
+   "count.US.band": {
+    "src": "계산",
+    "v": 29595608
    },
    "count.US.blank": {
     "src": "report/data/count.json",
     "v": 3054405
+   },
+   "count.US.fill2": {
+    "src": "계산",
+    "v": 6326912
+   },
+   "count.US.fill3": {
+    "src": "계산",
+    "v": 282372296
    },
    "count.US.ledger": {
     "src": "report/data/count.json",
@@ -36870,11 +36953,19 @@
    },
    "count.all": {
     "src": "계산",
-    "v": 34578372
+    "v": 449908948
    },
    "count.allm": {
+    "src": "report/data/count.json",
+    "v": 835.2951
+   },
+   "count.eok": {
     "src": "계산",
-    "v": 3457.8372
+    "v": 4
+   },
+   "count.man": {
+    "src": "계산",
+    "v": 4990
    },
    "deep.KR.cut.k1.c": {
     "src": "report/data/deep.json",

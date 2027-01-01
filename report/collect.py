@@ -78,7 +78,11 @@ def main():
     c = {m: wy[m]['cond'] * wy[m]['ways'] for m in ('KR', 'US')}; old = {m: N[f'count.{m}.all']['v'] - N[f'count.{m}.ledger']['v'] for m in c}      # 옛 성적 대신 새로 잰 수를 센다
     for m in c:
         N[f'count.{m}.ways'] = dict(v=c[m], src='data/research/lab_ways.json'); N[f'count.{m}.all'] = dict(v=c[m] + old[m], src='계산')
-    N['count.all'] = dict(v=sum(c.values()) + sum(old.values()), src='계산'); N['count.allm'] = dict(v=N['count.all']['v'] / 1e4, src='계산')
+    for m in c:                                        # 빈자리를 채우는 방식: 조합마다 8가지 방법
+        N[f'count.{m}.fill2'] = dict(v=N[f'deep.{m}.n']['v'] * 8, src='계산'); N[f'count.{m}.fill3'] = dict(v=N[f'tri.{m}.s']['v'], src='계산')
+        N[f'count.{m}.band'] = dict(v=sum(v['v'] for k, v in N.items() if k.startswith(f'tri.{m}.b.') and k.endswith('.n') and k.count('.') == 4) * 8, src='계산')
+        old[m] += sum(N[f'count.{m}.{k}']['v'] for k in ('fill2', 'fill3', 'band')); N[f'count.{m}.all']['v'] = c[m] + old[m]
+    N['count.all'] = dict(v=sum(c.values()) + sum(old.values()), src='계산'); N['count.eok'] = dict(v=N['count.all']['v'] // 10 ** 8, src='계산'); N['count.man'] = dict(v=N['count.all']['v'] % 10 ** 8 // 10 ** 4, src='계산')
     N['asof'] = dict(v=N['base.asof']['v'], src='report/data/base.json')
     json.dump(N, open(P('numbers.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0, sort_keys=True); print('숫자', len(N), '장부 다시 셈' if L else '장부 없음 — 지난 값')
 
