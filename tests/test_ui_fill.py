@@ -68,3 +68,19 @@ def test_세_개_조합_파일은_사이트_번호표와_짝이_맞는다():
     for m in ('KR', 'US'):
         t = np.load(F.TOP3.format(m))
         assert t['c'].shape == (676, 90) and len(t['P']) == 676 and len(json.loads(str(t['it']))) > 1000
+
+
+def test_성적으로_거르고_1위를_뽑는다(lab):
+    assert go(lim=(12., None, 0))['n'] == 3 and go(lim=(None, -45, 0))['n'] == 3 and go(lim=(None, None, 60))['n'] == 3
+    x = go()
+    assert [a[:2] for a in x['all']] == [(30., -20.), (15., -40.)]      # 네 가지가 모두 지수보다 나은 것만, 수익÷낙폭 순
+    assert x['ret'][0][0] == 30. and x['mdd'][0][1] == -20.
+
+
+def test_팩터_관계는_고른_보유_기간으로_줄_세운다():
+    r = lambda f, b, *x, ok=True, n=50: dict(f=f, b=b, x=list(x), ok=ok, n=n)
+    R = [r('per', '0~5', 1, 2, 3, None), r('per', '5~10', 2, 1, 4, 9), r('dy', '5% 이상', 3, 3, -1, 1, ok=False), r('pbr', '0~0.5', 9, 9, 9, 9, n=2), r('rs', '0~10', 9, 9, 9, 9)]
+    g = lambda *a: [(x['f'], x['b']) for x in F.rel_pick(R, *a)]
+    assert g(13, False, None, 9, 1) == [('dy', '5% 이상'), ('per', '0~5')]          # 팩터마다 하나, 5종목 미만과 RS 는 빠진다
+    assert g(13, True, None, 9, 1) == [('per', '0~5')] and g(52, True, None, 9, 1) == [('per', '5~10')]
+    assert g(26, False, None, 9, -1) == [('dy', '5% 이상')] and g(13, False, '수급', 9, 1) == []

@@ -23,7 +23,7 @@ VER = 'v2'
 STORE = os.path.join(ROOT, 'results', 'lab_fill')
 URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/lab_fill_{}_{}_' + VER + '.zip'
 TOP3 = os.path.join(ROOT, 'data', 'research', 'fill_top3_{}.npz')
-CORR = os.path.join(ROOT, 'report', 'data', 'corr.json')
+REL = os.path.join(ROOT, 'data', 'research', 'factor_relation.json')
 _LOCK = threading.Lock()
 BAD = -32768                                                 # 매도 30건·평균 5종목·8년을 채우지 못해 성적으로 세지 않은 칸
 
@@ -152,7 +152,7 @@ def way(w) -> str:
 
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=24)
-def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: tuple, sells: tuple, nf: int, rec: tuple, xr: tuple | None, ver: str = VER) -> dict:
+def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: tuple, sells: tuple, nf: int, rec: tuple, xr: tuple | None, lim: tuple = (None, None, 0), ver: str = VER) -> dict:
     """고른 조건에 맞는 전략의 개수, 그림에 찍을 점, 목록. conds = 조건 번호 묶음들.
 
     점은 화면에서 겹치는 자리마다 하나만 남긴다(80만 개 × 8가지를 다 보내지 않는다). 개수는 전부 센 값이다.
@@ -169,7 +169,7 @@ def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: 
     nx, ny = 260, 187
     front = np.full(101, -1e9)
     fid = [None] * 101
-    cand = {k: [] for k in ('ret', 'mdd', 'eff')}
+    cand = {k: [] for k in ('ret', 'mdd', 'eff', 'r5', 'r3', 'all')}
     grid = {0: {}, 1: {}}
     allc = []
     for S in L['src']:
@@ -194,6 +194,12 @@ def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: 
             for key, q in (('c5', 4), ('c3', 8)):
                 if key in rec:
                     ok &= u & q > 0
+            if lim[0] is not None:
+                ok &= c >= lim[0] * 10
+            if lim[1] is not None:
+                ok &= np.asarray(S['d'][:, j])[rows] <= -lim[1] * 10
+            if lim[2]:
+                ok &= np.asarray(S['n'][:, j])[rows] >= lim[2]
             r = rows[ok]
             if not len(r):
                 continue
@@ -217,7 +223,8 @@ def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: 
                 a = q[c[q].argmax()]
                 if c[a] > front[lv]:
                     front[lv], fid[lv] = c[a], (float(c[a]), -float(d[a]), S['k'], int(r[a]), j, bool(win[a]))
-            for key, v in (('ret', c), ('mdd', np.where(u & 1 > 0, -d + c / 1000, -1e9)), ('eff', np.where(win, c / np.maximum(d, 1), -1e9))):
+            for key, v in (('ret', c), ('mdd', np.where(u & 1 > 0, -d + c / 1000, -1e9)), ('eff', np.where(win, c / np.maximum(d, 1), -1e9)),
+                           ('r5', np.asarray(S['c5'][:, j])[r] / 10.), ('r3', np.asarray(S['c3'][:, j])[r] / 10.), ('all', np.where(u == 15, c / np.maximum(d, 1), -1e9))):
                 q = np.argpartition(-v, min(60, len(v) - 1))[:60]
                 cand[key] += [(float(v[a]), (float(c[a]), -float(d[a]), S['k'], int(r[a]), j, bool(win[a]))) for a in q if v[a] > -1e8]
     best, f = -1e9, []
@@ -254,43 +261,100 @@ def detail(L: dict, a: tuple) -> dict:
 
 # ── 맨 위: 팩터와 이후 수익률의 관계 ─────────────────────────────────
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=1)
-def _corr(mt: float) -> dict:
-    return json.load(open(CORR, encoding='utf-8'))
+def _rel(mt: float) -> dict:
+    return json.load(open(REL, encoding='utf-8'))
+
+
+HOLD = {4: 0, 13: 1, 26: 2, 52: 3}
+
+
+def rel_pick(rows: list, h: int, ok: bool, group: str | None, n: int, sign: int) -> list:
+    """시장 평균보다 높았던(+1)·낮았던(-1) 구간을 차이가 큰 순서로. 팩터마다 차이가 가장 큰 구간 하나."""
+    o = {}
+    for x in sorted((x for x in rows if x['x'][HOLD[h]] is not None and x['x'][HOLD[h]] * sign > 0 and x['f'] in NM and (x['ok'] or not ok)
+                     and (x['n'] or 0) >= 5 and (not group or x['f'] in GROUPS[group])), key=lambda x: -abs(x['x'][HOLD[h]])):
+        o.setdefault(x['f'], x)
+    return list(o.values())[:n]
+
+
+def _use(key: str):
+    """막대를 누르면 그 구간을 아래 조건 조합에 넣는다(다시 누르면 뺀다)."""
+    S = st.session_state
+    p = ((S.get(key) or {}).get('selection') or {}).get('points') or []
+    cd = next((q.get('customdata') for q in p if q.get('customdata')), None)
+    cd = cd[0] if isinstance(cd, (list, tuple)) else cd
+    if not isinstance(cd, str) or '|' not in cd:
+        return
+    m, f, b = cd.split('|')
+    now = list(S.get(f'fillb|{f}') or [])
+    now = [x for x in now if x != b] if b in now else now + [b]
+    S[f'fillb|{f}'], S[f'fillv|{f}'] = now, bool(now)
+    S['rel_last'] = (m, f, b, b in now)
+    S['rel_n'] = S.get('rel_n', 0) + 1                       # 그림 열쇠를 바꿔 같은 막대를 다시 누를 수 있게 한다
+
+
+def _rel_bars(U, X: list, m: str, h: int, lim: float, key: str, by_bin: bool = False):
+    k = HOLD[h]
+    X = X[::-1]
+    on = lambda x: x['b'] in (st.session_state.get(f"fillb|{x['f']}") or [])
+    v = [x['x'][k] for x in X]
+    fig = go.Figure(go.Bar(
+        x=v if by_bin else [abs(a) for a in v], orientation='h', customdata=[f"{m}|{x['f']}|{x['b']}" for x in X],
+        y=[_bin_txt(x['f'], x['b']).replace('순위 ', '') if by_bin else f"{NM[x['f']][0].split('(최근')[0]} <b>{_bin_txt(x['f'], x['b']).replace('순위 ', '')}</b>" for x in X],
+        marker=dict(color=[U.COL[m] if a > 0 else U.NEG[m] for a in v], opacity=[1 if on(x) or not by_bin and not any(on(y) for y in X) or by_bin and x['ok'] else .5 for x in X],
+                    line=dict(width=[2 if on(x) else 0 for x in X], color='#111827')),
+        hovertext=[f"{NM[x['f']][0]} {_bin_txt(x['f'], x['b'])}<br>" + ' · '.join(f'{q}주 {x["x"][w]:+.1f}%p' for q, w in HOLD.items() if x['x'][w] is not None) + f"<br>같은 방향이던 해 {x['y'][0]}/{x['y'][1]} · 주당 평균 {x['n'] or 0:,.0f}종목<br>네 기준 {'모두 통과' if x['ok'] else '미통과'}" for x in X], hoverinfo='text'))
+    fig.update_layout(height=max(150, 31 * len(X) + 20), margin=dict(l=8, r=8, t=8, b=8), xaxis=dict(visible=False, range=[-lim if by_bin and min(v) < 0 else 0, lim if not by_bin or max(v) > 0 else 0]),
+                      yaxis=dict(automargin=True, tickfont=dict(size=12), type='category'), showlegend=False, clickmode='event+select')
+    for i, a in enumerate(v):                                # 숫자는 막대의 text 로 달면 누르기가 안 먹는다(streamlit 1.67 실측) — 주석으로 그린다
+        q = a if by_bin else abs(a)
+        fig.add_annotation(x=q, y=i, text=f'{a:+.1f}', showarrow=False, xanchor='left' if q >= 0 else 'right', xshift=5 if q >= 0 else -5, font=dict(size=12, color='#374151'))
+    key = f"{key}_{st.session_state.get('rel_n', 0)}"
+    st.plotly_chart(fig, use_container_width=True, key=key, on_select=lambda: _use(key), selection_mode='points', config={'displayModeBar': False})
 
 
 def relation(U, tsrc):
-    """수익률과 관계가 뚜렷했던 팩터 구간(2027-01-01 차니 "제일 상단에 정리해두면 좋을 듯"). 매수·매도 규칙을 섞지 않고 조건만 본 값이다."""
-    if not os.path.exists(CORR):
+    """팩터 구간별 이후 수익률(2027-01-01 차니 "제일 상단에 정리", "이것저것 눌러볼 수 있음 좋겠어"). 매수·매도 규칙을 섞지 않고 조건만 본 값이다."""
+    if not os.path.exists(REL):
         return
-    d = _corr(os.path.getmtime(CORR))
-    st.markdown('### 이후 수익률과 관계가 뚜렷했던 팩터')
-    K = list(d['KR']['b'].values())
-
-    def one(sign, n=10):                                     # 팩터마다 차이가 가장 큰 구간 하나
-        o = {}
-        for x in sorted((x for x in K if x['x13'] * sign > 0), key=lambda x: -abs(x['x13'])):
-            o.setdefault(x['name'], x)
-        return list(o.values())[:n]
-    cs = st.columns(2, gap='small')
-    lim = max(abs(x['x13']) for s in (1, -1) for x in one(s)) * 1.25
-    for box, sign, t, col in ((cs[0], 1, '시장 평균보다 높았던 구간', U.COL['KR']), (cs[1], -1, '시장 평균보다 낮았던 구간', U.NEG['KR'])):
-        X = one(sign)[::-1]
-        fig = go.Figure(go.Bar(x=[abs(x['x13']) for x in X], y=[f"{x['name'].split('(최근')[0]} <b>{x['bin'].replace('순위 ', '')}</b>" for x in X], orientation='h', marker_color=col,
-                               text=[f"{abs(x['x13']):.1f}" for x in X], textposition='outside', cliponaxis=False,
-                               hovertext=[f"{x['name']} {x['bin']}<br>13주 뒤 {x['x13']:+.1f}%p · 26주 뒤 {x['x26']:+.1f}%p · 52주 뒤 {x['x52']:+.1f}%p<br>같은 방향이던 해 {x['y']}/{x['yn']}" for x in X], hoverinfo='text'))
-        fig.update_layout(height=330, margin=dict(l=8, r=8, t=8, b=8), xaxis=dict(visible=False, range=[0, lim]), yaxis=dict(automargin=True, tickfont=dict(size=12)), showlegend=False)
-        with box:
-            st.markdown(f'**{U._mn("KR")}** — {t} (%p)')
-            st.plotly_chart(fig, use_container_width=True, key=f'fill_rel_{sign}', config={'displayModeBar': False})
-    k, u = d['KR'], d['US']
-    x = list(u['b'].values())
-    st.markdown(f"**{U._mn('US')}** — 구간 {u['n']}개 중 같은 기준을 채운 것은 {u['ok']}개입니다"
-                + (f": {x[0]['name']} {x[0]['bin']}, 13주 뒤 시장 평균보다 {abs(x[0]['x13']):.1f}%p {'낮음' if x[0]['x13'] < 0 else '높음'}." if x else '.').replace('~', '\\~'))
-    st.caption(f"조건에 맞는 종목을 매주 같은 금액으로 담았을 때, 13주 뒤 수익률이 그 주 시장 평균과 얼마나 달랐는지의 평균입니다. 한국은 구간 {k['n']}개 중 4·13·26·52주와 최근 5년·3년의 방향이 모두 같고 통계 기준을 넘은 {k['ok']}개"
-               f"(높음 {k['good']} · 낮음 {k['bad']})에서, 팩터마다 차이가 가장 큰 구간 하나씩 10개를 표시합니다. 숫자는 시장 안 순위이고 배당·배수는 실제 값입니다. 한국 시가총액 1,000억 원 이상, 2004\\~2026년이며 매매 비용은 빼지 않았습니다.")
-    with st.expander(f"팩터별 전체 구간 — {U._mn('KR')}", expanded=False):
-        tsrc('팩터 구간과 이후 수익률의 관계', asof='2026-12-11')
-        st.dataframe(pd.DataFrame([{'팩터': v['name'], '평균보다 높았던 구간': v['good'].replace('–', '-'), '평균보다 낮았던 구간': v['bad'].replace('–', '-')} for v in k['f'].values()]), hide_index=True, key='fill_rel_tab')
+    d = _rel(os.path.getmtime(REL))
+    st.markdown('### 팩터와 이후 수익률')
+    bar = st.container(horizontal=True, vertical_alignment='bottom', gap='medium')
+    m = bar.segmented_control('시장', ['KR', 'US'], default='KR', format_func=U.MK.get, key='rel_m', width='content') or 'KR'
+    h = bar.segmented_control('보유 기간', list(HOLD), default=13, format_func=lambda x: f'{x}주', key='rel_h', width='content') or 13
+    R = d[m]['rows']
+    S = st.session_state
+    fs = [f for g in GROUPS.values() for f in g if any(x['f'] == f for x in R)]
+    f = bar.selectbox('팩터', ['', *fs], format_func=lambda x: NM[x][0] if x else '전체', key='rel_f', width=230)
+    g = None
+    if not f:
+        g = bar.selectbox('분류', ['', *GROUPS], format_func=lambda x: x or '전체', key='rel_g', width=150) or None
+    sc = '모든 구간' if f else bar.segmented_control('범위', ['기준을 모두 넘은 구간', '모든 구간'], default='기준을 모두 넘은 구간' if m == 'KR' else '모든 구간', key=f'rel_ok_{m}', width='content') or '모든 구간'
+    ok = sc != '모든 구간'
+    if f:
+        X = [x for x in R if x['f'] == f and x['x'][HOLD[h]] is not None and (x['n'] or 0) >= 5]
+        if X:
+            st.markdown(f"**{U._mn(m)} {NM[f][0]}** — 구간별 {h}주 뒤 수익률, 시장 평균과의 차이(%p). 연한 막대는 네 기준 중 하나 이상을 넘지 못한 구간입니다.")
+            _rel_bars(U, X, m, h, max(abs(x['x'][HOLD[h]]) for x in X) * 1.3, f'rel_one_{m}_{h}_{f}', True)
+    else:
+        A, B = rel_pick(R, h, ok, g, 8, 1), rel_pick(R, h, ok, g, 8, -1)
+        if not A and not B:
+            st.info('고른 범위에는 기준을 모두 넘은 구간이 없습니다. 「모든 구간」으로 바꾸면 나머지를 볼 수 있습니다.')
+        lim = max([abs(x['x'][HOLD[h]]) for x in A + B] or [1]) * 1.2
+        for box, X, t in zip(st.columns(2, gap='small'), (A, B), ('시장 평균보다 높았던 구간', '시장 평균보다 낮았던 구간')):
+            with box:
+                st.markdown(f'**{U._mn(m)}** — {h}주 뒤, {t} (%p)')
+                if X:
+                    _rel_bars(U, X, m, h, lim, f'rel_{m}_{h}_{g}_{ok}_{t[-7:-3]}')
+                else:
+                    st.caption('해당하는 구간이 없습니다.')
+    if last := st.session_state.get('rel_last'):
+        _, a, b, added = last
+        st.markdown(f"**{NM[a][0]} {_bin_txt(a, b)}** — 아래 산점도의 조건에 {'넣었습니다' if added else '서 뺐습니다'}.".replace('조건에 서', '조건에서').replace('~', '\\~'))
+    k = d[m]
+    st.caption(f"막대를 누르면 그 조건이 아래 산점도와 목록에 적용되고, 다시 누르면 빠집니다. 조건에 맞는 종목을 매주 같은 금액으로 담았을 때의 수익률이 그 주 시장 평균과 얼마나 달랐는지의 평균이며, 매매 비용은 빼지 않았습니다. 기준은 네 가지입니다: 4·13·26·52주의 방향이 모두 같음, "
+               f"통계 기준 통과, 최근 5년과 3년도 같은 방향, 절반이 넘는 해에서 같은 방향. 구간 {k['n']}개 중 {k['ok']}개가 네 기준을 모두 넘었습니다. 팩터를 고르지 않으면 팩터마다 차이가 가장 큰 구간 하나만 표시합니다. "
+               f"{'시가총액 1,000억 원' if m == 'KR' else '시가총액 3억 달러'} 이상, {k['start'][:4]}년부터 {k['end'][:4]}년까지이며 주당 평균 5종목 미만인 구간은 뺐습니다.")
 
 
 # ── 조건 고르기 ─────────────────────────────────────────────────────
@@ -385,28 +449,55 @@ def _hover(L: dict, a: tuple) -> str:
     return f"{name(L, a[2], a[3])}<br>{way(x['w'])}<br>CAGR {x['c']:.1f}% · MDD {x['d']:.1f}% · 최근 5년 {x['c5']:.1f}%<br>{x['start'][:4]}년부터 · 같은 기간 지수 {x['b'][0]:.1f}% / {x['b'][1]:.0f}%"
 
 
-def _card(U, L: dict, m: str, a: tuple):
+def _card(U, L: dict, m: str, a: tuple, at: str = 'dot'):
     x = detail(L, a)
     b = x['b']
     st.markdown(f"**{U._mn(m)} · {name(L, a[2], a[3])}**".replace('~', '\\~') + f"  \n{way(x['w'])} · {x['start']}부터")
     tb = pd.DataFrame([{'구분': '이 전략', 'CAGR(%)': x['c'], 'MDD(%)': x['d'], '최근 5년 CAGR(%)': x['c5'], '최근 3년 CAGR(%)': x['c3'], '매도(건)': x['n']},
                        {'구분': '지수', 'CAGR(%)': round(b[0], 1), 'MDD(%)': round(b[1], 1), '최근 5년 CAGR(%)': round(b[2], 1), '최근 3년 CAGR(%)': round(b[3], 1), '매도(건)': None}])
-    st.dataframe(tb, hide_index=True, key=f'fill_card_{m}', src='빈자리마다 채우기 방식 측정', asof=L['meta']['end'])
+    st.dataframe(tb, hide_index=True, key=f'fill_card_{at}_{m}', src='빈자리마다 채우기 방식 측정', asof=L['meta']['end'])
 
 
-TOPS = {'🏅 최상위 전략': 'best', '수익률 높은 순': 'ret', '낙폭 얕은 순': 'mdd', '수익÷낙폭 높은 순': 'eff'}
+def _row(ev, keep: list):
+    at = list(getattr(getattr(ev, 'selection', None), 'rows', None) or [])
+    return keep[at[0]] if at and at[0] < len(keep) else None
+
+
+def _best(U, Ls: dict, X: dict):
+    """고른 범위에서 1위인 전략 — 아무것도 고르지 않으면 전체에서의 1위."""
+    rows, keep = [], []
+    for m, L in Ls.items():
+        for t, k in (('수익÷낙폭', 'all'), ('수익률', 'ret'), ('낙폭', 'mdd')):
+            if X[m][k]:
+                a = X[m][k][0]
+                x = detail(L, a)
+                keep.append((m, a))
+                rows.append({'시장': m, '1위 기준': t, 'CAGR(%)': x['c'], 'MDD(%)': x['d'], '최근5년(%)': x['c5'], '최근3년(%)': x['c3'], '조건': name(L, a[2], a[3]), '사고파는 방법': way(x['w']), '매도(건)': x['n'],
+                             '지수 CAGR(%)': round(x['b'][0], 1), '지수 MDD(%)': round(x['b'][1], 1)})
+    if not rows:
+        return
+    st.markdown('#### 고른 범위의 1위 전략')
+    ev = st.dataframe(pd.DataFrame(rows), hide_index=True, key='fill_best', on_select='rerun', selection_mode='single-row', src='빈자리마다 채우기 방식 측정', asof=next(iter(Ls.values()))['meta']['end'],
+                 column_config={'조건': st.column_config.Column('조건', width=420), '사고파는 방법': st.column_config.Column('사고파는 방법', width=270)})
+    if k := _row(ev, keep):
+        _card(U, Ls[k[0]], k[0], k[1], 'best')
+    st.caption('줄을 누르면 전체 조건과 성적이 펼쳐집니다. 수익÷낙폭 1위는 전체 기간, 최근 5년, 최근 3년 수익률과 낙폭이 모두 지수보다 나은 전략에서 뽑고, 낙폭 1위는 수익률이 지수보다 높은 전략에서 뽑습니다. 조건을 바꾸면 이 표도 함께 바뀝니다. 과거 성적이며 앞으로의 수익을 보장하지 않습니다.')
+
+
+TOPS = {'🏅 최상위 전략': 'best', '수익률 높은 순': 'ret', '낙폭 얕은 순': 'mdd', '수익÷낙폭 높은 순': 'eff', '최근 5년 수익률 순': 'r5', '최근 3년 수익률 순': 'r3'}
 
 
 def _table(U, Ls: dict, X: dict, tsrc):
     st.markdown('#### 상위 전략 30개')
     kind = st.segmented_control('줄 세우는 기준', list(TOPS), default='수익÷낙폭 높은 순', key='fill_top', label_visibility='collapsed') or '수익÷낙폭 높은 순'
-    per = 30 // max(1, len(Ls))
-    rows = []
+    per = 30 // max(1, sum(bool(X[m][TOPS[kind]]) for m in Ls))
+    rows, keep = [], []
     for m, L in Ls.items():
         v = X[m][TOPS[kind]]
         v = sorted(v, key=lambda a: -a[0]) if kind.startswith('🏅') else v
         for a in v[:per]:
             x = detail(L, a)
+            keep.append((m, a))
             rows.append({'시장': m, 'CAGR(%)': x['c'], 'MDD(%)': x['d'], '조건 수': x['k'], '조건': name(L, a[2], a[3]), '담는 순서': ORDER[x['w'][0]], '종목 수': COUNT[x['w'][1]], '매도 규칙': SELL[(x['w'][2], x['w'][3])],
                          '최근5년(%)': x['c5'], '최근3년(%)': x['c3'], '지수 CAGR(%)': round(x['b'][0], 1), '지수 MDD(%)': round(x['b'][1], 1), '매도(건)': x['n'], '측정 시작': x['start'][:4] + '년'})
     if not rows:
@@ -414,8 +505,10 @@ def _table(U, Ls: dict, X: dict, tsrc):
     df = pd.DataFrame(rows)
     tsrc('빈자리마다 채우기 방식 측정 · 상위 30개 · 단위 %/건', asof=next(iter(Ls.values()))['meta']['end'])
     W = {'조건': 420, '매도 규칙': 130, '담는 순서': 100}
-    st.dataframe(df, hide_index=True, height=min(640, 60 + 30 * len(df)), key=f'fill_tab_{TOPS[kind]}',
+    ev = st.dataframe(df, hide_index=True, on_select='rerun', selection_mode='single-row', height=min(640, 60 + 30 * len(df)), key=f'fill_tab_{TOPS[kind]}',
                  column_config={c: st.column_config.NumberColumn(c, format='%.1f', width=78) if c.endswith('(%)') else st.column_config.Column(c, width=W.get(c, 70)) for c in df.columns})
+    if k := _row(ev, keep):
+        _card(U, Ls[k[0]], k[0], k[1], 'top')
     st.caption('낙폭 얕은 순은 지수보다 수익률이 높은 전략만, 수익÷낙폭은 지수보다 많이 벌고 덜 잃은 전략만 줄 세웁니다. 조건 1개와 2개의 성적은 첫 매수 주 하나로 잰 값입니다. 조건 3개는 첫 매수 주를 12가지로 바꾼 수익률의 중앙값과 가장 깊은 낙폭입니다.')
 
 
@@ -429,6 +522,11 @@ def render(U, tsrc, market: str | None = None):
     for m in mkts:
         bands[m] = bar.selectbox(f'시가총액 구간 — {U._mn(m)}'.replace('🇰🇷 ', '').replace('🇺🇸 ', ''), list(BANDS[m]), format_func=BANDS[m].get, key=f'fill_band_{m}', width=230) or 'all'
     rec = bar.pills('최근에도 지수보다 높은 것만', ['c5', 'c3'], selection_mode='multi', format_func={'c5': '최근 5년', 'c3': '최근 3년'}.get, key='fill_rec') or []
+    with bar.popover('성적으로 거르기'):
+        lo_ = st.slider('연 수익률 (% 이상)', -20, 40, -20, key='fill_cmin')
+        dd_ = st.slider('최대 낙폭 (% 보다 얕게)', -100, -5, -100, key='fill_dmax')
+        ns_ = st.select_slider('매도 건수 (건 이상)', [30, 50, 100, 200, 300, 500, 1000], key='fill_nmin')
+    lim = (lo_ if lo_ > -20 else None, dd_ if dd_ > -100 else None, ns_ if ns_ > 30 else 0)
     Ls = {}
     with st.spinner('성적을 불러오는 중입니다'):
         for m in mkts:
@@ -448,14 +546,16 @@ def render(U, tsrc, market: str | None = None):
     nfi = 0 if nf == '전체' else int(nf[0])
     xr = (-12., 40.)
     with st.spinner('고른 전략을 모으는 중입니다'):
-        X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr) for m in mkts}
+        X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim) for m in mkts}
     n = sum(x['n'] for x in X.values())
-    txt = ' · '.join(x for x in (txt, f'**조건 {nf}**' if nfi else '', f"**{'·'.join({'c5': '최근 5년', 'c3': '최근 3년'}[r] for r in rec)}도 지수보다 높음**" if rec else '') if x)
+    txt = ' · '.join(x for x in (txt, f'**조건 {nf}**' if nfi else '', f"**{'·'.join({'c5': '최근 5년', 'c3': '최근 3년'}[r] for r in rec)}도 지수보다 높음**" if rec else '',
+                                  f'**연 수익률 {lim[0]}% 이상**' if lim[0] is not None else '', f'**낙폭 {lim[1]}%보다 얕음**' if lim[1] is not None else '', f'**매도 {lim[2]}건 이상**' if lim[2] else '') if x)
     st.markdown((f'{txt} · ' if txt else '') + f'전략 {n:,}개 · 점 하나가 전략 하나이며, 색칠한 영역이 지수보다 많이 벌고 덜 잃은 자리입니다.')
     if not n:
         st.info('고른 것을 모두 만족하는 측정값이 없습니다. 조건 2개 조합은 20종목, 고점 대비 -20%·-30%와 26주·52주 보유로 측정했고, 조건 3개 조합은 상위만 실었습니다.')
         return
-    sel = bool(any(conds.values()) or od or cn or sell or nfi or rec)
+    _best(U, Ls, X)
+    sel = bool(any(conds.values()) or od or cn or sell or nfi or rec or any(lim))
     pts = [a for x in X.values() for a in x['pts'] + x['best']]
     bms = {m: Ls[m]['ix'][0] for m in mkts}
     hi = min(xr[1], max([a[0] for a in pts] + [b[0] for b in bms.values()]) + 2)
