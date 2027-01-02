@@ -4,7 +4,7 @@ on:
   push:
     branches: [claude/lab-rules-run]
     paths: ['.github/workflows/lab-fill174.yml']
-permissions: {contents: read}
+permissions: {contents: write}
 jobs:
   hist:
     runs-on: ubuntu-latest
@@ -25,5 +25,11 @@ jobs:
       - run: if [ ! -f data/market.db ]; then gh release download market-db -p market.db.gz -D data --clobber; gunzip -f data/market.db.gz; fi; ls data/leaders_cache | wc -l
       - run: mkdir -p data/hist && gh release download hist-data -p us_actions.parquet -D data/hist --clobber && mkdir -p data/sec_fsds && (gh release download sec-fsds -p 'fsds_q.parquet' -D data/sec_fsds --clobber || true)
       - run: cp br/research/lab_rules/fill174/hist.py _h.py && python -W ignore _h.py
+      - name: 얼린 표에 합치기
+        run: |
+          set -eo pipefail; mkdir -p raw db ext; gh release download quant-panel -p lab_panel_US.parquet -p quant_panel_US.parquet -D raw --clobber
+          cp data/sec_fsds/fsds_q.parquet db/; ln -s $PWD/data/market.db db/market.db; python -W ignore br/research/lab_rules/fill174/merge.py
       - uses: actions/upload-artifact@v4
-        with: {name: us174, path: o/us174.parquet, retention-days: 30}
+        with: {name: us174, path: out/*, retention-days: 30}
+      - name: 새 이름으로 올리기
+        run: gh release upload quant-panel out/lab_panel_US2.parquet out/lab_us_fw.parquet --clobber; mkdir -p br/research/lab_rules/fill174 && cp out/qoq_US.parquet br/research/lab_rules/fill174/ && cd br && git config user.name github-actions && git config user.email actions@github.com && git add research/lab_rules/fill174/qoq_US.parquet && git commit -qm "미국 채운 종목의 전 분기 대비 신호" && git pull -q --rebase && git push -q

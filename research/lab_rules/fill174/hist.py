@@ -16,3 +16,5 @@ u[u.sym.isin(S)].to_csv(L.CACHE+'/_universe.csv',index=False);L.build(start='201
 import quant_panel as Q
 d=Q.us();d=d[d.sym.isin(S)].copy();os.makedirs('o',exist_ok=True);d.to_parquet('o/us174.parquet',index=False,compression='zstd')
 g=d.groupby('sym').date.agg(['min','max','count']);print('결과 종목',len(g),'줄',len(d));print('시작 해\n',pd.to_datetime(g['min']).dt.year.value_counts().sort_index().to_string());print('채움 %\n',(d.notna().mean()*100).round(1).to_string());print('겹침',d.duplicated(['sym','date']).sum(),'시총',d.marcap.describe().round(0).to_dict())
+# 실적 반응·전 분기 대비 신호를 만들 때 쓰는 주간 재무 줄(이 종목들만)
+c=sqlite3.connect('data/market.db');w=pd.read_sql(f"select * from factor_weekly where factor_ver=? and sym in ({','.join('?'*len(S))})",c,params=[V]+S);c.close();w=w[w.sym.isin(set(d.sym))];w.to_parquet('o/lab_us_fw.parquet',index=False,compression='zstd');print('주간 재무 줄',len(w),w.sym.nunique(),w.as_of.max())
