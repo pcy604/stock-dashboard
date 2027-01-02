@@ -181,7 +181,7 @@ def build(d, shots):
          + ''.join(f'<tr{" class=on" if b["tag"] == "반복성 1위" else ""}><td>{MK[m]}</td><td>{b["tag"]}</td><td>{b["start"][:4]}년~</td><td class="n">{n1(b["c"])}%</td><td class="n">{n1(b["d"])}%</td><td class="n"><b>{b["yr"]["win"]}</b> / {b["yr"]["n"]}년</td><td class="n">{n1(b["yr"]["ex"])}%</td><td class="n">{n1(b["yr"]["ixx"])}%</td><td class="n">{n1(b["yr"]["worst"])}%</td></tr>' for m, b in S6) + '</tbody></table>'
          f'<div class="two gap"><div><h3>평가 기준</h3>' + ul('<b>지수를 이긴 해</b> 매년 성과가 반복되는지 확인', '<b>최고의 해 제외</b> 가장 많이 번 한 해를 빼고도 남는 연 수익률', '<b>최악의 해</b> 가장 부진한 해의 손익') + '</div><div><h3>반복성 1위의 선정</h3>'
          f'<p>한국 2004년, 미국 2014년부터 계속 운용했고 수익률과 낙폭이 모두 지수보다 우수한 전략 {d["KR"]["best"][3]["pool"]:,}개, {d["US"]["best"][3]["pool"]:,}개 중 지수를 이긴 해의 비율이 가장 높은 전략</p></div></div>',
-         '표 3. 전략별 반복성 비교 · 수시 편입, 매도 50건 이상, 비용 차감 후 · 연중에 시작한 첫해는 제외')
+         '표 3. 전략별 반복성 비교 · 수시 편입, 매도 50건 이상, 비용 차감 후 · 연중에 시작한 첫해는 제외 · 반복성 1위는 조건 1~2개 각 순위 상위 3,000개와 3~4개 상위 조합 전체에서 선정')
 
     def strat(m, b, no):
         r, y = b['way'].split(' · '), b['yr']
