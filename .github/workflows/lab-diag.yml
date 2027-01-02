@@ -1,0 +1,21 @@
+name: lab-diag
+on:
+  push:
+    branches: [claude/lab-diag-b0]
+permissions: {contents: read, actions: read}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy: {fail-fast: false, matrix: {k: [b0, b1]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas
+      - run: |
+          gh run download 53309022643 -n s_KR_${{ matrix.k }} -D x; gh run download 53309022643 -n d_KR_1 -D x; find x -type f
+          mv $(find x -name 'lab_fill_KR_*.zip') new.zip; mv $(find x -name 'lab_deal_KR_1.zip') newd.zip
+          gh release download quant-panel -p lab_fill_KR_${{ matrix.k }}_w20261228.zip -O old.zip; gh release download quant-panel -p lab_deal_KR_1_w20261228.zip -O oldd.zip
+          python -u -W ignore research/lab_rules/diag.py ${{ matrix.k }}
