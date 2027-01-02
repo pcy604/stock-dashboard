@@ -195,3 +195,33 @@ def test_현금_비중과_1위_종목_비중():
     H = pd.DataFrame({'주': [w[0], w[0], w[2]], '종목': ['가', '나', '다'], '비중': [30., 45., 100.]})
     x = U._weights(H, w)
     assert x['현금'].tolist() == [25., 100., 0.] and x['1위'].tolist() == [45., 0., 100.] and x['이름'].tolist() == ['나', '보유 없음', '다']
+
+
+def test_정기_교체_방법_이름과_번호():
+    import fill_deals as FD
+    assert [n for _, n in F.TSCOPE] == [n for _, n in FD.THOLD] and [o for o, n in F.TSCOPE if n] == [o for o, n in FD.THOLD if n]
+    assert len(F.TEVERY) == len(FD.TEV) and all(t == '매주' or t == f'{e}주' for t, e in zip(F.TEVERY.values(), FD.TEV))
+    assert F.way((0, 0, 0)) == '조건 충족 전 종목 · 동일 비중 · 매주 교체' and F.way([5, 2, 3]) == '시총 작은 순 20종목 · 시총×모멘텀 비중 · 26주마다 교체'
+    assert F.is_turn('t_all') and F.is_turn('yr_t_x0') and not any(F.is_turn(b) for m in F.BANDS.values() for b in m) and not F.is_turn('')
+
+
+def test_정기_교체_성적을_읽고_거른다(tmp_path, monkeypatch):
+    import json
+    n, g = 40, np.random.default_rng(2)
+    p = np.full((n, 6), -1, 'int16')
+    p[:, 0] = g.integers(0, 5, n)
+    p[20:, 1] = 5
+    meta = dict(m='KR', band='', it=[['C', i, 0] for i in range(6)], R=[['per', str(i), f'{i}~{i + 1}'] for i in range(6)], ways=[(h, w, e) for h in range(7) for w in range(3) for e in range(5)],
+                ix={'0': [5., -50., 5., 5., '2010-01-04']}, start0='2010-01-04', end='2026-12-28', n=n, tried=n)
+    json.dump(meta, open(tmp_path / 'meta.json', 'w'))
+    c = g.integers(-50, 200, (n, 105)).astype('int16')
+    for k, v in dict(p=p, s=np.zeros(n, 'int16'), c=c, d=np.full((n, 105), 300, 'uint16'), c5=c, c3=c, n=np.full((n, 105), 99, 'uint16'), u=((c > 50) * 1 + 2).astype('uint8')).items():
+        np.save(tmp_path / f'{k}.npy', v)
+    L = F._load_turn(str(tmp_path))
+    assert [(s['k'], len(s['P'])) for s in L['src']] == [(1, 20), (2, 20)] and F.name(L, 2, 0).count(' + ') == 1
+    monkeypatch.setattr(F, 'load', lambda m, b: L)
+    f = F.collect.__wrapped__
+    assert f('KR', 't_all', (), 'AND', (), (), (), 0, (), None)['n'] == n * 105
+    x = f('KR', 't_all', ((5,),), 'AND', (4, 5), (1,), ((3,),), 0, (), None)
+    assert x['n'] == 20 * 2 and x['win'] == int((c[20:][:, [4 * 15 + 8, 5 * 15 + 8]] > 50).sum())
+    assert f('KR', 't_all', (), 'AND', (-1,), (), (), 0, (), None)['n'] == 0

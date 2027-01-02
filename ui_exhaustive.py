@@ -4064,7 +4064,7 @@ def render(tsrc, market: str | None = None):
     U = sys.modules[__name__]
     B = ui_fill.bar(U, market)                   # 고르는 것은 모두 맨 위 한 줄에(2027-01-01 차니 "필터 둘 다 합치자")
     ui_fill.relation(U, tsrc, B)
-    if B['way'] == '수시 편입':
+    if B['new']:
         ui_fill.render(U, tsrc, B)
         return
     st.markdown('### 전략 성과')

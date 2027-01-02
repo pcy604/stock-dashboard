@@ -9,6 +9,7 @@
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -27,6 +28,8 @@ URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/l
 YEAR = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/lab_yr_{}_{}_{}.zip'           # 해마다의 끝 자산(조건 1·2개 전부)
 YTOP = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/lab_yrtop_{}_{}.npz'          # 같은 것, 조건 3개 이상 상위
 DEAL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/lab_deal_{}_{}_{}.zip'      # 매매 내역을 다시 계산할 입력(0 = 시총 하한 이상, 1 = 시장 전체). 성적과 같은 판 이름
+TINFO = os.path.join(ROOT, 'data', 'research', 'lab_turn_info.json')       # 정기 교체의 지금 판. lab-turn 이 매주 고친다
+TURL, TYEAR, TDEAL = (URL.replace('lab_fill', k) for k in ('lab_turn', 'lab_turnyr', 'lab_deal'))
 TOP3 = os.path.join(ROOT, 'data', 'research', 'fill_top3_{}.npz')
 REL = os.path.join(ROOT, 'data', 'research', 'factor_relation.json')
 _LOCK = threading.Lock()
@@ -54,6 +57,12 @@ ORDER = {0: '시총 큰 순', 1: '시총 작은 순'}
 COUNT = {1: 5, 2: 10, 3: 20, 4: 30, 5: 50}
 SELL = {(7, 1): '고점 대비 -10%', (7, 2): '고점 대비 -15%', (7, 3): '고점 대비 -20%', (7, 4): '고점 대비 -25%', (7, 5): '고점 대비 -30%', (9, 1): '4주 보유', (9, 3): '13주 보유', (9, 4): '26주 보유', (9, 5): '52주 보유'}
 COST = {'KR': '0.5%', 'US': '0.3%'}
+#   정기 교체의 방법 = (편입 범위 0~6, 비중 0~2, 교체 주기 0~4). fill_deals.TWAYS 와 같은 번호
+TSCOPE = ((2, 0), (0, 10), (0, 20), (0, 50), (1, 10), (1, 20), (1, 50))       # (순서, 종목 수 0 = 전부)
+TORDER = {2: '조건 충족 전 종목', **ORDER}
+TCOUNT = {10: '10종목', 20: '20종목', 50: '50종목'}
+TWEIGHT = {0: '동일 비중', 1: '시총 비중', 2: '시총×모멘텀 비중'}
+TEVERY = {0: '매주', 1: '4주', 2: '13주', 3: '26주', 4: '52주'}
 
 
 # ── 자료 ────────────────────────────────────────────────────────────
@@ -61,8 +70,18 @@ def _info(m: str) -> dict:
     return json.load(open(INFO, encoding='utf-8'))[m]
 
 
-def ver(m: str) -> str:
-    return _info(m)['ver']
+def turn_on(m: str) -> bool:
+    """정기 교체를 같은 화면으로 볼 자료가 걸렸나."""
+    return os.path.exists(TINFO) and m in json.load(open(TINFO, encoding='utf-8'))
+
+
+def is_turn(band: str) -> bool:
+    """정기 교체 묶음의 이름은 t_ 로 시작한다(t_all·t_x0·t_x1)."""
+    return 't_' in band
+
+
+def ver(m: str, band: str = '') -> str:
+    return (json.load(open(TINFO, encoding='utf-8'))[m] if is_turn(band) else _info(m))['ver']
 
 
 def _sweep(m: str, band: str, keep: str):
@@ -77,7 +96,7 @@ def _sweep(m: str, band: str, keep: str):
 
 def fetch(m: str, band: str, url: str | None = None) -> str | None:
     """한 시장·구간의 성적을 받아 둔다(서버를 새로 띄운 뒤 한 번). 다 받은 뒤에만 제자리에 놓는다. url = 성적 말고 다른 묶음(매매 내역 입력)."""
-    v = ver(m)
+    v = ver(m, band)
     d = os.path.join(STORE, f'{m}_{band}_{v}')
     if os.path.isdir(d):
         return d
@@ -92,7 +111,7 @@ def fetch(m: str, band: str, url: str | None = None) -> str | None:
         t = tempfile.mkdtemp(dir=STORE, prefix='.part_')
         try:
             z = os.path.join(t, 'z')
-            with urllib.request.urlopen((url or URL).format(*((m, v) if band == 'yrtop' else (m, band.replace('deal', '').replace('yr_', ''), v))), timeout=90) as r, open(z, 'wb') as f:
+            with urllib.request.urlopen((url or URL).format(*((m, v) if band == 'yrtop' else (m, 't' if band == 't_deal' else re.sub(r'^(yr_|t_|deal)+', '', band), v))), timeout=90) as r, open(z, 'wb') as f:
                 shutil.copyfileobj(r, f, 1 << 20)
             with zipfile.ZipFile(z) as q:
                 for n in q.namelist():
@@ -147,15 +166,36 @@ def _top(m: str) -> float:
 
 
 def load(m: str, band: str) -> dict | None:
-    return _load(m, band, _top(m), ver(m))
+    return _load(m, band, _top(m), ver(m, band))
+
+
+def _load_turn(d: str) -> dict:
+    """정기 교체 성적(research/lab_rules/turn.py). 조건 수 순으로 놓여 있어 조건 수마다 이어진 구간으로 나눈다."""
+    meta = json.load(open(f'{d}/meta.json', encoding='utf-8'))
+    meta.setdefault('st', [])
+    meta.setdefault('nS', 0)
+    z = {k: np.load(f'{d}/{k}.npy', mmap_mode='r') for k in ('c', 'd', 'c5', 'c3', 'n', 's', 'u')}
+    P = np.load(f'{d}/p.npy')
+    kk, src = (P >= 0).sum(1), []
+    for k in np.unique(kk).tolist():
+        a, b = np.searchsorted(kk, [k, k + 1])
+        src.append(dict(k=k, P=P[a:b, :k], orr=np.zeros(b - a, bool), W=meta['ways'], row=None, at=np.arange(a, b), **{q: v[a:b] for q, v in z.items()}))
+    ix = np.full((max(int(k) for k in meta['ix']) + 1, 4), np.nan)
+    for k, v in meta['ix'].items():
+        ix[int(k)] = v[:4]
+    start = {int(k): v[4] for k, v in meta['ix'].items()}
+    start.setdefault(0, meta['start0'])
+    return dict(meta=meta, src=src, ix=ix, start=start, text=[item_text(meta, i) for i in range(len(meta['it']))])
 
 
 @st.cache_resource(ttl=3600, show_spinner=False, max_entries=6)
 def _load(m: str, band: str, top: float, ver_: str) -> dict | None:
     """낱개 성적. 배열은 디스크에 둔 채로 필요한 칸만 읽는다(mmap)."""
-    d = fetch(m, band)
+    d = fetch(m, band, TURL if is_turn(band) else None)
     if not d:
         return None
+    if is_turn(band):
+        return _load_turn(d)
     meta = json.load(open(f'{d}/meta.json', encoding='utf-8'))
     z = {k: np.load(f'{d}/{k}.npy', mmap_mode='r') for k in ('p', 'c', 'd', 'c5', 'c3', 'n', 's', 'u')}
     o = {k: np.load(f'{d}/one_{k}.npy') for k in ('p', 'c', 'd', 'c5', 'c3', 'n', 's', 'u')}
@@ -180,9 +220,11 @@ def _load(m: str, band: str, top: float, ver_: str) -> dict | None:
 @st.cache_resource(ttl=3600, show_spinner=False, max_entries=4)
 def _years(m: str, band: str, top: float, ver_: str) -> dict | None:
     """해마다의 끝 자산(로그×1000, [해][매매 규칙][전략]). 연도 구간을 골랐을 때만 받는다."""
-    d = fetch(m, f'yr_{band}', YEAR)
+    d = fetch(m, f'yr_{band}', TYEAR if is_turn(band) else YEAR)
     if not d:
         return None
+    if is_turn(band):
+        return dict(json.load(open(f'{d}/yr.json')), y=dict.fromkeys(range(1, 7), np.load(f'{d}/y.npy', mmap_mode='r')))
     o = dict(json.load(open(f'{d}/yr.json')), y={1: np.load(f'{d}/one_y.npy', mmap_mode='r'), 2: np.load(f'{d}/y.npy', mmap_mode='r')})
     if band == 'all' and (e := fetch(m, 'yrtop', YTOP)):
         o['top'], P = np.load(f'{e}/y.npy', mmap_mode='r'), np.load(f'{e}/P.npy')
@@ -201,10 +243,10 @@ def _span(Y: dict, S: dict, j: int, rows: np.ndarray, yr: tuple) -> tuple:
     """고른 해들의 (전략 수익률 %, 같은 기간 지수 %, 그 기간 전체를 운용했나)."""
     a, b = (Y['years'].index(x) for x in yr)
     k = S['k']
-    y = Y['y'][k] if k < 3 else Y.get('top')
+    y = Y['y'].get(k, Y.get('top'))
     if y is None:
         return np.zeros(len(rows)), np.zeros(len(rows)), np.zeros(len(rows), bool)
-    q = rows if k < 3 else S['at'][rows]
+    q = S['at'][rows] if 'at' in S else rows
     s0 = np.asarray(S['s'])[rows].astype(int)
     e1, e0 = np.asarray(y[b][j])[q].astype(float), np.asarray(y[a - 1][j])[q].astype(float) if a else np.full(len(rows), float(BAD))
     first = np.asarray(y[a][j])[q] != BAD                      # 고른 첫 해가 끝나기 전에 시작한 전략
@@ -229,6 +271,9 @@ def name(L: dict, k: int, row: int) -> str:
 
 
 def way(w) -> str:
+    if len(w) == 3:
+        o, n = TSCOPE[w[0]]
+        return f"{TORDER[o]}{f' {n}종목' if n else ''} · {TWEIGHT[w[1]]} · {TEVERY[w[2]]}{'' if w[2] == 0 else '마다'} 교체"
     return f'{ORDER[w[0]]} · {COUNT[w[1]]}종목 · {SELL[(w[2], w[3])]}'
 
 
@@ -276,7 +321,7 @@ def collect(m: str, band: str, conds: tuple, logic: str, orders: tuple, counts: 
         if not len(rows):
             continue
         for j, w in enumerate(S['W']):
-            if (orders and w[0] not in orders) or (counts and w[1] not in counts) or (sells and (w[2], w[3]) not in sells):
+            if (orders and w[0] not in orders) or (counts and w[1] not in counts) or (sells and tuple(w[2:]) not in sells):
                 continue
             c = np.asarray(S['c'][:, j])[rows]
             ok = c != BAD
@@ -371,6 +416,7 @@ SIGROW = {'지수·변동성': ('지수 이동평균선', 'VIX'), '금리·유�
           '경기·물가': ('미국 물가상승률', '미국 근원물가', '기대물가', '미국 실업률', '실업률(삼의 법칙)', '신규 실업수당', '미국 고용 증가율', '미국 산업생산', '미국 신규주문', '미국 경기활동지수', '한국 수출'), '환율·원자재': ('달러지수', '원/달러 환율', '유가', '구리', '금'),
           '해·대통령 주기': ('홀수해·짝수해', '미 대통령 임기', '미 대통령 재임(재선 포함)')}
 RULES = ('편입 순서', '종목 수', '종목당 비중 상한', '추가 매수', '매도 규칙', '재매수 제한', '현금 보유 시기', '신호 발생 시 대응')
+TRULES = ('편입 순서', '종목 수', '종목 비중', '교체 주기')
 GOALS = ('평가 기간', '운용 기간', '조건 개수', '최소 연 수익률', '지수 대비 초과 수익률', '낙폭 한도', '수익÷낙폭', '최소 매도 건수')
 #   전략의 조건으로 잰 매매 규칙 — 이름: (종류, 번호, {값: 표시})
 EXTRA = {'종목당 비중 상한': ('R', 12, {1: '5%', 2: '10%', 3: '15%', 4: '20%', 5: '30%'}), '추가 매수': ('R', 11, {1: '+5·10%', 2: '+10·20%', 3: '+20·40%'}),
@@ -429,39 +475,43 @@ def bar(U, market: str | None = None) -> dict:
         S.pop('fill_mkt')
     h = st.container(horizontal=True, vertical_alignment='center', gap='small', key='lab_bar')
     B = dict(nf=0, rec=[], lim=(None, None, 0), bands={}, yr=None)
-    B['way'] = h.segmented_control('편입 방식', ['수시 편입', '정기 교체'], default='수시 편입', key='exh_way', width='content', **hide) or '수시 편입'
+    B['way'] = S.get('exh_way') or '수시 편입'                       # 고르는 자리는 조건 설정의 매매 규칙(2027-01-02 차니 "제일 앞에 있어야 하는 필터까지는 아닐 거 같거든?")
     fill = B['way'] == '수시 편입'
     msel = h.segmented_control('시장', [U.MK['KR'], U.MK['US']], default=U.MK.get(market, U.MK['KR']), key='fill_mkt', width='content', **hide) or U.MK.get(market, U.MK['KR'])
     m = next(k for k in U.MK if U.MK[k] == msel)
     B['msel'], B['mkts'] = msel, [m]
-    if fill:
+    B['new'] = new = fill or turn_on(m)                               # 같은 화면으로 볼 수 있나(정기 교체 자료가 걸리기 전에는 옛 화면)
+    if new:
         x = ''
-        if _info(m).get('x'):
+        if not fill or _info(m).get('x'):
             x = h.segmented_control('시장 구분', ['', 'x0', 'x1'], default='', format_func=lambda v: BANDS[m][v] if v else '전체', key=f'fill_seg_{m}', width='content', **hide) or ''
-        B['bands'] = {m: x or h.selectbox('시가총액 구간', [k for k in BANDS[m] if k[0] != 'x'], format_func=BANDS[m].get, key=f'fill_band_{m}', width=180, **hide) or 'all'}
+        B['bands'] = {m: f"t_{x or 'all'}"} if not fill else {m: x or h.selectbox('시가총액 구간', [k for k in BANDS[m] if k[0] != 'x'], format_func=BANDS[m].get, key=f'fill_band_{m}', width=180, **hide) or 'all'}
     have = {x['f'] for x in _rel(os.path.getmtime(REL))[m]['rows']} if os.path.exists(REL) else set()
-    with st.expander('**조건 설정** — 팩터 · 시장 신호 · 매매 규칙 · 성과 기준' if fill else '**조건 설정** — 팩터', expanded=False, key='fill_combo'):
+    with st.expander('**조건 설정** — 팩터 · 시장 신호 · 매매 규칙 · 성과 기준' if fill else '**조건 설정** — 팩터 · 매매 규칙 · 성과 기준', expanded=False, key='fill_combo'):
         with _part('팩터'):
             for g, ks in GROUPS.items():
                 if v := [(f, NM[f][0]) for f in ks if f in have]:
                     _rowline(g, 'f', v)
         if fill:
             B['box'] = _part('시장 신호')                             # 성적 파일을 읽은 뒤 채운다
-            with _part('매매 규칙'):
-                _rowline('', 'r', [(k, k) for k in RULES])
+        with _part('매매 규칙'):
+            st.segmented_control('편입 방식', ['수시 편입', '정기 교체'], default=None if 'exh_way' in S else '수시 편입', key='exh_way', width='content', **hide)
+            if new:
+                _rowline('', 'r' if fill else 't', [(k, k) for k in (RULES if fill else TRULES)])
+        if new:
             with _part('성과 기준'):
-                _rowline('', 'g', [(k, k) for k in GOALS if k != '평가 기간' or _info(m).get('x')])      # 연도 자료가 걸린 뒤에만
+                _rowline('', 'g', [(k, k) for k in GOALS if k != '평가 기간' or not fill or _info(m).get('x')])      # 연도 자료가 걸린 뒤에만
         B['fs'] = _on('f', [f for ks in GROUPS.values() for f in ks if f in have])
         st.divider()
         B['sel'] = st.container()                                     # 체크한 것의 값
         B['end'] = st.container()
-        if fill:
+        if new:
             _goals(B, m, _on('g', GOALS))
         a, b = st.columns([3, 2], gap='medium')
         B['h'] = a.segmented_control('팩터 표 — 보유 기간', list(HOLD), default=13, format_func=lambda x: f'{x}주', key='rel_h', width='content') or 13
         B['sc'] = None if B['fs'] else b.segmented_control('팩터 표 — 표시 구간', ['기준 통과 구간', '모든 구간'], default='모든 구간' if m == 'US' else '기준 통과 구간', key=f'rel_ok_{msel}', width='content') or '모든 구간'
         B['g'] = None
-        if not fill:
+        if not new:
             st.caption('정기 교체 전략의 조건은 아래 조건 조합에서 선택합니다.')
     return B
 
@@ -478,7 +528,7 @@ def _goals(B: dict, m: str, on: list):
             B['yr'] = None if tuple(a) == (y[0], y[-1]) else tuple(a)
         w = next(cs).select_slider('운용 기간 (년 이상)', list(range(8, 23 if m == 'KR' else 13)), value=10, key=f'fill_life_{m}') if '운용 기간' in on else None
         if '조건 개수' in on:
-            B['nf'] = next(cs).segmented_control('조건 개수', list(range(1, _kmax(m, _top(m)) + 1)), format_func=lambda v: f'{v}개', key='fill_nf', width='content') or 0
+            B['nf'] = next(cs).segmented_control('조건 개수', list(range(1, (6 if B['way'] == '정기 교체' else _kmax(m, _top(m))) + 1)), format_func=lambda v: f'{v}개', key='fill_nf', width='content') or 0
         c = next(cs).slider('최소 연 수익률 (%)', -20, 40, key='fill_cmin') if '최소 연 수익률' in on else None
         x = next(cs).slider('지수 대비 초과 수익률 (연 %p 이상)', -10, 30, 0, key='fill_xmin') if '지수 대비 초과 수익률' in on else None
         d = next(cs).slider('낙폭 한도 (%)', -100, -5, key='fill_dmax') if '낙폭 한도' in on else None
@@ -518,6 +568,7 @@ def _clear():
 
 def _pick(U, Ls: dict, B: dict) -> tuple:
     """조건 조합. 돌려주는 것 = ({시장: 조건 번호 묶음}, 묶는 방법, 순서, 종목 수, 매도, 조건 문장)."""
+    turn = B['way'] == '정기 교체'
     metas = {m: L['meta'] for m, L in Ls.items()}
     have = {}
     for m, M in metas.items():
@@ -530,11 +581,11 @@ def _pick(U, Ls: dict, B: dict) -> tuple:
             for i, t in enumerate(x):
                 sigs.setdefault(sig_name(t)[0], {})[sig_name(t)[1]] = j + M['nS'] * i
     fs = [f for g in GROUPS.values() for f in g if f in have and f in B['fs']]
-    with B['box']:
+    with B['box'] if not turn else contextlib.nullcontext():
         left = [k for k in sigs if not any(k in v for v in SIGROW.values())]
-        for g, ks in SIGROW.items():
+        for g, ks in SIGROW.items() if sigs else ():
             _rowline(g, 's', [(k, k) for k in [*ks, *(left if g == '경기·물가' else [])] if k in sigs])
-    sg, rl = _on('s', sigs), _on('r', RULES)
+    sg, rl = _on('s', sigs), _on('t', TRULES) if turn else _on('r', RULES)
     act, od, cn, sell, pick, ext = [], [], [], [], {}, {}
     with B['sel']:
         bins = {}
@@ -552,7 +603,14 @@ def _pick(U, Ls: dict, B: dict) -> tuple:
                         import fill_deals as FD
                         a, b = (min(int(L['meta']['ix'][q][4][:4]) for L in Ls.values() for q in L['meta']['ix']), max(int(M['end'][:4]) for M in metas.values()))
                         st.caption(' / '.join(f"{v}: {len(y)}개 연도({', '.join(map(str, y))})" for v in pick[k] if (y := FD.cycle_years(v if k.startswith('홀수') else f"{k.split('(')[0]} {v}", a, b))))
-        if rl:
+        if rl and turn:
+            c = st.columns(2, gap='medium')
+            tv = {k: c[i % 2].pills(k, list(o), selection_mode='multi', format_func=o.get, key=f'fillrt|{k}') or [] for i, k in enumerate(rl) for o in [dict(zip(TRULES, (TORDER, TCOUNT, TWEIGHT, TEVERY)))[k]]}
+            x, y = tv.get('편입 순서'), tv.get('종목 수')
+            if x or y:
+                od = [i for i, (o, q) in enumerate(TSCOPE) if (not x or o in x) and (not y or q in y)] or [-1]
+            cn, sell = tv.get('종목 비중') or [], [(e,) for e in tv.get('교체 주기') or []]
+        elif rl:
             c = st.columns(2, gap='medium')
             for i, k in enumerate(rl):
                 o, f = {'신호 발생 시 대응': (ACT, ACT.get), '편입 순서': (ORDER, ORDER.get), '종목 수': (COUNT, lambda v: f'{COUNT[v]}종목'), '매도 규칙': (SELL, SELL.get)}.get(k) or (EXTRA[k][2], EXTRA[k][2].get)
@@ -568,7 +626,7 @@ def _pick(U, Ls: dict, B: dict) -> tuple:
     with B['end']:
         if nc or rl or _on('g', GOALS):
             st.button('전체 해제', key='fill_clear', type='tertiary', on_click=_clear)
-        st.caption('선택한 조건을 포함한 전략만 표시합니다. 백분율 구간은 시장 내 순위(0~10% = 하위), 배수와 배당수익률은 실제 값입니다. 측정 범위: 조건 2개는 20종목, 고점 대비 -20%·-30%, 26주·52주 보유. 조건 1개와 3개 이상은 5~50종목, 매도 규칙 9종.')
+        st.caption('선택한 조건을 포함한 전략만 표시합니다. 백분율 구간은 시장 내 순위(0~10% = 하위), 배수와 배당수익률은 실제 값입니다. 측정 범위: 조건 1~6개, 편입 범위 7종(전 종목, 시총 큰 순·작은 순 10·20·50종목), 비중 3종, 교체 주기 5종. 시장 신호와 시가총액 구간은 정기 교체로 측정하지 않았습니다.' if turn else '선택한 조건을 포함한 전략만 표시합니다. 백분율 구간은 시장 내 순위(0~10% = 하위), 배수와 배당수익률은 실제 값입니다. 측정 범위: 조건 2개는 20종목, 고점 대비 -20%·-30%, 26주·52주 보유. 조건 1개와 3개 이상은 5~50종목, 매도 규칙 9종.')
     conds, must = {}, {}
     for m, M in metas.items():
         o, idx = [], {(t[0], t[1], t[2]): i for i, t in enumerate(M['it'])}
@@ -584,6 +642,8 @@ def _pick(U, Ls: dict, B: dict) -> tuple:
     if act:
         txt.append('**신호 발생 시** ' + '/'.join(ACT[a] for a in act))
     txt = [(' + ' if logic == 'AND' else ' 또는 ').join(txt)] if txt else []
+    if turn:
+        return conds, must, logic, tuple(od), tuple(cn), tuple(sell), ' · '.join(txt + [f'**{k}** ' + '/'.join(dict(zip(TRULES, (TORDER, TCOUNT, TWEIGHT, TEVERY)))[k][v] for v in tv[k]) for k in rl if tv[k]]).replace('~', '\\~')
     txt += [f'**{t}** ' + '/'.join(x) for t, x in (('매도 규칙', [SELL[x] for x in sell]), ('편입 순서', [ORDER[x] for x in od]), ('종목 수', [f'{COUNT[x]}' for x in cn])) if x]
     txt += [f'**{k}**' + (' ' + '/'.join(EXTRA[k][2][x] for x in v) if v else '') for k, v in ext.items()]
     return conds, must, logic, tuple(od), tuple(cn), tuple(sell), ' · '.join(txt).replace('~', '\\~')
@@ -599,6 +659,11 @@ def _hover(L: dict, a: tuple) -> str:
 def _deal(m: str, band: str, ver_: str, items: tuple, orr: bool, w: tuple, s0: int):
     """전략 하나를 다시 돌린 (매매 내역, 자산, 지수, 보유 종목, 종목별 매수~매도). 자료를 받지 못하면 예외 — 실패는 기억하지 않는다."""
     import fill_deals as FD
+    if len(w) == 3:
+        d = fetch(m, 't_deal', TDEAL)
+        if not d:
+            raise OSError('매매 자료를 받지 못했습니다. 잠시 후 다시 시도해 주세요.')
+        return FD.view_turn(FD.Data(d), [tuple(x) for x in items], w, s0, band)
     d = fetch(m, 'deal1' if band[:1].isdigit() else 'deal0', DEAL)      # 시총 구간은 하한 없는 입력, 시장 구분은 하한이 있는 입력
     if not d:
         raise OSError('매매 자료를 받지 못했습니다. 잠시 후 다시 시도해 주세요.')
@@ -609,14 +674,15 @@ def _deals(U, L: dict, m: str, a: tuple, at: str):
     import table_ui
     S = next(s for s in L['src'] if s['k'] == a[2])
     it = tuple(tuple(L['meta']['it'][int(i)]) for i in S['P'][a[3]] if i >= 0)
+    turn = len(S['W'][0]) == 3
     try:
         with st.spinner('매매 내역을 계산하는 중입니다'):
-            T, eq, bm, H, G = _deal(m, L['meta'].get('band') or '', ver(m), it, bool(S['orr'][a[3]]), tuple(int(x) for x in S['W'][a[4]]), int(S['s'][a[3]]))
+            T, eq, bm, H, G = _deal(m, L['meta'].get('band') or '', ver(m, 't_' if turn else ''), it, bool(S['orr'][a[3]]), tuple(int(x) for x in S['W'][a[4]]), int(S['s'][a[3]]))
     except Exception as e:
         return st.warning(str(e) if isinstance(e, (OSError, ValueError)) and str(e) else f'매매 내역을 계산하지 못했습니다 — {type(e).__name__}')
-    src = lambda t: lambda _, asof=None: table_ui.src('수시 편입 방식 백테스트 · ' + t, asof)
+    src = lambda t: lambda _, asof=None: table_ui.src(f"{'정기 교체' if turn else '수시 편입'} 방식 백테스트 · " + t, asof)
     U._time_view(eq, bm, H, m, (None, None), str((L['meta'].get('band'), a[2:])), f'fill_time_{at}_{m}', src('단위 %'))
-    st.markdown('**백테스트 매매 내역**' + (' · 첫 번째 시작 시점 기준' if a[2] >= 3 else ''))
+    st.markdown('**백테스트 매매 내역**' + (' · 첫 번째 시작 시점 기준' if a[2] >= 3 and not turn else ''))
     if not len(T):
         return st.caption('매매가 없습니다.')
     cur = '원' if m == 'KR' else '달러'
@@ -633,12 +699,12 @@ def _deals(U, L: dict, m: str, a: tuple, at: str):
         g, r = table_ui.GREEN, table_ui.RED
         st.markdown('<div style="display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px"><span><b>확정</b>(매도 완료)</span>' + box(g, '이익') + box(r, '손실')
                     + '<span style="margin-left:10px"><b>진행 중</b>(보유, 마지막 주 종가 기준)</span>' + box(table_ui.LIVE[g], '이익') + box(table_ui.LIVE[r], '손실') + '</div>', unsafe_allow_html=True)
-    st.dataframe(V, hide_index=True, height=min(460, 90 + 30 * len(V)), key=f'fill_deal_{at}_{m}', groups=DEAL_HEAD, live=('매도 주', '보유 중'),
+    st.dataframe(V, hide_index=True, height=min(460, 90 + 30 * len(V)), key=f'fill_deal_{at}_{m}', groups={'추가 매수(비중 조정)' if turn and k[:2] == '추가' else k: v for k, v in DEAL_HEAD.items()}, live=('매도 주', '보유 중'),
                  column_config={**{c: f1 for c in ('비중(%)', '첫 매수액', '추가 매수액', '회수·평가액', '손익', '수익률(%)')}, f'매수가({cur})': f2, f'매도가·현재가({cur})': f2})
     st.download_button('⬇ 매매 내역 CSV', T.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv', key=f'fill_deal_{at}_{m}_csv')
     d = G[~hold]
     st.caption(f"매도 {len(d):,}건 중 이익 {int((d['손익'] > 0).sum()):,}건 · 실현 손익 {d['손익'].sum():+,.1f} · 보유 중 평가 손익 {G['손익'][hold].sum():+,.1f} · "
-               f"추가 매수 {int(G['추가 횟수'].sum()):,}회. 금액은 시작 자산을 100으로 둔 값이며, 100만원으로 시작했다면 단위는 만원입니다. 비중은 첫 매수 시점의 자산 대비 값입니다. 가격은 분할·증자·감자를 반영한 수정주가입니다.")
+               f"추가 매수 {int(G['추가 횟수'].sum()):,}회. 금액은 시작 자산을 100으로 둔 값이며, 100만원으로 시작했다면 단위는 만원입니다. 비중은 첫 매수 시점의 자산 대비 값입니다. 가격은 분할·증자·감자를 반영한 수정주가입니다." + (' 회수액에는 교체 시점에 비중을 줄이며 매도한 금액을 포함합니다.' if turn else ''))
 
 
 def _card(U, L: dict, m: str, a: tuple, at: str = 'dot'):
@@ -649,7 +715,7 @@ def _card(U, L: dict, m: str, a: tuple, at: str = 'dot'):
         return _deals(U, L, m, a, at)
     tb = pd.DataFrame([{'구분': '전략', 'CAGR(%)': x['c'], 'MDD(%)': x['d'], '최근 5년 CAGR(%)': x['c5'], '최근 3년 CAGR(%)': x['c3'], '매도(건)': x['n']},
                        {'구분': '지수', 'CAGR(%)': round(b[0], 1), 'MDD(%)': round(b[1], 1), '최근 5년 CAGR(%)': round(b[2], 1), '최근 3년 CAGR(%)': round(b[3], 1), '매도(건)': None}])
-    st.dataframe(tb, hide_index=True, key=f'fill_card_{at}_{m}', src='수시 편입 방식 백테스트', asof=L['meta']['end'])
+    st.dataframe(tb, hide_index=True, key=f'fill_card_{at}_{m}', src=('정기 교체' if len(x['w']) == 3 else '수시 편입') + ' 방식 백테스트', asof=L['meta']['end'])
     _deals(U, L, m, a, at)
 
 
@@ -674,6 +740,11 @@ HEAD = {'전략': ('조건 수', '조건'), '성과(연 %)': ('선택 기간(%)'
 def _line(L: dict, m: str, a: tuple, **first) -> dict:
     """표의 한 줄 — 표만 보고 언제 무엇을 사고 언제 파는지 알 수 있게(2027-01-01 차니). 규칙은 research/lab_rules/simh.py 의 계산 순서 그대로다."""
     x = detail(L, a)
+    if len(x['w']) == 3:
+        o, n = TSCOPE[x['w'][0]]
+        return {'조건 수': x['k'], '조건': name(L, a[2], a[3]), **first, 'CAGR(%)': x['c'], 'MDD(%)': x['d'], '최근5년(%)': x['c5'], '최근3년(%)': x['c3'],
+                '교체 주기': TEVERY[x['w'][2]], '편입 순서': TORDER[o], '종목 수': str(n) if n else '충족 종목 전부', '종목 비중': TWEIGHT[x['w'][1]],
+                '매도 사유': '조건 미충족' if not n else '조건 미충족 또는 순위 밖', '매도(건)': x['n']}
     o, c, kind, v = x['w']
     S = next(s for s in L['src'] if s['k'] == a[2])
     R = {q[1]: q[2] for q in (L['meta']['it'][int(i)] for i in S['P'][a[3]] if i >= 0) if q[0] == 'R'}      # 조건 가운데 비중 상한(12)·상승 시 추가 매수(11)
@@ -686,6 +757,7 @@ def _line(L: dict, m: str, a: tuple, **first) -> dict:
             '매도 규칙': SELL[(kind, v)], '판정 기준': '최고 주봉 종가' if stop else f'매수 후 {wk}주', '매도 시점': '주중 도달 즉시' if stop else '다음 주 시가', '매도(건)': x['n']}
 
 
+THEAD = {**{k: v for k, v in HEAD.items() if k in ('전략', '성과(연 %)')}, '편입 — 교체 주마다 주봉 종가로 다시 구성, 다음 주 시가에 매매': ('교체 주기', '편입 순서', '종목 수', '종목 비중'), '매도 — 교체 주에만 판정': ('매도 사유', '매도(건)')}
 COLS = {'조건': st.column_config.Column('조건', width=210), **{c: st.column_config.NumberColumn(c, format='%.1f') for c in ('선택 기간(%)', '기간 지수(%)', 'CAGR(%)', 'MDD(%)', '최근5년(%)', '최근3년(%)')},
         '비중(%)': st.column_config.NumberColumn('비중(%)', format='%.1f', help='종목당 매수 비중(자산 대비)')}
 
@@ -700,7 +772,7 @@ def _table(U, L: dict, m: str, x: dict, tsrc, band: str, yr: tuple | None):
     keep = x[TOPS[kind]]
     if not keep:
         return
-    rows, Y = [], _years(m, band, _top(m), ver(m)) if yr else None
+    rows, Y = [], _years(m, band, _top(m), ver(m, band)) if yr else None
     for a in keep:
         S = next(s for s in L['src'] if s['k'] == a[2])
         v = _span(Y, S, a[4], np.array([a[3]]), yr) if yr else None
@@ -708,10 +780,15 @@ def _table(U, L: dict, m: str, x: dict, tsrc, band: str, yr: tuple | None):
     df = pd.DataFrame(rows)
     b = {detail(L, a)['start'][:4]: detail(L, a)['b'] for a in keep}
     h.markdown('**같은 기간 지수** (CAGR / MDD) — ' + ' · '.join(f'{k}년 시작 **{v[0]:.1f}% / {v[1]:.1f}%**' for k, v in sorted(b.items())), width='stretch', text_alignment='right')
-    tsrc(f'수시 편입 방식 백테스트 · 상위 {len(df)}개 · 단위 %/건', asof=L['meta']['end'])
-    ev = st.dataframe(df, hide_index=True, on_select='rerun', selection_mode='single-row', height=min(640, 90 + 30 * len(df)), key=f'fill_tab_{TOPS[kind]}', column_config=COLS, groups=HEAD)
+    turn = is_turn(band)
+    tsrc(f"{'정기 교체' if turn else '수시 편입'} 방식 백테스트 · 상위 {len(df)}개 · 단위 %/건", asof=L['meta']['end'])
+    ev = st.dataframe(df, hide_index=True, on_select='rerun', selection_mode='single-row', height=min(640, 90 + 30 * len(df)), key=f"fill_tab_{'t' if turn else ''}{TOPS[kind]}", column_config=COLS, groups=THEAD if turn else HEAD)
     if k := _row(ev, keep):
         _card(U, L, m, k, 'top')
+    if turn:
+        return st.caption('행을 선택하면 전체 조건과 성과, 매매 내역이 표시됩니다. 교체 주의 주봉 종가로 조건 충족 종목을 다시 정하고 다음 주 시가에 매매합니다. 남는 종목도 목표 비중에 맞춰 사고팔며, 교체 주 사이에는 매매하지 않습니다. 손절 규칙은 없습니다. 거래가 정지된 종목은 재개된 주의 시가에 매도하고, 채우지 못한 자리는 현금입니다. '
+                          '모멘텀 점수는 12개월 상승률(최근 1개월 제외)을 변동성으로 나눈 값이며 이력이 1년보다 짧으면 1로 둡니다. 낙폭 정렬은 수익률이 지수를 상회한 전략, 수익÷낙폭 정렬은 수익률과 MDD가 모두 지수보다 우수한 전략이 대상입니다. 모든 결과는 단일 시작 시점 기준입니다.'
+                          + (' 1년 미만의 선택 기간 수익률은 연율로 바꾸지 않았습니다. MDD는 전체 기간 값입니다.' if yr else ''))
     st.caption('행을 선택하면 전체 조건과 성과, 매매 내역이 표시됩니다. 조건에서 벗어나도 매도하지 않으며, 비중은 매수할 때 한 번 정하고 맞추지 않습니다. 고점에는 매수가도 포함하고, 고점 대비 매도의 기준가는 매주 종가로 올리며 매수한 다음 주부터 적용하며, 시가가 기준가보다 낮게 시작하면 시가로 매도한 것으로 계산했습니다. 채우지 못한 자리는 현금입니다. '
                '낙폭 정렬은 수익률이 지수를 상회한 전략, 수익÷낙폭 정렬은 수익률과 MDD가 모두 지수보다 우수한 전략이 대상입니다. 조건 1·2개는 단일 시작 시점 기준, 조건 3개 이상은 12개 시작 시점의 수익률 중앙값과 최대 MDD입니다.'
                + (' 선택 기간 수익률은 첫 번째 시작 시점의 값이며, 1년 미만은 연율로 바꾸지 않았습니다. MDD는 전체 기간 값입니다.' if yr else ''))
@@ -720,7 +797,7 @@ def _table(U, L: dict, m: str, x: dict, tsrc, band: str, yr: tuple | None):
 def _bench(m: str, L: dict, band: str, yr: tuple | None) -> tuple:
     """그래프의 지수 점 (수익률, 낙폭). 연도 구간을 골랐으면 그 기간의 수익률."""
     b = L['ix'][0]
-    if not yr or not (Y := _years(m, band, _top(m), ver(m))):
+    if not yr or not (Y := _years(m, band, _top(m), ver(m, band))):
         return tuple(b)
     i, j = (Y['years'].index(x) for x in yr)
     t = Y['ye'][i - 1] if i else 0
@@ -735,13 +812,16 @@ def render(U, tsrc, B: dict):
     head = st.container(horizontal=True, vertical_alignment='center', gap='medium', key='fill_head')       # 2027-01-02 차니 "전략 성과 오른쪽으로 옮겨서 세로 공간 아끼자"
     head.markdown('### 전략 성과', width='content')
     mkts, bands, nfi, rec, lim = B['mkts'], B['bands'], B['nf'], B['rec'], B['lim']
+    turn = B['way'] == '정기 교체'
+    if turn:
+        head.markdown('정기 교체', width='content')
     Ls = {}
     with st.spinner('데이터를 불러오는 중입니다'):
         for m in mkts:
             L = load(m, bands[m])
             if L is None:
                 _load.clear()
-                st.warning(f'{U._mn(m)} {BANDS[m][bands[m]]} 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
+                st.warning(f'{U._mn(m)} {BANDS[m][bands[m].removeprefix('t_')]} 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.')
             else:
                 Ls[m] = L
     if not Ls:
@@ -751,7 +831,7 @@ def render(U, tsrc, B: dict):
     xr = (-12., 40.)
     with st.spinner('전략을 집계하는 중입니다'):
         try:
-            X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim, ver_=ver(m), top=_top(m), yr=B['yr'], must=must[m]) for m in mkts}
+            X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim, ver_=ver(m, bands[m]), top=_top(m), yr=B['yr'], must=must[m]) for m in mkts}
         except OSError as e:
             return st.warning(f'{e}. 잠시 후 다시 시도해 주세요.')
     n = sum(x['n'] for x in X.values())
@@ -789,14 +869,14 @@ def render(U, tsrc, B: dict):
                           xaxis=dict(title=f"{B['yr'][0]}–{B['yr'][1]}년 수익률 (연 %)" if B['yr'] else '연 수익률 (%)', range=[lo, hi], zeroline=True, zerolinecolor='#9AA2AE', zerolinewidth=1), yaxis=dict(title='최대 낙폭 (%)', range=[ylo, 3]))
         with box:
             head.markdown(f"**{U._mn(m)}** — " + (f"표시 전략 {x['n']:,}개 중 지수 대비 우수 **{x['win']:,}개** ({x['win'] / x['n'] * 100:.1f}%) · 수익률 중앙값 {x['med']:.1f}% · {L['start'][0][:4]}–{L['meta']['end'][:4]}" if x['n'] else '해당 전략 없음'), width='stretch')
-            evs.append(st.plotly_chart(U._axfit(fig), use_container_width=True, on_select='rerun', selection_mode='points', key=f'fill_scatter_{m}'))
+            evs.append(st.plotly_chart(U._axfit(fig), use_container_width=True, on_select='rerun', selection_mode='points', key=f"fill_scatter_{'t' if turn else ''}{m}"))
     out, m0 = sum(1 for x in X.values() for a in x['best'] if a[0] > hi), mkts[0]
-    st.caption('색칠한 영역은 수익률과 MDD가 모두 지수보다 우수한 구간이며, 점을 선택하면 상세 성과가 표시됩니다. 주황은 더 높은 수익률과 더 얕은 낙폭을 함께 가진 전략이 없는 최상위 전략입니다. 수시 편입은 매주 빈자리를 조건 충족 종목으로 채우고 매도 규칙에 도달할 때까지 보유하는 방식입니다. '
-               f"비용은 편도 {COST[m0]}를 반영했습니다. 매도 30건, 평균 5종목, 8년 미만은 제외했습니다. "
-               + (f"{U._mn(m0)}에서 측정한 조합은 {Ls[m0]['meta']['n'] + TESTED[m0]:,}개이며 조합마다 매매 규칙 8가지를 적용했습니다. 조건 1·2개는 전체 결과를, 조건 3개 이상은 상위 조합을 표시합니다. 조건 3개는 매매 규칙 8가지 중 5가지 이상, 조건 4개는 8가지 모두에서 지수 수익률을 상회한 조합에 조건을 하나 더해 측정했습니다. " if bands[m0] == 'all' else '조건 3개 이상은 시가총액 전체에서만 측정했습니다. ')
+    st.caption('색칠한 영역은 수익률과 MDD가 모두 지수보다 우수한 구간이며, 점을 선택하면 상세 성과가 표시됩니다. 주황은 더 높은 수익률과 더 얕은 낙폭을 함께 가진 전략이 없는 최상위 전략입니다. ' + ('정기 교체는 정해진 주기마다 조건 충족 종목으로 포트폴리오를 다시 구성하는 방식입니다. ' if turn else '수시 편입은 매주 빈자리를 조건 충족 종목으로 채우고 매도 규칙에 도달할 때까지 보유하는 방식입니다. ')
+               + f"비용은 편도 {COST[m0]}를 반영했습니다. 매도 30건, 평균 5종목, 8년 미만은 제외했습니다. "
+               + (f"{U._mn(m0)}에서 측정한 조합은 {Ls[m0]['meta']['tried']:,}개이며 조합마다 매매 규칙 105가지를 적용했습니다. 조건 1개는 모든 구간을, 조건 2~6개는 정해 둔 조합 목록을 매주 다시 측정합니다(가능한 모든 조합은 아님). " if turn else f"{U._mn(m0)}에서 측정한 조합은 {Ls[m0]['meta']['n'] + TESTED[m0]:,}개이며 조합마다 매매 규칙 8가지를 적용했습니다. 조건 1·2개는 전체 결과를, 조건 3개 이상은 상위 조합을 표시합니다. 조건 3개는 매매 규칙 8가지 중 5가지 이상, 조건 4개는 8가지 모두에서 지수 수익률을 상회한 조합에 조건을 하나 더해 측정했습니다. " if bands[m0] == 'all' else '조건 3개 이상은 시가총액 전체에서만 측정했습니다. ')
                + ('미국은 상장폐지 종목이 빠져 있어 성과가 과대평가될 수 있습니다. ' if m0 == 'US' else '')
-               + ('S&P 500은 해당 주에 편입되어 있던 종목이 대상이며, 상장폐지 종목이 빠져 2014년 502종목 중 365종목만 포함합니다. ' if (m0, bands[m0]) == ('US', 'x0') else '나스닥은 현재 상장 거래소 기준입니다. ' if (m0, bands[m0]) == ('US', 'x1') else '')
-               + ('비교 지수는 시장 전체 결과와 같은 지수입니다. ' if bands[m0][0] == 'x' else '')
+               + ('S&P 500은 해당 주에 편입되어 있던 종목이 대상이며, 상장폐지 종목이 빠져 2014년 502종목 중 365종목만 포함합니다. ' if (m0, bands[m0].removeprefix('t_')) == ('US', 'x0') else '나스닥은 현재 상장 거래소 기준입니다. ' if (m0, bands[m0].removeprefix('t_')) == ('US', 'x1') else '')
+               + ('비교 지수는 시장 전체 결과와 같은 지수입니다. ' if 'x' in bands[m0] else '')
                + ('지수 대비 우수는 선택 기간 수익률과 전체 기간 MDD로 판정하며, 선택 기간 이후에 시작한 전략은 제외합니다. ' if B['yr'] else '')
                + '시작이 늦은 전략은 동기간 지수와 비교합니다. 과거 성과이며 미래 수익을 보장하지 않습니다.'
                + (f' 표시 범위를 벗어난 최상위 전략이 {out}개 있습니다.' if out else ''))
