@@ -88,13 +88,15 @@ def test_근거_없는_숫자는_지운다():
 
 def test_AI가_지어낸_줄은_나가지_않고_표는_남는다(monkeypatch):
     monkeypatch.setattr(C, '_call', lambda *a: ('후보는 아래와 같습니다.\n내년 수익률은 777% 예상입니다.', 'x'))
-    a, _ = C.ask('RS 90 이상 한국 종목')
-    assert '777' not in a and '| 종목 |' in a and '후보는 아래' in a
+    a, _ = C.ask('엔비디아 어때?')
+    assert '777' not in a and '후보는 아래' in a
+    a, m = C.ask('RS 90 이상 한국 종목')
+    assert '777' not in a and '| 종목 |' in a and m == C.CALC
 
 
 def test_AI가_막혀도_계산_결과는_답한다():
     a, m = C.ask('PER 10배 이하 시총 10조 이상 보여줘')
-    assert '| 종목 |' in a and m.startswith('AI 없이')
+    assert '| 종목 |' in a and m == C.CALC
 
 
 def test_이어서_묻기():
@@ -152,3 +154,28 @@ def test_지수_기준선_이름은_원자료를_따른다():
     t = D.gate_txt(['KR', 'US'])
     for k in ix:
         assert f"{ix[k]['lbl']}({ix[k]['ma200']:,.0f})" in t
+
+
+def test_견주는_결론은_코드가_낸다():
+    """2027-01-02 실제 AI 답 — 영업익 +632% 가 +783% 보다 앞선다고 적었다."""
+    T, _ = D.table()
+    a, m = C.ask('삼성전자랑 SK하이닉스 중 실적 어디가 좋아?')
+    w = T.loc[['005930', '000660']].op.idxmax()
+    assert m == C.CALC and f"영업이익 증가율이 높은 종목: **{T.loc[w, 'name']}**" in a
+    a, _ = C.ask('네이버랑 카카오 중 덜 위험한 건?')
+    w = T.loc[['035420', '035720']].vol.idxmin()
+    assert f"변동성이 낮은 종목: **{T.loc[w, 'name']}**" in a or '차이 거의 없음' in a
+
+
+def test_파는_규칙_비교와_전략_조건을_그대로_옮긴다(monkeypatch):
+    t = """[연구실 전략] x
+주의: 매년 초 고른 검사에서는 지수에 못 미쳤다. y
+[파는 규칙 비교] 한국, 조건 1개 — 고점 대비 -20%: CAGR 3.6% · MDD -58.7% / 52주 보유: CAGR 4.4% · MDD -59.4%
+[파는 규칙 비교] 미국, 조건 1개 — 고점 대비 -20%: CAGR 10.4% · MDD -28.3% / 52주 보유: CAGR 9.6% · MDD -36.9%
+한국 수익률과 낙폭을 함께 본 순위(둘 다)
+1위: 유가 40주 평균 상회 시 신규 매수 중단 | 시총 작은 순 · 20종목 · 26주 보유 | CAGR 22.8% · MDD -7.0% | 2016년부터, 같은 기간 지수 CAGR 11.5% · MDD -46.0%"""
+    monkeypatch.setattr(C, '_lab_ctx', lambda q: t)
+    b = C.lab_block('고점 대비 -20% 손절이 나아 52주 보유가 나아?')
+    assert '한국: 연 수익률은 **52주 보유** 쪽이 높고' in b['lead'] and '미국: 연 수익률은 **고점 대비 -20%** 쪽이 높고' in b['lead']
+    b = C.lab_block('수익률 좋고 낙폭 작은 전략 뭐야?')
+    assert '유가 40주 평균 상회 시' in b['md'] and '못 미쳤습니다' in b['lead'] and '연 수익률 22.8%' in b['md']

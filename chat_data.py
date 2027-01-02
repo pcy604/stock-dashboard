@@ -19,7 +19,7 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSION = '2027-01-02e'
+VERSION = '2027-01-02f'
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HIST_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/chat_hist.parquet'
 TTL = 3600
@@ -577,6 +577,7 @@ def answer_screen(q: str, kind: str) -> dict:
         cols.append('1개월(%)')
     ex = ([f"{p['sector'][0]} 업종·테마"] if p['sector'] else []) + ([p['board'] + ' 상장'] if p['board'] else [])
     ct = ' · '.join([cond_txt(c) for c in conds] + ex) or '없음'
+    G = {}
     md, ctx = [], [f"[조건 통과 후보] 질문의 조건을 전체 종목에 적용한 선별 결과. 조건: {ct}"]
     md.append(f"**조건** {ct}" + (f"  \n(질문에 없어 기본값으로 넣은 조건: {' · '.join(cond_txt(c) for c in auto)})" if auto else ''))
     if p['miss']:
@@ -598,6 +599,7 @@ def answer_screen(q: str, kind: str) -> dict:
         L = []
         for m in p['mk']:
             g = prob(hc, m, p['h'])
+            G[m] = g
             L.append(prob_txt(g, m))
         t = f"과거 같은 조건 종목의 {p['h']}개월 뒤"
         md.append(f"**{t}**\n" + '\n'.join('- ' + x for x in L))
@@ -610,8 +612,17 @@ def answer_screen(q: str, kind: str) -> dict:
     if kind == 'pick' and wk:
         md.append('**지금 시장** ' + wk)
         ctx.append('[지금 시장] ' + wk)
-    lead = (f"조건에 맞는 종목은 모두 {tot}개입니다." if kind == 'screen' else "오를 종목을 확정할 수는 없습니다. 아래는 조건에 맞는 후보와, 같은 조건의 과거 성적입니다.") if tot else '조건을 모두 통과한 종목이 없습니다.'
-    return dict(md='\n\n'.join(md), ctx='\n'.join(ctx), lead=lead)
+    nm = {'KR': '한국', 'US': '미국'}
+    if not tot:
+        lead = '조건을 모두 통과한 종목이 없습니다.'
+    elif kind == 'screen':
+        lead = '조건에 맞는 종목은 ' + ', '.join(f"{nm[m]} {r['total']}개" for m, r in R.items()) + '입니다.' + ('' if all(r['total'] == len(r['rows']) for r in R.values()) else ' 아래 표는 그중 일부입니다.')
+    else:
+        lead = '오를 종목을 확정할 수는 없습니다. 지금 조건에 맞는 후보는 ' + ', '.join(f"{nm[m]} {'·'.join(r['rows'].name)}" for m, r in R.items() if r['total']) + '입니다.'
+        g = [f"{nm[m]} {x['up']:.0f}%(같은 시총대 전체 {x['base']:.0f}%)" for m, x in G.items() if x and x.get('ok')]
+        if g:
+            lead += f"\n같은 조건이던 종목이 {p['h']}개월 뒤 오른 비율은 " + ', '.join(g) + '입니다.'
+    return dict(md='\n\n'.join(md), ctx='\n'.join(ctx), lead=lead, final=True)
 
 
 def gate_txt(mk):
@@ -624,11 +635,36 @@ def gate_txt(mk):
     return ' · '.join(o)
 
 
-def answer_compare(syms: list) -> dict:
+MORE = re.compile(r'외국인|기관|공매도|발표|왜|이유|추정|컨센|수급|1[0-2]월|[1-9]월|확률')
+FOCUS = (('per', 'PER', '배', 'PER 이 낮은', r'싸|비싸|저평가|고평가|PER|밸류'), ('vol', '변동성', '%', '변동성이 낮은', r'위험|안전|안정|변동|출렁'),
+         ('rev', '매출 증가율', '%', '최근 분기 매출 증가율이 높은', r'실적|성장|매출'), ('op', '영업이익 증가율', '%', '최근 분기 영업이익 증가율이 높은', r'실적|성장|이익'),
+         ('roe', 'ROE', '%', 'ROE 가 높은', r'수익성|ROE'), ('RS', 'RS', '', 'RS 가 높은', r'RS|강한|강해|세|센|모멘텀'), ('hi', '고점 대비', '%', '52주 고점에 가까운', r'고점|빠졌|빠진'))
+
+
+def leaders(r, q: str) -> str:
+    """어느 종목이 무엇에서 앞서는지 — AI 가 632% 를 783% 보다 높다고 적었다(2027-01-02). 견주는 일은 코드가 한다."""
+    hit = [f for f in FOCUS if re.search(f[4], q, re.I)] or list(FOCUS)
+    o = []
+    for k, _, u, t, _w in hit:
+        v = r[k].where(r.per > 0) if k == 'per' else r[k]
+        v = v.dropna()
+        if len(v) < 2:
+            continue
+        s = v.idxmin() if k in ('per', 'vol') else v.idxmax()
+        f = lambda x: _f(x, 1 if k == 'per' else 0, k in ('rev', 'op', 'hi')) + u
+        if f(v[s]) in [f(x) for i, x in v.items() if i != s]:
+            o.append(f"- {t} 종목: 차이 거의 없음({f(v[s])})")
+        else:
+            o.append(f"- {t} 종목: **{r.name_[s]}** {f(v[s])} (" + ', '.join(f"{r.name_[i]} {f(x)}" for i, x in v.items() if i != s) + ')')
+    return '\n'.join(o)
+
+
+def answer_compare(syms: list, q: str = '') -> dict:
     T, meta = table()
     r = T.loc[[s for s in syms if s in T.index]]
     md = md_table(r, ['시총', 'RS', '고점 대비(%)', '매출 증가(%)', '영업익 증가(%)', 'PER(배)', '변동성(연, %)'])
-    return dict(md=md + f"\n\n*한국 {meta['kr']} · 미국 {meta['us']} 종가 · 변동성 = 최근 26주*", ctx='', lead='같은 기준으로 비교한 표입니다.') if len(r) > 1 else {}
+    return dict(md=md + f"\n\n*한국 {meta['kr']} · 미국 {meta['us']} 종가 · 변동성 = 최근 26주*", ctx='', final=not MORE.search(q),
+                lead=(leaders(r.assign(name_=r['name']), q) or '같은 기준으로 비교한 표입니다.') + ('\n\n어느 쪽이 더 나은지는 무엇을 중요하게 보는지에 따라 다릅니다.' if re.search('나아|나은|좋', q) else '')) if len(r) > 1 else {}
 
 
 def _last(d, kind, sym):

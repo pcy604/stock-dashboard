@@ -16,18 +16,19 @@ import os
 import re
 import time
 
-VERSION = '2027-01-02e'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
+VERSION = '2027-01-02f'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
 BASE = os.path.dirname(os.path.abspath(__file__))
 MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"]     # 무료 한도는 모델별 — Lite 가 넓다
 GROQ_MODEL = "llama-3.3-70b-versatile"
 SESSION_LIMIT = 15
 LAST: dict = {}
-DATA_VERSION = '2027-01-02e'                # chat_data.VERSION 과 같아야 함
+CALC = "사이트 계산"                          # AI 를 쓰지 않은 답의 표시
+DATA_VERSION = '2027-01-02f'                # chat_data.VERSION 과 같아야 함
 
 PROMPT = """너는 'STOCK DASHBOARD' 사이트의 AI 도우미다. 아래 [자료]만 근거로 한국어로 답한다.
 규칙
 1. 숫자는 [자료]·[지금 보는 종목]·[사이트 사전]에 적힌 것만 그대로 옮긴다. 새로 계산하거나 지어내지 않는다. 뉴스·전망·회사 정보도 같다.
-   자료에 정말 없을 때만 "사이트 자료에 없습니다"라고 쓰고, 볼 수 있는 탭을 [탭 안내]에서 골라 알려 준다. 먼저 [자료]를 끝까지 확인한다.
+   자료에 정말 없을 때만 "사이트 자료에 없습니다"라고 쓰고, 그 내용을 실제로 볼 수 있는 탭이 [탭 안내]에 있을 때만 알려 준다(비트코인 전망·비상장 주식처럼 없는 것은 탭을 권하지 않는다). 먼저 [자료]를 끝까지 확인한다.
    지표·판정·기능이 '무엇이고 어떻게 계산되는지'는 [사이트 사전]으로 답한다.
 2. [자료]에 [조건 통과 후보]가 있으면 거절하지 않는다. 후보 이름, 통과한 이유, [과거 확률](전체 비율과 함께)을 2~3줄로 설명한다. 종목별 숫자는 표에 있으니 줄줄이 옮기지 않는다.
    표와 확률은 답 아래에 자동으로 붙으므로 표를 만들지 않는다. "반드시 오른다", "상승 여력이 높다"고 쓰지 않는다. 과거 비율이 전체와 비슷하면 차이가 작다고 분명히 쓴다.
@@ -196,24 +197,24 @@ def resolve(q: str, history=None) -> str:
     return f"{base} {q}"[:600]
 
 
-def answer_block(q: str) -> dict:
+def answer_block(q: str, lab: str | None = None) -> dict:
     """코드가 계산한 답의 뼈대 — 조건 선별·확률로 고르기·비교. 해당 없으면 {}."""
     try:
         D = _data()
         syms = D.find(q)
         k = D.intent(q, syms)
-        return D.answer_compare(syms) if k == "compare" else D.answer_screen(q, k) if k in ("screen", "pick") else {}
+        return D.answer_compare(syms, q) if k == "compare" else D.answer_screen(q, k) if k in ("screen", "pick") else {} if syms else lab_block(q, lab)
     except Exception as e:
         print("answer_block:", type(e).__name__, str(e)[:160])
         return {}
 
 
-def context(q: str, block: dict | None = None) -> str:
+def context(q: str, block: dict | None = None, lab: str | None = None) -> str:
     """자료 조립 — 상한 14,000자. 질문에 직접 답하는 자료를 맨 앞에."""
-    lab = _lab_ctx(q)
+    lab = _lab_ctx(q) if lab is None else lab
     parts = [lab] if lab else []
     D = _data()
-    block = answer_block(q) if block is None else block
+    block = answer_block(q, lab) if block is None else block
     if block.get("ctx"):
         parts.append(block["ctx"])
     m = re.search(r"(?<!\d)(1[0-2]|[1-9])월", q)
@@ -324,6 +325,52 @@ def _lab_ctx(q: str) -> str:
         return "\n".join(out)[:8000] if len(out) > 1 else ""
     except Exception as e:                                    # 성적 파일을 못 받은 때 — 챗봇까지 멈추지 않는다
         return f"[연구실 전략] 성적 자료를 불러오지 못함({type(e).__name__}) — 🔬 연구실 탭에서 확인"
+
+
+def lab_block(q: str, txt: str | None = None) -> dict:
+    """연구실 질문 중 답이 정해진 셋 — 파는 규칙끼리 비교, 한 팩터가 통했나, 상위 전략. 그 밖은 {}(AI 가 자료로 답한다)."""
+    txt = _lab_ctx(q) if txt is None else txt
+    if not txt or "불러오지 못함" in txt:
+        return {}
+    L = txt.split("\n")
+    head = "*수시 편입 방식 과거 성적, 거래 비용 차감 후 · 앞으로의 성적이 아님 · 🔬 연구실*"
+    sell = {re.search(r"\] (\S+), 조건", x)[1]: {a: (float(b), float(c)) for a, b, c in re.findall(r"(고점 대비 -\d+%|\d+주 보유): CAGR (-?[\d.]+)% · MDD (-[\d.]+)%", x)} for x in L if x.startswith("[파는 규칙 비교]")}
+    want = [f"고점 대비 -{n}%" for n in re.findall(r"-? ?(\d+) ?% ?(?:손절|트레일|매도)", q)] + [f"{n}주 보유" for n in re.findall(r"(\d+)주 ?(?:동안 ?)?보유", q)]
+    if sell and (len(want) >= 2 or re.search(r"언제 ?파|매도 ?규칙|손절이", q)):
+        ks = list(next(iter(sell.values())))
+        lead = []
+        if len(want) >= 2 and all(w in ks for w in want[:2]):
+            a, b = want[:2]
+            for m, v in sell.items():
+                hi = a if v[a][0] > v[b][0] else b
+                lo = a if v[a][1] > v[b][1] else b
+                lead.append(f"- {m}: 연 수익률은 **{hi}** 쪽이 높고({a} {v[a][0]:.1f}%, {b} {v[b][0]:.1f}%), 낙폭은 **{lo}** 쪽이 작았습니다({v[a][1]:.1f}%, {v[b][1]:.1f}%).")
+        elif want and not all(w in ks for w in want):
+            lead.append("물으신 규칙 가운데 잰 적 없는 것이 있어, 잰 규칙을 모두 보여 드립니다.")
+        md = "| 파는 규칙 | " + " | ".join(f"{m} 연 수익률(%) | {m} 낙폭(%)" for m in sell) + " |\n|---|" + "---:|---:|" * len(sell)
+        md += "".join(f"\n| {k} | " + " | ".join(f"{v[k][0]:.1f} | {v[k][1]:.1f}" for v in sell.values()) + " |" for k in ks if all(k in v for v in sell.values()))
+        return dict(lead="\n".join(lead) or "파는 규칙별 과거 성적입니다.", md=md + "\n\n*조건 1개짜리 전략 전부의 중앙값(상위만 고른 것이 아님)*  \n" + head, ctx="", final=True)
+    fac = [x for x in L if x.startswith("[팩터 성적]")]
+    if fac and re.search(r"통했|통하|효과|먹히|먹혔|성적|돈 ?벌|이겼|이기", q):
+        r = [re.search(r"\] (\S+) — (.+?) 조건 하나만 쓴 전략 ([\d,]+)개.*?CAGR 중앙값 (-?[\d.]+)% · MDD 중앙값 (-[\d.]+)% · 지수보다 수익률이 높은 비율 (\d+)%", x) for x in fac]
+        lead = [f"- {m[1]}: {m[2]} 조건 하나만 쓴 전략 {m[3]}개 중 지수보다 수익률이 높은 것은 {m[6]}%로, " + ("대부분 지수에 못 미쳤습니다." if int(m[6]) < 30 else "절반 넘게 지수에 못 미쳤습니다." if int(m[6]) < 50 else "절반 이상이 지수를 이겼습니다.") + f" 연 수익률 중앙값 {m[4]}%, 낙폭 중앙값 {m[5]}%." for m in r if m]
+        if lead:
+            return dict(lead="\n".join(lead), md="*사는 순서, 종목 수, 파는 규칙이 다른 전략을 모두 센 값*  \n" + head, ctx="", final=True)
+    if re.search(r"전략|조합|백테스트", q) and re.search(r"좋|높|작|얕|낮|최고|1위|상위|추천|제일|가장|괜찮", q):
+        dd, rt = re.search(r"낙폭|MDD|하락", q, re.I), re.search(r"수익|CAGR", q, re.I)
+        key = "최근 3년 수익률 순위" if "3년" in q else "수익률과 낙폭을" if bool(dd) == bool(rt) else "낙폭이 얕은" if dd else "수익률 순위"
+        o, on = [], False
+        for x in L:
+            if x and not re.match(r"\d위: ", x):
+                on = bool(re.match(r"(한국|미국) " + key, x))
+                if on:
+                    o.append(f"\n**{x}**")
+            elif on and x:
+                n, c, w, v, p = re.match(r"(\d위): (.+) \| (.+?) \| (CAGR.+?) \| (.+)$", x).groups()
+                o.append(f"- **{n}** {c}  \n  사고파는 규칙: {w}  \n  {v.replace('CAGR', '연 수익률').replace('MDD', '낙폭')} ({p.replace('CAGR', '연 수익률').replace('MDD', '낙폭')})")
+        if o:
+            return dict(lead="과거 성적이 가장 좋았던 전략입니다. 다만 수백만 조합 중 상위만 고른 결과라 앞으로도 좋다는 뜻은 아닙니다. " + re.search(r"매년 초.+?못 미쳤다", txt)[0].replace("못 미쳤다", "못 미쳤습니다."), md="\n".join(o).strip() + "\n\n" + head, ctx="", final=True)
+    return {}
 
 
 def _exhaustive_ctx() -> str:
@@ -481,9 +528,12 @@ def ask(q: str, history: list[tuple[str, str]] | None = None, gemini_key: str = 
     """(답, 모델) — 실패하면 RuntimeError. 코드가 계산한 표가 있으면 AI 가 막혀도 표로 답한다. 대화는 최근 3턴만 넘긴다(토큰 절약)."""
     hist = "\n".join(f"{'사용자' if r == 'user' else 'AI'}: {m[:400]}" for r, m in (history or [])[-6:]) or "(없음)"
     full = resolve(q, history)
-    block = answer_block(full)
+    lab = _lab_ctx(full)
+    block = answer_block(full, lab)
+    if block.get("final"):                            # 고르고·세고·견주고·전략 조건을 옮기는 답은 AI 를 거치지 않는다(숫자는 맞아도 비교·방향을 틀렸다, 2027-01-02)
+        return block["lead"] + "\n\n" + block["md"], CALC
     page = page_ctx or "(종목 분석 화면에서 조회한 종목 없음)"
-    ctx, gloss = context(full, block), glossary()
+    ctx, gloss = context(full, block, lab), glossary()
     prompt = PROMPT.format(tabs=TABS, gloss=gloss, page=page, ctx=ctx, hist=hist, q=q.strip()[:500])
     src = "\n".join([TABS, gloss, page, ctx, block.get("md", ""), full])      # 앞선 AI 답은 근거로 치지 않는다
     try:
@@ -517,7 +567,7 @@ def tidy(txt: str) -> str:
     out = []
     for ln in txt.split("\n"):
         raw = ln
-        ln = re.sub(r"\(?\[(?:자료|탭 안내|사이트 사전|조건 통과 후보|과거 확률|매크로|수급|신용)[^\]]*\](?: 탭에서 확인 가능\))?", "", ln)
+        ln = re.sub(r"\(?\[(?:자료|탭 안내|사이트 사전|조건 통과 후보|과거 확률|매크로|수급|신용)[^\]]*\](?:의 | 탭에서 확인 가능\))?", "", ln)
         keep = [s for s in re.split(r"(?<=[가-힣][.!?])\s+", ln) if not PUSH.search(s)]
         if keep and (" ".join(keep).strip() or not raw.strip()):
             out.append(" ".join(keep).rstrip())

@@ -8865,7 +8865,7 @@ def _chat_box():
     import ui_fab as _FAB
     if getattr(_FAB, 'VERSION', None) != '2026-11-16b':      # 클라우드가 옛 모듈을 들고 있을 때
         _FAB = importlib.reload(_FAB)
-    if getattr(_CB, 'VERSION', None) != '2027-01-02e':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
+    if getattr(_CB, 'VERSION', None) != '2027-01-02f':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
         _CB = importlib.reload(_CB)
     # 2026-11-16 — 고정 버튼 → 화면 위를 끌어 옮기는 원형 버튼(스터디언 로고 + AI 배지, 위치는 브라우저에 기억).
     _FAB.mount()
@@ -8904,7 +8904,7 @@ def _chat_box():
                         except TypeError:          # 클라우드가 옛 chatbot 모듈을 들고 있을 때
                             _a, _md = importlib.reload(_CB).ask(_q, log, gemini_key=_gemini_key_site(), groq_key=_groq_key_site(), page_ctx=_pg)
                         # HTML 태그는 chat_message 에서 글자로 보였다(차니 11-16) → 마크다운 색 문법
-                        _a += f"\n\n:gray[AI({_md}) · 사이트 자료 기준 · 투자 권유 아님]"
+                        _a += f"\n\n:gray[{_md if _md == '사이트 계산' else f'AI({_md})'} · 사이트 자료 기준 · 투자 권유 아님]"
                     except Exception as _e:
                         _a = f"지금은 답할 수 없습니다 — 무료 AI 한도 초과 또는 일시 오류입니다. 잠시 뒤 다시 시도해 주십시오. ({str(_e)[:80]})"
                 log += [('user', _q.strip()), ('assistant', _a)]
