@@ -317,3 +317,11 @@ def test_QoQ_신호_둘이_화면과_계산기에_모두_있다():
     for m in ('KR', 'US'):
         x = pd.read_parquet(f'data/research/qoq_{m}.parquet')
         assert set(x['k']) == {'op_turn_q', 'acc_q'} and (x['b'] >= x['a']).all() and x['sym'].nunique() > 1000
+
+
+def test_낙폭은_고점부터_그_고점을_되찾은_주까지_센다():
+    d = pd.date_range('2023-01-02', periods=8, freq='W-MON')
+    D = U._falls(pd.Series([100, 90, 80, 95, 100, 110, 99, 104.5], index=d))
+    a, b = D.iloc[0], D.iloc[1]
+    assert abs(a['낙폭(%)'] + 20) < 1e-9 and (a['고점'], a['저점'], a['회복']) == (d[0], d[2], d[4]) and (a['고점→저점(주)'], a['저점→회복(주)'], a['고점→회복(주)']) == (2, 2, 4)
+    assert abs(b['낙폭(%)'] + 10) < 1e-9 and pd.isna(b['회복']) and b['지금까지(주)'] == 2 and not len(U._falls(pd.Series([1., 2., 3.], index=d[:3])))
