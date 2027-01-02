@@ -5,17 +5,17 @@ on:
 permissions: {contents: read, actions: read}
 env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}'}
 jobs:
-  d:
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy: {fail-fast: false, matrix: {k: [b0, b1]}}
+    timeout-minutes: 30
+    strategy: {fail-fast: false, matrix: {m: [KR, US]}}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: '3.13'}
-      - run: pip install -q numpy pandas
+        with: {python-version: '3.13', cache: pip}
+      - run: pip install -q -r requirements.txt
       - run: |
-          gh run download 53309022643 -n s_KR_${{ matrix.k }} -D x; gh run download 53309022643 -n d_KR_1 -D x; find x -type f
-          mv $(find x -name 'lab_fill_KR_*.zip') new.zip; mv $(find x -name 'lab_deal_KR_1.zip') newd.zip
-          gh release download quant-panel -p lab_fill_KR_${{ matrix.k }}_w20261228.zip -O old.zip; gh release download quant-panel -p lab_deal_KR_1_w20261228.zip -O oldd.zip
-          python -u -W ignore research/lab_rules/diag.py ${{ matrix.k }}
+          M=${{ matrix.m }}; python -W ignore research/lab_rules/peek.py $M 지금
+          gh run download 53309022643 -n s_${M}_all -D x; gh run download 53309022643 -n t_$M -D x
+          V=$(python -c "import json;print(json.load(open('data/research/lab_fill_info.json'))['$M']['ver'])"); D=results/lab_fill/${M}_all_$V; rm -rf $D; mkdir -p $D; unzip -q -o $(find x -name "lab_fill_${M}_all.zip") -d $D; cp $(find x -name "fill_top3_$M.npz") data/research/
+          python -W ignore research/lab_rules/peek.py $M 새
