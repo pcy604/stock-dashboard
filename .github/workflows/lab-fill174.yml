@@ -23,6 +23,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with: {path: data/market.db, key: marketdb-none, restore-keys: marketdb-}
       - run: if [ ! -f data/market.db ]; then gh release download market-db -p market.db.gz -D data --clobber; gunzip -f data/market.db.gz; fi; ls data/leaders_cache | wc -l
+      - run: mkdir -p data/hist && gh release download hist-data -p us_actions.parquet -D data/hist --clobber && mkdir -p data/sec_fsds && (gh release download sec-fsds -p 'fsds_q.parquet' -D data/sec_fsds --clobber || true)
       - run: cp br/research/lab_rules/fill174/hist.py _h.py && python -W ignore _h.py
       - uses: actions/upload-artifact@v4
         with: {name: us174, path: o/us174.parquet, retention-days: 30}
