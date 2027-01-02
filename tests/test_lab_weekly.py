@@ -55,4 +55,4 @@ def test_새_주가_없는_시장은_재지_않는다(tmp_path):
         return dict(x.split('=', 1) for x in o.read_text().splitlines())
     assert go('2026-12-21', '2026-12-21')['go'] == 'false'
     x = go('2026-12-28', '2026-12-21')
-    assert x['go'] == 'true' and json.loads(x['tops']) == ['KR'] and len(json.loads(x['site'])) == 8
+    assert x['go'] == 'true' and json.loads(x['tops']) == ['KR'] and [y['k'] for y in json.loads(x['site'])] == ['all', *(f'b{i}' for i in range(7)), 'x0', 'x1']

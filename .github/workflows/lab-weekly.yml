@@ -76,13 +76,13 @@ jobs:
         with: {python-version: '3.13'}
       - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
       - uses: actions/download-artifact@v4
-        with: {name: "L${{ matrix.b != '' && '1' || '0' }}_${{ matrix.m }}", path: q}
+        with: {name: "L${{ startsWith(matrix.k, 'b') && '1' || '0' }}_${{ matrix.m }}", path: q}
       - name: 조건 1·2개 조합 전부 재기
         run: |
           set -eo pipefail; export Q=$GITHUB_WORKSPACE/q; if [ -n "${{ matrix.b }}" ]; then export BAND="${{ matrix.b }}"; fi
-          python -u -W ignore research/lab_rules/tri/site.py $X; cd $X; zip -q -9 ../$X.zip *; ls -la ../$X.zip
+          python -u -W ignore research/lab_rules/tri/site.py $X; cd $X; zip -q -9 ../$X.zip *; cd ../lab_yr_${{ matrix.m }}_${{ matrix.k }}; zip -q -6 ../lab_yr_${{ matrix.m }}_${{ matrix.k }}.zip *; ls -la ../lab_*.zip
       - uses: actions/upload-artifact@v4
-        with: {name: 's_${{ matrix.m }}_${{ matrix.k }}', path: '${{ env.X }}.zip', retention-days: 14, compression-level: 0}
+        with: {name: 's_${{ matrix.m }}_${{ matrix.k }}', path: 'lab_*_${{ matrix.m }}_${{ matrix.k }}.zip', retention-days: 14, compression-level: 0}
   tops:
     needs: [plan, prep]
     runs-on: ubuntu-latest
@@ -101,7 +101,7 @@ jobs:
       - name: 상위 조합 다시 재기
         run: export Q=$GITHUB_WORKSPACE/q; python -u -W ignore research/lab_rules/tri/tops.py data/research/fill_top3_$M.npz fill_top3_$M.npz
       - uses: actions/upload-artifact@v4
-        with: {name: 't_${{ matrix.m }}', path: 'fill_top3_*.npz', retention-days: 14}
+        with: {name: 't_${{ matrix.m }}', path: '*_${{ matrix.m }}.npz', retention-days: 14}
   publish:
     needs: [plan, site, tops]
     if: always() && needs.plan.outputs.go == 'true'

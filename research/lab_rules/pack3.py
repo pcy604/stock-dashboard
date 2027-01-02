@@ -7,6 +7,17 @@ if m=='KR':
     P=E._uq()[0]._lab(m);D=pd.DatetimeIndex(z['D']);x=P.sym_market;x=x[x.date.isin(D)];t,k=D.get_indexer(x.date),pd.Index(z['sym'].astype(str)).get_indexer(x.sym.astype(str));q=k>=0
     for b in('KOSPI','KOSDAQ'):
         X=np.zeros((len(D),z['A'].shape[2]*64),bool);h=q&(x.market==b).to_numpy();X[t[h],k[h]]=True;z['A']=np.concatenate([z['A'],(np.packbits(X,axis=1,bitorder='little').view('uint64')&z['U'])[None]]);j['rows'].append(('board',0,b))
+# 시장 구분(2027-01-02 차니 "한국은 코스피, 코스닥, 미국은 S&P, 나스닥 이렇게 분리"). S&P 500 은 그 주에 실제로 들어 있던 종목, 나스닥은 지금 상장된 거래소(과거 이전 상장은 모른다)
+BN=('KOSPI','KOSDAQ') if m=='KR' else ('SP500','NASDAQ');sy_=z['sym'].astype(str);bd=np.zeros((2,len(z['D']),z['A'].shape[2]*64),bool)
+if m=='KR':
+    for i in(0,1):bd[i]=np.unpackbits(z['A'][-2+i].view('uint8'),axis=1,bitorder='little')
+else:
+    at={s:i for i,s in enumerate(sy_)};dd=pd.DatetimeIndex(z['D'])
+    for s,a,b in pd.read_csv('data/research/sp500_members.csv',keep_default_na=False).itertuples(index=False):
+        if s in at:bd[0,(dd>=a)&((dd<=b) if b else True),at[s]]=True
+    for s,e in pd.read_csv('data/us_exchange.csv',keep_default_na=False).itertuples(index=False):
+        if e=='NASDAQ' and s in at:bd[1,:,at[s]]=True
+z['bd']=np.packbits(bd,axis=2,bitorder='little').view('uint64')&z['U'];j['bd']=list(BN);print('시장 구분',BN,'주별 종목 수 처음·끝',[(int(x[0].sum()),int(x[-1].sum())) for x in np.unpackbits(z['bd'].view('uint8'),axis=2,bitorder='little')])
 for k in('G','F','dead','M','O','C','L','rs','vol'):print(k,z[k].dtype,z[k].shape,end=' ')
 for k in('O','C','L','F'):z[k]=np.ascontiguousarray(z[k],dtype='float32')
 z['M']=(z['M']/1e8).astype('float32');z['fd']=z['fd'].astype('float32')

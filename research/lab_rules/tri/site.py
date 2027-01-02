@@ -5,13 +5,13 @@ if LIM:T=T[np.sort(np.random.default_rng(3).permutation(len(T))[:LIM])]
 ONE=T[T[:,1]<0];EX_=[(7,1),(7,2),(7,3),(7,4),(7,5),(9,1),(9,3),(9,4),(9,5)];W90=np.array([(o,c,a,b) for o in(0,1) for c in(1,2,3,4,5) for a,b in EX_]);T0=time.time();last=T0
 def go(T,WY):
     global last
-    n=len(T);w=len(WY);o_={'c':np.zeros((n,w),'int16'),'d':np.zeros((n,w),'uint16'),'u':np.zeros((n,w),'uint8'),'c5':np.zeros((n,w),'int16'),'c3':np.zeros((n,w),'int16'),'n':np.zeros((n,w),'uint16'),'s':np.zeros(n,'int16')};BS=max(1,256//w)
+    n=len(T);w=len(WY);o_={'c':np.zeros((n,w),'int16'),'d':np.zeros((n,w),'uint16'),'u':np.zeros((n,w),'uint8'),'c5':np.zeros((n,w),'int16'),'c3':np.zeros((n,w),'int16'),'n':np.zeros((n,w),'uint16'),'s':np.zeros(n,'int16'),'y':np.zeros((len(YS),w,n),'int16')};BS=max(1,256//w)
     for b in range(0,n,BS):
-        g=T[b:b+BS];L=len(g);sp=[spec3(p) for p in g];v,o,s,I,_,_=measure(sp,WY);_,ok,_=crit(v,o,s,I);q=lambda x:np.clip(np.round(np.nan_to_num(x,nan=-3200)*10),-32000,32000).astype('int16').reshape(L,w)
+        g=T[b:b+BS];L=len(g);sp=[spec3(p) for p in g];v,o,s,I,_,E=measure(sp,WY);o_['y'][:,:,b:b+L]=yrs(E,s).reshape(L,w,-1).transpose(2,1,0);_,ok,_=crit(v,o,s,I);q=lambda x:np.clip(np.round(np.nan_to_num(x,nan=-3200)*10),-32000,32000).astype('int16').reshape(L,w)
         c=q(v[:,0]);c[~ok.reshape(L,w)]=-32768;o_['c'][b:b+L]=c;o_['d'][b:b+L]=np.clip(np.round(-v[:,1]*10),0,1000).reshape(L,w);o_['u'][b:b+L]=(ok*((v[:,0]>I[:,0])*1+(v[:,1]>I[:,1])*2+(v[:,2]>I[:,2])*4+(v[:,4]>I[:,4])*8)).reshape(L,w);o_['c5'][b:b+L]=q(v[:,2]);o_['c3'][b:b+L]=q(v[:,4]);o_['n'][b:b+L]=np.clip(o[:,2],0,65000).reshape(L,w);o_['s'][b:b+L]=[x[2] for x in sp]
         if time.time()-last>60:last=time.time();print(b,n,round(last-T0),flush=True)
     return o_
-os.makedirs(O_,exist_ok=True);a=go(T,W8);b=go(ONE,W90)
+os.makedirs(O_,exist_ok=True);a=go(T,W8);b=go(ONE,W90);YO=O_.replace('lab_fill_','lab_yr_')+('' if 'lab_fill_' in O_ else '_yr');os.makedirs(YO,exist_ok=True);np.save(f'{YO}/y.npy',a.pop('y'));np.save(f'{YO}/one_y.npy',b.pop('y'));json.dump(yrmeta(a['s']),open(f'{YO}/yr.json','w'))
 for k,v in a.items():np.save(f'{O_}/{k}.npy',v)
 for k,v in b.items():np.save(f'{O_}/one_{k}.npy',v)
 np.save(f'{O_}/p.npy',T[:,:3].astype('int16'));np.save(f'{O_}/one_p.npy',ONE[:,0].astype('int16'))

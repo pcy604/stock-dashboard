@@ -48,3 +48,9 @@ CRIT=('수익','낙폭','종합','수익(긴 기간)','낙폭(긴 기간)','종�
 def crit(v,o,s,I):                                      # 줄마다 여섯 기준 점수(기준 밖은 -1e9). 낙폭·종합은 전체·최근 5년·3년 모두 지수를 넘은 것만
     ok=(o[:,2]>=30)&(o[:,4]*W/(W-s)>=5)&(v[:,7]>=8);be=ok&(v[:,0]>I[:,0]);g=be&(v[:,2]>I[:,2])&(v[:,4]>I[:,4])&(v[:,1]>I[:,1]);lo=s<60;n=-1e9;c=v[:,0];d=v[:,1];x=c/np.maximum(-d,1)
     return np.stack([np.where(ok,c,n),np.where(be,d,n),np.where(g,x,n),np.where(ok&lo,c,n),np.where(be&lo,d,n),np.where(g&lo,x,n)],1),ok,be
+# 해마다의 끝 자산(로그 ×1000, 시작 주 = 0). 화면에서 아무 연도 구간이나 골라도 두 칸의 차이로 수익률이 나온다(2027-01-02 차니 "연도 필터 사용자가 걸 수 있게")
+DY=z['D'].astype('datetime64[Y]').astype(int)+1970;YS=np.unique(DY);YE=np.array([np.flatnonzero(DY==y)[-1] for y in YS])
+def yrs(E,s):
+    with np.errstate(divide='ignore'):v=np.log(np.maximum(E[:,YE],1e-12)/E[np.arange(len(E)),s][:,None])*1000
+    return np.where(YE[None]>s[:,None],np.clip(np.round(v),-32000,32000),-32768).astype('int16')
+def yrmeta(s):return dict(years=YS.tolist(),ye=YE.tolist(),ix=[round(float(x),4) for x in np.log(ix[YE]/ix[0])],s={int(q):round(float(np.log(ix[q]/ix[0])),4) for q in np.unique(s)})
