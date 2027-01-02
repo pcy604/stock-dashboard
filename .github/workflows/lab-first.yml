@@ -1,0 +1,198 @@
+# 고점 대비 매도를 산 주부터 걸도록 고친 규칙으로 조건 3개·4개 조합을 처음부터 다시 잰다(2027-01-02 차니 "ㅇㅇ 바꾸자"). 홀수해·짝수해, 미 대통령 임기 신호도 들어간다.
+# IN = 같은 규칙으로 조건 1·2개를 재는 주간 작업. 입력과 1·2개 결과가 나올 때까지 기다렸다 시작한다. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-first
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-first.yml']
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', CLEAN: '1', Q: /home/runner/w/q, T: '${{ github.workspace }}/research/lab_rules/tri', IN: '53309022643'}
+jobs:
+  seedKR:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy
+      - run: |
+          set -eo pipefail; for i in $(seq 330); do n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$IN/artifacts?per_page=100" -q '.artifacts[].name' | grep -c '^s_KR_all$\|^L0_KR$' || true); [ "$n" -ge 2 ] && break; sleep 60; done
+          for i in 1 2 3 4 5; do gh run download $IN -n s_KR_all -D n && break; rm -rf n; sleep 30; done
+          python -W ignore $T/seed1.py n/lab_fill_KR_all.zip seed.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: seed_KR, path: seed.npz, retention-days: 30}
+  triKR:
+    needs: seedKR
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {s: [0, 1, 2, 3, 4, 5, 6, 7]}
+    env: {M: KR, SEEDS: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; mkdir -p /home/runner/w; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_KR -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -n seed_KR -D sd && break; rm -rf sd; sleep 30; done
+          python -u -W ignore $T/run3.py ${{ matrix.s }} 8 sd/seed.npz || python -u -W ignore $T/run3.py ${{ matrix.s }} 8 sd/seed.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: 's3_KR_${{ matrix.s }}', path: '/home/runner/w/?3_*', retention-days: 30, overwrite: true}
+  quadKR:
+    needs: triKR
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix: {s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]}
+    env: {M: KR, NS3: '8'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; mkdir -p /home/runner/w; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_KR -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "s3_KR_*" -D s && break; rm -rf s; sleep 30; done
+          python -u -W ignore $T/run4.py ${{ matrix.s }} 32 s || python -u -W ignore $T/run4.py ${{ matrix.s }} 32 s
+      - uses: actions/upload-artifact@v4
+        with: {name: 't4_KR_${{ matrix.s }}', path: '/home/runner/w/t3_*', retention-days: 30, overwrite: true}
+  fin3KR:
+    needs: triKR
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env: {M: KR, FD: w_tri}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; O=$GITHUB_WORKSPACE/research/lab_rules/out/$FD; mkdir -p /home/runner/w $O; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_KR -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "s3_KR_*" -D t && break; rm -rf t; sleep 30; done
+          cp $Q/S_KR.* $T/; python -u -W ignore $T/fin3.py t 8 $O
+          python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_KR.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_KR.txt || true; grep -h Error k?.txt && exit 1; cat $O/k6_KR.txt | tail -5
+      - run: |
+          git config user.name github-actions; git config user.email actions@github.com; git checkout -- research/lab_rules/tri; git add research/lab_rules/out/w_tri; git commit -m "요약: 조건 3개 조합 KR(산 주부터 매도)"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1
+  fin4KR:
+    needs: quadKR
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env: {M: KR, FD: w_quad}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; O=$GITHUB_WORKSPACE/research/lab_rules/out/$FD; mkdir -p /home/runner/w $O; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_KR -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "t4_KR_*" -D t && break; rm -rf t; sleep 30; done
+          cp $Q/S_KR.* $T/; python -u -W ignore $T/fin3.py t 32 $O
+          python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_KR.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_KR.txt || true; grep -h Error k?.txt && exit 1; cat $O/k6_KR.txt | tail -5
+      - run: |
+          git config user.name github-actions; git config user.email actions@github.com; git checkout -- research/lab_rules/tri; git add research/lab_rules/out/w_quad; git commit -m "요약: 조건 4개 조합 KR(산 주부터 매도)"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1
+  seedUS:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy
+      - run: |
+          set -eo pipefail; for i in $(seq 330); do n=$(gh api --paginate "repos/$GH_REPO/actions/runs/$IN/artifacts?per_page=100" -q '.artifacts[].name' | grep -c '^s_US_all$\|^L0_US$' || true); [ "$n" -ge 2 ] && break; sleep 60; done
+          for i in 1 2 3 4 5; do gh run download $IN -n s_US_all -D n && break; rm -rf n; sleep 30; done
+          python -W ignore $T/seed1.py n/lab_fill_US_all.zip seed.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: seed_US, path: seed.npz, retention-days: 30}
+  triUS:
+    needs: seedUS
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 13
+      matrix: {s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]}
+    env: {M: US, SEEDS: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; mkdir -p /home/runner/w; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_US -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -n seed_US -D sd && break; rm -rf sd; sleep 30; done
+          python -u -W ignore $T/run3.py ${{ matrix.s }} 40 sd/seed.npz || python -u -W ignore $T/run3.py ${{ matrix.s }} 40 sd/seed.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: 's3_US_${{ matrix.s }}', path: '/home/runner/w/?3_*', retention-days: 30, overwrite: true}
+  quadUS:
+    needs: triUS
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 13
+      matrix: {s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95]}
+    env: {M: US, NS3: '40'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; mkdir -p /home/runner/w; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_US -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "s3_US_*" -D s && break; rm -rf s; sleep 30; done
+          python -u -W ignore $T/run4.py ${{ matrix.s }} 96 s || python -u -W ignore $T/run4.py ${{ matrix.s }} 96 s
+      - uses: actions/upload-artifact@v4
+        with: {name: 't4_US_${{ matrix.s }}', path: '/home/runner/w/t3_*', retention-days: 30, overwrite: true}
+  fin3US:
+    needs: triUS
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env: {M: US, FD: w_tri}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; O=$GITHUB_WORKSPACE/research/lab_rules/out/$FD; mkdir -p /home/runner/w $O; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_US -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "s3_US_*" -D t && break; rm -rf t; sleep 30; done
+          cp $Q/S_US.* $T/; python -u -W ignore $T/fin3.py t 40 $O
+          python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_US.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_US.txt || true; grep -h Error k?.txt && exit 1; cat $O/k6_US.txt | tail -5
+      - run: |
+          git config user.name github-actions; git config user.email actions@github.com; git checkout -- research/lab_rules/tri; git add research/lab_rules/out/w_tri; git commit -m "요약: 조건 3개 조합 US(산 주부터 매도)"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1
+  fin4US:
+    needs: quadUS
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env: {M: US, FD: w_quad}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; O=$GITHUB_WORKSPACE/research/lab_rules/out/$FD; mkdir -p /home/runner/w $O; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_US -D $Q && break; rm -rf $Q; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "t4_US_*" -D t && break; rm -rf t; sleep 30; done
+          cp $Q/S_US.* $T/; python -u -W ignore $T/fin3.py t 96 $O
+          python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_US.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_US.txt || true; grep -h Error k?.txt && exit 1; cat $O/k6_US.txt | tail -5
+      - run: |
+          git config user.name github-actions; git config user.email actions@github.com; git checkout -- research/lab_rules/tri; git add research/lab_rules/out/w_quad; git commit -m "요약: 조건 4개 조합 US(산 주부터 매도)"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1

@@ -22,7 +22,7 @@ def slow(p,w,s0,cs=cost,ban=()):                        # 느리지만 읽기 �
             if O[t,j]>0:
                 a=min(x*ep*sc,cash/(1+cs))
                 if a<=ep*1e-4:continue
-                cash-=a*(1+cs);H[j]=[a/O[t,j],O[t,j],0.,t];pnl[j]=pnl.get(j,0)-a*(1+cs)/ep
+                cash-=a*(1+cs);H[j]=[a/O[t,j],O[t,j],O[t,j]*(1-tr/100) if tr else 0.,t];pnl[j]=pnl.get(j,0)-a*(1+cs)/ep
         for j in list(H):
             u_,pk_,sp_,t0=H[j]
             if sp_>0 and float(L_[t,j])<=sp_:
