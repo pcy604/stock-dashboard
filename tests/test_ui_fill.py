@@ -186,3 +186,12 @@ def test_매매_규칙_조건과_성과_기준은_해당_전략만_남긴다(lab
     assert all(v[0] >= F.detail(L, v)['b'][0] + 5 for v in x['ret']) and x['n'] == len([1 for v in a['ret'] if v[0] >= F.detail(L, v)['b'][0] + 5])
     y = f(lim=(None, None, 0, None, 1.))
     assert all(v[0] >= -v[1] for v in y['ret']) and y['n'] == len([1 for v in a['ret'] if v[0] >= -v[1]])
+
+
+def test_현금_비중과_1위_종목_비중():
+    import pandas as pd
+    import ui_exhaustive as U
+    w = pd.to_datetime(['2026-01-05', '2026-01-12', '2026-01-19'])
+    H = pd.DataFrame({'주': [w[0], w[0], w[2]], '종목': ['가', '나', '다'], '비중': [30., 45., 100.]})
+    x = U._weights(H, w)
+    assert x['현금'].tolist() == [25., 100., 0.] and x['1위'].tolist() == [45., 0., 100.] and x['이름'].tolist() == ['나', '보유 없음', '다']

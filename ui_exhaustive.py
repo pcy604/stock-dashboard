@@ -2254,11 +2254,21 @@ def _falls(v: pd.Series) -> pd.DataFrame:
     return pd.DataFrame(r, columns=['고점', '저점', '회복', '낙폭(%)', '고점→저점(주)', '저점→회복(주)', '고점→회복(주)', '지금까지(주)']).sort_values('낙폭(%)', kind='stable').reset_index(drop=True)
 
 
-_DIP = ('#2563EB', '#DC2626', '#059669', '#D97706', '#7C3AED')          # 종목 분석의 사이클 비교와 같은 색 순서
+_DIP = ('#2563EB', '#DC2626', '#059669', '#D97706', '#7C3AED', '#DB2777', '#0891B2', '#65A30D', '#EA580C', '#4F46E5', '#0D9488', '#A16207')          # 종목 분석의 사이클 비교와 같은 색 순서
+_LAY = ('지수 하락률', '현금 비중', '1위 종목 비중')
 
 
-def _dip_view(fig, t, key: str, tsrc):
-    """자산 그래프 아래 = 낙폭과 고점 회복 기간(2027-01-02 차니 "종목 분석의 MDD·고점 회복 기능을 자산 그래프 아래에")."""
+def _weights(H, idx) -> pd.DataFrame:
+    """주마다의 현금 비중과 비중 1위 종목(%). 아무것도 들고 있지 않은 주는 현금 100."""
+    h = H.assign(비중=H['비중'].astype(float))
+    top = h.loc[h.groupby('주')['비중'].idxmax()].set_index('주')
+    return pd.DataFrame({'현금': (100 - h.groupby('주')['비중'].sum()).clip(0, 100).reindex(idx).fillna(100.), '1위': top['비중'].reindex(idx).fillna(0.), '이름': top['종목'].astype(str).reindex(idx).fillna('보유 없음')})
+
+
+def _dip_view(fig, t, key: str, tsrc, H=None):
+    """자산 그래프 아래 = 낙폭과 고점 회복 기간(2027-01-02 차니 "종목 분석의 MDD·고점 회복 기능을 자산 그래프 아래에").
+    같은 날 둘째 요청: 지수 하락률·현금 비중·1위 종목 비중을 버튼으로 겹치고, 종목 분석의 상승·하락 사이클(구간 판정 기준, 기간 추이·구간 비교)을 넣는다."""
+    import cycle_compare as C
     v = {x.name.rsplit(' ', 1)[0]: pd.Series(x.y, index=pd.DatetimeIndex(x.x), dtype=float) for x in fig.data}
     e, b = v['이 전략'], v.get('지수')
     D = _falls(e)
@@ -2276,21 +2286,51 @@ def _dip_view(fig, t, key: str, tsrc):
         txt.append(f'같은 기간 지수 최대 낙폭 {((b / b.cummax() - 1) * 100).min():.1f}%')
     st.markdown('**낙폭과 회복 기간**')
     st.markdown(' · '.join(txt))
-    f = go.Figure()
-    if b is not None:
-        f.add_trace(go.Scatter(x=b.index, y=(b / b.cummax() - 1) * 100, mode='lines', name='지수', line=dict(color='#9AA2AE', width=1, dash='dot'), hovertemplate='지수 %{y:.1f}%<extra></extra>'))
-    f.add_trace(go.Scatter(x=dd.index, y=dd.values, mode='lines', fill='tozeroy', name='이 전략', line=dict(color='rgba(75,85,99,.55)', width=1), fillcolor='rgba(120,120,120,.12)', hovertemplate='이 전략 %{y:.1f}%<extra></extra>'))
-    for i, r in D.head(len(_DIP)).iterrows():
-        z = dd[r['고점']:r['저점']]
-        f.add_trace(go.Scatter(x=z.index, y=z.values, mode='lines', name=f"하락 {i + 1} ({r['고점']:%Y-%m-%d}~{r['저점']:%Y-%m-%d})", line=dict(color=_DIP[i], width=2.2), hoverinfo='skip'))
-    f.add_vline(x=t, line=dict(color='#111827', width=1.2, dash='dot'))
-    f.update_layout(height=300, margin=dict(l=8, r=8, t=8, b=8), hovermode='x unified', legend=dict(orientation='h', y=-.14, yanchor='top', font=dict(size=11)),
-                    yaxis=dict(title='고점 대비 (%)', ticksuffix='%'), xaxis=dict(hoverformat='%Y-%m-%d', range=[e.index[0], e.index[-1]]))
-    st.plotly_chart(_axfit(f), use_container_width=True, key=f'{key}_dip')
+    c1, c2, c3 = st.columns([1.5, 1.2, 2], vertical_alignment='bottom', gap='medium')
+    x = c1.slider('구간 판정 기준(%)', 10, 80, 30, 5, key=f'{key}_dipx', help='고점에서 이 비율 이상 하락하면 하락 구간, 저점에서 이 비율 이상 상승하면 상승 구간으로 나눕니다.')
+    dated = (c2.segmented_control('그림', ['기간 추이', '구간 비교'], default='기간 추이', key=f'{key}_dipv', help='기간 추이는 날짜순, 구간 비교는 모든 구간을 같은 출발점에 맞춰 겹친 그림입니다.') or '기간 추이') == '기간 추이'
+    lay = [k for k in _LAY if (k != '지수 하락률' or b is not None) and (k == '지수 하락률' or H is not None and len(H))]
+    on = (c3.pills('겹쳐 보기', lay, selection_mode='multi', key=f'{key}_dipo') or []) if dated else []
+    segs = [dict(s_, live='진행' in str(r['라벨'])) for r in C.swing_rows(e, float(x)).to_dict('records') if (s_ := C.build_segment(e, r['라벨'], r['시작일'], r['종료일']))]
+    span = [e.index[0], e.index[-1]] if dated else [0, max([len(s_['series']) for s_ in segs] + [1])]
+    for dirn in ('하락', '상승'):
+        sub, up = [s_ for s_ in segs if s_['direction'] == dirn], dirn == '상승'
+        past = [s_ for s_ in sub if not s_['live']]
+        st.caption(f"{dirn} 구간({'저점 → 고점' if up else '고점 → 저점'}) · 완료 {len(past)}회" + (' · 진행 중 1회' if len(sub) > len(past) else '') + (f" · 중앙 {pd.Series([len(s_['series']) - 1 for s_ in past]).median():,.0f}주, {pd.Series([s_['ret'] for s_ in past]).median():+.1f}%" if past else '')
+                   + (' · 세로 = 구간 시작을 100으로 맞춘 로그 눈금' if up else ' · 세로 = ' + ('고점 대비 %' if dated else '구간 시작 대비 %')) + (' · 가로 = 날짜' if dated else ' · 가로 = 경과 주'))
+        if not sub and (up or not dated):
+            st.caption(f'기준 {x}%에 해당하는 구간이 없습니다.')
+            continue
+        f = go.Figure()
+        if dated and not up:
+            f.add_trace(go.Scatter(x=dd.index, y=dd.values, mode='lines', fill='tozeroy', name='이 전략', line=dict(color='rgba(75,85,99,.55)', width=1), fillcolor='rgba(120,120,120,.12)', hovertemplate='이 전략 %{y:.1f}%<extra></extra>'))
+            if '지수 하락률' in on:
+                f.add_trace(go.Scatter(x=b.index, y=(b / b.cummax() - 1) * 100, mode='lines', name='지수 하락률', line=dict(color='#111827', width=1.3, dash='dot'), hovertemplate='지수 %{y:.1f}%<extra></extra>'))
+            if len(on) > ('지수 하락률' in on):
+                w = _weights(H, e.index)
+                if '현금 비중' in on:
+                    f.add_trace(go.Scatter(x=w.index, y=w['현금'], mode='lines', fill='tozeroy', name='현금 비중', line=dict(color='#0891B2', width=1, shape='hv'), fillcolor='rgba(8,145,178,.14)', hovertemplate='현금 %{y:.1f}%<extra></extra>'))
+                if '1위 종목 비중' in on:
+                    f.add_trace(go.Scatter(x=w.index, y=w['1위'], mode='lines', name='1위 종목 비중', line=dict(color='#B45309', width=1.5, shape='hv'), customdata=w['이름'], hovertemplate='1위 %{customdata} %{y:.1f}%<extra></extra>'))
+        for i, s_ in enumerate(sub):
+            z = s_['series']
+            f.add_trace(go.Scatter(x=s_['dates'] if dated else list(range(len(z))), y=dd.reindex(pd.DatetimeIndex(s_['dates'])).values if dated and not up else 100 + z.values if up else z.values, mode='lines', customdata=z.values,
+                                   name=f"{dirn} {i + 1} ({s_['start']}~{'진행 중' if s_['live'] else s_['end']})", line=dict(color='#111827' if s_['live'] else _DIP[i % len(_DIP)], width=3 if s_['live'] else 2),
+                                   **(dict(hoverinfo='skip') if dated and not up else dict(hovertemplate=('%{x|%Y-%m-%d}' if dated else '%{x}주째') + ' %{customdata:+.1f}%<extra>' + f'{dirn} {i + 1}</extra>'))))
+        if not dated and (mp := C.median_path(past)) is not None and len(mp) > 1:
+            f.add_trace(go.Scatter(x=list(range(len(mp))), y=mp.values + (100 if up else 0), mode='lines', name='지난 구간 중앙', customdata=mp.values, line=dict(color='#6B7280', width=3, dash='dot'), hovertemplate='%{x}주째 중앙 %{customdata:+.1f}%<extra></extra>'))
+        if dated:
+            f.add_vline(x=t, line=dict(color='#111827', width=1.2, dash='dot'))
+        y = dict(title=None, ticksuffix='%')
+        if up:
+            import ui_cycle
+            y = ui_cycle._logaxis(100 + min(float(s_['series'].min()) for s_ in sub), 100 + max(float(s_['series'].max()) for s_ in sub))
+        f.update_layout(height=300, showlegend=True, margin=dict(l=8, r=8, t=8, b=8), hovermode='x unified' if dated and not up else 'closest', legend=dict(orientation='h', y=-.14, yanchor='top', font=dict(size=11)), yaxis=y, xaxis=dict(range=span, **(dict(hoverformat='%Y-%m-%d') if dated else {})))
+        st.plotly_chart(_axfit(f), use_container_width=True, key=f'{key}_dip{"u" if up else ""}')
     tsrc('자산 그래프의 주간 값으로 계산 · 단위 %, 주', asof=str(e.index[-1].date()))
     T = D[['낙폭(%)', '고점→회복(주)', '고점', '저점', '회복', '고점→저점(주)', '저점→회복(주)']].assign(**{c: D[c].dt.strftime('%Y-%m-%d').fillna('진행 중') for c in ('고점', '저점', '회복')})
     st.dataframe(T, hide_index=True, use_container_width=True, height=min(222, 40 + 35 * len(T)), key=f'{key}_dips', column_config={'낙폭(%)': _num('낙폭(%)', '%.1f')})
-    st.caption('낙폭이 깊은 순이며 그래프에는 깊은 5회를 색으로 표시합니다. 주 마지막 거래일 종가 기준이므로 주중 낙폭은 더 클 수 있습니다.')
+    st.caption('표는 고점을 되찾기까지를 한 번으로 세어 낙폭이 깊은 순으로 정리한 것입니다. 주 마지막 거래일 종가 기준이므로 주중 낙폭은 더 클 수 있습니다.')
 
 
 @st.fragment
@@ -2318,7 +2358,7 @@ def _time_view(eq, bm, H, m: str, period: tuple, uid: str, key: str, tsrc=lambda
     t = pd.Timestamp(w)
     fig.add_vline(x=t, line=dict(color='#111827', width=1.2, dash='dot'))
     top.plotly_chart(_axfit(fig), use_container_width=True, key=f'{key}_curve')
-    _dip_view(fig, t, key, tsrc)
+    _dip_view(fig, t, key, tsrc, H)
     v = {x.name.rsplit(' ', 1)[0]: float(pd.Series(x.y, index=pd.DatetimeIndex(x.x))[t]) for x in fig.data}
     st.markdown(f"**{w:%Y-%m-%d} 주의 구성** · 시작 100 → 이 전략 {v['이 전략']:,.0f}" + (f", 지수 {v['지수']:,.0f}" if '지수' in v else ''))
     if H is None:                                     # 기록이 없는 것을 '현금 100%' 로 보이면 거짓말이다
