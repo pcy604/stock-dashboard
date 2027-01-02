@@ -1,0 +1,32 @@
+# 연구실 주간 갱신이 재 둔 결과(run 번호)를 다시 재지 않고 올린다. 안전장치가 멈춘 이유를 사람이 확인한 뒤에 쓴다. 검사는 주간 갱신과 똑같이 거친다.
+name: lab-publish
+on:
+  workflow_dispatch:
+    inputs:
+      run: {description: '결과를 가져올 lab-weekly 실행 번호', required: true}
+      market: {description: 'KR 또는 US', required: true}
+permissions: {contents: write, actions: read}
+concurrency: {group: lab-weekly-refs/heads/main, cancel-in-progress: false}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', CLEAN: '1', RUN: '${{ inputs.run }}', MK: '${{ inputs.market }}'}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas
+      - run: |
+          set -eo pipefail; mkdir -p w x; for i in 1 2 3; do gh run download "$RUN" -p "[cdst]_${MK}*" -D x && break; rm -rf x; sleep 20; done; find x -type f -exec mv -t w {} +; ls w
+          python research/lab_rules/publish.py w "$MK"
+      - name: 사이트에 걸기
+        run: |
+          if [ -n "$(cat w/done)" ]; then
+            git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            for f in data/research/lab_fill_info.json data/research/lab_fill_log.jsonl data/research/fill_top3_*.npz data/research/factor_relation.json; do [ -f "$f" ] && git add "$f"; done
+            git commit -qm "auto: 연구실 백테스트 주간 갱신 $(date -u +%F)"
+            ok=; for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 10; done; [ -n "$ok" ]
+            python research/lab_rules/sweep.py
+          fi
+          [ ! -f w/bad ]
