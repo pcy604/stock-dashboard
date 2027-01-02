@@ -3,7 +3,7 @@
 #  얼린 과거 주가표(lab_panel_*) + 이번 주 표(quant_panel_*)의 새 주 → 배당·감자 보정 → 팩터 → 조건 표시. 이 작업 폴더에서만 쓰고 저장소에 남기지 않는다.
 set -eo pipefail; M=$1; O=$2; L=research/lab_rules; export RW=${RW:-/home/runner/w}; mkdir -p $RW/{db,raw,new,px} $RW/nf/pk results $O
 g(){ for i in 1 2 3 4 5; do gh release download $1 -p "$2" -D $3 --clobber && return; sleep 20; done; return 1; }; q(){ grep -v "WARN\|streamlit" || true; }
-g quant-panel lab_panel_$M.parquet $RW/raw; g quant-panel quant_panel_$M.parquet $RW/new
+B=lab_panel_$M; [ $M = US ] && B=lab_panel_US2; g quant-panel $B.parquet $RW/raw; [ $M = KR ] || mv $RW/raw/$B.parquet $RW/raw/lab_panel_US.parquet; g quant-panel quant_panel_$M.parquet $RW/new
 if [ $M = KR ]; then
   g quant-panel lab_fills_KR.parquet $RW/raw; Y=$(date +%Y); g kr-bulk px-2026.parquet $RW/px; for y in $(seq 2027 $Y); do g kr-bulk px-$y.parquet $RW/px || true; done
   python -W ignore $L/extend.py KR $RW/raw/lab_panel_KR.parquet $RW/new/quant_panel_KR.parquet $RW/db $RW/raw/lab_fills_KR.parquet $RW/px; rm -rf $RW/new $RW/px
@@ -15,6 +15,7 @@ if [ $M = KR ]; then
 else
   python -W ignore $L/extend.py US $RW/raw/lab_panel_US.parquet $RW/new/quant_panel_US.parquet $RW/db; rm -rf $RW/new; cp $RW/db/lab_panel_US.parquet results/
   g sec-fsds 'fsds_*.parquet' $RW/db; g hist-data us_actions.parquet $RW/db; g hist-data sec_insider_ps.parquet $RW/db; g market-db market.db.gz $RW/db; gunzip -f $RW/db/market.db.gz; U=
+  g quant-panel lab_us_fw.parquet $RW/db; python -W ignore $L/fw_add.py $RW/db   # 2027-01-02 과거를 채운 종목의 주간 재무(운영 DB 에는 새 주만 있다)
   python -W ignore $L/qoq_new.py US $RW/db $RW/db/lab_panel_US.parquet data/research/qoq_US.parquet | q
 fi
 rm -rf $RW/raw; cp $L/sim2.py $RW/nf/; cp $L/sim2.py $RW/nf/pk/
