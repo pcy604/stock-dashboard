@@ -462,15 +462,20 @@ def _deals(U, L: dict, m: str, a: tuple, at: str):
         return st.caption('매매가 없습니다.')
     cur = '원' if m == 'KR' else '달러'
     hold = G['사유'] == '보유 중'
-    V = pd.DataFrame({'종목': G['종목'], '코드': G['코드'], '첫 매수 주': G['매수 주'], f'매수가({cur})': G['매수가'], '비중(%)': G['비중'], '첫 매수액': G['매수'],
-                      '횟수': G['추가 횟수'], '추가 매수액': G['추가'], '매도 주': G['매도 주'].mask(hold, '보유 중'), f'매도가({cur})': G['매도가'], '회수·평가액': G['회수'], '사유': G['사유'].mask(hold, '-'),
-                      '보유 주수': G['주수'], '손익': G['손익'], '수익률(%)': G['수익률']})
+    V = pd.DataFrame({'종목': G['종목'], '코드': G['코드'], '수익률(%)': G['수익률'], '손익': G['손익'], '첫 매수 주': G['매수 주'], f'매수가({cur})': G['매수가'], '비중(%)': G['비중'], '첫 매수액': G['매수'],
+                      '횟수': G['추가 횟수'], '추가 매수액': G['추가'], '매도 주': G['매도 주'].mask(hold, '보유 중'), f'매도가·현재가({cur})': G['매도가'], '회수·평가액': G['회수'], '사유': G['사유'].mask(hold, '-'),
+                      '보유 주수': G['주수']})
     if not V['횟수'].any():                                  # 추가 매수가 없는 전략은 빈 칸을 늘어놓지 않는다
         V = V.drop(columns=['횟수', '추가 매수액'])
     f1, f2 = (st.column_config.NumberColumn(format=x) for x in ('%.1f', '%,.0f' if m == 'KR' else '%,.2f'))
     src('금액은 시작 자산 100 기준 · 거래 비용 차감 후')(None, asof=str(eq.index[-1].date()))
-    st.dataframe(V, hide_index=True, height=min(460, 90 + 30 * len(V)), key=f'fill_deal_{at}_{m}', groups=DEAL_HEAD,
-                 column_config={**{c: f1 for c in ('비중(%)', '첫 매수액', '추가 매수액', '회수·평가액', '손익', '수익률(%)')}, f'매수가({cur})': f2, f'매도가({cur})': f2})
+    if hold.any():
+        box = lambda c, t: f'<span style="white-space:nowrap"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:rgba({c[0]},{c[1]},{c[2]},.45);margin-right:4px"></span>{t}</span>'
+        g, r = table_ui.GREEN, table_ui.RED
+        st.markdown('<div style="display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13px"><span><b>확정</b>(매도 완료)</span>' + box(g, '이익') + box(r, '손실')
+                    + '<span style="margin-left:10px"><b>진행 중</b>(보유, 마지막 주 종가 기준)</span>' + box(table_ui.LIVE[g], '이익') + box(table_ui.LIVE[r], '손실') + '</div>', unsafe_allow_html=True)
+    st.dataframe(V, hide_index=True, height=min(460, 90 + 30 * len(V)), key=f'fill_deal_{at}_{m}', groups=DEAL_HEAD, live=('매도 주', '보유 중'),
+                 column_config={**{c: f1 for c in ('비중(%)', '첫 매수액', '추가 매수액', '회수·평가액', '손익', '수익률(%)')}, f'매수가({cur})': f2, f'매도가·현재가({cur})': f2})
     st.download_button('⬇ 매매 내역 CSV', T.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv', key=f'fill_deal_{at}_{m}_csv')
     d = G[~hold]
     st.caption(f"매도 {len(d):,}건 중 이익 {int((d['손익'] > 0).sum()):,}건 · 실현 손익 {d['손익'].sum():+,.1f} · 보유 중 평가 손익 {G['손익'][hold].sum():+,.1f} · "
@@ -500,8 +505,8 @@ def _row(ev, keep: list):
     return keep[at[0]] if at and at[0] < len(keep) else None
 
 
-DEAL_HEAD = {'매수': ('첫 매수 주', '매수가(원)', '매수가(달러)', '비중(%)', '첫 매수액'), '추가 매수(불타기)': ('횟수', '추가 매수액'),
-             '매도': ('매도 주', '매도가(원)', '매도가(달러)', '회수·평가액', '사유', '보유 주수'), '결과': ('손익', '수익률(%)')}
+DEAL_HEAD = {'결과': ('수익률(%)', '손익'), '매수': ('첫 매수 주', '매수가(원)', '매수가(달러)', '비중(%)', '첫 매수액'), '추가 매수(불타기)': ('횟수', '추가 매수액'),
+             '매도': ('매도 주', '매도가·현재가(원)', '매도가·현재가(달러)', '회수·평가액', '사유', '보유 주수')}
 #   묶음 이름에는 모든 전략에 똑같은 규칙을, 열에는 전략마다 다른 것을 적는다
 HEAD = {'전략': ('시장', '부문', '조건 수', '조건'), '성과(연 %)': ('CAGR(%)', 'MDD(%)', '최근5년(%)', '최근3년(%)'),
         '편입 — 주봉 종가로 판정, 다음 주 시가에 빈자리만 매수': ('편입 순서', '종목 수', '비중(%)', '비중 조정'), '매도 — 종목별로 판정, 전량 매도': ('매도 규칙', '판정 기준', '매도 시점', '매도(건)'),

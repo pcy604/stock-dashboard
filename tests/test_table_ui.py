@@ -238,3 +238,11 @@ def test_time_desc_latest_on_top():
     assert T.time_desc(d2)['연도'].tolist() == ['2023', '2024', '평균']
     d3, _, _ = T.normalize(pd.DataFrame({'업종': ['A', 'B', 'C'], '연도': [1, 2, 3]}))
     assert T.time_desc(d3)['업종'].tolist() == ['A', 'B', 'C']          # 첫 데이터 열이 시간 열이 아니면 그대로
+
+
+def test_보유_중인_행은_확정된_행과_다른_색이다():
+    """2027-01-02 차니 — 아직 팔지 않은 종목의 수익률은 확정 수익률과 색으로 구분한다. 진하기는 그대로다."""
+    for v in (30, -30):
+        a, b = T._bg(v, 50), T.live_bg(T._bg(v, 50))
+        assert a != b and a.rsplit(',', 1)[1] == b.rsplit(',', 1)[1]
+    assert T.live_bg('') == ''
