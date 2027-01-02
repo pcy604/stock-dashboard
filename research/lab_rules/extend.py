@@ -14,6 +14,9 @@ print('겹치는 종목',len(r),'눈금이 바뀐 종목',int((r!=1).sum()),'겹
 old=set(o.sym[o.date==cut]);assert len(old&set(r.index))/max(len(old),1)>.97,'마지막 주 종목이 이번 표에 없다'
 assert (sp>.01).mean()<.03,'겹치는 주의 주가가 다르다'
 a=n[n.date.isin(wk)].copy()
+if m=='US':                                                                             # 과거 기록 없이 한꺼번에 들어온 종목(01-02 은행주 등 174개)은 과거를 채워 다시 재기 전까지 넣지 않는다(차니)
+    x=set(a.sym)-set(o.sym)
+    if len(x)>.02*max(len(old),1):a=a[~a.sym.isin(x)];print('::warning title=미국 새 종목 보류::'+str(len(x))+'개 과거 기록 없음',sorted(x)[:20],flush=True)
 if m=='KR' and len(a):                                                                  # 폭락 주: 우선 종가로 눌러 두고 아래에서 일봉으로 되돌린다
     b=pd.concat([n[n.date>cut-pd.Timedelta(weeks=8)]]).sort_values(['sym','date']);c=(b.close/b.groupby('sym').close.shift(1)-1<=-.35);bad=set(zip(b.sym[c],b.date[c]));z=np.array([k in bad for k in zip(a.sym,a.date)],bool)
     for k in PX[:3]:a[k]=a[k].where(~(z&(a[k]>0)),a.close)
