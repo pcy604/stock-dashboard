@@ -10,7 +10,7 @@
 import streamlit as st
 import streamlit.components.v1 as components
 
-VERSION = '2026-11-16b'
+VERSION = '2027-01-02'
 
 CSS = """<style>
   .st-key-ai_fab { position:fixed !important; right:24px; bottom:24px; z-index:1000; width:56px !important;
@@ -33,6 +33,9 @@ CSS = """<style>
     .st-key-ai_fab [data-testid="stPopover"], .st-key-ai_fab [data-testid="stPopover"] > div { width:44px !important; }
     .st-key-ai_fab [data-testid="stPopoverButton"], .st-key-ai_fab button { width:44px !important; height:44px !important; min-height:44px !important; } }
   [data-testid="stPopoverBody"]:has(.st-key-ai_pane) { width:min(480px, 94vw) !important; max-width:94vw !important; }
+  /* 2027-01-02 답에 붙는 표 — 종목 이름이 한 글자씩 꺾였다. 줄바꿈 없이, 넘치면 표만 옆으로 민다 */
+  .st-key-ai_pane table { font-size:12px !important; display:block; overflow-x:auto; max-width:100%; }
+  .st-key-ai_pane table th, .st-key-ai_pane table td { padding:4px 6px !important; white-space:nowrap !important; }
   @media print { .st-key-ai_fab { display:none !important; } }
 </style>"""
 

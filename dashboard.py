@@ -8863,7 +8863,7 @@ def _chat_box():
     import importlib
     import chatbot as _CB
     import ui_fab as _FAB
-    if getattr(_FAB, 'VERSION', None) != '2026-11-16b':      # 클라우드가 옛 모듈을 들고 있을 때
+    if getattr(_FAB, 'VERSION', None) != '2027-01-02':      # 클라우드가 옛 모듈을 들고 있을 때
         _FAB = importlib.reload(_FAB)
     if getattr(_CB, 'VERSION', None) != '2027-01-02g':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
         _CB = importlib.reload(_CB)
