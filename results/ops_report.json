@@ -1,8 +1,8 @@
 {
  "note": "첫 발행 전 — ops-report 가 채운다",
  "daily": {
-  "date": "2027-01-01",
-  "generated": "2027-01-01 19:05",
+  "date": "2027-01-02",
+  "generated": "2027-01-02 19:21",
   "depts": [
    {
     "name": "운용본부",
@@ -17,16 +17,16 @@
    {
     "name": "제품본부",
     "state": "정상",
-    "text": "화면 숫자 대조 22/22(01-01 12:14) · 고객 의견 미처리 0건"
+    "text": "화면 숫자 대조 22/22(01-02 17:30) · 고객 의견 미처리 0건"
    },
    {
     "name": "데이터센터",
     "state": "주의",
-    "text": "기준값 점검 85/86(12-31) · 신선도 45/48 · 전 종목 대조 불일치 43건 · 자동 작업 실패 1개"
+    "text": "기준값 점검 85/86(01-02) · 신선도 46/49 · 전 종목 대조 불일치 43건 · 자동 작업 실패 2개"
    },
    {
     "name": "리스크실",
-    "state": "정상",
+    "state": "주의",
     "text": "외부 감사지 20261227 답안 대기"
    }
   ],
@@ -40,8 +40,8 @@
     "detail": "승인 대기 초안 23건",
     "link": "",
     "first": "2026-12-22",
-    "last": "2027-01-01",
-    "days": 11
+    "last": "2027-01-02",
+    "days": 12
    },
    {
     "src": "posts",
@@ -52,20 +52,8 @@
     "detail": "",
     "link": "",
     "first": "2026-12-24",
-    "last": "2027-01-01",
-    "days": 9
-   },
-   {
-    "src": "verify",
-    "key": "verify:new",
-    "dept": "데이터센터",
-    "level": "주의",
-    "title": "데이터 불일치 새로 발생 1건",
-    "detail": "SES AI Corp(묵은 값)",
-    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
-    "first": "2026-12-26",
-    "last": "2027-01-01",
-    "days": 7
+    "last": "2027-01-02",
+    "days": 10
    },
    {
     "src": "verify",
@@ -76,8 +64,8 @@
     "detail": "한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 시총 상위 300위 안인데 최근 재무가 비어 있다 11 / 한국 분기 매출이 음수다 5 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 3 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 / 최근 4분기 매출이 음수이거나 영업이익이 매출보다 크다 3 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
     "first": "2026-12-26",
-    "last": "2027-01-01",
-    "days": 7
+    "last": "2027-01-02",
+    "days": 8
    },
    {
     "src": "data",
@@ -88,20 +76,8 @@
     "detail": "",
     "link": "",
     "first": "2026-12-28",
-    "last": "2027-01-01",
-    "days": 5
-   },
-   {
-    "src": "ci",
-    "key": "ci:weekly-profile",
-    "dept": "데이터센터",
-    "level": "주의",
-    "title": "자동 작업 실패: weekly-profile",
-    "detail": "12-29 18:29 · 실패 단계: KR 분기재무 실패 보고 · KR 분기재무 갱신 실패 — 위 'KR 분기재무 갱신' 로그 확인(네이버 구조 변경·차단·DART 대비 불일치)",
-    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52474834130",
-    "first": "2026-12-29",
-    "last": "2027-01-01",
-    "days": 4
+    "last": "2027-01-02",
+    "days": 6
    },
    {
     "src": "data",
@@ -112,8 +88,8 @@
     "detail": "",
     "link": "",
     "first": "2026-12-29",
-    "last": "2027-01-01",
-    "days": 4
+    "last": "2027-01-02",
+    "days": 5
    },
    {
     "src": "data",
@@ -124,8 +100,8 @@
     "detail": "",
     "link": "",
     "first": "2026-12-29",
-    "last": "2027-01-01",
-    "days": 4
+    "last": "2027-01-02",
+    "days": 5
    },
    {
     "src": "data",
@@ -133,11 +109,11 @@
     "dept": "데이터센터",
     "level": "주의",
     "title": "자동 복구 반복 실패: index-valuation-long",
-    "detail": "5회 재실행",
+    "detail": "6회 재실행",
     "link": "",
     "first": "2026-12-29",
-    "last": "2027-01-01",
-    "days": 4
+    "last": "2027-01-02",
+    "days": 5
    },
    {
     "src": "data",
@@ -148,15 +124,41 @@
     "detail": "나스닥 우리 합산 PER 이 10~80배이고 최근 2주 안 값인가",
     "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
     "first": "2026-12-29",
-    "last": "2027-01-01",
-    "days": 4
+    "last": "2027-01-02",
+    "days": 5
+   },
+   {
+    "src": "ci",
+    "key": "ci:lab-weekly",
+    "dept": "데이터센터",
+    "level": "주의",
+    "title": "자동 작업 실패: lab-weekly",
+    "detail": "01-02 18:37 · 실패 단계: 사이트에 걸기 · US b0: ['수익률이 너무 많이 바뀌었다']",
+    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/53273160854",
+    "first": "2027-01-02",
+    "last": "2027-01-02",
+    "days": 1
+   },
+   {
+    "src": "ci",
+    "key": "ci:bot-watchdog",
+    "dept": "리스크실",
+    "level": "주의",
+    "title": "자동 작업 실패: bot-watchdog",
+    "detail": "01-02 16:07 · 실패 단계: 부자알람 생존 확인 · 부자알람 이상 — 마지막 성공 실행이 8시간 전 (기준 8시간)",
+    "link": "https://github.com/pcy604/stock-dashboard/actions/runs/53264095997",
+    "first": "2027-01-02",
+    "last": "2027-01-02",
+    "days": 1
    }
   ],
-  "new": [],
+  "new": [
+   "ci:bot-watchdog",
+   "ci:lab-weekly"
+  ],
   "solved": [
-   "기준값 점검 실패: 실전 봇 1건",
-   "기준값 점검 실패: 익절 래칫 1건",
-   "자동 작업 실패: platform-watch"
+   "데이터 불일치 새로 발생 1건",
+   "자동 작업 실패: weekly-profile"
   ],
   "unread": {},
   "owner": [
@@ -174,7 +176,7 @@
     "link": "https://github.com/pcy604/stock-dashboard/issues/new?template=ext-audit.md"
    }
   ],
-  "headline": "미해결 지적 10건(중대 없음) · 신규 0 · 해소 3"
+  "headline": "미해결 지적 10건(중대 없음) · 신규 2 · 해소 2"
  },
  "issues": {
   "sns:few": {
@@ -186,8 +188,8 @@
    "detail": "승인 대기 초안 23건",
    "link": "",
    "first": "2026-12-22",
-   "last": "2027-01-01",
-   "days": 11
+   "last": "2027-01-02",
+   "days": 12
   },
   "sns:failed": {
    "src": "posts",
@@ -198,20 +200,8 @@
    "detail": "",
    "link": "",
    "first": "2026-12-24",
-   "last": "2027-01-01",
-   "days": 9
-  },
-  "verify:new": {
-   "src": "verify",
-   "key": "verify:new",
-   "dept": "데이터센터",
-   "level": "주의",
-   "title": "데이터 불일치 새로 발생 1건",
-   "detail": "SES AI Corp(묵은 값)",
-   "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
-   "first": "2026-12-26",
-   "last": "2027-01-01",
-   "days": 7
+   "last": "2027-01-02",
+   "days": 10
   },
   "verify:open": {
    "src": "verify",
@@ -222,8 +212,8 @@
    "detail": "한국 1~3분기 매출 합이 연간 매출의 1.5배를 넘는다 13 / 시총 상위 300위 안인데 최근 재무가 비어 있다 11 / 한국 분기 매출이 음수다 5 / 두 화면의 시총이 서로 다른 주식 수로 계산됐다 3 / 한국 한 분기 매출이 그 종목 평소의 100배↑ 또는 1/10 3 / 최근 4분기 매출이 음수이거나 영업이익이 매출보다 크다 3 / 한국 분기 매출이 공시와 네이버에서 2배 넘게 다",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/data_verify.json",
    "first": "2026-12-26",
-   "last": "2027-01-01",
-   "days": 7
+   "last": "2027-01-02",
+   "days": 8
   },
   "fresh:data/krx_stock_flow.parquet": {
    "src": "data",
@@ -234,20 +224,8 @@
    "detail": "",
    "link": "",
    "first": "2026-12-28",
-   "last": "2027-01-01",
-   "days": 5
-  },
-  "ci:weekly-profile": {
-   "src": "ci",
-   "key": "ci:weekly-profile",
-   "dept": "데이터센터",
-   "level": "주의",
-   "title": "자동 작업 실패: weekly-profile",
-   "detail": "12-29 18:29 · 실패 단계: KR 분기재무 실패 보고 · KR 분기재무 갱신 실패 — 위 'KR 분기재무 갱신' 로그 확인(네이버 구조 변경·차단·DART 대비 불일치)",
-   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/52474834130",
-   "first": "2026-12-29",
-   "last": "2027-01-01",
-   "days": 4
+   "last": "2027-01-02",
+   "days": 6
   },
   "fresh:results/index_valuation_long.json": {
    "src": "data",
@@ -258,8 +236,8 @@
    "detail": "",
    "link": "",
    "first": "2026-12-29",
-   "last": "2027-01-01",
-   "days": 4
+   "last": "2027-01-02",
+   "days": 5
   },
   "fresh:results/krx_extra.json": {
    "src": "data",
@@ -270,8 +248,8 @@
    "detail": "",
    "link": "",
    "first": "2026-12-29",
-   "last": "2027-01-01",
-   "days": 4
+   "last": "2027-01-02",
+   "days": 5
   },
   "heal:index-valuation-long": {
    "src": "data",
@@ -279,11 +257,11 @@
    "dept": "데이터센터",
    "level": "주의",
    "title": "자동 복구 반복 실패: index-valuation-long",
-   "detail": "5회 재실행",
+   "detail": "6회 재실행",
    "link": "",
    "first": "2026-12-29",
-   "last": "2027-01-01",
-   "days": 4
+   "last": "2027-01-02",
+   "days": 5
   },
   "known:지수 밸류에이션(나스닥)": {
    "src": "data",
@@ -294,8 +272,32 @@
    "detail": "나스닥 우리 합산 PER 이 10~80배이고 최근 2주 안 값인가",
    "link": "https://github.com/pcy604/stock-dashboard/blob/main/results/known_answers.json",
    "first": "2026-12-29",
-   "last": "2027-01-01",
-   "days": 4
+   "last": "2027-01-02",
+   "days": 5
+  },
+  "ci:lab-weekly": {
+   "src": "ci",
+   "key": "ci:lab-weekly",
+   "dept": "데이터센터",
+   "level": "주의",
+   "title": "자동 작업 실패: lab-weekly",
+   "detail": "01-02 18:37 · 실패 단계: 사이트에 걸기 · US b0: ['수익률이 너무 많이 바뀌었다']",
+   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/53273160854",
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "days": 1
+  },
+  "ci:bot-watchdog": {
+   "src": "ci",
+   "key": "ci:bot-watchdog",
+   "dept": "리스크실",
+   "level": "주의",
+   "title": "자동 작업 실패: bot-watchdog",
+   "detail": "01-02 16:07 · 실패 단계: 부자알람 생존 확인 · 부자알람 이상 — 마지막 성공 실행이 8시간 전 (기준 8시간)",
+   "link": "https://github.com/pcy604/stock-dashboard/actions/runs/53264095997",
+   "first": "2027-01-02",
+   "last": "2027-01-02",
+   "days": 1
   }
  },
  "history": [
@@ -482,9 +484,26 @@
     "자동 작업 실패: platform-watch"
    ],
    "incidents": []
+  },
+  {
+   "date": "2027-01-02",
+   "states": {
+    "운용본부": "정상",
+    "미디어본부": "주의",
+    "제품본부": "정상",
+    "데이터센터": "주의",
+    "리스크실": "주의"
+   },
+   "n": 10,
+   "grave": 0,
+   "solved": [
+    "데이터 불일치 새로 발생 1건",
+    "자동 작업 실패: weekly-profile"
+   ],
+   "incidents": []
   }
  ],
- "asof": "2027-01-01",
+ "asof": "2027-01-02",
  "weekly": {
   "week": "2026-12-21",
   "end": "2026-12-27",
