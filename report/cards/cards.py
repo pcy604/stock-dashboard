@@ -91,7 +91,7 @@ def build(d, shots):
     def card(sec, title, body, src=''):
         C.append(f'<section><header><span class="sec">{e(sec)}</span><h2>{title}</h2></header><div class="body">{body}</div><footer><span>{src}</span><span class="pg">{len(C) + 1}</span></footer></section>')
 
-    C.append(f'<section class="cover"><div class="cv"><p class="org">STOCK STUDIAN · 퀀트 리서치</p><h1>한국·미국 주식<br>팩터 전략의 대규모 검증</h1><p class="cs">조건 조합 {man(tot["KR"] + tot["US"])} 개의 과거 성과 측정 결과와 활용 방법</p></div><div class="cst">' + ''.join(f'<div><strong>{a}</strong><span>{b}</span></div>' for a, b in ((man(tot['KR']), '한국 조건 조합, 2004년 8월부터'), (man(tot['US']), '미국 조건 조합, 2014년 3월부터'), ('1~4개', '조합당 결합한 조건 수'))) + '</div>'
+    C.append(f'<section class="cover"><div class="cv"><p class="org">STOCK STUDIAN · 퀀트 리서치</p><h1>퀀트로 찾은<br>초과수익 포트폴리오</h1><p class="cs">한국·미국 주식 {man(tot["KR"] + tot["US"])} 개 조합의 검증</p></div><div class="cst">' + ''.join(f'<div><strong>{a}</strong><span>{b}</span></div>' for a, b in ((man(tot['KR']), '한국 조건 조합, 2004년 8월부터'), (man(tot['US']), '미국 조건 조합, 2014년 3월부터'), ('1~4개', '조합당 결합한 조건 수'))) + '</div>'
              f'<ol class="toc">' + ''.join(f'<li>{x}</li>' for x in ('개발 목적 및 배경', '핵심 결론', '접근 방법 및 기획', '연구 결과', '주요 전략 설명', '연구실 주요 기능 및 사용 방법', '2027년 계획 및 맺음말')) + f'</ol><p class="cd">자료 기준일 {day}</p></section>')
 
     card('1 개발 목적 및 배경', '지표의 실효성을 직접 측정하는 검증 체계 구축',
@@ -232,5 +232,5 @@ svg{display:block;width:100%%;height:auto;font-family:inherit}.ax{font-size:22px
 if __name__ == '__main__':
     C = build(json.load(open(sys.argv[1], encoding='utf-8')), sys.argv[2])
     F = base64.b64encode(open(os.path.join(ROOT, 'static/fonts/PretendardVariable.woff2'), 'rb').read()).decode()
-    open(sys.argv[3], 'w', encoding='utf-8').write(f'<!doctype html><html lang="ko"><meta charset="utf-8"><title>한국·미국 주식 팩터 전략의 대규모 검증</title><style>{CSS % F}</style>{"".join(C)}</html>')
+    open(sys.argv[3], 'w', encoding='utf-8').write(f'<!doctype html><html lang="ko"><meta charset="utf-8"><title>퀀트로 찾은 초과수익 포트폴리오</title><style>{CSS % F}</style>{"".join(C)}</html>')
     print(len(C), '장')
