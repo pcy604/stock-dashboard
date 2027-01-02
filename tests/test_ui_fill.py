@@ -225,3 +225,7 @@ def test_정기_교체_성적을_읽고_거른다(tmp_path, monkeypatch):
     x = f('KR', 't_all', ((5,),), 'AND', (4, 5), (1,), ((3,),), 0, (), None)
     assert x['n'] == 20 * 2 and x['win'] == int((c[20:][:, [4 * 15 + 8, 5 * 15 + 8]] > 50).sum())
     assert f('KR', 't_all', (), 'AND', (-1,), (), (), 0, (), None)['n'] == 0
+
+
+def test_지수는_가장_많은_전략이_시작한_해_하나만():
+    assert F._main_start(['2017', '2016', '2017']) == '2017' and F._main_start(['2017', '2016']) == '2016'

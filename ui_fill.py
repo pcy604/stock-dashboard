@@ -765,6 +765,11 @@ COLS = {'조건': st.column_config.Column('조건', width=210), **{c: st.column_
 TOPS = {'수익÷낙폭': 'eff', '수익률': 'ret', '낙폭': 'mdd'}
 
 
+def _main_start(ys: list) -> str:
+    """표에서 가장 많은 전략이 시작한 해. 같으면 이른 해."""
+    return min(set(ys), key=lambda y: (-ys.count(y), y))
+
+
 def _table(U, L: dict, m: str, x: dict, tsrc, band: str, yr: tuple | None):
     h = st.container(horizontal=True, vertical_alignment='center', gap='small', key='fill_top_head')
     h.markdown('#### 상위 전략', width='content')
@@ -779,7 +784,8 @@ def _table(U, L: dict, m: str, x: dict, tsrc, band: str, yr: tuple | None):
         rows.append(_line(L, m, a, **({'선택 기간(%)': round(float(v[0][0]), 1), '기간 지수(%)': round(float(v[1][0]), 1)} if yr else {})))
     df = pd.DataFrame(rows)
     b = {detail(L, a)['start'][:4]: detail(L, a)['b'] for a in keep}
-    h.markdown('**같은 기간 지수** (CAGR / MDD) — ' + ' · '.join(f'{k}년 시작 **{v[0]:.1f}% / {v[1]:.1f}%**' for k, v in sorted(b.items())), width='stretch', text_alignment='right')
+    y = _main_start([detail(L, a)['start'][:4] for a in keep])       # 시작 해가 섞여 있어도 지수는 하나만(2027-01-02 차니 "하나만 하장")
+    h.markdown(f'**같은 기간 지수** (CAGR / MDD) — {y}년 시작 **{b[y][0]:.1f}% / {b[y][1]:.1f}%**', width='stretch', text_alignment='right')
     turn = is_turn(band)
     tsrc(f"{'정기 교체' if turn else '수시 편입'} 방식 백테스트 · 상위 {len(df)}개 · 단위 %/건", asof=L['meta']['end'])
     ev = st.dataframe(df, hide_index=True, on_select='rerun', selection_mode='single-row', height=min(640, 90 + 30 * len(df)), key=f"fill_tab_{'t' if turn else ''}{TOPS[kind]}", column_config=COLS, groups=THEAD if turn else HEAD)
