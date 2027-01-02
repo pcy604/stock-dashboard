@@ -8865,7 +8865,7 @@ def _chat_box():
     import ui_fab as _FAB
     if getattr(_FAB, 'VERSION', None) != '2026-11-16b':      # 클라우드가 옛 모듈을 들고 있을 때
         _FAB = importlib.reload(_FAB)
-    if getattr(_CB, 'VERSION', None) != '2027-01-02a':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
+    if getattr(_CB, 'VERSION', None) != '2027-01-02b':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
         _CB = importlib.reload(_CB)
     # 2026-11-16 — 고정 버튼 → 화면 위를 끌어 옮기는 원형 버튼(스터디언 로고 + AI 배지, 위치는 브라우저에 기억).
     _FAB.mount()

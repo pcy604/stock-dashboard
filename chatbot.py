@@ -14,7 +14,7 @@ import json
 import os
 import re
 
-VERSION = '2027-01-02a'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
+VERSION = '2027-01-02b'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
 BASE = os.path.dirname(os.path.abspath(__file__))
 MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"]     # 무료 한도는 모델별 — Lite 가 넓다
 GROQ_MODEL = "llama-3.3-70b-versatile"
@@ -172,8 +172,8 @@ def context(q: str) -> str:
         parts.append(json.dumps({"종목": row, "스냅샷": sn or "스냅샷 없음 — 🔍 지수/종목 분석 탭에서 직접 조회"},
                                 ensure_ascii=False)[:3000])
     pl = __import__("live_data").plan()
-    gate = {k: {kk: v.get(kk) for kk in ("last", "ma200", "date")} | {"종가>5주선": (v.get("last") or 0) > (v.get("ma200") or 0)}
-            for k, v in (pl.get("index") or {}).items() if isinstance(v, dict)}
+    gate = {k: {"종가": v.get("last"), "5주선": v.get("ma200"), "기준일": v.get("date"), "판정": "5주선 위" if (v.get("last") or 0) > (v.get("ma200") or 0) else "5주선 아래"}
+            for k, v in (pl.get("index") or {}).items() if isinstance(v, dict) and v.get("last") and v.get("ma200")}
     if gate:
         parts.append(json.dumps({"한국 지수 5주선 판정(주봉 5주선 — 종가가 위면 그 시장 신규 매수 가능)": gate},
                                 ensure_ascii=False))
@@ -206,7 +206,8 @@ def _lab_ctx(q: str) -> str:
         nf = re.search(r"조건 ?(?:이 ?)?([1-4]) ?개", q)
         names = [n for n, _ in F.NM.values() if re.search(r"(?<![A-Za-z가-힣])" + re.escape(n) + r"(?![A-Za-z])", q, re.I)]
         out = ["[연구실 전략] 수시 편입 방식 과거 성적(거래 비용 차감 후, 매도 50건 이상). 화면: 🔬 연구실 → 📊 백테스트 결과 → 상위 전략."
-               + (f" 조건 {nf[1]}개만." if nf else "") + (f" {', '.join(names)} 조건이 들어간 전략만." if names else "")]
+               + (f" 조건 {nf[1]}개만." if nf else "") + (f" {', '.join(names)} 조건이 들어간 전략만." if names else "")
+               + (" ⚠ 질문에 시장이 없으므로 한국과 미국을 반드시 둘 다, 시장별로 나눠 답한다(한쪽만 답하지 않는다)." if len(ms) == 2 else "")]
         for m in ms:
             L = F.load(m, "all")
             if not L:

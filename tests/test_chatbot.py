@@ -99,8 +99,8 @@ def test_연구실_전략을_물으면_화면의_상위_전략을_준다(monkeyp
     monkeypatch.setattr(F, 'name', lambda L, k, r: '시험 조건')
     c = C.context('연구실 백테스팅 결과 중, 가장 수익률이 양호하고 MDD 방어도 준수하게 한 전략은 뭐야?')
     assert c.startswith('[연구실 전략]') and '시험 조건 | 시총 큰 순 · 20종목 · 고점 대비 -25% | CAGR 35.9% · MDD -8.9%' in c and '여기 자료에는 없음' not in c
-    assert [x[0] for x in seen] == ['KR', 'US']
+    assert [x[0] for x in seen] == ['KR', 'US'] and '한국과 미국을 반드시 둘 다' in c and 'ma200' not in c
     seen.clear()
     C.context('미국에서 PER 조건 2개 전략 중 수익률 1위')
-    assert seen == [('US', ((0,),), 2)]
+    assert seen == [('US', ((0,),), 2)] and '반드시 둘 다' not in C._lab_ctx('미국에서 PER 조건 2개 전략 중 수익률 1위')
     assert C._lab_ctx('삼성전자 PER 알려줘') == ''
