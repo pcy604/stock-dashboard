@@ -1,4 +1,4 @@
-"""발표 카드에 들어갈 숫자를 지금 사이트에 걸린 성적에서 뽑는다. python report/cards/data.py 나갈.json — 글은 cards.py, 숫자는 여기서만."""
+"""발표 카드에 들어갈 숫자를 지금 사이트에 걸린 성적에서 뽑는다. python report/cards/data.py 나갈.json 반복성폴더 — 글은 cards.py, 숫자는 여기서만."""
 import json
 import logging
 import os
@@ -13,6 +13,7 @@ os.chdir(ROOT)
 logging.disable(50)
 warnings.filterwarnings('ignore')
 import ui_fill as F  # noqa: E402
+from repeat import years  # noqa: E402
 
 
 def pct(a, b):
@@ -34,51 +35,64 @@ def rules(m: str) -> dict:
                  sig={k: dict(n=int(q.sum()), win=pct(w[q].sum(), ok[q].sum()), mdd=round(-float(np.median(d[q][ok[q]])) / 10, 1), cagr=round(float(np.median(c[q][ok[q]])) / 10, 1)) for k, q in (('있음', h), ('없음', ~h))})
         if s['k'] == 2:
             r['way'] = [dict(w=F.way(x), win=pct(w[:, j].sum(), ok[:, j].sum()), cagr=float(np.median(c[:, j][ok[:, j]])) / 10, mdd=-float(np.median(d[:, j][ok[:, j]])) / 10) for j, x in enumerate(s['W'])]
+            a, b, al = np.zeros(len(it)), np.zeros(len(it)), ok.sum(1)
+            for j in (0, 1):                                  # 조건마다: 그 조건이 든 전략 수와 그중 지수보다 나은 수
+                np.add.at(a, P[:, j], al)
+                np.add.at(b, P[:, j], w.sum(1))
+            z = {}
+            for i in np.argsort(-b / np.maximum(a, 1)):
+                f = L['meta']['R'][it[i][1]][0] if it[i][0] == 'C' else None
+                if f in F.NM and f not in z:                  # 팩터마다 가장 나은 구간 하나
+                    z[f] = dict(t=L['text'][i], f=f, win=pct(b[i], a[i]), n=int(a[i]))
+            o['ing'] = list(z.values())[:8]
         o['k'][s['k']] = r
     return o
 
 
-def best(m: str, band: str) -> list:
-    """화면 '상위 전략'의 수익÷낙폭 1위와 수익률 1위(매도 50건 이상)와 그 자산 흐름."""
-    import fill_deals as FD  # noqa: F401
-    L, v, top = F.load(m, band), F.ver(m, band), F._top(m)
-    R = F.collect.__wrapped__(m, band, (), 'AND', (), (), (), 0, (), None, (None, None, 50), v, top)
-    o = []
-    for key, tag in (('eff', '수익÷낙폭 1위'), ('ret', '수익률 1위')):
-        a = R[key][0]
-        x = F.detail(L, a)
-        s = next(s for s in L['src'] if s['k'] == a[2])
-        T, eq, ix, H, G = F._deal.__wrapped__(m, L['meta'].get('band') or '', v, tuple(tuple(L['meta']['it'][int(i)]) for i in s['P'][a[3]] if i >= 0), bool(s['orr'][a[3]]), tuple(int(z) for z in s['W'][a[4]]), int(s['s'][a[3]]))
-        inv = H.groupby('주')['비중'].sum().reindex(eq.index).fillna(0)
-        n = H.groupby('주').size().reindex(eq.index).fillna(0)
-        q = eq.resample('ME').last() if len(eq) > 400 else eq
-        e, i = q / eq.iloc[0] * 100, ix.reindex(q.index, method='ffill') / ix.iloc[0] * 100
-        o.append(dict(tag=tag, name=F.name(L, a[2], a[3]), way=F.way(x['w']), c=float(x['c']), d=float(x['d']), c5=float(x['c5']), c3=float(x['c3']), n=int(x['n']), b=[float(z) for z in x['b']], start=x['start'], k=int(x['k']),
-                      inv=round(float(inv.mean()), 0), hold=round(float(n[n > 0].mean()), 1), t=[str(z)[:10] for z in q.index], e=[round(float(z), 1) for z in e], i=[round(float(z), 1) for z in i], last=[round(float(eq.iloc[-1] / eq.iloc[0] * 100)), round(float(ix.iloc[-1] / ix.iloc[0] * 100))]))
-    return [dict(tried=int(L['meta'].get('tried') or 0), ways=len(L['src'][0]['W']), n=int(R['n']), win=int(R['win']), med=float(R['med'])), *o]
+def one(m: str, band: str, a: tuple, tag: str) -> dict:
+    """전략 하나의 성적·해마다의 수익률·투자 비중. a = collect 의 줄."""
+    L, v = F.load(m, band), F.ver(m, band)
+    x = F.detail(L, a)
+    s = next(s for s in L['src'] if s['k'] == a[2])
+    T, eq, ix, H, G = F._deal.__wrapped__(m, L['meta'].get('band') or '', v, tuple(tuple(L['meta']['it'][int(i)]) for i in s['P'][a[3]] if i >= 0), bool(s['orr'][a[3]]), tuple(int(z) for z in s['W'][a[4]]), int(s['s'][a[3]]))
+    inv = H.groupby('주')['비중'].sum().reindex(eq.index).fillna(0)
+    n = H.groupby('주').size().reindex(eq.index).fillna(0)
+    return dict(tag=tag, name=F.name(L, a[2], a[3]), way=F.way(x['w']), c=float(x['c']), d=float(x['d']), c5=float(x['c5']), c3=float(x['c3']), n=int(x['n']), b=[float(z) for z in x['b']], start=x['start'], k=int(x['k']),
+                inv=round(float(inv.mean()), 0), hold=round(float(n[n > 0].mean()), 1), yr=years(eq, ix))
 
 
-def relation() -> dict:
-    """13주 뒤 수익률이 전체 평균보다 높은 구간을 팩터마다 하나씩. 기준(방향 일치·통계·최근·과반 연도)을 통과한 것 먼저."""
-    d = json.load(open(F.REL, encoding='utf-8'))
-    o = {}
-    for m, x in d.items():
-        b = {}
-        for r in x['rows']:
-            if r['f'] == '신호' or r['x'][1] is None or r['x'][1] <= 0:
-                continue
-            k = (bool(r['ok']), r['x'][1])
-            if r['f'] not in b or k > b[r['f']][0]:
-                b[r['f']] = (k, r)
-        y = [r for _, r in sorted(b.values(), key=lambda z: (-z[0][0], -z[0][1]))][:6]
-        z = [r for r in sorted((r for r in x['rows'] if r['ok'] and r['f'] != '신호'), key=lambda r: r['x'][1])][:40]
-        bad = [r for i, r in enumerate(z) if r['x'][1] < 0 and r['f'] not in [q['f'] for q in z[:i]]][:4]
-        o[m] = dict(low=[dict(t=F.NM[r['f']][0] + ' ' + str(r['b']), f=r['f'], b=r['b'], a=r['a'][1], x=r['x'][1], y=r['y'], ok=r['ok']) for r in bad], up=sum(r['ok'] and r['x'][1] > 0 for r in x['rows']), n=x['n'], ok=x['ok'], avg=x['avg'][1], start=x['start'], end=x['end'], rows=[dict(t=F.NM[r['f']][0] + ' ' + str(r['b']), f=r['f'], b=r['b'], a=r['a'][1], x=r['x'][1], y=r['y'], w=r['w'][1], n=r['n'], ok=r['ok']) for r in y], groups=x['groups'])
-    return o
+def pick(L: dict, k: int, r: int, j: int) -> tuple:
+    s = next(s for s in L['src'] if s['k'] == k)
+    return float(s['c'][r, j]) / 10, -float(s['d'][r, j]) / 10, k, r, j, True
+
+
+def best(m: str, band: str, rep: str | None = None) -> list:
+    """수익÷낙폭 1위와 수익률 1위(매도 50건 이상). rep 를 주면 반복성 1위(repeat.py)를 맨 뒤에 더한다."""
+    L = F.load(m, band)
+    R = F.collect.__wrapped__(m, band, (), 'AND', (), (), (), 0, (), None, (None, None, 50), F.ver(m, band), F._top(m))
+    o = [one(m, band, R[k][0], t) for k, t in (('eff', '수익÷낙폭 1위'), ('ret', '수익률 1위'))]
+    if rep:
+        z = json.load(open(f'{rep}/{m}.json'))
+        assert z['ver'] == F.ver(m) and z['done'] == z['total'], '반복성 계산을 다시 해야 한다'
+        o.append(dict(one(m, band, pick(L, *z['top'][0][4]), '반복성 1위'), pool=z['total']))
+    return [dict(n=int(R['n']), win=int(R['win'])), *o]
+
+
+def menu() -> dict:
+    """측정한 팩터와 구간, 시장 신호의 목록. {팩터: [이름, 분류, 시장, 구간들]}"""
+    f, g = {}, {}
+    for m in ('KR', 'US'):
+        M = F.load(m, 'all')['meta']
+        for k, _, t in M['R']:
+            if k in F.NM:
+                f.setdefault(k, [F.NM[k][0], next(a for a, b in F.GROUPS.items() if k in b), {}])[2].setdefault(m, []).append(t)
+        for t in M['st']:
+            g[F.sig_name(t[0])[0]] = 1
+    return dict(f=f, s=[[a, [x for x in b if x in g]] for a, b in F.SIGROW.items()], rest=[x for x in g if not any(x in b for b in F.SIGROW.values())])
 
 
 if __name__ == '__main__':
-    o = {m: dict(rules=rules(m), best=best(m, 'all'), turn=best(m, 't_all')) for m in ('KR', 'US')}
-    o['rel'], o['tested'] = relation(), F.TESTED
+    o = {m: dict(rules=rules(m), best=best(m, 'all', sys.argv[2]), turn=best(m, 't_all')) for m in ('KR', 'US')}
+    o['tested'], o['menu'] = F.TESTED, menu()
     json.dump(o, open(sys.argv[1], 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print({m: [(b['tag'], b['name'], b['c'], b['d'], b['inv'], b['last']) for b in o[m]['best'][1:] + o[m]['turn'][1:]] for m in ('KR', 'US')})
+    print({m: [(b['tag'], b['name'], b['c'], b['d'], b['inv'], b['yr']) for b in o[m]['best'][1:] + o[m]['turn'][1:]] for m in ('KR', 'US')})
