@@ -108,6 +108,9 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None, t
     eq = np.ones(W)
     sn = f'고점 대비 -{tr}%'
 
+    def first(p):                                            # 산 주부터 걸리는 기준가. 2027-01-02 전에 잰 성적(표시 없음)은 산 다음 주부터 걸었다
+        return p * (1 - tr / 100) if tr > 0 and X.meta.get('first') else 0.
+
     def put(t, j, side, px, w, why, ret=None):
         log.append(dict(날짜=D[t], 종목=X.meta['name'][j], 코드=X.meta['sym'][j], 구분=side, 가격=px, 금액비중=round(w * 100, 2), 사유=why, 수익률=None if ret is None else round(ret * 100, 1)))
 
@@ -148,7 +151,7 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None, t
                     x[0] += amt / p
                     x[7] += ph == 5
                 else:
-                    pos[j] = [amt / p, p, p, p, 0., tw[j], t, 0]
+                    pos[j] = [amt / p, p, p, p, first(p), tw[j], t, 0]
                 if trip is not None:
                     if ph == 5:
                         book[j]['추가'] += amt * (1 + cost)

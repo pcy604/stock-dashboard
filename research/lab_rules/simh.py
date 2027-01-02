@@ -75,7 +75,7 @@ def sim(od,r,D,cost,resume,eq,I,X):
                     if u[j]>0:
                         av[j]=(av[j]*u[j]+amt)/(u[j]+amt/px);u[j]+=amt/px
                         if q==5:ad[j]+=1
-                    else:u[j]=amt/px;av[j]=en[j]=pk[j]=px;t0[j]=t;ad[j]=0;st[j]=px*(1-sp/100) if sp>0 else 0.;ids[nh]=j;nh+=1
+                    else:u[j]=amt/px;av[j]=en[j]=pk[j]=px;t0[j]=t;ad[j]=0;st[j]=px*(1-(min(sp,tr) if sp>0 and tr>0 else max(sp,tr))/100) if sp>0 or tr>0 else 0.;ids[nh]=j;nh+=1
         nb_=0;v=cash;k=0
         for i in range(nh):
             j=ids[i]

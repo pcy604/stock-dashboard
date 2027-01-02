@@ -14,12 +14,14 @@ for m in MS:
     if len(es)!=1:bad.append(f'{m} 구간마다 끝 주가 다르다 {es}');continue
     end=es.pop();v='w'+end.replace('-','');L={};fail=[]
     if v==I[m]['ver']:v+='b' if not I[m]['ver'].endswith('b') else 'c'
+    # 고점 대비 매도를 산 주부터 걸도록 규칙을 바꿨다(2027-01-02 차니 "ㅇㅇ 바꾸자"). 지난 판이 옛 규칙일 때 한 번만 넓게 받는다 — 같은 자료로 두 규칙을 견준 차이는 중앙 0, 1~99% −2.7~+2.0%p, 상관 .986 이상
+    dz=f'{W}/lab_deal_{m}_0.zip';first=int(json.loads(zipfile.ZipFile(dz).read('deal.json')).get('first',0)) if os.path.exists(dz) else 0;FW=bool(first) and not I[m].get('first')
     for k in ks:
         if k[0]=='x' and not I[m].get('x'):continue           # 시장 구분은 2027-01-02 에 처음 재서 견줄 지난 판이 없다(매매 내역 대조는 아래에서 한다)
         o=f'{W}/old_{m}_{k}.zip';sh('gh','release','download','quant-panel','-p',f"lab_fill_{m}_{k}_{I[m]['ver']}.zip",'-O',o,'--clobber');g=f'{W}/g.json'
         # v2 의 한국 전체는 감자 5종목(010780 등)을 고치기 전 자료로 쟀다. 고친 것만으로 99% 지점이 1.8%p 달라지므로(2주가 늘어난 몫은 0.6%p) 이 판에서 넘어갈 때만 2%p 까지 받는다
         # 미국 w20261214 는 은행 등 192종목이 빠진 표로 쟀다(2027-01-02 채움). 이 판에서 넘어갈 때만 넓게 받는다 — 같은 기간 두 표를 견준 차이는 중앙 0, 1~99% −3.7~+3.3%p 이고 지수는 같다. 더한 종목의 급등락 30건·무작위 60건은 야후 주가와 일치
-        NEW=(m,I[m]['ver'])==('US','w20261214');E=dict(os.environ,GATE_LIM='2') if (m,k,I[m]['ver'])==('KR','all','v2') else dict(os.environ,GATE_LIM='15' if k=='b0' else '9',GATE_COR='.95') if NEW else None
+        NEW=(m,I[m]['ver'])==('US','w20261214');E=dict(os.environ,GATE_LIM='5',GATE_COR='.97') if FW else dict(os.environ,GATE_LIM='2') if (m,k,I[m]['ver'])==('KR','all','v2') else dict(os.environ,GATE_LIM='15' if k=='b0' else '9',GATE_COR='.95') if NEW else None
         r=subprocess.run([sys.executable,'research/lab_rules/gate.py',o,Z[k],g],env=E).returncode
         L[k]=json.load(open(g)) if os.path.exists(g) else {};os.remove(o)
         if r:fail.append(f"{m} {k}: {L[k].get('문제') or '검사가 멈춤'}")
@@ -39,7 +41,7 @@ for m in MS:
     for k in ks:q=f'{W}/lab_fill_{m}_{k}_{v}.zip';os.rename(Z[k],q);y=f'{W}/lab_yr_{m}_{k}_{v}.zip';os.rename(f'{W}/lab_yr_{m}_{k}.zip',y);sh('gh','release','upload','quant-panel',q,y,'--clobber')      # 새 이름으로 먼저 다 올린 뒤에야 사이트가 가리키는 판을 바꾼다
     for f in '01':q=f'{W}/lab_deal_{m}_{f}_{v}.zip';os.rename(f'{W}/lab_deal_{m}_{f}.zip',q);sh('gh','release','upload','quant-panel',q,'--clobber')
     q=f'{W}/lab_yrtop_{m}_{v}.npz';os.rename(f'{W}/lab_yrtop_{m}.npz',q);sh('gh','release','upload','quant-panel',q,'--clobber')
-    shutil.copy(f'{W}/fill_top3_{m}.npz',f'data/research/fill_top3_{m}.npz');prev=I[m]['ver'];I[m]=dict(ver=v,end=end,prev=prev,on=str(dt.date.today()),x=1);done.append(m)
+    shutil.copy(f'{W}/fill_top3_{m}.npz',f'data/research/fill_top3_{m}.npz');prev=I[m]['ver'];I[m]=dict(ver=v,end=end,prev=prev,on=str(dt.date.today()),x=1,first=first);done.append(m)
     with open(LOG,'a') as f:f.write(json.dumps(dict(on=str(dt.date.today()),시장=m,판=v,검사=L),ensure_ascii=False)+'\n')
 if done:I['generated']=min(I[m].get('on',I['generated']) for m in N)      # 한 시장만 멈춰도 오래된 날짜가 남아 감시에 걸린다
 if done:json.dump(I,open(F,'w'),ensure_ascii=False,indent=1)
