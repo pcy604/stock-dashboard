@@ -23,7 +23,7 @@ class Data:
 
     def __init__(self, d: str):
         self.d, self.meta = d, json.load(open(f'{d}/deal.json', encoding='utf-8'))
-        for k in ('U', 'od', 'band', 'bl', 'dead', 'O', 'C', 'L', 'F'):
+        for k in ('U', 'od', 'band', 'bl', 'dead', 'O', 'C', 'L', 'F', 'ix'):
             setattr(self, k, np.load(f'{d}/{k}.npy', mmap_mode='r'))
         self.st, self.mo, self.fd = (np.load(f'{d}/{k}.npy') for k in ('st', 'mo', 'fd'))
         self.fi = {(int(t), int(j)): (int(a), int(b)) for t, j, a, b in np.load(f'{d}/fi.npy')}
@@ -79,8 +79,8 @@ def _lock(d, stop):
     return float(d[-1, 3])
 
 
-def run(X: Data, bits: np.ndarray, r: list, s0: int) -> tuple:
-    """(매매 기록, 주마다의 자산). s0 주 전에는 사지 않는다."""
+def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None) -> tuple:
+    """(매매 기록, 주마다의 자산). s0 주 전에는 사지 않는다. held 를 주면 주마다의 보유 종목을 거기에 적는다."""
     od, D, W, N, st_, cost = X.od[r[0]], X.D, X.W, X.N, X.st, X.meta['cost']
     S = len(st_)
     nmax, gs, ga, tr, mh, cd = CNT[r[1]], r[4], r[5], TRAIL[r[7]], HOLD[r[9]], COOL[r[10]]
@@ -168,6 +168,10 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int) -> tuple:
             if why == sn:
                 cool[j] = t + cd
         eq[t] = v
+        if held is not None and v > 1e-9:
+            for j, x in pos.items():
+                f = q(j)[3][t]
+                held.append((D[t], X.meta['name'][j], X.meta['sym'][j], x[0] * f / v * 100, (f / x[1] - 1) * 100, D[x[6]]))
         if v <= 1e-9:
             eq[t:] = 1e-9
             break
@@ -223,7 +227,16 @@ def score(eq: np.ndarray, s0: int) -> tuple:
     return ((e[-1] / e[0]) ** (PY / (len(e) - 1)) - 1) * 100, float((e / np.maximum.accumulate(e) - 1).min() * 100)
 
 
-def deals(X: Data, items: list, orr: bool, way, s0: int, band: str = '') -> tuple:
+def deals(X: Data, items: list, orr: bool, way, s0: int, band: str = '', held: list | None = None) -> tuple:
     bits, r = rule(X, items, orr, way, band)
-    T, eq = run(X, bits, r, s0)
+    T, eq = run(X, bits, r, s0, held)
     return pd.DataFrame(T, columns=['날짜', '종목', '코드', '구분', '가격', '금액비중', '사유', '수익률']), pd.Series(eq[s0:], index=pd.to_datetime(X.D[s0:])), score(eq, s0)
+
+
+def view(X: Data, items: list, orr: bool, way, s0: int, band: str = '') -> tuple:
+    """화면용 (매매 내역, 자산, 같은 주의 지수, 주마다의 보유 종목)."""
+    h = []
+    T, eq, _ = deals(X, items, orr, way, s0, band, h)
+    H = pd.DataFrame(h, columns=['주', '종목', '코드', '비중', '수익률', '산 주'])
+    H['주'] = pd.to_datetime(H['주'])
+    return T, eq, pd.Series(np.asarray(X.ix, float)[s0:], index=eq.index), H

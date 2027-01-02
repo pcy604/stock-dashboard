@@ -5,6 +5,7 @@ import sys
 import zlib
 
 import numpy as np
+import pandas as pd
 import pytest
 
 import fill_deals as F
@@ -30,6 +31,7 @@ def make(d, O, C, L, bits, st=None, seed=0, cost=.003):
              O=O.T, C=C.T, L=L.T, F=Fv.T, st=st, mo=np.arange(W) // 4 % 12 + 1, fd=np.zeros((1, 5), 'float32'), fi=np.zeros((0, 4), 'int32'))
     for k, v in a.items():
         np.save(d / f'{k}.npy', np.ascontiguousarray(v.astype('float32') if k in 'OCLF' else v))
+    np.save(d / 'ix.npy', np.ones(W))
     json.dump(dict(A=A, bands=['0 1'], D=[str(x)[:10] for x in np.arange('2020-01-06', np.datetime64('2020-01-06') + 7 * W, 7, dtype='datetime64[D]')], n=N, sym=[f's{i}' for i in range(N)], name=[f'n{i}' for i in range(N)], cost=cost), open(d / 'deal.json', 'w'))
     return F.Data(str(d)), a, rows, Fv
 
@@ -75,3 +77,20 @@ def test_성적을_잰_계산기와_같다(tmp_path):
             eq = np.zeros(W)
             n, *_ = Z.sim(od, np.array(r[1:]), D, .003, 1, eq, *Z.buf(N))
             assert sum(x['구분'] == '매도' for x in T) == n and np.allclose(e, eq, rtol=1e-6), (items, way)
+
+
+def test_날짜별_보유_종목은_매매_기록과_맞는다(tmp_path):
+    """자산 그래프에서 날짜를 고르면 그 주의 구성을 보여 준다(2027-01-02 차니) — 산 것에서 판 것을 뺀 것과 같아야 한다."""
+    g = np.random.default_rng(7)
+    W, N = 120, 40
+    C = np.exp(np.cumsum(g.normal(.002, .06, (W, N)), 0)) * 10
+    O, L = C * .99, C * .96
+    X, *_ = make(tmp_path, *(x.astype('float32') for x in (O, C, L)), [g.random((W, N)) < .3])
+    X.ix = np.linspace(100, 200, W)
+    T, eq, bm, H = F.view(X, [('C', 0, 0)], False, (0, 2, 7, 3), 10)
+    assert len(bm) == len(eq) and bm.iloc[-1] == 200 and len(H)
+    for t in eq.index[::9]:
+        b = T[pd.to_datetime(T['날짜']) <= t]
+        n = b['구분'].map({'매수': 1, '매도': -1}).groupby(b['코드']).sum()
+        h = H[H['주'] == t]
+        assert set(n[n > 0].index) == set(h['코드']) and h['비중'].sum() <= 100.01 and len(h) <= 10

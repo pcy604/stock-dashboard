@@ -438,38 +438,42 @@ def _hover(L: dict, a: tuple) -> str:
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=12)
 def _deal(m: str, band: str, ver_: str, items: tuple, orr: bool, w: tuple, s0: int):
-    """전략 하나를 다시 돌린 (매매 내역, 자산, 성적). 자료를 받지 못하면 예외 — 실패는 기억하지 않는다."""
+    """전략 하나를 다시 돌린 (매매 내역, 자산, 지수, 보유 종목). 자료를 받지 못하면 예외 — 실패는 기억하지 않는다."""
     import fill_deals as FD
     d = fetch(m, 'deal1' if band else 'deal0', DEAL)
     if not d:
         raise OSError('매매 자료를 받지 못했습니다. 잠시 후 다시 시도해 주세요.')
-    return FD.deals(FD.Data(d), [tuple(x) for x in items], orr, w, s0, band)
+    return FD.view(FD.Data(d), [tuple(x) for x in items], orr, w, s0, band)
 
 
-def _deals(L: dict, m: str, a: tuple, at: str):
+def _deals(U, L: dict, m: str, a: tuple, at: str):
     import table_ui
     import ui_quant as UQ
     S = next(s for s in L['src'] if s['k'] == a[2])
     it = tuple(tuple(L['meta']['it'][int(i)]) for i in S['P'][a[3]] if i >= 0)
     try:
         with st.spinner('매매 내역을 계산하는 중입니다'):
-            T, eq, _ = _deal(m, L['meta'].get('band') or '', ver(m), it, bool(S['orr'][a[3]]), tuple(int(x) for x in S['W'][a[4]]), int(S['s'][a[3]]))
+            T, eq, bm, H = _deal(m, L['meta'].get('band') or '', ver(m), it, bool(S['orr'][a[3]]), tuple(int(x) for x in S['W'][a[4]]), int(S['s'][a[3]]))
     except Exception as e:
         return st.warning(str(e) if isinstance(e, (OSError, ValueError)) and str(e) else f'매매 내역을 계산하지 못했습니다 — {type(e).__name__}')
+    src = lambda t: lambda _, asof=None: table_ui.src('수시 편입 방식 백테스트 · ' + t, asof)
+    U._time_view(eq, bm, H, m, (None, None), str((L['meta'].get('band'), a[2:])), f'fill_time_{at}_{m}', src('단위 %'))
     st.markdown('**백테스트 매매 내역**' + (' · 첫 번째 시작 시점 기준' if a[2] >= 3 else ''))
     if not len(T):
         return st.caption('매매가 없습니다.')
-    UQ._trades(T, eq, m, lambda _, asof=None: table_ui.src('수시 편입 방식 백테스트 · 수익률은 거래 비용 차감 전', asof), key=f'fill_deal_{at}_{m}')
+    UQ._trades(T, eq, m, src('수익률은 거래 비용 차감 전'), key=f'fill_deal_{at}_{m}')
 
 
 def _card(U, L: dict, m: str, a: tuple, at: str = 'dot'):
     x = detail(L, a)
     b = x['b']
     st.markdown(f"**{U._mn(m)} · {name(L, a[2], a[3])}**".replace('~', '\\~') + f"  \n{way(x['w'])} · {x['start']} 이후")
+    if at == 'top':                                          # 표에서 고른 전략은 같은 숫자가 바로 위 줄에 있다(2027-01-02 차니 "중복 같아")
+        return _deals(U, L, m, a, at)
     tb = pd.DataFrame([{'구분': '전략', 'CAGR(%)': x['c'], 'MDD(%)': x['d'], '최근 5년 CAGR(%)': x['c5'], '최근 3년 CAGR(%)': x['c3'], '매도(건)': x['n']},
                        {'구분': '지수', 'CAGR(%)': round(b[0], 1), 'MDD(%)': round(b[1], 1), '최근 5년 CAGR(%)': round(b[2], 1), '최근 3년 CAGR(%)': round(b[3], 1), '매도(건)': None}])
     st.dataframe(tb, hide_index=True, key=f'fill_card_{at}_{m}', src='수시 편입 방식 백테스트', asof=L['meta']['end'])
-    _deals(L, m, a, at)
+    _deals(U, L, m, a, at)
 
 
 def _asof(Ls: dict) -> str:
