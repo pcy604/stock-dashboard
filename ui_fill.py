@@ -300,22 +300,14 @@ def _rel(mt: float) -> dict:
 HOLD = (4, 13, 26, 52)
 
 
-def _set_f():
-    """맨 위에서 팩터를 바꾸면 아래 전략도 그 팩터를 쓴 것만 남긴다(앞서 고른 것은 뺀다)."""
-    S = st.session_state
-    a, b = S.get('rel_f0') or '', S.get('rel_f') or ''
-    if a:
-        S[f'fillv|{a}'], S[f'fillb|{a}'] = False, []
-    if b:
-        S[f'fillv|{b}'] = True
-    S['rel_f0'] = b
-
-
 def bar(U, market: str | None = None) -> dict:
-    """화면 전체의 필터 한 줄(2027-01-01 차니 "필터 이거 둘 다 합치자. 지금은 독립적으로 되는 거 같은데"). 시장·팩터·분류는 위 그림과 아래 전략에 함께 걸린다."""
-    st.html('<style>@media(max-width:640px){.st-key-lab_bar>div:has([data-testid=stSelectbox]),.st-key-lab_bar>div:has([data-testid=stPopover])'
+    """화면 전체의 필터 하나(2027-01-01 차니 "필터 이거 둘 다 합치자", 2027-01-02 "이 페이지 내의 항목을 한 필터에서"). 팩터는 여기서 한 번만 고르고, 나머지 조건은 바로 아래 '조건 설정'에 모은다.
+    위 표와 아래 전략이 모두 같은 선택을 따른다. 조건 설정의 전략 조건은 성적 파일을 읽은 뒤 render() 가 채운다."""
+    st.html('<style>@media(max-width:640px){.st-key-lab_bar>div:has([data-testid=stSelectbox]),.st-key-lab_bar>div:has([data-testid=stMultiSelect])'
             '{width:calc(50% - .5rem)!important;min-width:0!important;flex:0 0 calc(50% - .5rem)!important}}</style>')        # 폰에서는 선택 칸을 한 줄에 둘씩
     S, hide = st.session_state, dict(label_visibility='collapsed')
+    S.setdefault('fill_cmin', -20)
+    S.setdefault('fill_dmax', -100)
     h = st.container(horizontal=True, vertical_alignment='center', gap='small', key='lab_bar')
     B = dict(nf=0, rec=[], lim=(None, None, 0), bands={})
     B['way'] = h.segmented_control('편입 방식', ['수시 편입', '정기 교체'], default='수시 편입', key='exh_way', width='content', **hide) or '수시 편입'
@@ -324,26 +316,28 @@ def bar(U, market: str | None = None) -> dict:
     B['msel'], B['mkts'] = msel, ['KR', 'US'] if msel == '전체' else [m for m in U.MK if U.MK[m] == msel]
     if fill:
         B['bands'] = {m: h.selectbox('시가총액 구간', list(BANDS[m]), format_func=BANDS[m].get, key=f'fill_band_{m}', width=172, **hide) or 'all' for m in B['mkts']}
-        if S.get('rel_f') and not S.get(f"fillv|{S['rel_f']}"):       # 아래 조건 설정에서 그 팩터를 껐으면 여기도 푼다
-            S['rel_f'] = S['rel_f0'] = ''
     have = {x['f'] for m in B['mkts'] for x in _rel(os.path.getmtime(REL))[m]['rows']} if os.path.exists(REL) else set()
-    fs = [f for g in GROUPS.values() for f in g if f in have]
-    if S.get('rel_f') and S['rel_f'] not in fs:                       # 시장을 바꿨더니 그 시장에는 없는 팩터
-        S[f"fillv|{S['rel_f']}"] = False
-        S['rel_f'] = S['rel_f0'] = ''
-    B['f'] = h.selectbox('팩터', ['', *fs], format_func=lambda x: NM[x][0] if x else '팩터 전체', key='rel_f', width=168, on_change=_set_f, **hide)
-    B['g'] = None if B['f'] else h.selectbox('분류', ['', *GROUPS], format_func=lambda x: x or '분류 전체', key='rel_g', width=122, **hide) or None
+    on = [f for f in S.get('fill_fs') or [] if f in have]             # 시장을 바꿔 그 시장에 없는 팩터는 뺀다
+    if on != (S.get('fill_fs') or []):
+        S['fill_fs'] = on
+    g = S.get('rel_g') if not on else None
+    B['fs'] = h.multiselect('팩터', [f for k, v in GROUPS.items() if not g or k == g for f in v if f in have], format_func=lambda x: NM[x][0], key='fill_fs', placeholder='팩터 전체', width=230, **hide)
+    B['g'] = None if B['fs'] else h.selectbox('분류', ['', *GROUPS], format_func=lambda x: x or '분류 전체', key='rel_g', width=122, **hide) or None
     if fill:
         B['nf'] = h.selectbox('조건 개수', [0, 1, 2, 3, 4], format_func=lambda x: f'조건 {x}개' if x else '조건 개수 전체', key='fill_nf', width=142, **hide) or 0
-    with h.popover('상세 필터'):
-        B['h'] = st.segmented_control('팩터와 수익률 — 보유 기간', list(HOLD), default=13, format_func=lambda x: f'{x}주', key='rel_h', width='content') or 13
-        B['sc'] = None if B['f'] else st.segmented_control('팩터와 수익률 — 표시 구간', ['기준 통과 구간', '모든 구간'], default='모든 구간' if msel == U.MK['US'] else '기준 통과 구간', key=f'rel_ok_{msel}', width='content') or '모든 구간'
+    with st.expander('**조건 설정** — 팩터 구간 · 시장 신호 · 매매 규칙 · 성과 기준' if fill else '**조건 설정** — 보유 기간 · 표시 구간', expanded=False, key='fill_combo'):
+        B['box'] = st.container()                                     # 전략 조건 자리
+        a, b = st.columns([3, 2], gap='medium')
+        B['h'] = a.segmented_control('팩터와 수익률 — 보유 기간', list(HOLD), default=13, format_func=lambda x: f'{x}주', key='rel_h', width='content') or 13
+        B['sc'] = None if B['fs'] else b.segmented_control('팩터와 수익률 — 표시 구간', ['기준 통과 구간', '모든 구간'], default='모든 구간' if msel == U.MK['US'] else '기준 통과 구간', key=f'rel_ok_{msel}', width='content') or '모든 구간'
         if fill:
-            B['rec'] = st.pills('전략 성과 — 지수 상회 기간', ['c5', 'c3'], selection_mode='multi', format_func={'c5': '최근 5년', 'c3': '최근 3년'}.get, key='fill_rec') or []
-            a = st.slider('전략 성과 — 최소 연 수익률 (%)', -20, 40, -20, key='fill_cmin')
-            b = st.slider('전략 성과 — 낙폭 한도 (%)', -100, -5, -100, key='fill_dmax')
-            n = st.select_slider('전략 성과 — 최소 매도 건수', [30, 50, 100, 200, 300, 500, 1000], key='fill_nmin')
-            B['lim'] = (a if a > -20 else None, b if b > -100 else None, n if n > 30 else 0)
+            a, b, c, d = st.columns(4, gap='medium')
+            B['rec'] = a.pills('전략 성과 — 지수 상회 기간', ['c5', 'c3'], selection_mode='multi', format_func={'c5': '최근 5년', 'c3': '최근 3년'}.get, key='fill_rec') or []
+            x = b.slider('최소 연 수익률 (%)', -20, 40, key='fill_cmin')
+            y = c.slider('낙폭 한도 (%)', -100, -5, key='fill_dmax')
+            n = d.select_slider('최소 매도 건수', [30, 50, 100, 200, 300, 500, 1000], key='fill_nmin')
+            B['lim'] = (x if x > -20 else None, y if y > -100 else None, n if n > 30 else 0)
+        B['end'] = st.container()
     return B
 
 
@@ -355,18 +349,19 @@ def relation(U, tsrc, B: dict):
     d, h = _rel(os.path.getmtime(REL)), B['h']
     ui_factor.render(U, sys.modules[__name__], d, B)
     K = {m: d[m] for m in B['mkts']}
-    st.caption(f"팩터를 선택하면 구간별·연도별·집단별 결과가 표시되고, 구간별 막대를 선택하면 해당 조건이 아래 전략 성과에 적용됩니다(다시 선택하면 해제). 팩터마다 전체 종목 평균을 가장 크게 상회한 구간을 표시하므로 결과를 확인한 뒤 고른 구간입니다. 평균 대비는 조건 충족 종목의 평균 수익률에서 같은 주에 매수한 대상 종목 전체의 평균 수익률을 뺀 값입니다(지수 대비가 아님). 반복성은 평균을 상회한 해의 수(26주 이상 측정된 해만, 8년 미만인 구간은 팩터를 직접 선택할 때만 표시), 재현성은 시가총액 구간과 상장 시장별로 나눠 다시 측정했을 때 평균을 상회한 집단의 수입니다. 매주 말 조건을 판정해 다음 주 시가에 사고 {h}주 뒤 시가에 판 결과를 모든 주에 걸쳐 평균했으며, 종목당 비중은 같고 비용은 차감하지 않았습니다. 통과 기준: 4·13·26·52주 방향 일치, 통계적 유의성, 최근 5년·3년 방향 일치, 과반 연도 방향 일치. "
+    st.caption(f"표의 팩터를 선택하면 구간별·연도별·집단별 결과가 표시되고, 구간별 막대를 선택하면 해당 구간이 필터에 추가됩니다(다시 선택하면 해제). 필터에서 팩터를 하나 고르면 그 팩터의 모든 구간을, 둘 이상 고르면 팩터마다 평균 대비 수익률이 가장 높은 구간을 표시합니다. 팩터마다 전체 종목 평균을 가장 크게 상회한 구간을 표시하므로 결과를 확인한 뒤 고른 구간입니다. 평균 대비는 조건 충족 종목의 평균 수익률에서 같은 주에 매수한 대상 종목 전체의 평균 수익률을 뺀 값입니다(지수 대비가 아님). 반복성은 평균을 상회한 해의 수(26주 이상 측정된 해만, 8년 미만인 구간은 팩터를 직접 선택할 때만 표시), 재현성은 시가총액 구간과 상장 시장별로 나눠 다시 측정했을 때 평균을 상회한 집단의 수입니다. 매주 말 조건을 판정해 다음 주 시가에 사고 {h}주 뒤 시가에 판 결과를 모든 주에 걸쳐 평균했으며, 종목당 비중은 같고 비용은 차감하지 않았습니다. 통과 기준: 4·13·26·52주 방향 일치, 통계적 유의성, 최근 5년·3년 방향 일치, 과반 연도 방향 일치. "
                + ' · '.join(f"{U._mn(m)} {k['n']}개 구간 중 {k['ok']}개 통과" for m, k in K.items()) + '. 대상: ' + ' · '.join(f"{U._mn(m)} 시가총액 {'1,000억 원' if m == 'KR' else '3억 달러'} 이상, {k['start'][:4]}–{k['end'][:4]}년" for m, k in K.items()) + '. 주당 평균 5종목 이상.')
 
 
 # ── 조건 고르기 ─────────────────────────────────────────────────────
 def _clear():
-    st.session_state['rel_f'] = st.session_state['rel_f0'] = ''
-    for k in [k for k in st.session_state if str(k).startswith(('fillv|', 'fillb|', 'fillr|'))]:
-        st.session_state[k] = False if k.startswith('fillv|') else []
+    S = st.session_state
+    for k in [k for k in S if str(k).startswith(('fillb|', 'fillr|'))]:
+        S[k] = []
+    S.update(fill_fs=[], rel_g='', fill_nf=0, fill_rec=[], fill_cmin=-20, fill_dmax=-100, fill_nmin=30)
 
 
-def _pick(U, Ls: dict, grp: str | None = None) -> tuple:
+def _pick(U, Ls: dict, B: dict) -> tuple:
     """조건 조합. 돌려주는 것 = ({시장: 조건 번호 묶음}, 묶는 방법, 순서, 종목 수, 매도, 조건 문장)."""
     metas = {m: L['meta'] for m, L in Ls.items()}
     have = {}
@@ -375,24 +370,15 @@ def _pick(U, Ls: dict, grp: str | None = None) -> tuple:
             if f in NM and b not in have.setdefault(f, []):
                 have[f].append(b)
     states = list(dict.fromkeys(t for M in metas.values() for s in M['st'] for t in s))
-    ck = lambda f: f'fillv|{f}'
-    S = st.session_state
-    fs = [f for g in GROUPS.values() for f in g if f in have and S.get(ck(f))]
-    with st.expander('**조건 설정** — 팩터 · 시장 신호 · 매매 규칙', expanded=False, key='fill_combo'):
-        for g, ks in GROUPS.items():
-            a, b = st.columns([1, 9], gap='small')
-            a.markdown(f'**{g}**')
-            with b.container(horizontal=True, gap='small', key=f'exh_flow_fill_{list(GROUPS).index(g)}'):
-                for f in ks:
-                    if f in have:
-                        st.checkbox(NM[f][0], key=ck(f), width='content')
+    grp = B['g']
+    fs = [f for g in GROUPS.values() for f in g if f in have and f in B['fs']]
+    with B['box']:
         bins = {}
         if fs:
             c = st.columns(2, gap='medium')
             for i, f in enumerate(fs):
                 with c[i % 2]:
                     bins[f] = st.pills(NM[f][0], have[f], selection_mode='multi', key=f'fillb|{f}', format_func=lambda b, _f=f: _bin_txt(_f, b).replace('순위 ', '')) or []
-        st.divider()
         a, b = st.columns([3, 2], gap='medium')
         sg = a.multiselect('시장 신호', states, key='fillr|sig', placeholder='전체')
         act = b.pills('신호 발생 시 대응', list(ACT), selection_mode='multi', format_func=ACT.get, key='fillr|act') or []
@@ -406,8 +392,9 @@ def _pick(U, Ls: dict, grp: str | None = None) -> tuple:
         with st.container(horizontal=True, vertical_alignment='center'):
             if nc > 1:
                 logic = {'모두 충족': 'AND', '하나 이상 충족': 'OR'}[st.segmented_control('묶는 방법', ['모두 충족', '하나 이상 충족'], default='모두 충족', key='fill_logic', label_visibility='collapsed', width='content') or '모두 충족']
-            if nc or sell or od or cn:
-                st.button('전체 해제', key='fill_clear', type='tertiary', on_click=_clear)
+    with B['end']:
+        if nc or sell or od or cn or grp or B['nf'] or B['rec'] or any(B['lim']):
+            st.button('전체 해제', key='fill_clear', type='tertiary', on_click=_clear)
         st.caption('선택한 조건을 포함한 전략만 표시합니다. 백분율 구간은 시장 내 순위(0~10% = 하위), 배수와 배당수익률은 실제 값입니다. 측정 범위: 조건 2개는 20종목, 고점 대비 -20%·-30%, 26주·52주 보유. 조건 1개와 3개는 5~50종목, 매도 규칙 9종.')
     conds = {}
     for m, M in metas.items():
@@ -577,7 +564,7 @@ def render(U, tsrc, B: dict):
     if not Ls:
         return
     mkts = list(Ls)
-    conds, logic, od, cn, sell, txt = _pick(U, Ls, B['g'])
+    conds, logic, od, cn, sell, txt = _pick(U, Ls, B)
     xr = (-12., 40.)
     with st.spinner('전략을 집계하는 중입니다'):
         X = {m: collect(m, bands[m], conds[m], logic, od, cn, sell, nfi, tuple(rec), xr, lim, ver_=ver(m), top=_top(m)) for m in mkts}

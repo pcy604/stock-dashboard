@@ -28,23 +28,28 @@ def pick(rows: list, k: int, ok: bool, fs) -> tuple:
     return list(o.values()), bool(P)
 
 
-def payload(U, F, d: dict, mkts: list, h: int, ok: bool, f: str | None, g: str | None, on: list) -> dict:
+def payload(U, F, d: dict, mkts: list, h: int, ok: bool, pk: list, g: str | None, on: list) -> dict:
     k = HOLD.index(h)
     out = []
     for m in mkts:
         D = d[m]
-        fs = [f] if f else F.GROUPS[g] if g else [x for x in F.NM if x != 'rs']
+        fs = pk or (F.GROUPS[g] if g else [x for x in F.NM if x != 'rs'])
         R = [x for x in D['rows'] if x['f'] in F.NM and x['x'][k] is not None and (x['n'] or 0) >= 5]
-        L, passed = ([x for x in R if x['f'] == f], False) if f else pick(R, k, ok, fs)      # 팩터를 고르면 그 팩터의 모든 구간을 낮은 쪽부터
+        if len(pk) == 1:                                      # 하나를 고르면 그 팩터의 모든 구간을 낮은 쪽부터
+            L, passed = [x for x in R if x['f'] == pk[0]], False
+        elif pk:                                              # 둘 이상이면 고른 팩터를 빠짐없이 — 평균보다 못했어도 가장 나은 구간 하나씩
+            L, passed = sorted((max(v, key=lambda x: x['x'][k]) for f in pk if (v := [x for x in R if x['f'] == f])), key=lambda x: -x['x'][k]), False
+        else:
+            L, passed = pick(R, k, ok, fs)
         B = {}
         for x in R:
             if any(x['f'] == y['f'] for y in L):
                 B.setdefault(x['f'], []).append(x)
         out.append(dict(m=m, name=U._mn(m), span=f"{D['start'][:7]}~{D['end'][:7]}", col=[U.COL[m], U.NEG[m]], avg=D['avg'], years=[str(y)[2:] for y in D['years']], groups=[GROUP[q] for q in D['groups']],
-                        names={q: F.NM[q][0] for q in B}, cat=[q for q in B if q in ('sector', 'board', 'ma', '신호')], passed=passed, want=ok and not f,
+                        names={q: F.NM[q][0] for q in B}, cat=[q for q in B if q in ('sector', 'board', 'ma', '신호')], passed=passed, want=ok and not pk,
                         bins={q: [dict(b=x['b'], t=F._bin_txt(q, x['b']).replace('순위 ', ''), a=x['a'], x=x['x'], s=x['s'][k], n=round(x['n']), ok=x['ok'], w=x['w'][k], g=x['g'][k]) for x in v] for q, v in B.items()},
                         list=[[x['f'], B[x['f']].index(x)] for x in L]))
-    return dict(m=out, k=k, hold=list(HOLD), on=on, one=bool(f))
+    return dict(m=out, k=k, hold=list(HOLD), on=on, one=len(pk) == 1)
 
 
 CSS = '''
@@ -58,8 +63,8 @@ th.s div{display:flex;justify-content:space-between;width:92px}.st{display:flex;
 .r{cursor:pointer}.r:hover td{background:#f5f7fc}.on td,.on:hover td{background:#e9eefb}.nm{all:unset;cursor:pointer;display:block;overflow:hidden;text-overflow:ellipsis}.nm em{font-style:normal;color:#5f6878;margin-right:5px}.nm b{font-weight:650}
 :focus-visible{outline:3px solid #2453c8!important;outline-offset:1px}.f{margin-top:7px;font-size:12px;color:#5f6878;display:flex;justify-content:space-between;gap:10px}.f button{all:unset;cursor:pointer;color:#2453c8;white-space:nowrap;font-weight:600}
 .d{grid-column:1/-1;order:9}.x{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1.05fr);gap:22px}.x.many{grid-template-columns:minmax(0,1.45fr) minmax(0,1.5fr) minmax(0,.95fr)}.x h4{margin:0 0 6px;font-size:13px}.x h4 small{font-weight:400;color:#5f6878;margin-left:4px;font-size:12px}
-.sc{overflow-x:auto}.bs{display:flex;width:100%}.b{all:unset;flex:1 0 var(--w);width:var(--w);text-align:center;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}button.b{cursor:pointer}button.b:hover .p s{filter:brightness(.9)}.p{position:relative}
-.p s{position:absolute;left:12%;right:12%;text-decoration:none}.p span{position:absolute;left:-8px;right:-8px;white-space:nowrap}.b label{display:block;font-weight:400;font-size:11px;line-height:1.2;color:#4b5568;padding-top:3px;word-break:keep-all;overflow-wrap:anywhere;cursor:inherit}.b.me label{font-weight:700;color:#1b2333}.b.use .p s{outline:2px solid #1b2333}
+.sc{overflow-x:auto;scrollbar-width:thin}.bs{display:flex;width:100%;padding:0 9px}.b{all:unset;flex:1 0 var(--w);width:var(--w);text-align:center;font-size:11px;font-weight:600;font-variant-numeric:tabular-nums}button.b{cursor:pointer}button.b:hover .p s{filter:brightness(.9)}.p{position:relative}
+.p s{position:absolute;width:min(62%,20px);left:50%;transform:translateX(-50%);text-decoration:none}.p span{position:absolute;left:-8px;right:-8px;white-space:nowrap}.b label{display:block;font-weight:400;font-size:11px;line-height:1.2;color:#4b5568;padding-top:3px;word-break:keep-all;overflow-wrap:anywhere;cursor:inherit}.b.y{font-size:10px}.b.me label{font-weight:700;color:#1b2333}.b.use .p s{outline:2px solid #1b2333}
 .none{font-size:13px;color:#4b5568;padding:8px 0}
 @container(max-width:1290px){.g:not(.one) td{font-size:12px;padding:0 2px}.g:not(.one) .n small{width:30px;font-size:10.5px}.g:not(.one) .av .n span{padding-right:30px}.g:not(.one) .st,.g:not(.one) th.s div{width:62px}}
 @container(max-width:1120px){.g:not(.one) .st,.g:not(.one) .s{display:none}}
@@ -74,7 +79,7 @@ export default function({data,parentElement:R,setTriggerValue}){
  if(S.id!==id){S.id=id;const i=D.findIndex(m=>m.list.length);S.open=i<0?null:[i,...(data.one?[D[i].list[0][0],D[i].list.map(x=>x[1]).sort((a,b)=>D[i].bins[D[i].list[0][0]][b].x[K]-D[i].bins[D[i].list[0][0]][a].x[K])[0]]:D[i].list[0])]}
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),ab=v=>(Math.round(Math.abs(v)*10+1e-6)/10).toFixed(1),sg=v=>v==null?'-':ab(v)==='0.0'?'0.0':(v<0?'-':'+')+ab(v),num=v=>v==null?'-':(v<0?'-':'')+ab(v);
  const rgba=(c,a)=>c+Math.round(a*255).toString(16).padStart(2,'0'),win=v=>{v=v.filter(x=>x!=null);return[v.filter(x=>x>0).length,v.length]},wt=v=>{const[a,b]=win(v);return b?a+'/'+b:'-'};
- const chart=(m,L,w,cls='')=>{const tx=v=>L.length>15&&Math.abs(v)>=9.95?(v<0?'-':'+')+Math.round(Math.abs(v)):sg(v),V=L.map(x=>x.v),M=Math.max(0,...V),N=-Math.min(0,...V),u=118/((M+N)||1);return`<div class="sc"><div class="bs">`+L.map(x=>{const c=D[m].col[x.v<0?1:0],p=Math.round(Math.abs(x.v)*u),T=x.k?'button':'div';
+ const chart=(m,L,w,cls='')=>{const tx=v=>L.length>15&&Math.abs(v)>=9.95?(v<0?'-':'+')+Math.round(Math.abs(v)):sg(v),V=L.map(x=>x.v),M=Math.max(0,...V),N=-Math.min(0,...V),u=64/((M+N)||1);return`<div class="sc"><div class="bs">`+L.map(x=>{const c=D[m].col[x.v<0?1:0],p=Math.round(Math.abs(x.v)*u),T=x.k?'button':'div';
    return`<${T} class="b ${cls} ${x.me?'me':''} ${x.use?'use':''}" style="--w:${w}px" ${x.k?`data-use="${esc(x.k)}" aria-pressed="${!!x.use}" title="${esc(x.h)}"`:''}><div class="p" style="height:${Math.round(M*u)+17}px">${x.v>=0?`<s style="bottom:0;height:${p}px;background:${c}"></s><span style="bottom:${p+1}px">${tx(x.v)}</span>`:''}</div><div class="p" style="height:${Math.round(N*u)+(N?17:0)}px">${x.v<0?`<s style="top:0;height:${p}px;background:${c}"></s><span style="top:${p+1}px">${tx(x.v)}</span>`:''}</div><label>${esc(x.t).replace('~','~<wbr>')}</label></${T}>`}).join('')+'</div></div>'};
  function card(m,i){
   const H=data.hold,o=k=>k===K?'':' o',all=S.all.has(m.m)||data.one,L=all?m.list:m.list.slice(0,8),mx=m.m==='KR'?3.2:2,sc=[1,2,4,8][K]/2;
@@ -90,7 +95,7 @@ export default function({data,parentElement:R,setTriggerValue}){
   if(!S.open)return'';const[i,f,j]=S.open,m=D[i],B=m.bins[f],b=B[j],y=win(b.w),g=win(b.g),miss=m.groups.filter((_,q)=>b.g[q]==null),h=data.hold[K];
   return`<div class="card d a${i}"><div class="t"><b>${m.name} · ${esc(m.names[f])} ${esc(b.t)}</b>매수 후 ${h}주 · ${m.span} · 비용 차감 전 · 주당 평균 ${b.n.toLocaleString()}종목</div><div class="x${B.length>12?' many':''}">`
    +`<div><h4>구간별 수익률(%)<small>같은 기간 전체 종목 평균 ${num(b.s)}%</small></h4>${chart(i,B.map((x,q)=>({v:x.a[K],t:(q=>B.length>12&&q?q[1]+'~':x.t.replace(/(\d)[%배]/,'$1'))(x.t.match(/^(-?[\d.]+)~/)),me:q===j,k:m.m+'|'+f+'|'+x.b,use:data.on.includes(f+'|'+x.b),h:`전체 종목 평균 대비 ${sg(x.x[K])}%p · 이긴 해 ${wt(x.w)} · 주당 평균 ${x.n}종목 · 기준 ${x.ok?'통과':'미통과'}`})),B.length>12?24:34)}</div>`
-   +`<div><h4>반복성 ${y[1]}년 중 ${y[0]}년<small>연도별 평균 대비(%p)</small></h4>${chart(i,b.w.map((v,q)=>({v,t:m.years[q]})).filter(x=>x.v!=null),22,'y')}</div>`
+   +`<div><h4>반복성 ${y[1]}년 중 ${y[0]}년<small>연도별 평균 대비(%p)</small></h4>${chart(i,b.w.map((v,q)=>({v,t:m.years[q]})).filter(x=>x.v!=null),19,'y')}</div>`
    +`<div><h4>재현성 ${g[1]?`${g[1]}개 집단 중 ${g[0]}개`:'-'}<small>집단별 평균 대비(%p)</small></h4>${g[1]?chart(i,b.g.map((v,q)=>({v,t:m.groups[q]})).filter(x=>x.v!=null),40):''}${miss.length?`<div class="f">종목 부족: ${miss.join(', ')}</div>`:''}</div></div></div>`}
  const draw=()=>{root.innerHTML=D.map(card).join('')+detail()};
  const click=e=>{const t=e.target,a=t.closest('[data-all]'),u=t.closest('[data-use]'),r=t.closest('[data-r]');
@@ -111,15 +116,16 @@ def _use():
     m, f, b = v.split('|')
     now = list(S.get(f'fillb|{f}') or [])
     now = [x for x in now if x != b] if b in now else now + [b]
-    S[f'fillb|{f}'], S[f'fillv|{f}'] = now, bool(now)
+    fs = [x for x in S.get('fill_fs') or [] if x != f]
+    S[f'fillb|{f}'], S['fill_fs'] = now, [*fs, f] if now else fs
     S['rel_last'] = (m, f, b, b in now)
 
 
 def render(U, F, d: dict, B: dict):
     st.markdown('### 팩터와 수익률의 관계')
-    on = [f'{k[6:]}|{b}' for k, v in st.session_state.items() if isinstance(k, str) and k.startswith('fillb|') for b in v or []]
+    on = [f'{k[6:]}|{b}' for k, v in st.session_state.items() if isinstance(k, str) and k.startswith('fillb|') and k[6:] in B['fs'] for b in v or []]
     st.components.v2.component('factor_rel', html='<div class="g"></div>', css=CSS, js=JS)(
-        data=payload(U, F, d, B['mkts'], B['h'], B['sc'] == '기준 통과 구간', B['f'] or None, B['g'], on), key='rel_tbl', on_use_change=_use)
-    if last := st.session_state.get('rel_last'):
+        data=payload(U, F, d, B['mkts'], B['h'], B['sc'] == '기준 통과 구간', B['fs'], B['g'], on), key='rel_tbl', on_use_change=_use)
+    if last := st.session_state.pop('rel_last', None):
         _, a, b, added = last
         st.markdown(f"**{F.NM[a][0]} {F._bin_txt(a, b)}** 조건 {'적용' if added else '해제'}".replace('~', '\\~'))

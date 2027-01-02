@@ -107,7 +107,7 @@ def test_팩터_표_숫자는_자료와_맞는다():
     d = F._rel(0.)
     U = types.SimpleNamespace(_mn=lambda m: m, COL={'KR': '#1', 'US': '#2'}, NEG={'KR': '#3', 'US': '#4'})
     for h in P.HOLD:
-        for m in P.payload(U, F, d, ['KR', 'US'], h, True, None, None, [])['m']:
+        for m in P.payload(U, F, d, ['KR', 'US'], h, True, [], None, [])['m']:
             k = P.HOLD.index(h)
             assert m['list'] and all(len(b['w']) == len(m['years']) and len(b['g']) == len(m['groups']) for v in m['bins'].values() for b in v)
             for f, j in m['list']:
@@ -135,3 +135,20 @@ def test_표만_보고_사고파는_규칙을_알_수_있다(lab):
     assert (x['종목 수'], x['비중(%)'], x['비중 조정'], x['매도 규칙'], x['판정 기준'], x['매도 시점']) == (20, 5., '없음', '52주 보유', '매수 후 52주', '다음 주 시가')
     y = F._line(lab, 'KR', (12., -30., 1, 0, 0, True))
     assert (y['판정 기준'], y['매도 시점']) == ('최고 주봉 종가', '주중 도달 즉시')
+
+
+def test_팩터를_둘_고르면_빠짐없이_하나씩_나온다():
+    import types
+    import ui_factor as P
+    d = F._rel(0.)
+    U = types.SimpleNamespace(_mn=lambda m: m, COL={'KR': '#1', 'US': '#2'}, NEG={'KR': '#3', 'US': '#4'})
+    x = P.payload(U, F, d, ['KR'], 13, True, ['dy', 'rsi:14'], None, [])
+    assert sorted(f for f, _ in x['m'][0]['list']) == ['dy', 'rsi:14'] and not x['one']
+    y = P.payload(U, F, d, ['KR'], 13, True, ['dy'], None, [])
+    assert y['one'] and len(y['m'][0]['list']) == len(y['m'][0]['bins']['dy']) > 3
+
+
+def test_필터는_한_곳에서만_고른다():
+    """2027-01-02 차니 "이 페이지 내의 항목을 한 필터에서" — 팩터를 고르는 곳이 둘이면 서로 어긋난다."""
+    s = open('ui_fill.py', encoding='utf-8').read()
+    assert s.count("key='fill_fs'") == 1 and 'fillv|' not in s and s.count("key='fill_combo'") == 1 and 'popover' not in s
