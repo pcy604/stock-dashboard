@@ -1,37 +1,37 @@
 {
  "US": {
-  "rows": 1273548,
-  "syms": 2508,
+  "rows": 1278872,
+  "syms": 2683,
   "start": "2014-02-24",
-  "end": "2026-12-14",
-  "cap_nan_rows": 4927,
+  "end": "2026-12-28",
+  "cap_nan_rows": 5064,
   "cover": {
    "open": 100.0,
    "high": 100.0,
    "low": 100.0,
    "close": 100.0,
    "volume": 100.0,
-   "marcap": 99.61,
+   "marcap": 99.6,
    "per": 68.1,
-   "pbr": 87.37,
+   "pbr": 87.36,
    "psr": 91.55,
-   "rev_yoy": 91.47,
-   "op_yoy": 50.07,
+   "rev_yoy": 91.5,
+   "op_yoy": 50.08,
    "op_turn": 100.0,
    "acc": 100.0,
    "sector": 99.51,
-   "opm": 77.88,
-   "gpm": 57.76,
-   "rev_qoq": 91.78,
+   "opm": 77.89,
+   "gpm": 57.72,
+   "rev_qoq": 91.81,
    "roe": 87.71,
-   "debt": 87.55,
-   "oi_g": 63.23,
-   "ni_neg": 67.23,
-   "eq_neg": 73.8
+   "debt": 87.56,
+   "oi_g": 63.25,
+   "ni_neg": 67.32,
+   "eq_neg": 73.9
   },
   "neg": {
-   "ni_neg": 234281,
-   "eq_neg": 52178
+   "ni_neg": 235757,
+   "eq_neg": 52646
   },
   "inf_cells": {
    "per": 0,
@@ -60,16 +60,16 @@
     "last": "2022-05-16"
    },
    {
+    "sym": "CRWD",
+    "name": "CrowdStrike Holdings, Inc.",
+    "weeks": 18,
+    "last": "2026-12-28"
+   },
+   {
     "sym": "EOG",
     "name": "EOG RESOURCES INC",
     "weeks": 17,
     "last": "2018-02-26"
-   },
-   {
-    "sym": "CRWD",
-    "name": "CrowdStrike Holdings, Inc.",
-    "weeks": 16,
-    "last": "2026-12-14"
    },
    {
     "sym": "BDX",
@@ -80,12 +80,12 @@
   ],
   "inf_scrubbed": {},
   "hi": {
-   "opm_over_1000": 342,
-   "psr_over_10000": 877,
-   "per_over_1000": 4468,
-   "opm_syms": 19,
+   "opm_over_1000": 352,
+   "psr_over_10000": 879,
+   "per_over_1000": 4481,
+   "opm_syms": 20,
    "psr_syms": 29,
-   "per_syms": 271
+   "per_syms": 272
   },
   "first_week": {
    "NVDA": "2016-05-09",
@@ -98,9 +98,9 @@
    ],
    "by_ver": {
     "v1": {
-     "rows": 1039359,
+     "rows": 1044650,
      "start": "2018-01-01",
-     "end": "2026-12-14"
+     "end": "2026-12-28"
     }
    },
    "prev_spliced": {
@@ -111,10 +111,10 @@
   }
  },
  "KR": {
-  "rows": 2453346,
+  "rows": 2456012,
   "syms": 3684,
   "start": "2000-01-03",
-  "end": "2026-12-21",
+  "end": "2026-12-28",
   "cap_nan_rows": 0,
   "cover": {
    "open": 100.0,
@@ -123,26 +123,26 @@
    "close": 100.0,
    "volume": 100.0,
    "marcap": 100.0,
-   "per": 40.07,
-   "pbr": 86.44,
-   "psr": 60.87,
-   "rev_yoy": 69.78,
-   "op_yoy": 52.39,
+   "per": 40.08,
+   "pbr": 86.46,
+   "psr": 60.88,
+   "rev_yoy": 69.79,
+   "op_yoy": 52.4,
    "op_turn": 100.0,
    "acc": 100.0,
-   "sector": 80.89,
-   "opm": 60.68,
+   "sector": 80.91,
+   "opm": 60.69,
    "gpm": 0.0,
-   "rev_qoq": 70.62,
-   "roe": 44.65,
-   "debt": 47.34,
-   "oi_g": 55.74,
-   "ni_neg": 60.16,
-   "eq_neg": 47.5
+   "rev_qoq": 70.61,
+   "roe": 44.68,
+   "debt": 47.39,
+   "oi_g": 55.73,
+   "ni_neg": 60.18,
+   "eq_neg": 47.55
   },
   "neg": {
-   "ni_neg": 492754,
-   "eq_neg": 3868
+   "ni_neg": 493492,
+   "eq_neg": 3878
   },
   "inf_cells": {
    "per": 0,
@@ -191,11 +191,11 @@
   ],
   "inf_scrubbed": {},
   "hi": {
-   "opm_over_1000": 201,
-   "psr_over_10000": 346,
-   "per_over_1000": 5825,
+   "opm_over_1000": 203,
+   "psr_over_10000": 300,
+   "per_over_1000": 5834,
    "opm_syms": 12,
-   "psr_syms": 37,
+   "psr_syms": 36,
    "per_syms": 410
   },
   "first_week": {
@@ -204,5 +204,5 @@
    "247540": "2019-03-04"
   }
  },
- "asof": "2026-12-26"
+ "asof": "2027-01-02"
 }
