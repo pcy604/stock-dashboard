@@ -227,3 +227,15 @@ def test_cache_due_refetches_when_column_missing(tmp_path):
     pd.DataFrame([dict(period_end="2026-09-30", filed_at="2026-11-03", revenue=1)]).to_csv(p, index=False)
     assert L._cache_due(str(p), "period_end", gap_days=120, need_cols=("equity", "liabilities"))
     assert not L._cache_due(str(p), "period_end", gap_days=120)      # 열을 안 따지면 나이 규칙대로(방금 만들었으니 False)
+
+
+def test_주중에_거래가_정지된_주도_저가와_시가가_남는다():
+    """동일산업 2023-06: 수요일 하한가 뒤 목요일부터 정지 — 정지된 날의 0 이 주봉에 섞이면 매도선 이탈을 못 본다(2027-01-02)."""
+    import pandas as pd
+    import quant_panel as Q
+    days = pd.to_datetime(['2023-06-12', '2023-06-14', '2023-06-15', '2023-07-03', '2023-07-05'])
+    d = pd.DataFrame(dict(Code='004890', Name='동일산업', Date=days, Open=[223000, 220000, 0, 0, 73000], High=[223000, 220000, 0, 0, 73400], Low=[219500, 154000, 0, 0, 65700],
+                          Close=[222000, 154000, 154000, 154000, 67000], Volume=[1, 1, 0, 0, 1], Marcap=1., MarketId='STK'))
+    d['week'] = d.Date - pd.to_timedelta(d.Date.dt.weekday, unit='D')
+    w = Q._kr_week(d)
+    assert w.low.tolist() == [154000, 65700] and w.open.tolist() == [223000, 73000] and w.close.tolist() == [154000, 67000]

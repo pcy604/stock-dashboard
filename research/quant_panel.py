@@ -462,6 +462,17 @@ def _kr_px(start_y):
     return d, f"자체 KRX 원본 {lo.date()}~{hi.date()}"
 
 
+def _kr_week(d):
+    """한국 일봉(수정주가) → 주봉."""
+    # 2027-01-02 차니 지적(동일산업 −57.6%) — 거래정지 날은 KRX 시가·고가·저가가 0 이다. 그대로 묶으면 주중에 정지된 주의 저가가 0 →
+    #   빈칸이 되어 그 주의 매도선 이탈을 못 보고(한국 8,129주), 주중에 풀린 주는 시가가 비어 팔지 못했다. 거래된 날만으로 묶는다.
+    px = ["Open", "High", "Low"]
+    d = d.assign(**{k: d[k].where(d[k] > 0) for k in px})
+    return d.groupby(["Code", "week"]).agg(name=("Name", "last"), open=("Open", "first"), high=("High", "max"), low=("Low", "min"),
+                                        close=("Close", "last"), volume=("Volume", "sum"), marcap=("Marcap", "last"),
+                                        mid=("MarketId", "last"), last_day=("Date", "last")).reset_index()
+
+
 def kr():
     # 2026-12-15 — FinanceData/marcap 저장소가 사라졌다(전 연도 404 · API 응답 없음). 1순위를 자체 KRX 원본으로 바꾸고
     #   marcap 은 남아 있을 때만 쓰는 2순위로 둔다. 시작 연도는 KR_START(기본 2014 — 화면·실전 패널의 구간을 바꾸지 않는다).
@@ -502,9 +513,7 @@ def kr():
         d[k] = d[k] / d["_f"]
     d["Volume"] = d["Volume"] * d["_f"]
     d["week"] = d.Date - pd.to_timedelta(d.Date.dt.weekday, unit="D")      # 월요일 라벨
-    w = d.groupby(["Code", "week"]).agg(name=("Name", "last"), open=("Open", "first"), high=("High", "max"), low=("Low", "min"),
-                                        close=("Close", "last"), volume=("Volume", "sum"), marcap=("Marcap", "last"),
-                                        mid=("MarketId", "last"), last_day=("Date", "last")).reset_index()
+    w = _kr_week(d)
     w = w.rename(columns={"Code": "sym", "week": "date"})
     w = _keep_once_in(w, 5e10)
     # 2026-11-08 정답 점검 — 수정주가가 깨지면 빌드 실패(메가스터디 무상증자·삼성 50:1 분할·에코프로 5:1 분할 주에 −30% 넘는 가짜 폭락이 없어야)

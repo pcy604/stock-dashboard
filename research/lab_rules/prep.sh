@@ -5,8 +5,8 @@ set -eo pipefail; M=$1; O=$2; L=research/lab_rules; export RW=${RW:-/home/runner
 g(){ for i in 1 2 3 4 5; do gh release download $1 -p "$2" -D $3 --clobber && return; sleep 20; done; return 1; }; q(){ grep -v "WARN\|streamlit" || true; }
 B=lab_panel_$M; [ $M = US ] && B=lab_panel_US2; g quant-panel $B.parquet $RW/raw; [ $M = KR ] || mv $RW/raw/$B.parquet $RW/raw/lab_panel_US.parquet; g quant-panel quant_panel_$M.parquet $RW/new
 if [ $M = KR ]; then
-  g quant-panel lab_fills_KR.parquet $RW/raw; Y=$(date +%Y); g kr-bulk px-2026.parquet $RW/px; for y in $(seq 2027 $Y); do g kr-bulk px-$y.parquet $RW/px || true; done
-  python -W ignore $L/extend.py KR $RW/raw/lab_panel_KR.parquet $RW/new/quant_panel_KR.parquet $RW/db $RW/raw/lab_fills_KR.parquet $RW/px; rm -rf $RW/new $RW/px
+  g quant-panel lab_fills_KR.parquet $RW/raw; g kr-bulk 'px-*.parquet' $RW/px; [ -f $RW/px/px-2026.parquet ]
+  python -W ignore $L/extend.py KR $RW/raw/lab_panel_KR.parquet $RW/new/quant_panel_KR.parquet $RW/db $RW/raw/lab_fills_KR.parquet $RW/px; python -W ignore $L/haltfix.py $RW/db/lab_panel_KR.parquet $RW/px; rm -rf $RW/new $RW/px
   mkdir -p data/kr_bulk; for f in multi_acnt krx_flows krx_fund krx_short dart_hist_parsed dart_hist_delisted_parsed; do g kr-bulk $f.parquet data/kr_bulk; done
   python -c "import pandas as pd;d='data/kr_bulk/dart_hist_';pd.concat([pd.read_parquet(d+'parsed.parquet'),pd.read_parquet(d+'delisted_parsed.parquet')],ignore_index=True).to_parquet(d+'parsed.parquet')"
   python tools/kr_fund_unified.py --dl data/kr_bulk | tail -3; U=data/kr_fund_unified.parquet; mv data/kr_bulk/{multi_acnt,krx_flows,krx_fund,krx_short}.parquet $RW/db/
