@@ -9,10 +9,10 @@
   "zip_names": []
  },
  "part": "fund",
- "weeks_have": 1381,
- "weeks_all": 1408,
+ "weeks_have": 1382,
+ "weeks_all": 1409,
  "first": "2000-01-07",
- "rows": 2800582,
+ "rows": 2803310,
  "fail_this_run": [
   "2020-10-02",
   "2017-10-06",
