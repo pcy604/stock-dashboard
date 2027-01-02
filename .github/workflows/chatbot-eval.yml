@@ -1,0 +1,53 @@
+# 💬 AI 질문 채점(2027-01-02) — 실제 AI 답으로 질문 은행을 푼다. 결과는 실행 요약과 첨부 파일(커밋하지 않는다).
+#   푸시 때는 24문항(무료 한도를 시황 리포트와 나눠 쓴다), 수동 실행은 n 으로 전체까지.
+name: chatbot-eval
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: '문항 수(전체 = 99)'
+        default: '99'
+  push:
+    paths:
+      - 'chatbot.py'
+      - 'chat_data.py'
+      - 'docs/chatbot_questions.json'
+      - 'tools/chatbot_eval.py'
+      - '.github/workflows/chatbot-eval.yml'
+permissions:
+  contents: read
+concurrency:
+  group: chatbot-eval
+  cancel-in-progress: true
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONIOENCODING: utf-8
+      GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+      GROQ_KEY: ${{ secrets.GROQ_KEY }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - run: pip install -r requirements.txt pytest
+      - name: 과거 확률 이력 만들기
+        run: |
+          gh release download quant-panel -p quant_panel_KR.parquet -p quant_panel_US.parquet -D results --clobber
+          python tools/chat_hist.py
+      - name: 단위 시험
+        run: python -m pytest -q tests/test_chatbot.py tests/test_chat_data.py tests/test_chatbot_eval.py
+      - name: 자료 전달 채점
+        run: python tools/chatbot_eval.py --list 2>/dev/null
+      - name: 실제 AI 답 채점
+        run: python tools/chatbot_eval.py --ai "${{ inputs.n || '24' }}" 2>/dev/null
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chatbot-answers
+          path: chatbot_answers.md
+          if-no-files-found: ignore

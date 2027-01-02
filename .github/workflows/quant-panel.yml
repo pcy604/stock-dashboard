@@ -88,6 +88,9 @@ jobs:
         run: python tools/kr_fund_unified.py --dl data/kr_bulk
       - name: 패널 만들기
         run: python research/quant_panel.py
+      - name: AI 질문의 과거 확률 이력(월별)
+        run: python tools/chat_hist.py
+        continue-on-error: true
       - name: 지수 밸류에이션(합산 PER·PBR 역사)
         run: python tools/index_valuation.py
         continue-on-error: true
@@ -96,6 +99,7 @@ jobs:
           ls -la results/quant_panel_*.parquet
           gh release view quant-panel >/dev/null 2>&1 || gh release create quant-panel --title "퀀트 백테스트 패널" --notes "ui_quant.py 가 읽는 주봉 패널. 매주 자동 갱신(quant-panel 워크플로)." --latest=false
           gh release upload quant-panel results/quant_panel_US.parquet results/quant_panel_KR.parquet --clobber
+          [ -f results/chat_hist.parquet ] && gh release upload quant-panel results/chat_hist.parquet --clobber || echo "::warning title=chat_hist 없음::AI 질문은 지난번 이력을 쓴다"
       - name: 정보 커밋
         run: |
           git config user.name "github-actions[bot]"

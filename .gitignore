@@ -136,3 +136,7 @@ data/sec_fsds/
 results/prev/
 data/kr_fund_unified.parquet
 results/lab_ways/
+
+# AI 질문 과거 확률 이력 — Release quant-panel 에서 받는다(2027-01-02)
+results/chat_hist.parquet
+chatbot_answers.md

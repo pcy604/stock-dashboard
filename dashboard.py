@@ -8865,13 +8865,13 @@ def _chat_box():
     import ui_fab as _FAB
     if getattr(_FAB, 'VERSION', None) != '2026-11-16b':      # 클라우드가 옛 모듈을 들고 있을 때
         _FAB = importlib.reload(_FAB)
-    if getattr(_CB, 'VERSION', None) != '2027-01-02b':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
+    if getattr(_CB, 'VERSION', None) != '2027-01-02c':       # 문구를 고치면 두 곳을 같이 올린다(tests/test_ui_home_version)
         _CB = importlib.reload(_CB)
     # 2026-11-16 — 고정 버튼 → 화면 위를 끌어 옮기는 원형 버튼(스터디언 로고 + AI 배지, 위치는 브라우저에 기억).
     _FAB.mount()
     with st.container(key='ai_fab'), st.popover("AI", help="AI 질문 · 사이트 명령어(/help) — 끌어서 위치 이동"), \
             st.container(key='ai_pane'):
-        st.caption("사이트 자료(시황·매크로·실전 규칙·종목 스냅샷)만 근거로 답변. 매수·매도 추천 없음. "
+        st.caption("사이트 자료만 근거로 답변. 조건에 맞는 종목과 과거 확률 안내(매수·매도 권유 아님, 투자 판단과 책임은 본인). "
                    f"AI 질문은 방문당 {_CB.SESSION_LIMIT}문항, `/` 명령어는 한도 미차감.")
         log = st.session_state.setdefault('ai_log', [])
         _cmd_pick = None
@@ -8884,7 +8884,7 @@ def _chat_box():
             with st.chat_message(_r):
                 st.markdown(_m)
         with st.form('ai_form', clear_on_submit=True, border=False):
-            _q = st.text_input("질문", placeholder="질문 또는 명령어 — 예: 코스피 신규 진입 조건 충족 여부 / /dashboard 삼성전자",
+            _q = st.text_input("질문", placeholder="질문 또는 명령어 — 예: PER 10배 이하 시총 10조 이상 / 엔비디아 어때?",
                                label_visibility='collapsed')
             _go = st.form_submit_button("전송", use_container_width=True)
         if _cmd_pick or (_go and _q.strip().startswith('/')):

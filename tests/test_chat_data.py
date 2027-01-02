@@ -1,0 +1,121 @@
+import re
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import chat_data as D
+import chatbot as C
+
+
+@pytest.mark.parametrize('q,want', [
+    ('엔비디아 어때?', ['NVDA']), ('애플 PER 얼마야', ['AAPL']), ('하이닉스 지금 비싸?', ['000660']), ('삼성전자랑 SK하이닉스 중 뭐가 더 싸?', ['005930', '000660']),
+    ('SK 어때', ['034730']), ('nvda', ['NVDA']), ('분석 대상 종목 알려줘', []), ('PER 10배 이하 시총 10조 이상', []), ('IT 업종 중 RS 높은 것', []), ('그럼 now all on', [])])
+def test_종목_이름을_알아듣는다(q, want):
+    assert D.find(q) == want
+
+
+@pytest.mark.parametrize('q,want', [
+    ('PER 10배 이하 시총 10조 이상 보여줘', {('per', '<=', 10.0), ('capw', '>=', 1e13)}),
+    ('영업이익 2배 이상 늘어난 미국 대형주', {('op', '>=', 100.0), ('capw', '>=', 1e13)}),
+    ('매출 30% 이상 증가한 시총 5,000억 이하 종목', {('rev', '>=', 30.0), ('capw', '<=', 5e11)}),
+    ('고점 대비 50% 이상 빠진 우량주', {('hi', '<=', -50.0), ('capw', '>=', 1e13)}), ('고점 대비 10% 이내 종목', {('hi', '>=', -10.0)}),
+    ('RS 90 이상 한국 종목', {('RS', '>=', 90.0)}), ('흑자전환한 종목 알려줘', {('turn', '>=', 1.0)})])
+def test_말을_조건으로_바꾼다(q, want):
+    assert set(D.parse(q)['conds']) == want
+    assert D.intent(q, []) == 'screen'
+
+
+def test_개수와_시장과_기간():
+    p = D.parse('1월 상승 예상되는 한국 종목 2개, 미국 종목 1개 골라주세요. 시총 모두 10조 이상')
+    assert p['n'] == {'KR': 2, 'US': 1} and p['h'] == 1 and p['month'] == 1
+    assert D.parse('흑자전환한 종목')['n']['KR'] == 5                 # '전환한 종목'을 '한 종목'으로 읽었다
+    assert D.parse('3개월 들고 갈 미국 주식 추천')['h'] == 3 and D.parse('3개월 들고 갈 미국 주식 추천')['n'] == {'US': 5}
+    assert '배당' in D.parse('배당 많이 주는 종목')['miss']
+
+
+@pytest.mark.parametrize('q', ['RS가 뭐야?', '신고가 종목은 어디서 봐?', '비트코인 추천해줘', '저PER 전략 통했어?', '오늘 강한 테마는?', '환율 지금 얼마야?'])
+def test_고르기가_아닌_질문(q):
+    assert D.intent(q, []) == ''
+
+
+def _rows(block):
+    return re.findall(r'\]\(\?sym=([^)]+)\)', block['md'])
+
+
+def test_선별_결과가_조건을_지킨다():
+    T, _ = D.table()
+    b = D.answer_screen('PER 10배 이하 시총 10조 이상 보여줘', 'screen')
+    s = _rows(b)
+    assert len(s) == 10 and (T.loc[s].per <= 10).all() and (T.loc[s].per > 0).all() and (T.loc[s].capw >= 1e13).all()
+    b = D.answer_screen('1월 상승 예상되는 한국 종목 2개, 미국 종목 1개 골라주세요. 시총 모두 10조 이상', 'pick')
+    s = _rows(b)
+    assert list(T.loc[s].mk).count('KR') <= 2 and list(T.loc[s].mk).count('US') <= 1 and (T.loc[s].capw >= 1e13).all()
+    assert '기본값으로 넣은 조건' in b['md'] and '[조건 통과 후보]' in b['ctx'] and '[과거 확률]' in b['ctx']
+
+
+def _hist():
+    """통과 종목은 60%, 나머지는 40% 오르는 가짜 이력 — 60개월 × 20종목."""
+    r = []
+    for i in range(24240, 24300):
+        for k in range(20):
+            hi = k < 10
+            r.append(dict(mk='KR', sym=f'{k:06d}', i=i, cap=2e13 if k != 19 else 1e11, RS=90 if hi else 10, hi=-5.0, vol=20.0 + k, per=8.0, op=10.0, rev=1.0, roe=1.0,
+                          sm=1.0, sw=70.0, sn=9.0, turn=0, f1=5.0 if (k % 10) < (6 if hi else 4) else -12.0, f3=np.nan, f6=np.nan, f12=np.nan))
+    return D.prep(pd.DataFrame(r))
+
+
+def test_과거_확률을_손계산과_맞춘다():
+    p = D.prob([('capw', '>=', 1e13), ('RS', '>=', 80.0)], 'KR', 1, H=_hist(), rate=1300)
+    assert p['months'] == 60 and p['obs'] == 600 and p['ok']
+    assert p['up'] == pytest.approx(60) and p['base'] == pytest.approx(10 / 19 * 100)      # 시총 조건은 비교 대상에도 건다
+    assert p['dn'] == pytest.approx(40)
+    assert D.prob([('RS', '>=', 99.0)], 'KR', 1, H=_hist(), rate=1300)['obs'] == 0
+    assert not D.prob([('RS', '>=', 80.0)], 'KR', 1, H=_hist().query('i < 24250'), rate=1300)['ok']      # 10개월뿐이면 판단하지 않는다
+
+
+def test_이력을_못_받으면_확률을_지어내지_않는다(monkeypatch):
+    monkeypatch.setattr(D, 'hist', lambda: None)
+    b = D.answer_screen('RS 90 이상 한국 종목', 'screen')
+    assert '아직 받지 못함' in b['md'] and '과거 상승 비율' not in b['md']
+
+
+def test_근거_없는_숫자는_지운다():
+    src = 'PER 4.84배 · 시총 1,029.5조 원 · 코스피 5,177.80 (2026-12-30)'
+    keep, cut = D.check_numbers('- PER은 4.8배입니다 (12월 30일)\n- 목표가는 250,000원입니다\n- 코스피 5,178', src)
+    assert '4.8배' in keep and '5,178' in keep and cut == ['- 목표가는 250,000원입니다']
+
+
+def test_AI가_지어낸_줄은_나가지_않고_표는_남는다(monkeypatch):
+    monkeypatch.setattr(C, '_call', lambda *a: ('후보는 아래와 같습니다.\n내년 수익률은 777% 예상입니다.', 'x'))
+    a, _ = C.ask('RS 90 이상 한국 종목')
+    assert '777' not in a and '| 종목 |' in a and '후보는 아래' in a
+
+
+def test_AI가_막혀도_계산_결과는_답한다():
+    a, m = C.ask('PER 10배 이하 시총 10조 이상 보여줘')
+    assert '| 종목 |' in a and m.startswith('AI 없이')
+
+
+def test_이어서_묻기():
+    h = [('user', '삼성전자랑 SK하이닉스 중 뭐가 더 싸?'), ('assistant', '..')]
+    assert D.find(C.resolve('그럼 둘 중 뭐가 더 나아?', h)) == ['005930', '000660']
+    assert C.resolve('엔비디아 어때?', h) == '엔비디아 어때?'
+    h = [('user', 'PER 10배 이하 한국 종목 보여줘'), ('assistant', '..')]
+    assert set(D.parse(C.resolve('거기서 시총 큰 것만 남겨줘', h))['conds']) == {('per', '<=', 10.0), ('capw', '>=', 1e13)}
+
+
+def test_시황에_지수_이유_환율이_들어간다():
+    t = D.market_text()
+    for w in ('코스피 ', '원/달러', '외국인 순매수', '신용잔고', '이유(기사 종합)', '강한 업종'):
+        assert w in t, w
+    assert len(t) < 9000
+
+
+def test_계산_모듈_판이_맞다():
+    assert C.DATA_VERSION == D.VERSION
+
+
+def test_빈_값은_통과가_아니다():
+    d = pd.DataFrame(dict(per=[5.0, np.nan, -1.0]))
+    assert list(D._mask(d, [('per', '<=', 10.0)], 'KR')) == [True, False, False]
