@@ -184,7 +184,7 @@ def test_kr_weekly_aggregation_is_also_whole_week():
     """한국 패널(_kr)도 groupby 로 주 전체를 집계한다 — 같은 규약인지 코드로 확인."""
     src = (ROOT / 'research' / 'quant_panel.py').read_text(encoding='utf-8')
     assert 'd["week"] = d.Date - pd.to_timedelta(d.Date.dt.weekday, unit="D")' in src, '월요일 라벨이 바뀌었다'
-    agg = re.search(r'w = d\.groupby\(\["Code", "week"\]\)\.agg\((.*?)\)\.reset_index\(\)', src, re.S)
+    agg = re.search(r'return d\.groupby\(\["Code", "week"\]\)\.agg\((.*?)\)\.reset_index\(\)', src, re.S)
     assert agg, 'KR 집계를 못 찾았다'
     for need in ('high=("High", "max")', 'low=("Low", "min")', 'volume=("Volume", "sum")'):
         assert need in agg.group(1), f'KR 주봉에 {need} 가 없다 — 하루치가 들어간다'
