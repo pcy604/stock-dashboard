@@ -647,6 +647,20 @@ def _():
     return not pos, f"양수 {len(pos)}종 {pos[:5]}"
 
 
+@check('AI 질문', '한글 이름을 알아듣고, 골라 준 종목이 조건을 실제로 지키며, 과거 확률 이력이 있는가')
+def _():
+    import chat_data as D
+    bad = [q for q, w in (('엔비디아 어때?', ['NVDA']), ('하이닉스 비싸?', ['000660']), ('애플 PER', ['AAPL'])) if D.find(q) != w]
+    T, _asof = D.table()
+    s = re.findall(r'sym=([^)]+)\)', D.answer_screen('PER 10배 이하 시총 10조 이상 보여줘', 'screen')['md'])
+    r = T.loc[s]
+    if len(s) < 5 or not ((r.per > 0) & (r.per <= 10) & (r.capw >= 1e13)).all():
+        bad.append(f'선별 {s}')
+    h = D.hist()
+    late = h is None and str(D.today()) > '2027-01-15'          # 이력 파일은 quant-panel 이 한 번 돈 뒤부터 있다
+    return not bad and not late, f"선별 {len(s)}종 · 이력 {'없음' if h is None else format(len(h), ',') + '행'}" + (f' · 문제 {bad}' if bad else '')
+
+
 @check('퀀트 백테스트', '주봉 패널이 미국·한국 각 10만 행 이상이고 최신 주가 3주 이내인가 (Release quant-panel)')
 def _():
     i = _j('results/quant_panel_info.json')
