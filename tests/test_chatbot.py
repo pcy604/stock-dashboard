@@ -86,3 +86,21 @@ def test_다_끝난_판에서는_그_문구를_안_단다(tmp_path, monkeypatch)
     got = json.loads(C._exhaustive_ctx())['🔬 연구실(연구 기록)']
     assert not [k for k in got if '다시 재는 중' in k], '두 시장 다 숫자가 있는데 경고를 달았다'
     assert "없다'고 말하지 말 것" not in got['주의'], got['주의']
+
+
+def test_연구실_전략을_물으면_화면의_상위_전략을_준다(monkeypatch):
+    """2027-01-02 차니 제보 — '수익률이 양호하고 MDD 방어도 준수한 전략'에 '사이트 자료에 없습니다'라고 답했다."""
+    import ui_fill as F
+    L = {'meta': {'end': '2026-12-28'}, 'text': ['PER 0~5배', 'ROE 10~20%']}
+    seen = []
+    monkeypatch.setattr(F, 'load', lambda m, b: L)
+    monkeypatch.setattr(F, 'collect', lambda m, b, c, *a, **k: seen.append((m, c, a[4])) or dict(n=10, win=3, **{k: [(1, 2, 1, 0, 0, True)] for k in ('eff', 'ret', 'mdd', 'r3')}))
+    monkeypatch.setattr(F, 'detail', lambda L, a: dict(w=(0, 3, 7, 4), c=35.9, d=-8.9, c5=21.3, c3=31.6, start='2018-01-01', b=(13.4, -31.7)))
+    monkeypatch.setattr(F, 'name', lambda L, k, r: '시험 조건')
+    c = C.context('연구실 백테스팅 결과 중, 가장 수익률이 양호하고 MDD 방어도 준수하게 한 전략은 뭐야?')
+    assert c.startswith('[연구실 전략]') and '시험 조건 | 시총 큰 순 · 20종목 · 고점 대비 -25% | CAGR 35.9% · MDD -8.9%' in c and '여기 자료에는 없음' not in c
+    assert [x[0] for x in seen] == ['KR', 'US']
+    seen.clear()
+    C.context('미국에서 PER 조건 2개 전략 중 수익률 1위')
+    assert seen == [('US', ((0,),), 2)]
+    assert C._lab_ctx('삼성전자 PER 알려줘') == ''
