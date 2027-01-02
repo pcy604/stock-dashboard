@@ -1,11 +1,11 @@
 {
   "factor_ver": "v1",
-  "db_latest_week": "2026-12-21",
-  "exported_week": "2026-12-21",
-  "age_days": 9,
+  "db_latest_week": "2026-12-28",
+  "exported_week": "2026-12-28",
+  "age_days": 5,
   "stale": false,
-  "signals": 6,
+  "signals": 4,
   "excluded": 0,
-  "picks": 6,
-  "generated_at": "2026-12-30 07:05 UTC"
+  "picks": 4,
+  "generated_at": "2027-01-02 02:55 UTC"
 }

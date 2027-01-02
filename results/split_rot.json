@@ -146,18 +146,34 @@
    "syms": 2,
    "tol": 0.1,
    "ver": "v1"
+  },
+  {
+   "asof": "2027-01-02",
+   "remaining": 0,
+   "repair_max": 60,
+   "repaired": [
+    "SITC",
+    "SPWR"
+   ],
+   "repaired_n": 2,
+   "rows": 607,
+   "since": "2018-01-01",
+   "skipped_not_in_universe": 0,
+   "syms": 2,
+   "tol": 0.1,
+   "ver": "v1"
   }
  ],
  "latest": {
-  "asof": "2026-12-30",
+  "asof": "2027-01-02",
   "remaining": 0,
   "repair_max": 60,
   "repaired": [
-   "FFAI",
-   "SITC"
+   "SITC",
+   "SPWR"
   ],
   "repaired_n": 2,
-  "rows": 272,
+  "rows": 607,
   "since": "2018-01-01",
   "skipped_not_in_universe": 0,
   "syms": 2,

@@ -1,5 +1,5 @@
 {
-  "date": "2027-01-01",
+  "date": "2027-01-02",
   "total": 363,
   "kr": 139,
   "us": 224,
@@ -3378,7 +3378,7 @@
       "sym": "CELH",
       "name": "Celsius Holdings, Inc.",
       "market": "US",
-      "marcap": 7996504831,
+      "marcap": 7997757402,
       "status": "흑자전환완료",
       "basis": "영업이익",
       "op": [
