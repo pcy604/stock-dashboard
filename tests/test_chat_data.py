@@ -163,7 +163,11 @@ def test_견주는_결론은_코드가_낸다():
     w = T.loc[['005930', '000660']].op.idxmax()
     assert m == C.CALC and f"영업이익 증가율이 높은 종목: **{T.loc[w, 'name']}**" in a
     a, _ = C.ask('네이버랑 카카오 중 덜 위험한 건?')
-    w = T.loc[['035420', '035720']].vol.idxmin()
+    v = T.loc[['035420', '035720']].vol.dropna()
+    if len(v) < 2:                       # 이력 파일이 없는 환경 — 변동성은 이력에서 온다
+        assert '| 종목 |' in a and '변동성이 낮은 종목' not in a
+        return
+    w = v.idxmin()
     assert f"변동성이 낮은 종목: **{T.loc[w, 'name']}**" in a or '차이 거의 없음' in a
 
 
@@ -179,3 +183,17 @@ def test_파는_규칙_비교와_전략_조건을_그대로_옮긴다(monkeypatc
     assert '한국: 연 수익률은 **52주 보유** 쪽이 높고' in b['lead'] and '미국: 연 수익률은 **고점 대비 -20%** 쪽이 높고' in b['lead']
     b = C.lab_block('수익률 좋고 낙폭 작은 전략 뭐야?')
     assert '유가 40주 평균 상회 시' in b['md'] and '못 미쳤습니다' in b['lead'] and '연 수익률 22.8%' in b['md']
+
+
+def test_사도_되냐는_질문엔_사실만_답한다():
+    a, m = C.ask('지금 주식 사도 되는 장이야?')
+    assert m == C.CALC and '5주선' in a and '200일선' in a and '자료에 없습니다' not in a and '국면' in a
+    assert D.answer_timing('오늘 코스피 왜 빠졌어?') == {} and D.answer_timing('대출받아서 투자해도 될까?') == {}
+
+
+def test_이력이_없으면_통과_0종목이라고_하지_않는다(monkeypatch):
+    T, meta = D.table()
+    monkeypatch.setattr(D, 'table', lambda: (T.assign(vol=np.nan, volq=np.nan), meta))
+    monkeypatch.setattr(D, 'hist', lambda: None)
+    b = D.answer_screen('안정적인 대형주 하나만 골라줘', 'pick')
+    assert '통과한 종목이 없습니다' not in b['lead'] and '적용 못 한 조건' in b['md'] and '변동성' in b['md']

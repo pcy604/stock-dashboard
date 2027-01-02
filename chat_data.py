@@ -19,7 +19,7 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSION = '2027-01-02f'
+VERSION = '2027-01-02g'
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HIST_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/chat_hist.parquet'
 TTL = 3600
@@ -564,6 +564,13 @@ def md_table(rows, cols, month=None) -> str:
 def answer_screen(q: str, kind: str) -> dict:
     """조건으로 찾기·확률로 고르기 → {md(화면에 그대로 붙는 표), ctx(AI 가 설명할 재료), lead(AI 가 없을 때 첫 줄)}."""
     p = parse(q)
+    d0, _ = table()                                   # 변동성·ROE 는 이력 파일에서 온다 — 못 받았으면 '통과 0종목'이 아니라 '적용 못 함'이다
+    gone = [c for c in p['conds'] if c[0] in ('volq', 'roe') and d0[c[0]].notna().sum() == 0]
+    if gone:
+        p['conds'] = [c for c in p['conds'] if c not in gone]
+        p['miss'] += [cond_txt(c) + '(자료를 아직 받지 못함)' for c in gone]
+        if p['sort'] in ('volq', 'roe'):
+            p['sort'], p['asc'] = 'capw', False
     auto = defaults(p, q) if kind == 'pick' else []
     conds = p['conds'] + auto
     R = screen(p, auto)
@@ -687,7 +694,7 @@ def stock_text(sym: str, month=None, h=1, full=True) -> str:
          f"- RS {_f(r.RS)} (같은 시장 상위 {max(1, 100 - int(r.RS)) if r.RS == r.RS else '-'}%) · 52주 고점 대비 {_f(r.hi, 1, True)}% · 1개월 {_f(r.r1, 1, True)}% · 3개월 {_f(r.ret_3m, 1, True)}% · 12개월 {_f(r.ret_12m, 1, True)}%",
          f"- 최근 분기({r.qend or '-'}) 전년 대비: 매출 {_f(r.rev, 1, True)}% · 영업익 {_f(r.op, 1, True)}%",
          f"- PER(최근 4분기 이익 기준) {'적자라 계산 안 함' if r.loss else _f(r.per, 1) + '배'}" + (f" · ROE {_f(r.roe)}%" if r.roe == r.roe else ''),
-         f"- 변동성(최근 26주, 연율) {_f(r.vol)}% — 같은 시장에서 낮은 쪽부터 {_f(r.volq)}% 자리(100%에 가까울수록 많이 출렁임)"]
+         f"- 변동성(최근 26주, 연율) {_f(r.vol)}% — 같은 시장에서 낮은 쪽부터 {_f(r.volq)}% 자리(100%에 가까울수록 많이 출렁임)" if r.vol == r.vol else '- 변동성: 자료를 아직 받지 못함']
     if r.sn == r.sn:
         L.append(f"- 과거 {month}월: 평균 {_f(r.sm, 1, True)}% · 오른 해 {_f(r.sw)}% ({_f(r.sn)}년)")
     if r.sec and r.RS == r.RS:
@@ -743,6 +750,24 @@ def _cons():
 
 
 # ── 시황 ───────────────────────────────────────────────────────────────
+TIMING = re.compile(r'(?:사도|들어가도|투자해도|매수해도|시작해도) ?(?:돼|되|될|괜찮)|(?:살|투자할|들어갈) ?(?:때|만한 ?장|타이밍)')
+
+
+def answer_timing(q: str) -> dict:
+    """'지금 주식 사도 되는 장이야?' — 사라 마라 대신 판단에 쓸 사실만. AI 는 '자료에 없습니다'로 피했다(2027-01-02)."""
+    if not TIMING.search(q) or re.search(r'코인|부동산|(?<!지)금(?:을|은|에)? |대출|빚|전 ?재산', q):
+        return {}
+    m = _j('results/macro.json') or {}
+    ph, w = m.get('phase') or {}, m.get('flow') or {}
+    o = ['- 지수: ' + gate_txt(['KR', 'US'])]
+    if ph.get('name'):
+        o.append(f"- 시장 국면: {ph['name']}({ph.get('stage')}, {ph.get('since')}부터) · 금리 방향 {ph.get('rate_dir')} · 물가 {ph.get('infl')} · 실적 {ph.get('growth')} ({m.get('asof')})")
+    if w.get('word'):
+        o.append(f"- 돈의 흐름: {w['word']} ({m.get('asof')})")
+    o += ['- ' + re.sub(r'^\[수급\] ', '', x) for x in market_text().split('\n') if x.startswith('[수급]')]
+    return dict(lead='사도 된다, 안 된다는 답하지 않습니다. 판단에 쓸 지금의 시장 상태입니다.', md='\n'.join(o) + '\n\n*자세히: 🏠 종합 · 🌍 매크로*', ctx='', final=True)
+
+
 def market_text() -> str:
     """시황 리포트를 문장으로 — 통째로 넣던 때는 글자 수에 잘려 지수 등락·이유·환율이 빠졌다(2027-01-02)."""
     rep = _report()

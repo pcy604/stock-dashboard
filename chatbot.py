@@ -16,14 +16,14 @@ import os
 import re
 import time
 
-VERSION = '2027-01-02f'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
+VERSION = '2027-01-02g'                     # dashboard._chat_box 의 값과 같아야 함 — 클라우드 옛 모듈 재적재
 BASE = os.path.dirname(os.path.abspath(__file__))
 MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"]     # 무료 한도는 모델별 — Lite 가 넓다
 GROQ_MODEL = "llama-3.3-70b-versatile"
 SESSION_LIMIT = 15
 LAST: dict = {}
 CALC = "사이트 계산"                          # AI 를 쓰지 않은 답의 표시
-DATA_VERSION = '2027-01-02f'                # chat_data.VERSION 과 같아야 함
+DATA_VERSION = '2027-01-02g'                # chat_data.VERSION 과 같아야 함
 
 PROMPT = """너는 'STOCK DASHBOARD' 사이트의 AI 도우미다. 아래 [자료]만 근거로 한국어로 답한다.
 규칙
@@ -203,7 +203,7 @@ def answer_block(q: str, lab: str | None = None) -> dict:
         D = _data()
         syms = D.find(q)
         k = D.intent(q, syms)
-        return D.answer_compare(syms, q) if k == "compare" else D.answer_screen(q, k) if k in ("screen", "pick") else {} if syms else lab_block(q, lab)
+        return D.answer_compare(syms, q) if k == "compare" else D.answer_screen(q, k) if k in ("screen", "pick") else {} if syms else lab_block(q, lab) or D.answer_timing(q)
     except Exception as e:
         print("answer_block:", type(e).__name__, str(e)[:160])
         return {}
