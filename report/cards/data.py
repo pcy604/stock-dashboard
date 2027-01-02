@@ -74,7 +74,8 @@ def best(m: str, band: str, rep: str | None = None) -> list:
     if rep:
         z = json.load(open(f'{rep}/{m}.json'))
         assert z['ver'] == F.ver(m) and z['done'] == z['total'], '반복성 계산을 다시 해야 한다'
-        o.append(dict(one(m, band, pick(L, *z['top'][0][4]), '반복성 1위'), pool=z['total']))
+        tie = [pick(L, *t[4]) for t in z['top'] if t[0] == z['top'][0][0]]        # 이긴 해가 같으면 낙폭이 얕은 전략
+        o.append(dict(one(m, band, max(tie, key=lambda a: a[1]), '반복성 1위'), pool=z['total'], tie=len(tie)))
     return [dict(n=int(R['n']), win=int(R['win'])), *o]
 
 
