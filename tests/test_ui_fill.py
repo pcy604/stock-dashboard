@@ -172,3 +172,16 @@ def test_연도_구간의_수익률은_두_해의_끝_자산_차이다(lab, monk
     monkeypatch.setattr(F, '_years', lambda *a: Y)
     x = F.collect.__wrapped__('KR', 'b0', (), 'AND', (), (), (), 2, (), None, (None, None, 0), yr=(2022, 2023))
     assert x['n'] == 0 or all(abs(a[0] - v[0]) < .06 for a in x['ret'])
+
+
+def test_매매_규칙_조건과_성과_기준은_해당_전략만_남긴다(lab):
+    f = lambda **k: F.collect.__wrapped__('KR', 'b0', (), 'AND', (), (), (), 0, (), None, k.pop('lim', (None, None, 0)), **k)
+    L = F.load('KR', 'b0')
+    a, r = f(), tuple(i for i, t in enumerate(L['meta']['it']) if t[0] == 'R')
+    b = f(must=(r,))
+    has = lambda x: any(int(i) in r for S in L['src'] if S['k'] == x[2] for i in S['P'][x[3]])
+    assert a['n'] > b['n'] == len([1 for x in a['ret'] if has(x)]) and all(has(x) for x in b['ret'])
+    x = f(lim=(None, None, 0, 5))
+    assert all(v[0] >= F.detail(L, v)['b'][0] + 5 for v in x['ret']) and x['n'] == len([1 for v in a['ret'] if v[0] >= F.detail(L, v)['b'][0] + 5])
+    y = f(lim=(None, None, 0, None, 1.))
+    assert all(v[0] >= -v[1] for v in y['ret']) and y['n'] == len([1 for v in a['ret'] if v[0] >= -v[1]])
