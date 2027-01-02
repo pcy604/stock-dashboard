@@ -1,0 +1,28 @@
+name: lab-fill174
+run-name: '미국 빠졌던 종목의 과거 만들기'
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-fill174.yml']
+permissions: {contents: read}
+jobs:
+  hist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env: {PYTHONUNBUFFERED: '1', PYTHONIOENCODING: utf-8, GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', SEC_CONTACT: '${{ secrets.SEC_CONTACT }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/checkout@v4
+        with: {path: br}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -q -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with: {path: data/leaders_cache, key: leaders-cache-none, restore-keys: leaders-cache-}
+      - uses: actions/cache/restore@v4
+        with: {path: data/market.db, key: marketdb-none, restore-keys: marketdb-}
+      - run: if [ ! -f data/market.db ]; then gh release download market-db -p market.db.gz -D data --clobber; gunzip -f data/market.db.gz; fi; ls data/leaders_cache | wc -l
+      - run: cp br/research/lab_rules/fill174/hist.py _h.py && python -W ignore _h.py
+      - uses: actions/upload-artifact@v4
+        with: {name: us174, path: o/us174.parquet, retention-days: 30}
