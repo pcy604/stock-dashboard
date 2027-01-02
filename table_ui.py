@@ -152,7 +152,7 @@ def _bg(d: float, scale: float) -> str:
     return f'background-color: rgba({r},{g},{b},{a:.3f})'
 
 
-LIVE = {GREEN: (37, 99, 235), RED: (234, 138, 0)}          # 아직 확정되지 않은 행(보유 중) — 이익 파랑, 손실 주황
+LIVE = {GREEN: (139, 63, 217), RED: (234, 138, 0)}          # 아직 확정되지 않은 행(보유 중) — 이익 보라, 손실 주황
 
 
 def live_bg(css: str) -> str:
