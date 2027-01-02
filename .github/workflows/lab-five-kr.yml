@@ -5,7 +5,7 @@ on:
     branches: [claude/lab-rules-run]
     paths: ['.github/workflows/lab-five-kr.yml']
 permissions: {contents: write, actions: read}
-env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', Q: /home/runner/w/q, T: '${{ github.workspace }}/research/lab_rules', CLEAN: '1', M: KR, IN: '53110468858', QR: '53082109697', ID: '${{ github.run_id }}', NUMBA_NUM_THREADS: '4', NS: '20'}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', Q: /home/runner/w/q, T: '${{ github.workspace }}/research/lab_rules', CLEAN: '1', M: KR, IN: '53303122995', QR: '53082109697', ID: '${{ github.run_id }}', NUMBA_NUM_THREADS: '4', NS: '20'}
 jobs:
   seed5:
     runs-on: ubuntu-latest
