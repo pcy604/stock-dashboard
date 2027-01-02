@@ -438,7 +438,7 @@ def _hover(L: dict, a: tuple) -> str:
 
 @st.cache_data(ttl=3600, show_spinner=False, max_entries=12)
 def _deal(m: str, band: str, ver_: str, items: tuple, orr: bool, w: tuple, s0: int):
-    """전략 하나를 다시 돌린 (매매 내역, 자산, 지수, 보유 종목). 자료를 받지 못하면 예외 — 실패는 기억하지 않는다."""
+    """전략 하나를 다시 돌린 (매매 내역, 자산, 지수, 보유 종목, 종목별 매수~매도). 자료를 받지 못하면 예외 — 실패는 기억하지 않는다."""
     import fill_deals as FD
     d = fetch(m, 'deal1' if band else 'deal0', DEAL)
     if not d:
@@ -448,12 +448,11 @@ def _deal(m: str, band: str, ver_: str, items: tuple, orr: bool, w: tuple, s0: i
 
 def _deals(U, L: dict, m: str, a: tuple, at: str):
     import table_ui
-    import ui_quant as UQ
     S = next(s for s in L['src'] if s['k'] == a[2])
     it = tuple(tuple(L['meta']['it'][int(i)]) for i in S['P'][a[3]] if i >= 0)
     try:
         with st.spinner('매매 내역을 계산하는 중입니다'):
-            T, eq, bm, H = _deal(m, L['meta'].get('band') or '', ver(m), it, bool(S['orr'][a[3]]), tuple(int(x) for x in S['W'][a[4]]), int(S['s'][a[3]]))
+            T, eq, bm, H, G = _deal(m, L['meta'].get('band') or '', ver(m), it, bool(S['orr'][a[3]]), tuple(int(x) for x in S['W'][a[4]]), int(S['s'][a[3]]))
     except Exception as e:
         return st.warning(str(e) if isinstance(e, (OSError, ValueError)) and str(e) else f'매매 내역을 계산하지 못했습니다 — {type(e).__name__}')
     src = lambda t: lambda _, asof=None: table_ui.src('수시 편입 방식 백테스트 · ' + t, asof)
@@ -461,7 +460,21 @@ def _deals(U, L: dict, m: str, a: tuple, at: str):
     st.markdown('**백테스트 매매 내역**' + (' · 첫 번째 시작 시점 기준' if a[2] >= 3 else ''))
     if not len(T):
         return st.caption('매매가 없습니다.')
-    UQ._trades(T, eq, m, src('수익률은 거래 비용 차감 전'), key=f'fill_deal_{at}_{m}')
+    cur = '원' if m == 'KR' else '달러'
+    hold = G['사유'] == '보유 중'
+    V = pd.DataFrame({'종목': G['종목'], '코드': G['코드'], '첫 매수 주': G['매수 주'], f'매수가({cur})': G['매수가'], '비중(%)': G['비중'], '첫 매수액': G['매수'],
+                      '횟수': G['추가 횟수'], '추가 매수액': G['추가'], '매도 주': G['매도 주'].mask(hold, '보유 중'), f'매도가({cur})': G['매도가'], '회수·평가액': G['회수'], '사유': G['사유'].mask(hold, '-'),
+                      '보유 주수': G['주수'], '손익': G['손익'], '수익률(%)': G['수익률']})
+    if not V['횟수'].any():                                  # 추가 매수가 없는 전략은 빈 칸을 늘어놓지 않는다
+        V = V.drop(columns=['횟수', '추가 매수액'])
+    f1, f2 = (st.column_config.NumberColumn(format=x) for x in ('%.1f', '%,.0f' if m == 'KR' else '%,.2f'))
+    src('금액은 시작 자산 100 기준 · 거래 비용 차감 후')(None, asof=str(eq.index[-1].date()))
+    st.dataframe(V, hide_index=True, height=min(460, 90 + 30 * len(V)), key=f'fill_deal_{at}_{m}', groups=DEAL_HEAD,
+                 column_config={**{c: f1 for c in ('비중(%)', '첫 매수액', '추가 매수액', '회수·평가액', '손익', '수익률(%)')}, f'매수가({cur})': f2, f'매도가({cur})': f2})
+    st.download_button('⬇ 매매 내역 CSV', T.to_csv(index=False).encode('utf-8-sig'), f'trades_{m}.csv', 'text/csv', key=f'fill_deal_{at}_{m}_csv')
+    d = G[~hold]
+    st.caption(f"매도 {len(d):,}건 중 이익 {int((d['손익'] > 0).sum()):,}건 · 실현 손익 {d['손익'].sum():+,.1f} · 보유 중 평가 손익 {G['손익'][hold].sum():+,.1f} · "
+               f"추가 매수 {int(G['추가 횟수'].sum()):,}회. 금액은 시작 자산을 100으로 둔 값이며, 100만원으로 시작했다면 단위는 만원입니다. 비중은 첫 매수 시점의 자산 대비 값입니다. 가격은 분할·증자·감자를 반영한 수정주가입니다.")
 
 
 def _card(U, L: dict, m: str, a: tuple, at: str = 'dot'):
@@ -487,6 +500,8 @@ def _row(ev, keep: list):
     return keep[at[0]] if at and at[0] < len(keep) else None
 
 
+DEAL_HEAD = {'매수': ('첫 매수 주', '매수가(원)', '매수가(달러)', '비중(%)', '첫 매수액'), '추가 매수(불타기)': ('횟수', '추가 매수액'),
+             '매도': ('매도 주', '매도가(원)', '매도가(달러)', '회수·평가액', '사유', '보유 주수'), '결과': ('손익', '수익률(%)')}
 #   묶음 이름에는 모든 전략에 똑같은 규칙을, 열에는 전략마다 다른 것을 적는다
 HEAD = {'전략': ('시장', '부문', '조건 수', '조건'), '성과(연 %)': ('CAGR(%)', 'MDD(%)', '최근5년(%)', '최근3년(%)'),
         '편입 — 주봉 종가로 판정, 다음 주 시가에 빈자리만 매수': ('편입 순서', '종목 수', '비중(%)', '비중 조정'), '매도 — 종목별로 판정, 전량 매도': ('매도 규칙', '판정 기준', '매도 시점', '매도(건)'),

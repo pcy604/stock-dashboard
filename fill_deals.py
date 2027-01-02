@@ -79,8 +79,8 @@ def _lock(d, stop):
     return float(d[-1, 3])
 
 
-def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None) -> tuple:
-    """(매매 기록, 주마다의 자산). s0 주 전에는 사지 않는다. held 를 주면 주마다의 보유 종목을 거기에 적는다."""
+def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None, trip: list | None = None) -> tuple:
+    """(매매 기록, 주마다의 자산). s0 주 전에는 사지 않는다. held 를 주면 주마다의 보유 종목을, trip 을 주면 종목마다 처음 산 때부터 다 판 때까지를 한 줄씩 적는다."""
     od, D, W, N, st_, cost = X.od[r[0]], X.D, X.W, X.N, X.st, X.meta['cost']
     S = len(st_)
     nmax, gs, ga, tr, mh, cd = CNT[r[1]], r[4], r[5], TRAIL[r[7]], HOLD[r[9]], COOL[r[10]]
@@ -111,6 +111,12 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None) -
     def put(t, j, side, px, w, why, ret=None):
         log.append(dict(날짜=D[t], 종목=X.meta['name'][j], 코드=X.meta['sym'][j], 구분=side, 가격=px, 금액비중=round(w * 100, 2), 사유=why, 수익률=None if ret is None else round(ret * 100, 1)))
 
+    book = {}                                                # 지금 들고 있는 종목의 한 줄. 금액은 처음 자산 = 1
+
+    def sold(t, j, px, got, why):
+        b = book.pop(j)
+        trip.append({**b, '매도 주': D[t], '매도가': px, '회수': got, '사유': why, '주수': t - b.pop('t')})
+
     for t in range(W):
         need = sum(aw[j] for j in picks if act.get(j, (0,))[0] >= 3 and q(j)[0][t] > 0)
         for j in [j for j in pos if act.get(j, (0,))[0] == 1]:
@@ -118,6 +124,8 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None) -
             if p > 0:
                 cash += x[0] * p * (1 - cost)
                 put(t, j, '매도', p, x[0] * p / Ep, act[j][1], p / x[1] - 1)
+                if trip is not None:
+                    sold(t, j, p, x[0] * p * (1 - cost), act[j][1])
                 del pos[j], act[j]
                 cool[j] = t + cd
         need *= Ep * (1 + cost)
@@ -141,6 +149,12 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None) -
                     x[7] += ph == 5
                 else:
                     pos[j] = [amt / p, p, p, p, 0., tw[j], t, 0]
+                if trip is not None:
+                    if ph == 5:
+                        book[j]['추가'] += amt * (1 + cost)
+                        book[j]['추가 횟수'] += 1
+                    else:
+                        book[j] = {'t': t, '종목': X.meta['name'][j], '코드': X.meta['sym'][j], '매수 주': D[t], '매수가': p, '매수': amt * (1 + cost), '비중': amt / Ep * 100, '추가': 0., '추가 횟수': 0}
                 put(t, j, '불타기' if ph == 5 else '매수', p, amt / Ep, '상승 시 추가 매수' if ph == 5 else '조건 충족')
         picks, v = [], cash
         for j in list(pos):
@@ -163,6 +177,8 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None) -
             cash += x[0] * p * (1 - cost)
             v += x[0] * p * (1 - cost)
             put(t, j, '매도', p, x[0] * p / Ep, why, p / x[1] - 1)
+            if trip is not None:
+                sold(t, j, p, x[0] * p * (1 - cost), why)
             del pos[j]
             act.pop(j, None)
             if why == sn:
@@ -218,6 +234,10 @@ def run(X: Data, bits: np.ndarray, r: list, s0: int, held: list | None = None) -
             n += 1
             if n >= room:
                 break
+    if trip is not None:                                     # 아직 팔지 않은 종목은 마지막 주 값으로(매도 비용은 아직 내지 않았다)
+        for j in list(book):
+            f = q(j)[3][W - 1]
+            sold(W - 1, j, f, pos[j][0] * f, '보유 중')
     return log, eq
 
 
@@ -227,16 +247,24 @@ def score(eq: np.ndarray, s0: int) -> tuple:
     return ((e[-1] / e[0]) ** (PY / (len(e) - 1)) - 1) * 100, float((e / np.maximum.accumulate(e) - 1).min() * 100)
 
 
-def deals(X: Data, items: list, orr: bool, way, s0: int, band: str = '', held: list | None = None) -> tuple:
+def deals(X: Data, items: list, orr: bool, way, s0: int, band: str = '', held: list | None = None, trip: list | None = None) -> tuple:
     bits, r = rule(X, items, orr, way, band)
-    T, eq = run(X, bits, r, s0, held)
+    T, eq = run(X, bits, r, s0, held, trip)
     return pd.DataFrame(T, columns=['날짜', '종목', '코드', '구분', '가격', '금액비중', '사유', '수익률']), pd.Series(eq[s0:], index=pd.to_datetime(X.D[s0:])), score(eq, s0)
 
 
 def view(X: Data, items: list, orr: bool, way, s0: int, band: str = '') -> tuple:
-    """화면용 (매매 내역, 자산, 같은 주의 지수, 주마다의 보유 종목)."""
-    h = []
-    T, eq, _ = deals(X, items, orr, way, s0, band, h)
+    """화면용 (매매 내역, 자산, 같은 주의 지수, 주마다의 보유 종목, 종목별 처음 매수~매도). 마지막 표의 금액은 시작 자산 = 100."""
+    h, g = [], []
+    T, eq, _ = deals(X, items, orr, way, s0, band, h, g)
     H = pd.DataFrame(h, columns=['주', '종목', '코드', '비중', '수익률', '산 주'])
     H['주'] = pd.to_datetime(H['주'])
-    return T, eq, pd.Series(np.asarray(X.ix, float)[s0:], index=eq.index), H
+    return T, eq, pd.Series(np.asarray(X.ix, float)[s0:], index=eq.index), H, trips(g)
+
+
+def trips(g: list) -> pd.DataFrame:
+    G = pd.DataFrame(g, columns=['종목', '코드', '매수 주', '매수가', '매수', '비중', '추가', '추가 횟수', '매도 주', '매도가', '회수', '사유', '주수'])
+    G[['매수', '추가', '회수']] *= 100
+    G['손익'] = G['회수'] - G['매수'] - G['추가']
+    G['수익률'] = G['손익'] / (G['매수'] + G['추가']) * 100
+    return G.sort_values(['매도 주', '매수 주'], ascending=False, kind='stable').reset_index(drop=True)

@@ -87,10 +87,25 @@ def test_날짜별_보유_종목은_매매_기록과_맞는다(tmp_path):
     O, L = C * .99, C * .96
     X, *_ = make(tmp_path, *(x.astype('float32') for x in (O, C, L)), [g.random((W, N)) < .3])
     X.ix = np.linspace(100, 200, W)
-    T, eq, bm, H = F.view(X, [('C', 0, 0)], False, (0, 2, 7, 3), 10)
+    T, eq, bm, H, G = F.view(X, [('C', 0, 0)], False, (0, 2, 7, 3), 10)
     assert len(bm) == len(eq) and bm.iloc[-1] == 200 and len(H)
     for t in eq.index[::9]:
         b = T[pd.to_datetime(T['날짜']) <= t]
         n = b['구분'].map({'매수': 1, '매도': -1}).groupby(b['코드']).sum()
         h = H[H['주'] == t]
         assert set(n[n > 0].index) == set(h['코드']) and h['비중'].sum() <= 100.01 and len(h) <= 10
+
+
+def test_종목별_손익을_모두_더하면_자산_증가분이다(tmp_path):
+    """처음 매수부터 매도까지 한 줄(2027-01-02 차니 "이걸로 돈을 얼마나 벌었는지 알기가 어렵네") — 추가 매수·시장 조건 매도가 있어도 남거나 빠지는 돈이 없어야 한다."""
+    g = np.random.default_rng(8)
+    W, N = 140, 40
+    C = np.exp(np.cumsum(g.normal(.004, .06, (W, N)), 0)) * 10
+    X, *_ = make(tmp_path, *(x.astype('float32') for x in (C * .99, C, C * .96)), [g.random((W, N)) < .3], g.random((5, W)) < .1)
+    X.ix = np.ones(W)
+    for items in ([('C', 0, 0)], [('C', 0, 0), ('R', 11, 1)], [('C', 0, 0), ('S', 4, 3)]):
+        for way in ((0, 2, 7, 3), (1, 2, 9, 3)):
+            T, eq, _, H, G = F.view(X, items, False, way, 10)
+            assert abs(G['손익'].sum() - (eq.iloc[-1] - 1) * 100) < 1e-6
+            assert (G['사유'] != '보유 중').sum() == (T['구분'] == '매도').sum() and G['추가 횟수'].sum() == (T['구분'] == '불타기').sum() and (G['사유'] == '보유 중').sum() == (H['주'] == eq.index[-1]).sum()
+    assert F.view(X, [('C', 0, 0), ('R', 11, 1)], False, (0, 2, 7, 3), 10)[4]['추가'].sum() > 0
