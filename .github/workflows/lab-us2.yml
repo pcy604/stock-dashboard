@@ -1,0 +1,89 @@
+# 미국 빠졌던 종목을 채운 표(lab_panel_US2)로 조건 3개·4개 조합을 처음부터 다시 잰다(2027-01-02). IN = 그 표로 조건 1·2개를 잰 주간 작업. 이 파일을 고쳐 올릴 때만 돈다.
+name: lab-us2
+on:
+  push:
+    branches: [claude/lab-rules-run]
+    paths: ['.github/workflows/lab-us2.yml']
+permissions: {contents: write, actions: read}
+env: {GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', Q: /home/runner/w/q, CLEAN: '1', M: US, NS: '40', NS3: '40', IN: '53282179220', OLD: '53273160854'}
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy
+      - run: |
+          set -eo pipefail; for i in $(seq 180); do n=$(gh api "repos/$GH_REPO/actions/runs/$IN/artifacts?per_page=100" -q '.artifacts[].name' | grep -c '^s_US_all$\|^L0_US$' || true); [ "$n" -ge 2 ] && break; sleep 60; done
+          for i in 1 2 3; do gh run download $IN -n s_US_all -D n && break; sleep 20; done; for i in 1 2 3; do gh run download $OLD -n s_US_all -D o && break; sleep 20; done
+          python -W ignore research/lab_rules/fill174/seed2.py n/*.zip o/*.zip seed.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: seed, path: seed.npz, retention-days: 30}
+  tri:
+    needs: seed
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix: {s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39]}
+    env: {SEEDS: '1'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; T=$GITHUB_WORKSPACE/research/lab_rules/tri; mkdir -p $Q; cd /home/runner/w
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_US -D $Q && break; sleep 30; done; for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -n seed -D sd && break; sleep 30; done
+          python -u -W ignore $T/run3.py ${{ matrix.s }} $NS sd/seed.npz || python -u -W ignore $T/run3.py ${{ matrix.s }} $NS sd/seed.npz
+      - uses: actions/upload-artifact@v4
+        with: {name: 's3_US_${{ matrix.s }}', path: '/home/runner/w/?3_*', retention-days: 30, overwrite: true}
+  quad:
+    needs: tri
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix: {s: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; W=/home/runner/w; T=$GITHUB_WORKSPACE/research/lab_rules/tri; mkdir -p $Q; cd $W
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_US -D $Q && break; sleep 30; done
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "s3_US_*" -D $W/s && break; rm -rf $W/s; sleep 30; done
+          python -u -W ignore $T/run4.py ${{ matrix.s }} 96 $W/s || python -u -W ignore $T/run4.py ${{ matrix.s }} 96 $W/s
+      - uses: actions/upload-artifact@v4
+        with: {name: 't4_US_${{ matrix.s }}', path: '/home/runner/w/t3_*', retention-days: 30, overwrite: true}
+  fin3:
+    needs: tri
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env: {FD: us2_tri, N: '40', PT: s3_US_*, NUMBA_NUM_THREADS: '4'}
+    steps: &fs
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy numba && break; sleep 20; done
+      - run: |
+          set -eo pipefail; W=/home/runner/w; T=$GITHUB_WORKSPACE/research/lab_rules/tri; O=$GITHUB_WORKSPACE/research/lab_rules/out/$FD; mkdir -p $Q $W/t $O
+          for i in 1 2 3 4 5; do gh run download $IN -n L0_US -D $Q && break; sleep 30; done; cp $Q/S_US.* $T/
+          for i in 1 2 3 4 5; do gh run download ${{ github.run_id }} -p "$PT" -D $W/t && break; rm -rf $W/t; sleep 30; done
+          cd $W; python -u -W ignore $T/fin3.py $W/t $N $O
+          python -W ignore $T/t3k.py | grep -v ' 항목 ' > $O/t3k_$M.txt
+          for k in 0 1 2; do NUMBA_NUM_THREADS=1 python -W ignore $T/k6.py $k > k$k.txt 2>&1 & done; wait; cat k?.txt | grep '새 시작' > $O/k6_$M.txt || true; grep -h Error k?.txt && exit 1; wc -l $O/*.txt
+      - run: |
+          git config user.name github-actions; git config user.email actions@github.com; git add research/lab_rules/out/$FD; git commit -m "요약: 미국 채운 표 $FD"
+          for i in 1 2 3 4 5 6; do git pull --rebase && git push && exit 0; sleep 10; done; exit 1
+  fin4:
+    needs: quad
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env: {FD: us2_quad, N: '96', PT: t4_US_*, NUMBA_NUM_THREADS: '4'}
+    steps: *fs
