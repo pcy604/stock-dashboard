@@ -27,9 +27,7 @@ def draw(rng, U, X, mk, plan):
     T = U._shared()['tried']
     T = T[T['market'] == mk]
     facs = sorted({x.rpartition(':')[0] for u in T.loc[T['tag'] == '1b', 'uid'] for x in [u.split('|')[-1]]})
-    s, d = {'exh_way': '정기 교체', 'fill_mkt': U.MK[mk] if rng.random() < .8 else '전체'}, []
-    if s['fill_mkt'] == '전체':
-        d.append('(시장 전체)')
+    s, d = {'exh_way': '정기 교체', 'fill_mkt': U.MK[mk]}, []
     n = rng.choice([0, 1, 1, 2, 2, 2, 2, 3, 3, 4, 6])
     for f in rng.sample(facs, n):
         s[f'exh_v|f|{f}'] = True
@@ -60,7 +58,7 @@ def draw(rng, U, X, mk, plan):
         ys = U._year_span()[mk]
         s['exh_per'] = tuple(sorted(rng.sample(ys, 2)))
         d.append('%d~%d년' % s['exh_per'])
-    if s['fill_mkt'] != '전체' and rng.random() < .5:                # 상장 시장 하나로 좁혀 계산
+    if rng.random() < .5:                # 상장 시장 하나로 좁혀 계산
         s[f'exh_board_{mk}'] = b = rng.choice(list(U.BOARDS[mk]))
         d.append(f'({U.BOARDS[mk][b]}만)')
     return s, ' + '.join(d)

@@ -130,7 +130,7 @@ def test_두_시장의_마지막_주가_다르면_나눠_적는다():
 
 
 def test_표만_보고_사고파는_규칙을_알_수_있다(lab):
-    x = F._line(lab, 'KR', (30., -20., 2, 2, 1, True), 부문='종합')
+    x = F._line(lab, 'KR', (30., -20., 2, 2, 1, True), **{'선택 기간(%)': 1., '기간 지수(%)': 1.})
     assert set(x) == {c for v in F.HEAD.values() for c in v}              # 모든 열이 묶음 머리행 아래에 있다
     assert (x['종목 수'], x['비중(%)'], x['비중 조정'], x['매도 규칙'], x['판정 기준'], x['매도 시점']) == (20, 5., '없음', '52주 보유', '매수 후 52주', '다음 주 시가')
     y = F._line(lab, 'KR', (12., -30., 1, 0, 0, True))
@@ -151,4 +151,24 @@ def test_팩터를_둘_고르면_빠짐없이_하나씩_나온다():
 def test_필터는_한_곳에서만_고른다():
     """2027-01-02 차니 "이 페이지 내의 항목을 한 필터에서" — 팩터를 고르는 곳이 둘이면 서로 어긋난다."""
     s = open('ui_fill.py', encoding='utf-8').read()
-    assert s.count("key='fill_fs'") == 1 and 'fillv|' not in s and s.count("key='fill_combo'") == 1 and 'popover' not in s
+    assert "'fill_fs'" not in s and s.count("key='fill_combo'") == 1 and 'popover' not in s and '부문별 1위' not in s
+
+
+def test_시장_신호는_이름과_값으로_나뉜다():
+    assert F.sig_name('지수 20주선 아래') == ('지수 이동평균선', '20주선 아래') and F.sig_name('VIX 20 이상') == ('VIX', '20 이상') and F.sig_name('VIX 5주 평균 위') == ('VIX', '5주 평균 위')
+    assert F.sig_name('미국 10년 금리 40주 평균 아래') == ('미국 10년 금리', '40주 평균 아래') and F.sig_name('장단기 금리 역전') == ('장단기 금리', '역전')
+    assert F.sig_name('실업률 상승(삼의 법칙)') == ('실업률(삼의 법칙)', '상승') and F.sig_name('금융여건 긴축') == ('금융여건', '긴축')
+
+
+def test_연도_구간의_수익률은_두_해의_끝_자산_차이다(lab, monkeypatch):
+    y = np.full((3, 2, 3), F.BAD, 'int16')                                                  # [해][규칙][전략]
+    y[0, :, 0], y[1, :, 0], y[2, :, 0] = 100, 300, 200                                      # 로그×1000, 첫 전략만 2021년에 시작
+    y[2, :, 1:] = 50
+    Y = dict(years=[2021, 2022, 2023], ye=[51, 103, 155], ix=[.05, .0, .2], s={'0': 0.}, y={2: y, 1: y})
+    S = dict(k=2, s=np.zeros(3, 'int16'))
+    v, i, ok = F._span(Y, S, 0, np.arange(3), (2022, 2023))
+    assert ok.tolist() == [True, False, False] and abs(v[0] - (np.exp(.1 * 52.1775 / 104) - 1) * 100) < 1e-6 and abs(i[0] - (np.exp(.15 * 52.1775 / 104) - 1) * 100) < 1e-6
+    assert abs(F._span(Y, S, 0, np.arange(1), (2021, 2021))[0][0] - (np.exp(.1) - 1) * 100) < 1e-6      # 1년 미만은 연율로 바꾸지 않는다
+    monkeypatch.setattr(F, '_years', lambda *a: Y)
+    x = F.collect.__wrapped__('KR', 'b0', (), 'AND', (), (), (), 2, (), None, (None, None, 0), yr=(2022, 2023))
+    assert x['n'] == 0 or all(abs(a[0] - v[0]) < .06 for a in x['ret'])

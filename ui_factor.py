@@ -116,8 +116,7 @@ def _use():
     m, f, b = v.split('|')
     now = list(S.get(f'fillb|{f}') or [])
     now = [x for x in now if x != b] if b in now else now + [b]
-    fs = [x for x in S.get('fill_fs') or [] if x != f]
-    S[f'fillb|{f}'], S['fill_fs'] = now, [*fs, f] if now else fs
+    S[f'fillb|{f}'], S[f'fillv|f|{f}'] = now, bool(now)
     S['rel_last'] = (m, f, b, b in now)
 
 
