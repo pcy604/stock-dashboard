@@ -268,3 +268,152 @@ def trips(g: list) -> pd.DataFrame:
     G['손익'] = G['회수'] - G['매수'] - G['추가']
     G['수익률'] = G['손익'] / (G['매수'] + G['추가']) * 100
     return G.sort_values(['매도 주', '매수 주'], ascending=False, kind='stable').reset_index(drop=True)
+
+
+# ── 정기 교체(2027-01-02 차니 "정기 교체도 수시 편입 UI 기준으로") ─────────────────
+#   정해진 주마다 조건에 맞는 종목으로 다시 짜고 비중을 맞춘다. 그 사이에는 사고팔지 않는다. 계산 순서는 research/lab_rules/turn.py 의 sim 과 같다(종목마다 돌지 않고 한 주를 한꺼번에 계산한다).
+THOLD = ((0, 0), (0, 10), (0, 20), (0, 50), (1, 10), (1, 20), (1, 50))       # (0 시총 큰 순 1 작은 순, 종목 수 0 = 전부)
+TEV = (1, 4, 13, 26, 52)
+TWAYS = [(h, w, e) for h in range(7) for w in range(3) for e in range(5)]     # 편입 범위 × 비중(같은 금액·시총·시총×모멘텀) × 교체 주기
+
+
+TERM = ((2001, 2008, 2000), (2009, 2016, 2008), (2017, 2020, 2016), (2021, 2024, 2020), (2025, 2028, 2020))       # 미국 대통령 (첫해, 끝해, 빼는 수). 2025년은 두 번째 임기라 5년차
+
+
+def tenure(y: int) -> int:
+    """그해 미국 대통령의 재임 연차(재선이면 5~8). 표에 없는 해는 멈춘다 — 새 임기가 시작되면 TERM 에 적는다."""
+    return next(y - c for a, b, c in TERM if a <= y <= b)
+
+
+def cycle_years(t: str, a: int, b: int) -> list:
+    """'홀수해'·'미 대통령 임기 2년차'·'미 대통령 재임 6년차 외' 가 a~b 년 가운데 어느 해인지. 주기 신호가 아니면 빈 목록."""
+    if t in ('홀수해', '짝수해'):
+        return [y for y in range(a, b + 1) if y % 2 == (t == '홀수해')]
+    if not t.startswith('미 대통령 '):
+        return []
+    k, f = int(t.split('년차')[0][-1]), tenure if '재임' in t else lambda y: (y - 2001) % 4 + 1
+    return [y for y in range(a, b + 1) if (f(y) == k) != t.endswith(' 외')]
+
+
+def momentum(C: np.ndarray, un: np.ndarray) -> np.ndarray:
+    """종목별 모멘텀 점수 [주, 종목]. 12개월 상승률(최근 1개월 제외)을 주간 변동성으로 나눠 그 주 대상 종목 안에서 표준화하고, 양수면 1+z 음수면 1/(1−z). 이력이 모자라면 1."""
+    c = pd.DataFrame(np.where(C > 0, C, np.nan).astype(float))
+    f = c.ffill(limit=4)
+    x = ((f.shift(4) / f.shift(52) - 1) / f.pct_change(fill_method=None).rolling(52, min_periods=45).std()).to_numpy()
+    x = np.where(un & np.isfinite(x), x, np.nan)
+    n = np.isfinite(x).sum(1, keepdims=True)
+    x0 = np.nan_to_num(x)
+    mu = x0.sum(1, keepdims=True) / np.maximum(n, 1)
+    sd = np.sqrt(np.where(np.isfinite(x), (x0 - mu) ** 2, 0).sum(1, keepdims=True) / np.maximum(n, 1))
+    q = np.clip((x - mu) / np.maximum(sd, 1e-12), -3, 3)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        g = np.where(q > 0, 1 + q, 1 / (1 - np.minimum(q, 0)))
+    return np.where(np.isfinite(q) & (n >= 2), g, 1.)
+
+
+def turn(X: Data, items: list, w, s0: int, band: str = '') -> tuple:
+    """(매매 기록, 주마다의 자산, 주마다의 보유, 종목별 처음 매수~다 판 때)."""
+    bits, _ = rule(X, items, False, (0, 1, 7, 0), band)
+    (small, nmax), wt, R = THOLD[w[0]], w[1], TEV[w[2]]
+    W, N, D, cost = X.W, X.N, X.D, X.meta['cost']
+    O, C, F = (np.ascontiguousarray(getattr(X, k)).T.astype(float) for k in 'OCF')
+    dead = np.unpackbits(np.asarray(X.dead), axis=1, bitorder='little')[:, :N].astype(bool)
+    V = None
+    if wt:
+        V = np.nan_to_num(np.load(f'{X.d}/M.npy', mmap_mode='r').astype(float))
+        if wt == 2:
+            un = np.unpackbits(np.asarray(X.U).view('uint8'), axis=1, bitorder='little')[:, :N].astype(bool)
+            if band:
+                un &= np.unpackbits(X.band[X.meta['bands'].index(band)], axis=1, bitorder='little')[:, :N].astype(bool)
+            V = V * momentum(C, un)
+    nm, sy = np.array(X.meta['name'], object), np.array(X.meta['sym'], object)
+    u, av, t0 = np.zeros(N), np.zeros(N), np.zeros(N, int)
+    buy, add, got, na, w0, p0 = (np.zeros(N) for _ in range(6))            # 처음 산 금액 · 더 산 금액 · 덜어 판 금액 · 더 산 횟수 · 처음 비중 · 처음 산 값
+    cash, Ep, plan, wait = 1., 1., None, np.zeros(N, bool)
+    eq, log, H, G = np.ones(W), [], [], []
+
+    def out(t, j, px, why):
+        nonlocal cash
+        if not len(j):
+            return
+        amt = u[j] * px
+        cash += float((amt * (1 - cost)).sum())
+        log.append(pd.DataFrame({'날짜': D[t], '종목': nm[j], '코드': sy[j], '구분': '매도', '가격': px, '금액비중': np.round(amt / Ep * 100, 2), '사유': why, '수익률': np.round((px / av[j] - 1) * 100, 1)}))
+        end(t, j, px, amt * (1 - cost), why)
+        u[j] = 0.
+        wait[j] = False
+
+    def end(t, j, px, amt, why):
+        G.append(pd.DataFrame({'종목': nm[j], '코드': sy[j], '매수 주': [D[i] for i in t0[j]], '매수가': p0[j], '매수': buy[j], '비중': w0[j], '추가': add[j], '추가 횟수': na[j].astype(int), '매도 주': D[t], '매도가': px, '회수': got[j] + amt, '사유': why, '주수': t - t0[j]}))
+
+    for t in range(W):
+        o = O[t]
+        up = o > 0
+        if plan is None and wait.any():                      # 거래정지로 못 판 종목 — 풀린 주의 시가에
+            j = np.flatnonzero(wait & up & (u > 0))
+            out(t, j, o[j], '교체(거래 재개)')
+        if plan is not None:
+            pk, tw = plan
+            drop = u > 0
+            drop[pk] = False
+            wait[:] = drop & ~up
+            j = np.flatnonzero(drop & up)
+            out(t, j, o[j], '교체')
+            j = pk[(tw < 0) & up[pk] & (u[pk] > 0)]           # 덜기
+            if len(j):
+                cut = np.maximum(0., u[j] * o[j] + tw[(tw < 0) & up[pk] & (u[pk] > 0)] * Ep)
+                u[j] -= cut / o[j]
+                got[j] += cut * (1 - cost)
+                cash += float(cut.sum()) * (1 - cost)
+            g = (tw > 0) & up[pk]
+            j, x = pk[g], tw[g]
+            need = float(x.sum()) * Ep * (1 + cost)
+            amt = x * Ep * (min(1., cash / need) if need > 0 else 1.)
+            g = amt > Ep * 1e-4
+            j, amt = j[g], amt[g]
+            cash -= float(amt.sum()) * (1 + cost)
+            new = u[j] <= 0
+            a, m = j[~new], amt[~new]
+            av[a] = (av[a] * u[a] + m) / (u[a] + m / o[a])
+            add[a] += m * (1 + cost)
+            na[a] += 1
+            a, m = j[new], amt[new]
+            av[a] = p0[a] = o[a]
+            buy[a], add[a], got[a], na[a], w0[a], t0[a] = m * (1 + cost), 0., 0., 0, m / Ep * 100, t
+            u[j] += amt / o[j]
+            if len(a):
+                log.append(pd.DataFrame({'날짜': D[t], '종목': nm[a], '코드': sy[a], '구분': '매수', '가격': o[a], '금액비중': np.round(m / Ep * 100, 2), '사유': '조건 충족', '수익률': np.nan}))
+            plan = None
+        j = np.flatnonzero((u > 0) & dead[t])
+        out(t, j, F[t, j], '가격 끊김(상장폐지 등)')
+        j = np.flatnonzero(u > 0)
+        val = u[j] * F[t, j]
+        v = eq[t] = cash + float(val.sum())
+        if t >= s0 and len(j):
+            H.append(pd.DataFrame({'주': D[t], '종목': nm[j], '코드': sy[j], '비중': val / v * 100, '수익률': (F[t, j] / av[j] - 1) * 100, '산 주': [D[i] for i in t0[j]]}))
+        if t + 1 >= W:
+            break
+        if t < s0 or (t - s0) % R:
+            continue
+        q = np.asarray(X.od[0][t])
+        q = q[q >= 0]
+        q = q[bits[t, q]]
+        q = (q[::-1] if small else q)[:nmax or None]
+        x = np.ones(len(q)) if not wt else V[t, q]
+        x = x / x.sum() if len(q) else x
+        cur = np.where(u[q] > 0, u[q] * np.nan_to_num(C[t, q]) / v, 0.)
+        plan = (q, np.where(u[q] > 0, np.where(cur > x, -x, x - cur), x))
+        Ep = v
+    j = np.flatnonzero(u > 0)                                # 아직 팔지 않은 종목은 마지막 주 값으로
+    end(W - 1, j, F[W - 1, j], u[j] * F[W - 1, j], '보유 중')
+    cat = lambda q, c: pd.concat(q, ignore_index=True) if q else pd.DataFrame(columns=c)
+    T = cat(log, ['날짜', '종목', '코드', '구분', '가격', '금액비중', '사유', '수익률'])
+    return T, eq, cat(H, ['주', '종목', '코드', '비중', '수익률', '산 주']), G
+
+
+def view_turn(X: Data, items: list, w, s0: int, band: str = '') -> tuple:
+    """화면용 — view 와 같은 꼴."""
+    T, eq, H, G = turn(X, items, w, s0, band)
+    H['주'] = pd.to_datetime(H['주'])
+    e = pd.Series(eq[s0:], index=pd.to_datetime(X.D[s0:]))
+    return T, e, pd.Series(np.asarray(X.ix, float)[s0:], index=e.index), H, trips(pd.concat(G, ignore_index=True))

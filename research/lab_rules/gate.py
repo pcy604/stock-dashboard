@@ -5,7 +5,7 @@ def rd(p):
 (ma,a),(mb,b)=rd(sys.argv[1]),rd(sys.argv[2]);B=-32768;bad=[]
 def need(x,t):
     if not x:bad.append(t)
-name=lambda M,t:None if t<0 else (M['it'][t][0],tuple(M['R'][M['it'][t][1]]) if M['it'][t][0]=='C' else M['it'][t][1],M['it'][t][2])
+name=lambda M,t:None if t<0 else (M['it'][t][0],tuple(M['R'][M['it'][t][1]]) if M['it'][t][0]=='C' else divmod(M['it'][t][1],M['nS']) if M['it'][t][0]=='S' else M['it'][t][1],M['it'][t][2])
 same=json.dumps(ma['it'])==json.dumps(mb['it']) and ma['R']==mb['R'];I={name(mb,i):i for i in range(-1,len(mb['it']))};mp=np.array([I.get(name(ma,i),-9) for i in range(len(ma['it']))]+[-1]);P=a['p'].astype(int).copy();P[:,:2]=mp[P[:,:2]]
 K=lambda p:(p[:,0]+1).astype('int64')*10**8+(p[:,1]+1)*10+p[:,2];kb=K(b['p'].astype(int));o=np.argsort(kb);j=np.searchsorted(kb[o],K(P));j=np.minimum(j,len(o)-1);hit=kb[o][j]==K(P);r=o[j][hit];lost=1-hit.mean()
 x,y=a['c'][hit].astype(float),b['c'][r].astype(float);g=(x!=B)&(y!=B);e=np.abs(x-y)[g]/10;c=np.corrcoef(x[g],y[g])[0,1];fl=((x!=B)!=(y!=B)).mean();dd=np.abs(a['d'][hit].astype(float)-b['d'][r])[g]/10

@@ -1,0 +1,84 @@
+# 정기 교체 성적 주간 갱신(2027-01-02 차니 "데이터 업데이트 되면 반영되어야 하는 점 염두해서")
+#  토요일 lab-weekly 가 새 주로 만든 입력(L0_·d_ 묶음)을 그대로 받아 조합마다 105가지 방법을 다시 재고 → 지난 판·매매 내역과 맞춰 본 뒤 → 릴리스에 올리고 사이트가 읽는 판을 바꾼다. 새 주가 없으면 바로 끝난다.
+name: lab-turn
+on:
+  workflow_run:
+    workflows: ['lab-weekly']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run: {description: '입력을 가져올 lab-weekly 실행 번호', required: true}
+      dry: {description: '재고 맞춰 보기만 하고 올리지 않는다(1)', default: ''}
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: lab-turn
+  cancel-in-progress: false
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  IN: ${{ github.event.inputs.run || github.event.workflow_run.id }}
+jobs:
+  plan:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs: {ms: '${{ steps.p.outputs.ms }}'}
+    steps:
+      - id: p
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$IN/artifacts?per_page=100" -q '[.artifacts[]|select(.expired|not).name]' > a.json
+          python3 -c "import json;a=json.load(open('a.json'));print('ms='+json.dumps([m for m in('KR','US') if f'L0_{m}' in a and f'd_{m}_0' in a]))" | tee -a $GITHUB_OUTPUT
+  measure:
+    needs: plan
+    if: needs.plan.outputs.ms != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: {m: '${{ fromJSON(needs.plan.outputs.ms) }}', k: [all, x0, x1]}
+    env: {M: '${{ matrix.m }}', K: '${{ matrix.k }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: for i in 1 2 3 4; do pip install -q numpy pandas numba && break; sleep 20; done
+      - uses: actions/download-artifact@v4
+        with: {name: 'L0_${{ matrix.m }}', path: q, run-id: '${{ env.IN }}', github-token: '${{ github.token }}'}
+      - name: 재기
+        run: |
+          set -eo pipefail; export Q=$GITHUB_WORKSPACE/q; case $M$K in KRx0) B=KOSPI;; KRx1) B=KOSDAQ;; USx0) B=SP500;; USx1) B=NASDAQ;; *) B=;; esac
+          BAND=$B python -u -W ignore research/lab_rules/turn.py o1 o2; mkdir w; (cd o1; zip -q -6 ../w/lab_turn_${M}_$K.zip *); (cd o2; zip -q -6 ../w/lab_turnyr_${M}_$K.zip *); ls -la w
+      - name: 매매 내역 입력(시가총액을 더한다)
+        if: matrix.k == 'all'
+        run: |
+          gh run download $IN -n d_${M}_0 -D d; mv d/*.zip w/lab_deal_${M}_t.zip
+          python -c "import numpy as np,os;np.save('M.npy',np.load('q/L_'+os.environ['M']+'.npz')['M'].astype('float32'))"; zip -q -6 w/lab_deal_${M}_t.zip M.npy; ls -la w
+      - uses: actions/upload-artifact@v4
+        with: {name: 't_${{ matrix.m }}_${{ matrix.k }}', path: w/*, retention-days: 7, compression-level: 0}
+  publish:
+    needs: [plan, measure]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.ms != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - run: pip install -q numpy pandas
+      - uses: actions/download-artifact@v4
+        with: {pattern: 't_*', path: w, merge-multiple: true}
+      - name: 지난 판·매매 내역과 맞춰 보고 올리기
+        env: {DRY: '${{ github.event.inputs.dry }}'}
+        run: python research/lab_rules/turn_publish.py w $(python3 -c "import json,sys;print(*json.loads(sys.argv[1]))" '${{ needs.plan.outputs.ms }}')
+      - name: 사이트에 걸기
+        run: |
+          if [ -n "$(cat w/done)" ]; then
+            git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            f=data/research/lab_turn_info.json; [ -f "$f" ] && git add "$f"
+            git commit -qm "auto: 정기 교체 백테스트 주간 갱신 $(date -u +%F)"
+            ok=; for i in 1 2 3 4 5; do git pull -q --rebase origin main && git push -q origin HEAD:main && ok=1 && break; sleep 10; done; [ -n "$ok" ]
+          fi
+          [ ! -f w/bad ]

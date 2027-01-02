@@ -20,5 +20,9 @@ MO=[('미국 물가상승률',yy(fr('CPIAUCSL')),45),('미국 근원물가',yy(f
 for n,s,l in MO:
     s=s.asfreq('MS')
     for k in(3,6,12):r=s.rolling(k,min_periods=k-1).mean().where(s.notna());put(f'{n} {k}개월 평균',at((s>r).astype(float).where(s.notna()&r.notna()).dropna(),l).fillna(0).astype(bool).to_numpy(),at((s-r).dropna(),l).to_numpy())
+# 해와 미국 대통령 주기(2027-01-02 차니). 미리 아는 값이라 그 주에 정해 다음 주에 사고파는 것에 맞춰 다음 주의 해로 본다. 재임 = 그 사람이 대통령으로 지낸 해의 합(재선이면 5~8년차, 떨어져 있어도 이어 센다: 2025년 = 5년차)
+import os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/../..');from fill_deals import cycle_years
+YR=(D+pd.Timedelta(days=7)).year.to_numpy();y0,y1=int(YR.min()),int(YR.max())
+for t,u in[('홀수해','짝수해')]+[(f'미 대통령 {w} {k}년차',f'미 대통령 {w} {k}년차 외') for w,n in(('임기',4),('재임',8)) for k in range(1,n+1)]:ST.append(np.isin(YR,cycle_years(t,y0,y1)));NM.append((t,u))
 A=np.stack(ST);np.savez_compressed(f'{B}/S_{m}.npz',st=A);json.dump(NM,open(f'{B}/S_{m}.json','w'),ensure_ascii=False)
 print(m,A.shape,'빈 주 있는 상태',[x for x in na if x[1]],'해당 비율 최소/최대',A.mean(1).min().round(2),A.mean(1).max().round(2))
