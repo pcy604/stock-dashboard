@@ -119,3 +119,8 @@ def test_계산_모듈_판이_맞다():
 def test_빈_값은_통과가_아니다():
     d = pd.DataFrame(dict(per=[5.0, np.nan, -1.0]))
     assert list(D._mask(d, [('per', '<=', 10.0)], 'KR')) == [True, False, False]
+
+
+def test_저PER_전략을_PER_전략으로_알아듣는다():
+    """2027-01-02 실제 AI 답 — '저PER 전략 통했어?'에 'PER 가 포함된 전략은 찾아볼 수 없습니다'."""
+    assert C._is_low('PER 0~5배') and C._is_low('PER 순위 10~20%') and not C._is_low('PER 20~25배') and not C._is_low('PER 순위 90~100%')

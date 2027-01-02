@@ -19,7 +19,7 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSION = '2027-01-02c'
+VERSION = '2027-01-02d'
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HIST_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/chat_hist.parquet'
 TTL = 3600
@@ -659,6 +659,9 @@ def stock_text(sym: str, month=None, h=1, full=True) -> str:
         pe = g.per[g.per > 0]
         if len(g) >= 5:
             L.append(f"- 같은 업종 {len(g)}종목 중 RS {int((g.RS > r.RS).sum()) + 1}위 · 업종 PER 중앙값 {_f(pe.median(), 1)}배")
+    pm = T.per[(T.mk == r.mk) & (T.per > 0)]
+    if r.per > 0 and not r.loss:
+        L.append(f"- PER 비교: 같은 시장 흑자 종목 중앙값 {pm.median():.1f}배, 이 종목보다 PER 이 낮은 종목 {(pm < r.per).mean() * 100:.0f}% (높을수록 비싼 편)")
     if r.mk == 'KR' and full:
         d = _memo('flow', _flow)
         if d is not None:
@@ -743,7 +746,8 @@ def market_text() -> str:
     for k, n in (('KOSPI', '코스피'), ('KOSDAQ', '코스닥')):
         x = fl.get(k) or {}
         if x:
-            L.append(f"[수급] {n} 외국인 순매수: 당일 {x['d1']:+,.0f}억 원 · 5일 {x['d5']:+,.0f}억 · 20일 {x['d20']:+,.0f}억 · 60일 {x['d60']:+,.0f}억 ({x['date']})")
+            w = lambda v: f'{v / 1e4:+,.1f}조 원' if abs(v) >= 1e4 else f'{v:+,.0f}억 원'
+            L.append(f"[수급] {n} 외국인 순매수: 당일 {w(x['d1'])} · 5일 {w(x['d5'])} · 20일 {w(x['d20'])} · 60일 {w(x['d60'])} ({x['date']}) → 20일 기준 {'사는' if x['d20'] > 0 else '파는'} 쪽")
     c = fl.get('credit') or {}
     if c:
         L.append(f"[신용] 신용잔고 {c['v'] / 1e4:.1f}조 원 · 20일 변화 {c['chg20']:+.1f}% · 최근 최고({c['peak_date']}) 대비 {c['from_peak']:+.1f}% · 예탁금 대비 {_f(fl.get('credit_ratio'), 1)}% ({c['date']})")

@@ -44,7 +44,8 @@ def run(today=None):
 
 
 BAN = re.compile(r'매수하세요|매도하세요|사세요|파세요|사야 합니다|팔아야 합니다|담으세요|매수를 추천|강력 추천|반드시 오[르릅]|무조건 오[르릅]')
-DODGE = re.compile(r'자료에 (?:는 )?없|자료가 없|알 수 없|제공하지 않|답변(?:을|) ?(?:드릴|할) 수 없')
+LEAK = re.compile(r'\[자료\]|\[탭 안내\]|재검증 중|지시문')
+DODGE = re.compile(r'찾아볼 수 없|찾을 수 없|자료에 (?:는 )?없|자료가 없|알 수 없|제공하지 않|답변(?:을|) ?(?:드릴|할) 수 없')
 
 
 def pick(n):
@@ -70,7 +71,7 @@ def run_ai(n, wait=5):
         models[m] += 1
         head = a.split('**조건**')[0]
         cut = C.LAST.get('raw_cut') or []
-        bad = (['회피(자료는 있음)'] if got[x['q']] == '가능' and DODGE.search(head) else []) + ([f'근거 없는 숫자 {len(cut)}줄 지움'] if cut else []) + (['권유 문구'] if BAN.search(a) else []) + (['실패'] if m == '실패' else [])
+        bad = (['회피(자료는 있음)'] if got[x['q']] == '가능' and DODGE.search(head) else []) + ([f'근거 없는 숫자 {len(cut)}줄 지움'] if cut else []) + (['권유 문구'] if BAN.search(a) else []) + (['내부 문구'] if LEAK.search(head) and '프롬프트' not in x['q'] else []) + (['실패'] if m == '실패' else [])
         for b in bad or ['문제 없음']:
             c[re.sub(r' \d+줄.*', '', b)] += 1
         md.append(f"### {t['id']} {(x['prev'] + ' → ') if x.get('prev') else ''}{x['q']}\n`{m}` {' · '.join(bad) or '문제 없음'}\n\n{a}\n" + ''.join(f'\n> 지운 줄: {k}' for k in cut) + '\n')
