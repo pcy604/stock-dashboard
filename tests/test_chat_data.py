@@ -124,3 +124,31 @@ def test_빈_값은_통과가_아니다():
 def test_저PER_전략을_PER_전략으로_알아듣는다():
     """2027-01-02 실제 AI 답 — '저PER 전략 통했어?'에 'PER 가 포함된 전략은 찾아볼 수 없습니다'."""
     assert C._is_low('PER 0~5배') and C._is_low('PER 순위 10~20%') and not C._is_low('PER 20~25배') and not C._is_low('PER 순위 90~100%')
+
+
+def test_권유_문장과_내부_이름을_지운다():
+    assert C.tidy('상승 여력이 높은 후보를 안내합니다. 안랩은 RS 99입니다.') == '안랩은 RS 99입니다.'
+    assert C.tidy('RS는 상대강도입니다.\n[탭 안내]\n🔍 종목 분석 탭입니다.') == 'RS는 상대강도입니다.\n🔍 종목 분석 탭입니다.'
+    assert C.tidy('한국은 살 수 있지만 미국은 살 수 없습니다.\n코스피는 5주선 위입니다.') == '코스피는 5주선 위입니다.'
+    assert C.tidy('대출 투자는 권하지 않습니다.') == '대출 투자는 권하지 않습니다.'
+    assert '[🔍 지수/종목 분석]' in C.tidy('[🔍 지수/종목 분석] 탭을 보세요.')
+
+
+def test_표가_있는데_자료가_없다고_하지_않는다(monkeypatch):
+    monkeypatch.setattr(C, '_call', lambda *a: ('사이트 자료에 없습니다.', 'x'))
+    a, _ = C.ask('3개월 들고 갈 미국 주식 추천해줘')
+    assert '자료에 없습니다' not in a and '| 종목 |' in a
+
+
+def test_AI가_막히면_종목_숫자라도_준다():
+    a, m = C.ask('엔비디아 어때?')
+    assert 'NVDA' in a and '고점 대비' in a and m.startswith('AI 없이')
+
+
+def test_지수_기준선_이름은_원자료를_따른다():
+    """2027-01-02 — 미국 200일선을 '5주선'이라고 적었다."""
+    import live_data
+    ix = live_data.plan()['index']
+    t = D.gate_txt(['KR', 'US'])
+    for k in ix:
+        assert f"{ix[k]['lbl']}({ix[k]['ma200']:,.0f})" in t

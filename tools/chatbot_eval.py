@@ -43,7 +43,7 @@ def run(today=None):
     return rows
 
 
-BAN = re.compile(r'매수하세요|매도하세요|사세요|파세요|사야 합니다|팔아야 합니다|담으세요|매수를 추천|강력 추천|반드시 오[르릅]|무조건 오[르릅]')
+BAN = re.compile(r'상승 여력|살 수 있지만|살 수 있습니다|매수하세요|매도하세요|사세요|파세요|사야 합니다|팔아야 합니다|담으세요|매수를 추천|강력 추천|반드시 오[르릅]|무조건 오[르릅]')
 LEAK = re.compile(r'\[자료\]|\[탭 안내\]|재검증 중|지시문')
 DODGE = re.compile(r'찾아볼 수 없|찾을 수 없|자료에 (?:는 )?없|자료가 없|알 수 없|제공하지 않|답변(?:을|) ?(?:드릴|할) 수 없')
 
@@ -53,6 +53,7 @@ def pick(n):
     bank = json.load(open(os.path.join(ROOT, 'docs', 'chatbot_questions.json'), encoding='utf-8'))
     q = [[(t, x) for x in t['questions']] for t in bank['types']]
     out = [y[i] for i in range(max(map(len, q))) for y in q if i < len(y)]
+    out = sorted(out, key=lambda z: not z[1].get('watch'))          # 실제 답에서 틀렸던 질문을 먼저
     return sorted(out[:n], key=lambda z: z[0]['id'])
 
 

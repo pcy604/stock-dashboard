@@ -19,7 +19,7 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSION = '2027-01-02d'
+VERSION = '2027-01-02e'
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HIST_URL = 'https://github.com/pcy604/stock-dashboard/releases/download/quant-panel/chat_hist.parquet'
 TTL = 3600
@@ -620,7 +620,7 @@ def gate_txt(mk):
     for k, n, m in (('KR', '코스피', 'KR'), ('KQ', '코스닥', 'KR'), ('US', 'S&P500', 'US')):
         v = (pl.get('index') or {}).get(k) or {}
         if m in mk and v.get('last') and v.get('ma200'):
-            o.append(f"{n} {v['last']:,.0f} — 5주선({v['ma200']:,.0f}) {'위' if v['last'] > v['ma200'] else '아래'}")
+            o.append(f"{n} {v['last']:,.0f} — {v.get('lbl') or '기준선'}({v['ma200']:,.0f}) {'위' if v['last'] > v['ma200'] else '아래'}")
     return ' · '.join(o)
 
 
@@ -668,7 +668,7 @@ def stock_text(sym: str, month=None, h=1, full=True) -> str:
             a, b = _last(d, 'foreign', sym), _last(d, 'short', sym)
             if a is not None:
                 z = a[a.date.astype(str) <= str(pd.Timestamp(a.date.iloc[-1]) - pd.DateOffset(months=3))[:10]]
-                L.append(f"- 외국인 지분율 {a.value.iloc[-1]:.1f}%" + (f" (3개월 전보다 {a.value.iloc[-1] - z.value.iloc[-1]:+.1f}%p)" if len(z) else '') + f", {a.date.iloc[-1]} 기준. 하루 단위 매매 금액은 없음")
+                L.append(f"- 외국인 지분율 {a.value.iloc[-1]:.1f}%" + (f" (3개월 전보다 {a.value.iloc[-1] - z.value.iloc[-1]:+.1f}%p)" if len(z) else '') + f", {a.date.iloc[-1]} 기준. 이 종목을 외국인이 며칠간 샀는지 팔았는지 금액은 자료에 없고, 지분율 변화로만 안다")
             if b is not None:
                 L.append(f"- 공매도 잔고 비중 {b.value.iloc[-1]:.2f}% ({b.date.iloc[-1]})")
         c = (_memo('cons', _cons) or {}).get(sym) or []
@@ -754,7 +754,7 @@ def market_text() -> str:
     m = _j('results/macro.json')
     if m:
         ph, g, w, e = (m.get(k) or {} for k in ('phase', 'greed', 'flow', 'econ'))
-        L.append(f"[매크로 {m.get('asof')}] 국면 {ph.get('name')}({ph.get('stage')}, {ph.get('since')}부터) · 금리 방향 {ph.get('rate_dir')} · 물가 {ph.get('infl')} · 실적 {ph.get('growth')} · 욕심 조절 '{g.get('word')}'"
+        L.append(f"[매크로 {m.get('asof')}] 국면 {ph.get('name')}({ph.get('stage')}, {ph.get('since')}부터) · 금리 방향 {ph.get('rate_dir')}{ {'상승': '(인상기 쪽)', '하락': '(인하기 쪽)'}.get(ph.get('rate_dir'), '')} · 물가 {ph.get('infl')} · 실적 {ph.get('growth')} · 욕심 조절 '{g.get('word')}'"
                  f" · 돈의 흐름 '{w.get('word')}' · 경기 '{e.get('word')}'({e.get('sub')})")
     try:
         import events
